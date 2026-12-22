@@ -192,3 +192,60 @@ def test_real_zero_score_is_midterm_evidence(policy):
 def test_zero_weight_scores_are_not_midterm_evidence(policy):
     cfg = _final_only_config(missing_policy=policy)
     assert _compute_midterm_aggregate(_state(assignment_scores=[1.0]), cfg) is None
+
+
+@pytest.mark.parametrize("policy", ["zero", "redistribute"])
+@pytest.mark.parametrize("requirement", ["hurdle", "eligibility"])
+@pytest.mark.parametrize("component", ["assignment", "forum"])
+def test_assignment_or_forum_score_is_midterm_evidence(policy, requirement, component):
+    cfg = _final_only_config(
+        midterm_components={"exam": 0.5, "assignment": 0.3, "forum": 0.2},
+        missing_policy=policy, **_MIDTERM_REQUIREMENTS[requirement],
+    )
+    state = _state(**{f"{component}_scores": [0.0]})
+
+    assign_outcomes({"s": state}, cfg)
+
+    assert state.outcome == "Distinction"
+
+
+@pytest.mark.parametrize("method", ["absolute", "relative"])
+def test_thresholds_are_ignored_while_dual_hurdle_is_off(method):
+    cfg = _final_only_config(
+        grading_method=method, grade_floor=0.0, pass_threshold=0.5,
+        distinction_threshold=0.95, dual_hurdle=False,
+        component_pass_thresholds={"midterm": 0.9, "final": 0.9},
+    )
+    states = {"higher": _state("higher", 0.8), "lower": _state("lower", 0.2)}
+
+    assign_outcomes(states, cfg)
+
+    assert (states["higher"].outcome, states["lower"].outcome) == ("Pass", "Fail")
+
+
+@pytest.mark.parametrize("policy,outcome", [("zero", "Fail"), ("redistribute", "Distinction")])
+def test_midterm_hurdle_follows_the_missing_policy_for_an_empty_component(policy, outcome):
+    # One of two equal components is empty: 0.5 under "zero", 1.0 under "redistribute".
+    cfg = _final_only_config(
+        midterm_components={"exam": 0.5, "assignment": 0.5}, missing_policy=policy,
+        grade_floor=0.0, dual_hurdle=True, component_pass_thresholds={"midterm": 0.6},
+    )
+    state = _state(midterm_exam_scores=[1.0])
+
+    assign_outcomes({"s": state}, cfg)
+
+    assert state.outcome == outcome
+
+
+@pytest.mark.parametrize("n_total,outcome", [(2, "Distinction"), (4, "Fail")])
+def test_midterm_hurdle_counts_unsubmitted_assignments(n_total, outcome):
+    # Two 0.8 submissions: 0.8 of two assignments, 0.4 of four.
+    cfg = _final_only_config(
+        midterm_components={"assignment": 1.0}, grade_floor=0.0,
+        dual_hurdle=True, component_pass_thresholds={"midterm": 0.6},
+    )
+    state = _state(assignment_scores=[0.8, 0.8], n_total_assignments=n_total)
+
+    assign_outcomes({"s": state}, cfg)
+
+    assert state.outcome == outcome
