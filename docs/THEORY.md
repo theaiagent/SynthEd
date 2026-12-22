@@ -221,7 +221,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1527 pytest tests across 63 files
+├── tests/                       # 1595 pytest tests across 64 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -274,7 +274,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1527 pytest tests across 63 files:
+1595 pytest tests across 64 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -299,6 +299,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
 | `test_factory.py` | 26 | StudentFactory population generation |
 | `test_final_aggregation.py` | 38 | Per-course final scores and their equally weighted semester aggregate |
+| `test_final_only_grading.py` | 68 | Final-only grading and the evidence a required midterm needs |
 | `test_gpa.py` | 9 | GPA/academic success computation |
 | `test_grading.py` | 49 | GradingConfig and grading utilities |
 | `test_horizon_diagnostics.py` | 20 | Guard the diagnostic observer against changing the stochastic model |
