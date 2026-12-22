@@ -18,6 +18,7 @@ from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
 from synthed.simulation.engine import SimulationEngine
 from synthed.simulation.environment import ODLEnvironment
+from synthed.simulation.semester import MultiSemesterRunner
 from synthed.simulation.state import InteractionRecord, SimulationState
 
 _TABLE_COLUMNS = {
@@ -244,3 +245,18 @@ class TestExporterScope:
         _, registration_rows = _read_rows(paths["studentRegistration"])
         assert len(info_rows) == len(registration_rows)
         assert len({row["id_student"] for row in info_rows}) == len(students)
+
+    @pytest.mark.parametrize("seed", [42, 7, 123])
+    def test_real_two_semester_output_is_rejected(self, tmp_path, seed):
+        output = tmp_path / "absent"
+        env = ODLEnvironment()
+        students = StudentFactory(seed=seed).generate_population(n=15)
+        engine = SimulationEngine(environment=env, seed=seed)
+        result = MultiSemesterRunner(engine, n_semesters=2).run(students)
+        assert any(r.week > env.total_weeks for r in result.all_records)
+
+        with pytest.raises(ValueError, match="OULAD single-term"):
+            OuladExporter(str(output), seed=seed).export_all(
+                students, result.all_records, result.final_states, env,
+            )
+        assert not output.exists()

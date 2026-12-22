@@ -40,7 +40,7 @@ def _is_term_week(week: object, last_week: int) -> bool:
     return type(week) is int and _FIRST_TERM_WEEK <= week <= last_week
 
 
-def _single_term_error(student_id: str, field: str, value: object, rule: str) -> str:
+def _single_term_message(student_id: str, field: str, value: object, rule: str) -> str:
     return (
         f"OULAD single-term export cannot use student {student_id!r}: "
         f"{field}={value!r} {rule}; multi-semester support is tracked in TRACK-04"
@@ -70,19 +70,19 @@ class OuladExporter:
         for record in records:
             semester = record.metadata.get("semester", _SINGLE_TERM_SEMESTER)
             if type(semester) is not int or semester != _SINGLE_TERM_SEMESTER:
-                raise ValueError(_single_term_error(
+                raise ValueError(_single_term_message(
                     record.student_id, "metadata['semester']", semester,
                     f"must be the integer {_SINGLE_TERM_SEMESTER} when present",
                 ))
             if not _is_term_week(record.week, last_week):
-                raise ValueError(_single_term_error(
+                raise ValueError(_single_term_message(
                     record.student_id, "week", record.week,
                     f"must be an integer from {_FIRST_TERM_WEEK} to {last_week}",
                 ))
         for student_id, state in states.items():
             dropout_week = state.dropout_week
             if dropout_week is not None and not _is_term_week(dropout_week, last_week):
-                raise ValueError(_single_term_error(
+                raise ValueError(_single_term_message(
                     student_id, "dropout_week", dropout_week,
                     f"must be None or an integer from {_FIRST_TERM_WEEK} to {last_week}",
                 ))
