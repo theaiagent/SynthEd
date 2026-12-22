@@ -4,10 +4,11 @@ from __future__ import annotations
 import logging
 
 import numpy as np
+import pytest
 
 from synthed.simulation.engine import SimulationEngine
 from synthed.simulation.state import SimulationState
-from synthed.simulation.environment import ODLEnvironment
+from synthed.simulation.environment import Course, ODLEnvironment
 from synthed.simulation.grading import GradingConfig, GradingScale, assign_outcomes
 from synthed.simulation.institutional import InstitutionalConfig
 
@@ -299,3 +300,28 @@ class TestRelativeGrading:
             assert states_1[sid].outcome == states_2[sid].outcome
             if states_1[sid].semester_grade is not None:
                 assert states_1[sid].semester_grade == states_2[sid].semester_grade
+
+
+class TestFinalOnlyRuns:
+    @pytest.mark.parametrize("method", ["absolute", "relative"])
+    @pytest.mark.parametrize("seed", [42, 7, 123])
+    def test_missing_policy_does_not_affect_final_only_outcomes(self, seed, method):
+        """The run ends before any midterm work, so only the finals may decide."""
+        course = Course(id="FINAL", name="Final only", has_forum=False,
+                        assignment_weeks=[], midterm_week=7, final_week=1)
+        students = _make_students(30, seed=seed)
+
+        def graded(policy):
+            cfg = GradingConfig(
+                assessment_mode="exam_only", midterm_weight=0.0, final_weight=1.0,
+                missing_policy=policy, grading_method=method,
+            )
+            engine = SimulationEngine(
+                ODLEnvironment(courses=[course]), seed=seed, grading_config=cfg,
+            )
+            _, states, _ = engine.run(students, weeks=1)
+            return {sid: (s.semester_grade, s.outcome) for sid, s in states.items()}
+
+        redistributed = graded("redistribute")
+        assert redistributed == graded("zero")
+        assert any(grade is not None for grade, _ in redistributed.values())

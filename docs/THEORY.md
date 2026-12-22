@@ -153,6 +153,8 @@ SynthEd supports two grading methods via `GradingConfig`:
 - **Absolute grading** (default): Eligible students are classified against fixed thresholds (`pass_threshold`, `distinction_threshold`) after applying `grade_floor + (1 - grade_floor) * raw_semester_grade`.
 - **Relative grading** (`grading_method="relative"`): Applies t-score standardization to raw semester grades of eligible students, divides the resulting scores by 100, and classifies them using the same thresholds. Automatically falls back to absolute grading with fewer than 2 eligible students or zero or near-zero raw-score variance (std < 1e-9). Optional dual-hurdle checks still use floor-adjusted component scores.
 
+Under both methods a midterm requirement is checked only when an eligibility threshold or a midterm hurdle is configured, so without either rule final-only (`exam_only`) grading needs no midterm work; mixed and continuous grades still use the midterm components. When it is required, a student who has not withdrawn and has no score in any positively weighted midterm component gets `Fail` under every `missing_policy`; a real score of 0 counts as evidence and is floor-adjusted.
+
 The engine keeps two performance tracks: `cumulative_gpa` is the mean floor-adjusted assignment/exam quality on a 4.0 scale, while `perceived_mastery` is the raw mean quality on [0, 1] (0.5 before any graded items). Kember, SDT competence and Baulke's mastery conditions use the raw track. `SimulationState.semester_grade` is a separate raw [0, 1] value or `None`, calculated from the configured assessment mode and components. Its final component is the equally weighted aggregate of the per-course finals taken within the simulated horizon: a missed final is recorded as missing, is left out of the average under every `missing_policy`, and with none taken there is no final. Equal weighting is a design decision, not an empirical coefficient. Outcomes are `Withdrawn`, `Fail`, `Pass` or `Distinction`; withdrawal takes precedence, and missing required grading inputs or unmet eligibility requirements produce `Fail`.
 
 The standard `outcomes.csv` exports transcript GPA as `final_gpa` (blank when no items were graded). It does not currently export `semester_grade`, `perceived_mastery` or the categorical `outcome`; the pipeline report includes aggregate outcome counts, and the optional OULAD export writes the categorical `outcome` unchanged as `final_result`, repeated on each course row of the student because outcomes are assigned per learner.
@@ -221,7 +223,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1527 pytest tests across 63 files
+├── tests/                       # 1575 pytest tests across 64 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -274,7 +276,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1527 pytest tests across 63 files:
+1575 pytest tests across 64 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -294,13 +296,14 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dual_track_gpa.py` | 12 | dual-track GPA: transcript GPA vs perceived mastery |
 | `test_engine.py` | 17 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
-| `test_engine_grading.py` | 14 | GradingConfig |
+| `test_engine_grading.py` | 20 | GradingConfig |
 | `test_environment.py` | 7 | ODLEnvironment |
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
 | `test_factory.py` | 26 | StudentFactory population generation |
 | `test_final_aggregation.py` | 38 | Per-course final scores and their equally weighted semester aggregate |
+| `test_final_only_grading.py` | 38 | Final-only grading and the evidence a required midterm needs |
 | `test_gpa.py` | 9 | GPA/academic success computation |
-| `test_grading.py` | 49 | GradingConfig and grading utilities |
+| `test_grading.py` | 53 | GradingConfig and grading utilities |
 | `test_horizon_diagnostics.py` | 20 | Guard the diagnostic observer against changing the stochastic model |
 | `test_institutional_config.py` | 15 | InstitutionalConfig validation, scale_by, defaults |
 | `test_institutional_integration.py` | 5 | InstitutionalConfig wired into SimulationEngine |

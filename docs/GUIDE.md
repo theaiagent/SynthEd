@@ -298,6 +298,8 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 
 **Several finals in one semester:** each course's final is kept per course, and the semester final is the equally weighted mean of the finals the student actually sat within the simulated horizon. A final that was expected but not sat is recorded as missing (`final_courses_expected` lists it, `final_scores_by_course` has no entry for it); it is not counted as zero and `missing_policy` does not apply to it, because a student who did not sit an exam has no result for it. A student who sat one of several finals is therefore graded on that one alone. If none was taken there is no semester final, and modes that require one (`"mixed"`, `"exam_only"`) give `Fail`. Finals outside the horizon are not expected, so the aggregate of a shortened run describes only that horizon. Equal weighting is a design decision, not an empirical coefficient; the model has no course credits. The OULAD export's exam score rows are per course and do not mean the same thing as this semester aggregate. Semester grades differ from earlier versions only for students who sat more than one final (their finals are averaged instead of the last one processed being used). Under absolute grading the same holds for outcomes; under relative grading the cohort mean and SD move, so other students' outcomes can change too. Nothing was recalibrated.
 
+**Midterm requirements:** a midterm requirement is checked only when a midterm rule is configured, that is `exam_eligibility_threshold`, or `dual_hurdle=True` with a `"midterm"` entry in `component_pass_thresholds`. Without one, an `"exam_only"` run grades students even if no midterm work exists, for example when the final comes before the midterm. `"mixed"` and `"continuous"` grades always use the midterm components: with `missing_policy="redistribute"` and no component score there is no grade and the outcome is `Fail`. With one, the student needs at least one score in a midterm component of positive weight. If there is none, a student who has not withdrawn gets `Fail` under every `missing_policy` (a withdrawn student stays `Withdrawn`), even for a threshold of `0`: missing evidence is not a zero, so `grade_floor` cannot lift it over the threshold. A real score of `0.0` is evidence and is floor-adjusted as usual. A `"final"` hurdle likewise fails a student without a final.
+
 ### Relative Grading (Curve-Based)
 
 ```python
@@ -308,7 +310,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 ))
 ```
 
-Relative mode applies t-score standardization across the cohort. Students are classified by their standing relative to peers rather than fixed thresholds. Falls back to absolute grading for cohorts smaller than 2 or with zero or near-zero variance (std < 1e-9).
+Relative mode applies t-score standardization across the cohort. Students are classified by their standing relative to peers rather than fixed thresholds. Falls back to absolute grading for cohorts smaller than 2 or with zero or near-zero variance (std < 1e-9). Midterm and final requirements apply in the same way as in absolute mode, on floor-adjusted component scores, not on t-scores.
 
 ---
 

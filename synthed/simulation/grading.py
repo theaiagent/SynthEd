@@ -260,14 +260,18 @@ def calculate_semester_grade(
 
 def check_dual_hurdle_pass(
     config: GradingConfig,
-    midterm_aggregate: float,
+    midterm_aggregate: float | None,
     final_score: float | None,
 ) -> bool:
-    """Check if student passes all hurdle requirements. True = passes."""
+    """Check if student passes all hurdle requirements. True = passes.
+
+    A component with a configured threshold but no value (``None``) fails,
+    whatever the threshold is.
+    """
     if not config.dual_hurdle or not config.component_pass_thresholds:
         return True
     if "midterm" in config.component_pass_thresholds:
-        if midterm_aggregate < config.component_pass_thresholds["midterm"]:
+        if midterm_aggregate is None or midterm_aggregate < config.component_pass_thresholds["midterm"]:
             return False
     if "final" in config.component_pass_thresholds:
         if final_score is None or final_score < config.component_pass_thresholds["final"]:
@@ -317,18 +321,22 @@ def _aggregate_components(
     return total
 
 
-def _compute_midterm_aggregate(state: SimulationState, cfg: GradingConfig) -> float:
-    """Compute weighted midterm aggregate from component scores."""
+def _compute_midterm_aggregate(state: SimulationState, cfg: GradingConfig) -> float | None:
+    """Compute the weighted midterm aggregate a midterm requirement is checked against.
+
+    Returns ``None`` when no positively weighted component has a score, under
+    every ``missing_policy``: absent evidence is not a zero, which the grade
+    floor could lift over a threshold. A real score of 0.0 is evidence.
+    """
     component_data: dict[str, tuple[list[float], int]] = {
         "exam": (state.midterm_exam_scores, len(state.midterm_exam_scores)),
         "assignment": (state.assignment_scores, max(state.n_total_assignments, len(state.assignment_scores))),
         "forum": (state.forum_scores, max(state.n_total_forums, len(state.forum_scores))),
     }
-    result = _aggregate_components(component_data, cfg.midterm_components, cfg.missing_policy)
-    # None only returned when all components empty under redistribute.
-    # has_gradable_work gate in _filter_eligible_states prevents this path.
-    assert result is not None, "midterm aggregate should not be None after has_gradable_work gate"
-    return result
+    if not any(weight > 0 and component_data[name][0]
+               for name, weight in cfg.midterm_components.items()):
+        return None
+    return _aggregate_components(component_data, cfg.midterm_components, cfg.missing_policy)
 
 
 def aggregate_final_score(state: SimulationState) -> float | None:
@@ -395,6 +403,9 @@ def _filter_eligible_states(
             continue
         if cfg.exam_eligibility_threshold is not None:
             midterm_agg = _compute_midterm_aggregate(state, cfg)
+            if midterm_agg is None:
+                state.outcome = "Fail"
+                continue
             adjusted_midterm = floor + (1.0 - floor) * midterm_agg
             if adjusted_midterm < cfg.exam_eligibility_threshold:
                 state.outcome = "Fail"
@@ -417,6 +428,25 @@ def _filter_eligible_states(
     return eligible
 
 
+def _passes_hurdles(state: SimulationState, cfg: GradingConfig, floor: float) -> bool:
+    """Check the dual hurdle on floor-adjusted component scores.
+
+    The midterm is aggregated only when a midterm hurdle is active, so
+    final-only configurations do not need midterm evidence.
+    """
+    adjusted_midterm = None
+    if cfg.dual_hurdle and "midterm" in cfg.component_pass_thresholds:
+        midterm_agg = _compute_midterm_aggregate(state, cfg)
+        if midterm_agg is not None:
+            adjusted_midterm = floor + (1.0 - floor) * midterm_agg
+    adjusted_final = (
+        (floor + (1.0 - floor) * state.final_score)
+        if state.final_score is not None
+        else None
+    )
+    return check_dual_hurdle_pass(cfg, adjusted_midterm, adjusted_final)
+
+
 def _classify_absolute_single(
     state: SimulationState, cfg: GradingConfig, floor: float, grade: float,
 ) -> str:
@@ -424,18 +454,10 @@ def _classify_absolute_single(
 
     Returns the outcome string: Distinction, Pass, or Fail.
     """
+    if not _passes_hurdles(state, cfg, floor):
+        return "Fail"
     adjusted_grade = floor + (1.0 - floor) * grade
-    midterm_agg = _compute_midterm_aggregate(state, cfg)
-    adjusted_midterm = floor + (1.0 - floor) * midterm_agg
-    adjusted_final = (
-        (floor + (1.0 - floor) * state.final_score)
-        if state.final_score is not None
-        else None
-    )
-    passes_hurdle = check_dual_hurdle_pass(cfg, adjusted_midterm, adjusted_final)
-    if passes_hurdle:
-        return classify_outcome(adjusted_grade, cfg)
-    return "Fail"
+    return classify_outcome(adjusted_grade, cfg)
 
 
 def _classify_relative(
@@ -448,15 +470,7 @@ def _classify_relative(
     """Classify students using normalized t-scores with dual-hurdle check."""
     for sid, norm_score in zip(sids, normalized, strict=True):
         state = states[sid]
-        midterm_agg = _compute_midterm_aggregate(state, cfg)
-        adjusted_midterm = floor + (1.0 - floor) * midterm_agg
-        adjusted_final = (
-            (floor + (1.0 - floor) * state.final_score)
-            if state.final_score is not None
-            else None
-        )
-        passes_hurdle = check_dual_hurdle_pass(cfg, adjusted_midterm, adjusted_final)
-        if passes_hurdle:
+        if _passes_hurdles(state, cfg, floor):
             state.outcome = classify_outcome(norm_score, cfg)
         else:
             state.outcome = "Fail"
