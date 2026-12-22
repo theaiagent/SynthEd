@@ -85,7 +85,7 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 | # | Anchor | Origin | Role in SynthEd |
 |---|--------|--------|-----------------|
 | 1 | **Tinto's Student Integration Model** (1975) | Sociology (Durkheim) | Academic & social integration drive engagement. Social integration weighted lower in ODE context. |
-| 2 | **Bean & Metzner** (1985) | Non-traditional students | Work, family and financial pressures reduce engagement; coping and temporary environmental shocks model stress responses. A shock of duration D lowers engagement in exactly D weeks, its arrival week included; a severe one can move a student from Baulke phase 2 to 3 in any of those weeks, the last one too, and a new shock can arrive in the following week at the earliest. A separate unavoidable-withdrawal process can end participation immediately, independently of Baulke phase progression. |
+| 2 | **Bean & Metzner** (1985) | Non-traditional students | Work, family and financial pressures reduce engagement; coping and temporary environmental shocks model stress responses. A shock of duration D lowers engagement in D weeks, its arrival week included, unless the term ends or the student leaves first (an unfinished shock is not carried into the next term); a severe one can move a student from Baulke phase 2 to 3 in any of those weeks, the last one too, and a new shock can arrive in the following week at the earliest. A separate unavoidable-withdrawal process can end participation immediately, independently of Baulke phase progression. |
 | 3 | **Kember's Process Model** (1989) | Distance education | Dynamic `perceived_cost_benefit` recalculated on graded items, exam weeks or persistent missed streaks. The missed-event penalty additionally requires a new miss that week; existing cost-benefit effects persist. Every assignment and exam score of the week enters the quality term, including a score of 0. |
 | 4 | **Moore's Transactional Distance** (1993) | Distance education | Course structure and dialogue interact with learner autonomy. |
 | 5 | **Self-Determination Theory** (Deci & Ryan, 1985) | Psychology | Intrinsic/extrinsic motivation and amotivation predict persistence. |
@@ -225,7 +225,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1619 pytest tests across 67 files
+├── tests/                       # 1621 pytest tests across 67 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -278,7 +278,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1619 pytest tests across 67 files:
+1621 pytest tests across 67 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -336,7 +336,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_report.py` | 11 | SynthEd report generation module |
 | `test_semester.py` | 26 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 2 | sensitivity analysis module |
-| `test_shock_lifecycle.py` | 13 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
+| `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 48 | Sobol sensitivity analysis |
 | `test_social_network.py` | 11 | SocialNetwork |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |

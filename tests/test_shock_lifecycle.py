@@ -156,3 +156,28 @@ def test_shock_week_records_cannot_be_supplied_as_overrides(name):
     with pytest.raises(ValueError, match=f"{name} is engine-owned"):
         SimulationEngine(ODLEnvironment(), seed=42).run(
             [_pressure_free_student()], weeks=1, initial_state_overrides={"s": {name: 1}})
+
+
+def test_recovery_takes_priority_over_a_severe_active_shock():
+    engine, state = _engine(), _phase_two_state()
+    with patch.object(engine.bean_metzner, "stochastic_pressure_event",
+                      return_value=(2, 0.8)):
+        _, ctx = _contribute(engine, state, 1)
+    state.current_engagement = 0.6
+
+    engine.baulke.on_post_peer_step(ctx)
+
+    assert state.env_shock_active_week == 1
+    assert state.dropout_phase == 1
+
+
+def test_negative_remaining_counter_is_not_an_active_shock():
+    engine = _engine()
+    state = _phase_two_state(env_shock_remaining=-1, env_shock_magnitude=0.8)
+    with patch.object(engine.bean_metzner, "stochastic_pressure_event",
+                      return_value=(0, 0.0)) as draw:
+        delta, _ = _contribute(engine, state, 1)
+
+    assert delta == 0.0
+    assert draw.call_count == 1
+    assert state.env_shock_active_week is None

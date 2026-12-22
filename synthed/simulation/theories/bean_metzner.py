@@ -114,7 +114,7 @@ class BeanMetznerPressure:
             raise ValueError("shock weeks must be consecutive")
         state.env_shock_last_processed_week = week
         state.env_shock_active_week = None
-        if state.env_shock_remaining == 0:
+        if state.env_shock_remaining <= 0:
             # Cleared here, not when the counter runs out, because the dropout
             # phase step still reads the magnitude in the last active week.
             state.env_shock_magnitude = 0.0
@@ -127,7 +127,7 @@ class BeanMetznerPressure:
                     "details": f"Environmental shock (magnitude={magnitude:.2f}, duration={duration}w)",
                     "impact": -magnitude * self._SHOCK_ENGAGEMENT_FACTOR,
                 })
-        if state.env_shock_remaining == 0:
+        if state.env_shock_remaining <= 0:
             return 0.0
         state.env_shock_active_week = week
         state.env_shock_remaining -= 1
