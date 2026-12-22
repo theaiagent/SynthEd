@@ -13,8 +13,10 @@ from synthed.analysis.sobol_sensitivity import (
     SobolParameter,
     SobolResult,
 )
+from synthed.analysis import sobol_sensitivity
 from synthed.analysis._sim_runner import run_simulation_with_overrides
 from tests._parallel_fakes import (
+    VALID_METRICS,
     always_failing_worker,
     die_on_first_sighting_worker,
     echo_first_param_worker,
@@ -654,7 +656,26 @@ class TestParallelRetryWiring:
         # Shrink the worker timeout so the parallel pass times out in ~seconds
         # (as_completed budget = _WORKER_TIMEOUT_S * n_total) while the first
         # sighting of each sample hangs past it.
+        production_timeout = sobol_sensitivity._WORKER_TIMEOUT_S
         monkeypatch.setattr("synthed.analysis.sobol_sensitivity._WORKER_TIMEOUT_S", 1)
+        # The same constant bounds each isolated retry, and one second does not
+        # reliably cover starting a fresh worker process on a loaded machine.
+        # Restore the production value before delegating to the real retry.
+        real_isolated_run = SobolAnalyzer._run_sample_isolated
+
+        isolated_overrides = []
+
+        def isolated_run_with_production_timeout(worker, overrides):
+            isolated_overrides.append(overrides)
+            monkeypatch.setattr(
+                "synthed.analysis.sobol_sensitivity._WORKER_TIMEOUT_S", production_timeout,
+            )
+            return real_isolated_run(worker, overrides)
+
+        monkeypatch.setattr(
+            SobolAnalyzer, "_run_sample_isolated",
+            staticmethod(isolated_run_with_production_timeout),
+        )
         monkeypatch.setenv("SOBOL_FLAKY_DIR", str(tmp_path))
         monkeypatch.setattr(
             "synthed.analysis.sobol_sensitivity.run_simulation_with_overrides",
@@ -665,6 +686,9 @@ class TestParallelRetryWiring:
         samples = analyzer.generate_samples(1)  # 1 * (1 + 2) = 3 rows
         with caplog.at_level(logging.WARNING, logger="synthed.analysis.sobol_sensitivity"):
             outputs = analyzer._run_simulations(samples)
-        assert len(outputs) == len(samples)
-        assert all(isinstance(o, dict) and o.get("mean_engagement") is not None for o in outputs)
+        assert outputs == [VALID_METRICS] * len(samples)
+        # Every unfinished sample went through the isolated retry, in order.
+        assert isolated_overrides == [
+            {"config.dropout_base_rate": float(row[0])} for row in samples
+        ]
         assert any("exceeded its time budget" in r.getMessage() for r in caplog.records)
