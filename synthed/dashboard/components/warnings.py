@@ -6,6 +6,8 @@ from typing import Any
 
 from ..config_bridge import check_warning
 
+_OULAD_SUPPORTED_SEMESTERS = 1
+
 
 def validate_config(values: dict[str, Any]) -> list[dict[str, str]]:
     """Run all validation checks and return list of warning/error dicts.
@@ -49,6 +51,19 @@ def validate_config(values: dict[str, Any]) -> list[dict[str, str]]:
         issues.append({
             "field": "CLIP_LO/CLIP_HI",
             "message": f"CLIP_LO ({clip_lo}) must be < CLIP_HI ({clip_hi})",
+            "level": "error",
+        })
+
+    # Cross-field: the pipeline rejects this pair at run time; reporting it
+    # here stops the run before any output directory is created.
+    n_semesters = values.get("n_semesters", _OULAD_SUPPORTED_SEMESTERS)
+    if values.get("export_oulad", False) and n_semesters != _OULAD_SUPPORTED_SEMESTERS:
+        issues.append({
+            "field": "OULAD export",
+            "message": (
+                f"OULAD export supports a single semester only (Semesters is {n_semesters}); "
+                "set Semesters to 1 or turn off Export OULAD Format"
+            ),
             "level": "error",
         })
 
