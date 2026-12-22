@@ -71,9 +71,11 @@ def test_real_runner_preserves_each_observed_network():
         StudentFactory(seed=42).generate_population(12))]
     engine = SimulationEngine(ODLEnvironment(total_weeks=6), seed=42)
     captured = []
+    live_networks = []
     original = engine.run
     def observe(*args, **kwargs):
         result = original(*args, **kwargs)
+        live_networks.append(result[2])
         captured.append((deepcopy(result[2]._adjacency), result[2]._link_count))
         return result
     with patch.object(engine, "run", side_effect=observe):
@@ -81,6 +83,7 @@ def test_real_runner_preserves_each_observed_network():
     for term, expected in zip(result.semester_results, captured, strict=True):
         assert (term.network._adjacency, term.network._link_count) == expected
         assert term.network is not result.final_network
+    assert all(network is result.final_network for network in live_networks)
     result.final_network.add_link("external", "peer")
     assert all(t.network.get_link("external", "peer") is None
                for t in result.semester_results)
