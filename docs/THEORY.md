@@ -84,7 +84,7 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 |---|--------|--------|-----------------|
 | 1 | **Tinto's Student Integration Model** (1975) | Sociology (Durkheim) | Academic & social integration drive engagement. Social integration weighted lower in ODE context. |
 | 2 | **Bean & Metzner** (1985) | Non-traditional students | Work, family and financial pressures reduce engagement; coping and temporary environmental shocks model stress responses. A separate unavoidable-withdrawal process can end participation immediately, independently of Baulke phase progression. |
-| 3 | **Kember's Process Model** (1989) | Distance education | Dynamic `perceived_cost_benefit` recalculated on graded items, exam weeks or persistent missed streaks. The missed-event penalty additionally requires a new miss that week; existing cost-benefit effects persist. |
+| 3 | **Kember's Process Model** (1989) | Distance education | Dynamic `perceived_cost_benefit` recalculated on graded items, exam weeks or persistent missed streaks. The missed-event penalty additionally requires a new miss that week; existing cost-benefit effects persist. Every assignment and exam score of the week enters the quality term, including a score of 0. |
 | 4 | **Moore's Transactional Distance** (1993) | Distance education | Course structure and dialogue interact with learner autonomy. |
 | 5 | **Self-Determination Theory** (Deci & Ryan, 1985) | Psychology | Intrinsic/extrinsic motivation and amotivation predict persistence. |
 | 6 | **Community of Inquiry** (Garrison et al., 2000) | Online learning | Three presences (social, cognitive, teaching) co-evolve with Tinto's integration. |
@@ -153,9 +153,9 @@ SynthEd supports two grading methods via `GradingConfig`:
 - **Absolute grading** (default): Eligible students are classified against fixed thresholds (`pass_threshold`, `distinction_threshold`) after applying `grade_floor + (1 - grade_floor) * raw_semester_grade`.
 - **Relative grading** (`grading_method="relative"`): Applies t-score standardization to raw semester grades of eligible students, divides the resulting scores by 100, and classifies them using the same thresholds. Automatically falls back to absolute grading with fewer than 2 eligible students or zero or near-zero raw-score variance (std < 1e-9). Optional dual-hurdle checks still use floor-adjusted component scores.
 
-The engine keeps two performance tracks: `cumulative_gpa` is the mean floor-adjusted assignment/exam quality on a 4.0 scale, while `perceived_mastery` is the raw mean quality on [0, 1] (0.5 before any graded items). Kember, SDT competence and Baulke's mastery conditions use the raw track. `SimulationState.semester_grade` is a separate raw [0, 1] value or `None`, calculated from the configured assessment mode and components. Outcomes are `Withdrawn`, `Fail`, `Pass` or `Distinction`; withdrawal takes precedence, and missing required grading inputs or unmet eligibility requirements produce `Fail`.
+The engine keeps two performance tracks: `cumulative_gpa` is the mean floor-adjusted assignment/exam quality on a 4.0 scale, while `perceived_mastery` is the raw mean quality on [0, 1] (0.5 before any graded items). Kember, SDT competence and Baulke's mastery conditions use the raw track. `SimulationState.semester_grade` is a separate raw [0, 1] value or `None`, calculated from the configured assessment mode and components. Its final component is the equally weighted aggregate of the per-course finals taken within the simulated horizon: a missed final is recorded as missing, is left out of the average under every `missing_policy`, and with none taken there is no final. Equal weighting is a design decision, not an empirical coefficient. Outcomes are `Withdrawn`, `Fail`, `Pass` or `Distinction`; withdrawal takes precedence, and missing required grading inputs or unmet eligibility requirements produce `Fail`.
 
-The standard `outcomes.csv` exports transcript GPA as `final_gpa` (blank when no items were graded). It does not currently export `semester_grade`, `perceived_mastery` or the categorical `outcome`; the pipeline report includes aggregate outcome counts, and the optional OULAD export includes `final_result`.
+The standard `outcomes.csv` exports transcript GPA as `final_gpa` (blank when no items were graded). It does not currently export `semester_grade`, `perceived_mastery` or the categorical `outcome`; the pipeline report includes aggregate outcome counts, and the optional OULAD export writes the categorical `outcome` unchanged as `final_result`, repeated on each course row of the student because outcomes are assigned per learner.
 
 ---
 
@@ -221,7 +221,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1280 pytest tests across 55 files
+├── tests/                       # 1492 pytest tests across 62 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -274,7 +274,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1280 pytest tests across 55 files:
+1492 pytest tests across 62 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -286,7 +286,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
 | `test_coverage_boost.py` | 37 | boost coverage from 93% to 95%+. |
 | `test_coverage_gaps.py` | 8 | close remaining coverage gaps |
-| `test_dashboard.py` | 42 | SynthEd Dashboard config bridge, distribution normalization, and charts |
+| `test_dashboard.py` | 50 | SynthEd Dashboard config bridge, distribution normalization, and charts |
 | `test_dashboard_a11y.py` | 5 | dashboard (audit P1-6/P1-7/P1-10/P3-2). |
 | `test_dashboard_calibrate.py` | 40 | the Calibrate tab UI components (PR B scorecard) |
 | `test_dashboard_nav.py` | 3 | the two-tab mode-split skeleton (PR A). |
@@ -298,12 +298,15 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_environment.py` | 7 | ODLEnvironment |
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
 | `test_factory.py` | 26 | StudentFactory population generation |
+| `test_final_aggregation.py` | 38 | Per-course final scores and their equally weighted semester aggregate |
 | `test_gpa.py` | 9 | GPA/academic success computation |
 | `test_grading.py` | 49 | GradingConfig and grading utilities |
 | `test_horizon_diagnostics.py` | 20 | Guard the diagnostic observer against changing the stochastic model |
 | `test_institutional_config.py` | 15 | InstitutionalConfig validation, scale_by, defaults |
 | `test_institutional_integration.py` | 5 | InstitutionalConfig wired into SimulationEngine |
+| `test_interaction_scores.py` | 17 | Standard interactions CSV: a score cell is present for scored event types, including zero |
 | `test_kember_events.py` | 18 | Kember current-week missed events, persistent feedback and engine integration |
+| `test_kember_zero_scores.py` | 13 | Kember cost-benefit feedback counts a graded score of zero as a score |
 | `test_llm_cache.py` | 9 | LLM cache TTL expiry and LRU eviction |
 | `test_llm_client.py` | 28 | LLMClient with mocked OpenAI API |
 | `test_llm_cost_warning.py` | 11 | LLM cost estimation and warning system |
@@ -313,7 +316,11 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_network_scaling.py` | 7 | network scaling: sampling, degree caps, backward compatibility |
 | `test_nsga2_calibrator.py` | 25 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
-| `test_oulad_export.py` | 35 | OULAD-compatible export |
+| `test_oulad_enrollments.py` | 27 | Term-start course enrollments: recorded by the engine, exported as registrations |
+| `test_oulad_export.py` | 42 | OULAD-compatible export |
+| `test_oulad_export_scope.py` | 35 | OULAD export scope: one term only, and no output when a request is rejected |
+| `test_oulad_identities.py` | 34 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
+| `test_oulad_outcomes.py` | 33 | OULAD final_result: the grading engine's outcome is exported unchanged |
 | `test_pareto_utils.py` | 19 | Pareto dominance, front extraction, utilities |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_pipeline_config.py` | 40 | PipelineConfig frozen dataclass |

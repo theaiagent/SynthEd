@@ -29,6 +29,7 @@ from .engine_config import EngineConfig
 from .environment import ODLEnvironment
 from .grading import (
     GradingConfig,
+    aggregate_final_score,
     assign_outcomes as _assign_outcomes,
 )
 from .institutional import InstitutionalConfig, scale_by
@@ -50,6 +51,11 @@ from .theories.protocol import TheoryContext
 from .state import CommunityOfInquiryState, SimulationState, InteractionRecord
 
 logger = logging.getLogger(__name__)
+
+# State fields the engine records itself; callers cannot supply them.
+_ENGINE_OWNED_FIELDS = (
+    "courses_enrolled", "final_courses_expected", "final_scores_by_course",
+)
 
 
 class SimulationEngine:
@@ -174,6 +180,10 @@ class SimulationEngine:
             initial_state_overrides: Per-student state attribute overrides, keyed
                 by student ID.  Applied after default state initialization to
                 carry forward evolved values from a previous semester.
+                ``courses_enrolled``, ``final_courses_expected`` and
+                ``final_scores_by_course`` are recorded by the engine in each
+                run and cannot be overridden; ``final_score`` always restarts
+                as ``None``.
             initial_network: Pre-existing social network to continue from
                 (e.g., carried over from a previous semester).
 
@@ -207,10 +217,23 @@ class SimulationEngine:
 
         # Apply per-student state overrides (multi-semester carry-over)
         if initial_state_overrides:
+            # Checked for every student before any override is applied: an
+            # earlier term's record must not be carried into this one.
+            for name in _ENGINE_OWNED_FIELDS:
+                if any(name in o for o in initial_state_overrides.values()):
+                    raise ValueError(f"{name} is engine-owned")
             for sid, overrides in initial_state_overrides.items():
                 if sid in states:
                     for key, value in overrides.items():
                         setattr(states[sid], key, value)
+
+        # Record the term-start selection once, after overrides so an explicit
+        # starting course list counts. The active list is copied so a caller's
+        # list is not shared with the state.
+        for state in states.values():
+            state.courses_active = list(state.courses_active)
+            state.courses_enrolled = tuple(state.courses_active)
+            self._start_final_records(state, weeks)
 
         for week in range(1, weeks + 1):
             week_context = self.env.get_week_context(week)
@@ -275,6 +298,20 @@ class SimulationEngine:
         _assign_outcomes(states, self.grading_config)
 
         return all_records, states, self.network
+
+    def _start_final_records(self, state: SimulationState, weeks: int) -> None:
+        """Clear a carried-over final and record which finals the horizon expects.
+
+        Runs after the starting overrides, so no final from an earlier term
+        reaches this one; the per-course scores start empty because callers
+        cannot supply them. Enrolled ids unknown to the environment have no
+        final and are not expected.
+        """
+        state.final_score = None
+        state.final_courses_expected = tuple(
+            course.id for course in self.env.courses
+            if course.id in state.courses_enrolled and 1 <= course.final_week <= weeks
+        )
 
     def _record_graded_item(self, state: SimulationState, quality: float) -> None:
         """Update cumulative GPA with a graded item (assignment or exam).
@@ -476,7 +513,8 @@ class SimulationEngine:
             if exam_type == "midterm":
                 state.midterm_exam_scores.append(exam_quality)
             elif exam_type == "final":
-                state.final_score = exam_quality
+                state.final_scores_by_course[course.id] = exam_quality
+                state.final_score = aggregate_final_score(state)
             state.memory.append({"week": week, "event_type": "exam",
                                  "details": f"{exam_type.title()} for {course.id} ({exam_quality:.0%})",
                                  "impact": exam_quality - 0.5})

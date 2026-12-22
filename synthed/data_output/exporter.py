@@ -15,6 +15,11 @@ from ..simulation.state import InteractionRecord, SimulationState
 from ..simulation.social_network import SocialNetwork
 
 
+# Whether an event has a score is a property of its type, not of the value:
+# a real 0 must stay distinguishable from an event that is never scored.
+_SCORED_INTERACTION_TYPES: frozenset[str] = frozenset({"assignment_submit", "exam", "forum_post"})
+
+
 class DataExporter:
     """
     Export simulation outputs to research-ready CSV files.
@@ -150,7 +155,9 @@ class DataExporter:
                     "course_id": r.course_id, "interaction_type": r.interaction_type,
                     "timestamp_offset_hours": round(r.timestamp_offset_hours, 2),
                     "duration_minutes": r.duration_minutes,
-                    "quality_score": r.quality_score if r.quality_score > 0 else "",
+                    "quality_score": (
+                        r.quality_score if r.interaction_type in _SCORED_INTERACTION_TYPES else ""
+                    ),
                     "device": r.metadata.get("device", ""),
                     "is_late": r.metadata.get("is_late", ""),
                     "exam_type": r.metadata.get("exam_type", ""),
