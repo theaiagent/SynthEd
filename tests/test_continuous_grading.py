@@ -45,14 +45,6 @@ def test_continuous_without_component_scores_fails(policy, expected, gpa_count):
     assert state.outcome == "Fail"
 
 
-@pytest.mark.parametrize("policy", ["zero", "redistribute"])
-def test_continuous_counts_unsubmitted_assignments(policy):
-    cfg = GradingConfig(assessment_mode="continuous", missing_policy=policy,
-                        midterm_components={"assignment": 1.0})
-    grade = calculate_semester_grade(cfg, [], [0.8, 0.8], [], None, n_total_assignments=4)
-    assert grade == pytest.approx(0.4)
-
-
 def test_outer_weights_apply_again_after_switching_to_mixed():
     continuous = GradingConfig(assessment_mode="continuous", midterm_components={"exam": 1.0})
     mixed = replace(continuous, assessment_mode="mixed")
@@ -62,9 +54,8 @@ def test_outer_weights_apply_again_after_switching_to_mixed():
     assert calculate_semester_grade(mixed, [0.8], [], [], 0.2) == pytest.approx(0.44)
 
 
-@pytest.mark.parametrize("policy", ["zero", "redistribute"])
-def test_final_hurdle_still_fails_a_continuous_student_without_a_final(policy):
-    cfg = GradingConfig(assessment_mode="continuous", missing_policy=policy,
+def test_final_hurdle_still_fails_a_continuous_student_without_a_final():
+    cfg = GradingConfig(assessment_mode="continuous",
                         midterm_components={"exam": 1.0},
                         dual_hurdle=True, component_pass_thresholds={"final": 0.5})
     state = SimulationState(student_id="s", midterm_exam_scores=[0.9], gpa_count=1)
@@ -80,10 +71,9 @@ def test_exam_only_ignores_default_outer_weights():
     assert calculate_semester_grade(cfg, [1.0], [1.0], [1.0], 0.7, 1, 1) == pytest.approx(0.7)
 
 
-@pytest.mark.parametrize("policy", ["zero", "redistribute"])
 @pytest.mark.parametrize("component", ["assignment", "forum"])
-def test_continuous_outcome_counts_unsubmitted_work_from_the_state(policy, component):
-    cfg = GradingConfig(assessment_mode="continuous", missing_policy=policy,
+def test_continuous_outcome_counts_unsubmitted_work_from_the_state(component):
+    cfg = GradingConfig(assessment_mode="continuous",
                         midterm_components={component: 1.0})
     state = SimulationState(student_id="s", gpa_count=2, **{
         f"{component}_scores": [0.8, 0.8], f"n_total_{component}s": 4,

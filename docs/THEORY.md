@@ -225,7 +225,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1611 pytest tests across 66 files
+├── tests/                       # 1606 pytest tests across 66 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -278,7 +278,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1611 pytest tests across 66 files:
+1606 pytest tests across 66 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -288,7 +288,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
-| `test_continuous_grading.py` | 23 | Continuous grading returns the full weighted component aggregate |
+| `test_continuous_grading.py` | 18 | Continuous grading returns the full weighted component aggregate |
 | `test_coverage_boost.py` | 37 | boost coverage from 93% to 95%+. |
 | `test_coverage_gaps.py` | 8 | close remaining coverage gaps |
 | `test_dashboard.py` | 50 | SynthEd Dashboard config bridge, distribution normalization, and charts |
