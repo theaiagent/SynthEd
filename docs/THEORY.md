@@ -68,7 +68,7 @@ flowchart TD
     end
 ```
 
-`SimulationEngine.run()` returns `(records, states, network)`: a list of `InteractionRecord`, a dictionary of `SimulationState` keyed by student ID, and a `SocialNetwork`. `MultiSemesterRunner` repeats the engine with carry-over between semesters. Unavoidable withdrawal skips that student's remaining weekly activity; GPA and mastery are updated during assignment/exam processing, before the individual theory updates. Weekly engagement is recorded after peer influence and the Baulke update.
+`SimulationEngine.run()` returns `(records, states, network)`: a list of `InteractionRecord`, a dictionary of `SimulationState` keyed by student ID, and a `SocialNetwork`. `MultiSemesterRunner` repeats the engine with carry-over between semesters. One live network runs through all semesters and is returned as `final_network`; each `SemesterResult.network` is a separate end-of-semester snapshot (`SocialNetwork.snapshot()`) that later decay or new links do not change. Unavoidable withdrawal skips that student's remaining weekly activity; GPA and mastery are updated during assignment/exam processing, before the individual theory updates. Weekly engagement is recorded after peer influence and the Baulke update.
 
 The environment produces one institution-wide context per week. The `TheoryContext` built for each student holds a copy whose `is_exam_week` flag is true only when a course in that student's current `courses_active` list has its midterm or final that week, whether or not the student sits the exam. Exam-week stress and Kember's cost-benefit recalculation both read this flag. The collective network step keeps the institution-wide context, and events such as `positive_event` still apply to every student.
 

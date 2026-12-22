@@ -41,6 +41,15 @@ class SocialNetwork:
         self._link_count: int = 0
         self._adjacency: dict[str, dict[str, PeerLink]] = {}
 
+    def snapshot(self) -> SocialNetwork:
+        """Return an independent copy; frozen PeerLink objects are shared."""
+        copied = SocialNetwork()
+        copied._link_count = self._link_count
+        copied._adjacency = {
+            source: dict(neighbors) for source, neighbors in self._adjacency.items()
+        }
+        return copied
+
     def add_link(
         self, source_id: str, target_id: str,
         strength: float = 0.1, link_type: str = "forum",

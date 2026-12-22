@@ -400,6 +400,13 @@ Validation concatenates observed engagement histories across terms separately an
 uses the full simulation horizon for global dropout weeks. Theory state continues
 to use semester-local histories.
 
+When you call `MultiSemesterRunner` directly, each `SemesterResult.network` is an
+independent snapshot of the peer network at the end of that semester, taken before
+the break decay. The simulation continues on one live network, which is returned as
+`MultiSemesterResult.final_network`. Later semesters, and changes you make to the
+final network or to a snapshot, do not alter the other snapshots. Use
+`SocialNetwork.snapshot()` to take such a copy yourself.
+
 ---
 
 ## 🏛️ Benchmark Profiles
