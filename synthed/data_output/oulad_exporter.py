@@ -31,6 +31,21 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+_SINGLE_TERM_SEMESTER = 1
+_FIRST_TERM_WEEK = 1
+
+
+def _is_term_week(week: object, last_week: int) -> bool:
+    """True for a plain ``int`` week inside the term; ``bool`` is not a week."""
+    return type(week) is int and _FIRST_TERM_WEEK <= week <= last_week
+
+
+def _single_term_error(student_id: str, field: str, value: object, rule: str) -> str:
+    return (
+        f"OULAD single-term export cannot use student {student_id!r}: "
+        f"{field}={value!r} {rule}; multi-semester support is tracked in TRACK-04"
+    )
+
 
 class OuladExporter:
     """Export simulation data in OULAD-compatible 7-table format."""
@@ -39,6 +54,39 @@ class OuladExporter:
         self.output_dir = Path(output_dir) / "oulad"
         self.rng = np.random.default_rng(seed)
 
+    def _validate_single_term(
+        self,
+        records: list[InteractionRecord],
+        states: dict[str, SimulationState],
+        environment: ODLEnvironment,
+    ) -> None:
+        """Reject data that one OULAD presentation cannot hold.
+
+        The catalogs cover a single term, so a later semester or a week past
+        ``environment.total_weeks`` would be dropped or dated outside the
+        presentation instead of exported.
+        """
+        last_week = environment.total_weeks
+        for record in records:
+            semester = record.metadata.get("semester", _SINGLE_TERM_SEMESTER)
+            if type(semester) is not int or semester != _SINGLE_TERM_SEMESTER:
+                raise ValueError(_single_term_error(
+                    record.student_id, "metadata['semester']", semester,
+                    f"must be the integer {_SINGLE_TERM_SEMESTER} when present",
+                ))
+            if not _is_term_week(record.week, last_week):
+                raise ValueError(_single_term_error(
+                    record.student_id, "week", record.week,
+                    f"must be an integer from {_FIRST_TERM_WEEK} to {last_week}",
+                ))
+        for student_id, state in states.items():
+            dropout_week = state.dropout_week
+            if dropout_week is not None and not _is_term_week(dropout_week, last_week):
+                raise ValueError(_single_term_error(
+                    student_id, "dropout_week", dropout_week,
+                    f"must be None or an integer from {_FIRST_TERM_WEEK} to {last_week}",
+                ))
+
     def export_all(
         self,
         students: list[StudentPersona],
@@ -46,7 +94,12 @@ class OuladExporter:
         states: dict[str, SimulationState],
         environment: ODLEnvironment,
     ) -> dict[str, str]:
-        """Export all 7 OULAD tables. Returns dict of table_name -> filepath."""
+        """Export all 7 OULAD tables. Returns dict of table_name -> filepath.
+
+        Raises:
+            ValueError: If the data does not fit one term. Nothing is written.
+        """
+        self._validate_single_term(records, states, environment)
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
         presentation = semester_to_presentation(environment.semester_name)
