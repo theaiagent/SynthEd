@@ -324,9 +324,7 @@ class OuladExporter:
             writer = csv.DictWriter(f, fieldnames=STUDENT_REGISTRATION_COLUMNS, quoting=csv.QUOTE_ALL)
             writer.writeheader()
             for student in students:
-                state = states.get(student.id)
-                if state is None:
-                    continue
+                state = states[student.id]
                 student_int_id = id_map.get(student.id, 0)
                 reg_date = int(self.rng.integers(-180, -10))
                 unreg_date = ""

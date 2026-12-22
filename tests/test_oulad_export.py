@@ -167,9 +167,7 @@ class TestOuladExportIntegration:
         oulad_dir, _, students, _, env = oulad_output
         with open(oulad_dir / "studentInfo.csv", encoding="utf-8") as f:
             rows = list(csv.DictReader(f))
-        # students * courses (some may be missing if state is None)
-        assert len(rows) > 0
-        assert len(rows) <= len(students) * len(env.courses)
+        assert len(rows) == len(students) * len(env.courses)
 
     def test_final_result_vocabulary(self, oulad_output):
         oulad_dir, _, students, states, _ = oulad_output
