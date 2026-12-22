@@ -331,16 +331,17 @@ def _compute_midterm_aggregate(state: SimulationState, cfg: GradingConfig) -> fl
     return result
 
 
-def aggregate_final_score(state: SimulationState, cfg: GradingConfig) -> float | None:
+def aggregate_final_score(state: SimulationState) -> float | None:
     """Combine a student's per-course finals into one raw [0, 1] semester final.
 
     Every expected course has the same weight. That is a design decision (the
     model has no course credits), not an empirical coefficient.
 
-    ``missing_policy="zero"`` divides by the number of expected finals, so a
-    missed final counts as zero; ``"redistribute"`` averages the finals taken.
-    Returns ``None`` when no final is expected or none was taken: a student
-    without any final must not pass on the grade floor alone.
+    Only the finals actually taken are averaged. A missed final is recorded
+    as missing (expected, but without a score) and is neither counted as zero
+    nor affected by ``missing_policy``: a student who did not sit an exam has
+    no result for it. Returns ``None`` when no final is expected or none was
+    taken: a student without any final must not pass on the grade floor alone.
 
     States without expected-course provenance (``final_courses_expected`` is
     ``None``) and without per-course scores keep their scalar ``final_score``.
@@ -362,9 +363,8 @@ def aggregate_final_score(state: SimulationState, cfg: GradingConfig) -> float |
         raise ValueError("final scores must be finite values in [0, 1]")
     if not expected or not scores:
         return None
-    denominator = len(expected) if cfg.missing_policy == "zero" else len(scores)
     # Sorted ids and fsum keep the result independent of course order.
-    return math.fsum(scores[cid] for cid in sorted(scores)) / denominator
+    return math.fsum(scores[cid] for cid in sorted(scores)) / len(scores)
 
 
 def _filter_eligible_states(
@@ -399,7 +399,7 @@ def _filter_eligible_states(
             if adjusted_midterm < cfg.exam_eligibility_threshold:
                 state.outcome = "Fail"
                 continue
-        state.final_score = aggregate_final_score(state, cfg)
+        state.final_score = aggregate_final_score(state)
         grade = calculate_semester_grade(
             cfg,
             midterm_exam_scores=state.midterm_exam_scores,

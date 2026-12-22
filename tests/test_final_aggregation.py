@@ -81,35 +81,37 @@ def test_both_finals_survive(mode, order):
 
 class TestAggregateFinalScore:
     @pytest.mark.parametrize("policy,expected,scores,result", [
-        ("zero", ("A", "B"), {"A": 0.8}, 0.4),
+        ("zero", ("A", "B"), {"A": 0.8}, 0.8),
         ("redistribute", ("A", "B"), {"A": 0.8}, 0.8),
+        ("zero", ("A", "B", "C"), {"A": 0.2, "C": 0.8}, 0.5),
         ("zero", ("A", "B"), {"A": 0.0, "B": 0.8}, 0.4),
         ("redistribute", ("A", "B"), {"A": 0.0, "B": 0.8}, 0.4),
     ])
-    def test_missing_finals_follow_the_policy(self, policy, expected, scores, result):
-        cfg = GradingConfig(missing_policy=policy)
-        assert aggregate_final_score(_state(expected, scores), cfg) == pytest.approx(result)
+    def test_missed_finals_are_left_out_under_every_policy(
+        self, policy, expected, scores, result,
+    ):
+        cfg = GradingConfig(missing_policy=policy, midterm_components={"exam": 1.0})
+        state = _state(expected, scores, midterm_exam_scores=[0.5])
+        assert aggregate_final_score(state) == pytest.approx(result)
 
-    @pytest.mark.parametrize("policy", _POLICIES)
+        assign_outcomes({"s": state}, cfg)
+
+        assert state.final_score == pytest.approx(result)
+
     @pytest.mark.parametrize("expected", [(), ("A", "B")])
-    def test_no_final_taken_has_no_aggregate(self, policy, expected):
+    def test_no_final_taken_has_no_aggregate(self, expected):
         # The stale scalar must not stand in for finals known to be missing.
-        state = _state(expected, final_score=0.9)
-        assert aggregate_final_score(state, GradingConfig(missing_policy=policy)) is None
+        assert aggregate_final_score(_state(expected, final_score=0.9)) is None
 
-    @pytest.mark.parametrize("policy", _POLICIES)
-    def test_scalar_without_provenance_is_kept(self, policy):
-        state = SimulationState(student_id="s", final_score=0.7)
-        assert aggregate_final_score(state, GradingConfig(missing_policy=policy)) == 0.7
+    def test_scalar_without_provenance_is_kept(self):
+        assert aggregate_final_score(SimulationState(student_id="s", final_score=0.7)) == 0.7
 
-    @pytest.mark.parametrize("policy", _POLICIES)
-    def test_result_does_not_depend_on_order(self, policy):
-        cfg = GradingConfig(missing_policy=policy)
+    def test_result_does_not_depend_on_order(self):
         scores = {"A": 0.1, "B": 0.2, "C": 0.3}
         ids = tuple(scores)
         forward = _state(ids, scores)
         backward = _state(ids[::-1], dict(reversed(scores.items())))
-        assert aggregate_final_score(forward, cfg) == aggregate_final_score(backward, cfg)
+        assert aggregate_final_score(forward) == aggregate_final_score(backward)
 
     @pytest.mark.parametrize("expected,scores,message", [
         (None, {"A": 0.5}, "require expected-course provenance"),
@@ -123,7 +125,7 @@ class TestAggregateFinalScore:
     ])
     def test_invalid_input_is_rejected(self, expected, scores, message):
         with pytest.raises(ValueError, match=message):
-            aggregate_final_score(_state(expected, scores), GradingConfig())
+            aggregate_final_score(_state(expected, scores))
 
 
 class TestOutcomes:
@@ -141,15 +143,15 @@ class TestOutcomes:
         assert state.semester_grade is None
         assert state.outcome == "Fail"
 
-    def test_one_of_two_finals_halves_the_final_component(self):
+    def test_one_of_two_finals_is_the_whole_final_component(self):
         cfg = GradingConfig(missing_policy="zero", midterm_components={"exam": 1.0})
         state = _state(("A", "B"), {"A": 0.8}, midterm_exam_scores=[0.5])
 
         assign_outcomes({"s": state}, cfg)
 
-        assert state.final_score == pytest.approx(0.4)
-        assert state.semester_grade == calculate_semester_grade(cfg, [0.5], [], [], 0.4)
-        assert state.semester_grade == pytest.approx(0.44)
+        assert state.final_score == pytest.approx(0.8)
+        assert state.semester_grade == calculate_semester_grade(cfg, [0.5], [], [], 0.8)
+        assert state.semester_grade == pytest.approx(0.68)
 
     @pytest.mark.parametrize("method", ["absolute", "relative"])
     def test_final_hurdle_uses_the_aggregate(self, method):
@@ -222,7 +224,7 @@ class TestEngineStart:
 
         assert state.final_courses_expected == ("A", "B")
         assert set(state.final_scores_by_course) == {"B"}
-        assert state.final_score == pytest.approx(state.final_scores_by_course["B"] / 2)
+        assert state.final_score == state.final_scores_by_course["B"]
 
     def test_course_dropped_mid_run_stays_expected(self):
         student = StudentPersona(id="s", enrolled_courses=2)
@@ -242,9 +244,7 @@ class TestEngineStart:
 
         assert states["s"].final_courses_expected == ("A", "B")
         assert set(states["s"].final_scores_by_course) == {"B"}
-        assert states["s"].final_score == pytest.approx(
-            states["s"].final_scores_by_course["B"] / 2
-        )
+        assert states["s"].final_score == states["s"].final_scores_by_course["B"]
 
     @pytest.mark.parametrize("policy", _POLICIES)
     @pytest.mark.parametrize("seed", _SEEDS)
@@ -261,7 +261,7 @@ class TestEngineStart:
         for state in completed:
             assert state.final_courses_expected == state.courses_enrolled
             assert set(state.final_scores_by_course) <= set(state.final_courses_expected)
-            assert state.final_score == aggregate_final_score(state, cfg)
+            assert state.final_score == aggregate_final_score(state)
 
 
 @pytest.mark.parametrize("n_finals", [1, 2, 3])
@@ -276,7 +276,7 @@ def test_each_final_is_one_graded_item(n_finals):
         engine._sim_exam(StudentPersona(id="s"), state, course, 0.5, _SHORT_TERM_WEEKS)
 
     assert len(state.final_scores_by_course) == n_finals
-    assert state.final_score == aggregate_final_score(state, engine.grading_config)
+    assert state.final_score == aggregate_final_score(state)
     assert state.gpa_count == state.perceived_mastery_count == n_finals
     assert state.perceived_mastery_sum == pytest.approx(
         sum(state.final_scores_by_course.values())

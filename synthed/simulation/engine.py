@@ -514,7 +514,7 @@ class SimulationEngine:
                 state.midterm_exam_scores.append(exam_quality)
             elif exam_type == "final":
                 state.final_scores_by_course[course.id] = exam_quality
-                state.final_score = aggregate_final_score(state, self.grading_config)
+                state.final_score = aggregate_final_score(state)
             state.memory.append({"week": week, "event_type": "exam",
                                  "details": f"{exam_type.title()} for {course.id} ({exam_quality:.0%})",
                                  "impact": exam_quality - 0.5})
