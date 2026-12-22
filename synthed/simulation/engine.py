@@ -300,13 +300,13 @@ class SimulationEngine:
         return all_records, states, self.network
 
     def _start_final_records(self, state: SimulationState, weeks: int) -> None:
-        """Reset the term's finals and record which ones the horizon expects.
+        """Clear a carried-over final and record which finals the horizon expects.
 
         Runs after the starting overrides, so no final from an earlier term
-        reaches this one. Enrolled ids unknown to the environment have no
+        reaches this one; the per-course scores start empty because callers
+        cannot supply them. Enrolled ids unknown to the environment have no
         final and are not expected.
         """
-        state.final_scores_by_course = {}
         state.final_score = None
         state.final_courses_expected = tuple(
             course.id for course in self.env.courses
