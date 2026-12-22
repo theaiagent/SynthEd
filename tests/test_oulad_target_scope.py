@@ -1,5 +1,6 @@
 """OULAD target extraction is scoped to selected module/presentation enrollments."""
 
+import codecs
 import csv
 import re
 
@@ -155,6 +156,25 @@ class TestObservationUnit:
         assert targets.engagement_median == 5.0
         assert targets.engagement_std == 3.0
 
+    def test_non_integer_clicks_add_no_observed_day(self, tmp_path):
+        _write_tables(tmp_path, _with_extra_rows(
+            _base_tables(), "studentVle",
+            ("AAA", "2026J", 1, 5, ""), ("AAA", "2026J", 1, 6, "abc"),
+        ))
+
+        assert extract_targets(tmp_path, {"AAA"}).engagement_mean == 3.0
+
+    def test_score_median_is_the_middle_enrollment(self, tmp_path):
+        tables = _with_extra_rows(
+            _base_tables(aaa_scores=(0, 0)), "studentInfo",
+            ("AAA", "2026J", 3, "F", "N", "Pass"),
+        )
+        _write_tables(tmp_path, _with_extra_rows(tables, "studentAssessment", (11, 3, 90)))
+
+        targets = extract_targets(tmp_path, {"AAA"})
+
+        assert (targets.score_mean, targets.score_median) == (30.0, 0.0)
+
     def test_rates_count_selected_enrollments(self, tmp_path):
         _write_tables(tmp_path, _with_rows(_base_tables(), "studentInfo", [
             ("AAA", "2026J", 1, "M", "Y", "Withdrawn"),
@@ -196,6 +216,16 @@ class TestMissingObservations:
         targets = extract_targets(tmp_path, {"AAA"})
 
         assert (targets.score_mean, targets.n_students) == (20.0, 2)
+
+
+class TestEncoding:
+    def test_byte_order_mark_is_accepted_in_every_table(self, tmp_path):
+        plain = extract_targets(_write_tables(tmp_path / "plain", _base_tables()), {"AAA"})
+        marked = _write_tables(tmp_path / "marked", _base_tables())
+        for table in marked.glob("*.csv"):
+            table.write_bytes(codecs.BOM_UTF8 + table.read_bytes())
+
+        assert extract_targets(marked, {"AAA"}) == plain
 
 
 class TestInvalidTables:

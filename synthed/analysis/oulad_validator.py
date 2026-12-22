@@ -112,8 +112,9 @@ def validate_against_oulad(
         oulad_dir, modules=val_modules, presentations=validation_presentations,
     )
     logger.info(
-        "Validation targets (modules %s): dropout=%.1f%%, GPA=%.3f, n=%d",
-        val_modules, oulad_targets.overall_dropout_rate * 100,
+        "Validation targets (modules %s, presentations %s): "
+        "dropout=%.1f%%, GPA=%.3f, n=%d enrollments",
+        val_modules, validation_presentations, oulad_targets.overall_dropout_rate * 100,
         oulad_targets.gpa_mean, oulad_targets.n_students,
     )
 

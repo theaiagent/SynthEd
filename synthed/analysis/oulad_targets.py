@@ -29,6 +29,10 @@ logger = logging.getLogger(__name__)
 EnrollmentKey = tuple[str, str, str]  # code_module, code_presentation, id_student
 AssessmentOwner = tuple[str, str]     # code_module, code_presentation
 
+# Spreadsheet exports prefix the header with a byte-order mark; this codec
+# reads files with and without one.
+_CSV_ENCODING: str = "utf-8-sig"
+
 _GPA_SCALE: float = 4.0  # US 4.0 GPA scale for score→GPA conversion
 
 _WITHDRAWN_RESULT: str = "Withdrawn"
@@ -169,7 +173,7 @@ def _summarize(
         n_students=len(enrollments),
     )
     logger.info(
-        "OULAD targets: %d students, dropout=%.1f%%, GPA=%.2f, engagement=%.1f clicks/day",
+        "OULAD targets: %d enrollments, dropout=%.1f%%, GPA=%.2f, engagement=%.1f clicks/day",
         targets.n_students, overall_dropout * 100, targets.gpa_mean, targets.engagement_mean,
     )
     return targets
@@ -224,7 +228,7 @@ def _engagement_statistics(daily_means: list[float]) -> dict[str, float]:
 @contextmanager
 def _open_table(path: Path, required: frozenset[str]) -> Iterator[csv.DictReader]:
     """Open a CSV for row-by-row reading once its header has the required columns."""
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding=_CSV_ENCODING) as f:
         reader = csv.DictReader(f)
         missing = required - set(reader.fieldnames or [])
         if missing:
