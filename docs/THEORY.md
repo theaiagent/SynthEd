@@ -221,7 +221,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1391 pytest tests across 58 files
+├── tests/                       # 1421 pytest tests across 59 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -274,7 +274,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1391 pytest tests across 58 files:
+1421 pytest tests across 59 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -313,9 +313,10 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_network_scaling.py` | 7 | network scaling: sampling, degree caps, backward compatibility |
 | `test_nsga2_calibrator.py` | 25 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
-| `test_oulad_enrollments.py` | 28 | Term-start course enrollments: recorded by the engine, exported as registrations |
+| `test_oulad_enrollments.py` | 27 | Term-start course enrollments: recorded by the engine, exported as registrations |
 | `test_oulad_export.py` | 42 | OULAD-compatible export |
 | `test_oulad_export_scope.py` | 35 | OULAD export scope: one term only, and no output when a request is rejected |
+| `test_oulad_identities.py` | 31 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
 | `test_oulad_outcomes.py` | 33 | OULAD final_result: the grading engine's outcome is exported unchanged |
 | `test_pareto_utils.py` | 19 | Pareto dominance, front extraction, utilities |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |

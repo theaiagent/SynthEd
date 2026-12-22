@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import csv
 import logging
+import re
+from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -21,7 +23,6 @@ from .oulad_mappings import (
     semester_to_presentation, age_to_band, gender_to_oulad,
     education_to_oulad, select_region, select_imd_band,
     map_final_result, map_activity_type, click_heuristic,
-    student_id_to_int,
 )
 
 if TYPE_CHECKING:
@@ -36,6 +37,11 @@ _FIRST_TERM_WEEK = 1
 # Existing exporter mapping from a course to OULAD studied_credits; not an
 # empirical estimate.
 _CREDITS_PER_COURSE = 30
+# A display id that names a number: factory form "S-0001" or bare digits.
+# [0-9] rather than \d keeps non-ASCII digits out.
+_DISPLAY_ID_PATTERN = re.compile(r"(?:S-)?([0-9]+)")
+# id_student 0 would read as "no student", so numbering starts at 1.
+_FIRST_STUDENT_ID = 1
 
 
 def _is_term_week(week: object, last_week: int) -> bool:
@@ -66,6 +72,39 @@ def _single_term_message(student_id: str, field: str, value: object, rule: str) 
         f"OULAD single-term export cannot use student {student_id!r}: "
         f"{field}={value!r} {rule}; multi-semester support is tracked in TRACK-04"
     )
+
+
+def _display_id_candidate(display_id: str) -> int | None:
+    """Return the positive integer a display id names, or ``None``."""
+    if not isinstance(display_id, str):
+        return None
+    match = _DISPLAY_ID_PATTERN.fullmatch(display_id)
+    if match is None:
+        return None
+    return int(match.group(1)) or None
+
+
+def _build_student_id_map(students: list[StudentPersona]) -> dict[str, int]:
+    """Give every student a unique positive OULAD id, whatever the input order.
+
+    A display number is kept only when one student claims it. Favouring the
+    first claimant would make the result depend on the order of ``students``.
+    """
+    id_counts = Counter(s.id for s in students)
+    duplicated = [sid for sid, count in id_counts.items() if count > 1]
+    if duplicated:
+        raise ValueError(f"Duplicate OULAD student UUID: {min(duplicated)}")
+    candidates = {s.id: _display_id_candidate(s.display_id) for s in students}
+    claims = Counter(c for c in candidates.values() if c is not None)
+    id_map = {sid: c for sid, c in candidates.items() if claims[c] == 1}
+    used = set(id_map.values())
+    candidate = _FIRST_STUDENT_ID
+    for sid in sorted(s.id for s in students if s.id not in id_map):
+        while candidate in used:
+            candidate += 1
+        id_map[sid] = candidate
+        used.add(candidate)
+    return id_map
 
 
 class OuladExporter:
@@ -108,20 +147,40 @@ class OuladExporter:
                     f"must be None or an integer from {_FIRST_TERM_WEEK} to {last_week}",
                 ))
 
+    def _validate_student_references(
+        self,
+        students: list[StudentPersona],
+        records: list[InteractionRecord],
+        states: dict[str, SimulationState],
+        id_map: dict[str, int],
+    ) -> None:
+        """Require states and records to belong to the exported students.
+
+        Without this, a row could carry an ``id_student`` that no student
+        table holds.
+        """
+        offenders = {student.id for student in students} ^ set(states)
+        offenders.update(
+            key for key, state in states.items() if state.student_id != key
+        )
+        if offenders:
+            raise ValueError(f"Invalid OULAD state owner: {min(offenders)}")
+        for record in records:
+            if record.student_id not in id_map:
+                raise ValueError(f"Unknown OULAD record owner: {record.student_id}")
+
     def _validate_outcomes(
         self,
         students: list[StudentPersona],
         states: dict[str, SimulationState],
     ) -> None:
-        """Require a state with a finalized outcome for every student.
+        """Require a finalized outcome for every student.
 
         Checked for all students before anything is written, so an unfinished
         last student cannot leave the earlier students' rows on disk.
         """
         for student in students:
-            state = states.get(student.id)
-            if state is None:
-                raise ValueError(f"Missing OULAD state: {student.id}")
+            state = states[student.id]
             try:
                 map_final_result(state.outcome)
             except ValueError as exc:
@@ -158,9 +217,8 @@ class OuladExporter:
                 raise ValueError(_enrollment_message(student.id, problem))
             enrolled_by_student[student.id] = frozenset(enrolled)
         for record in records:
-            # Records of students outside this export are not judged here.
-            enrolled_courses = enrolled_by_student.get(record.student_id)
-            if enrolled_courses is not None and record.course_id not in enrolled_courses:
+            enrolled_courses = enrolled_by_student[record.student_id]
+            if record.course_id not in enrolled_courses:
                 raise ValueError(_enrollment_message(
                     record.student_id,
                     f"week {record.week} {record.interaction_type} record for "
@@ -177,24 +235,25 @@ class OuladExporter:
         """Export all 7 OULAD tables. Returns dict of table_name -> filepath.
 
         Raises:
-            ValueError: If the data does not fit one term, a student has no
-                state or no finalized outcome, or a student's recorded
-                enrollment is missing, malformed or contradicted by a record.
-                Nothing is written.
+            ValueError: If the data does not fit one term, a student id is
+                repeated, a state does not belong to an exported student, a
+                record belongs to a student who is not exported, a student has
+                no finalized outcome, or a student's recorded enrollment is
+                missing, malformed or contradicted by a record. Nothing is
+                written.
         """
         self._validate_single_term(records, states, environment)
+        id_map = _build_student_id_map(students)
+        self._validate_student_references(students, records, states, id_map)
         self._validate_outcomes(students, states)
         self._validate_enrollments(students, records, states, environment)
-        self.output_dir.mkdir(parents=True, exist_ok=True)
 
         presentation = semester_to_presentation(environment.semester_name)
 
         # Build catalogs (assessment IDs, VLE site IDs)
         assessment_catalog = self._build_assessment_catalog(environment, presentation)
         vle_catalog = self._build_vle_catalog(environment, presentation)
-
-        # Build student ID map (UUIDv7 -> integer)
-        id_map = {s.id: student_id_to_int(s.display_id) for s in students}
+        self.output_dir.mkdir(parents=True, exist_ok=True)
 
         paths = {}
         paths["courses"] = self._export_courses(environment, presentation)
@@ -347,7 +406,7 @@ class OuladExporter:
             writer.writeheader()
             for student in students:
                 state = states[student.id]
-                student_int_id = id_map.get(student.id, 0)
+                student_int_id = id_map[student.id]
                 region = select_region(self.rng)
                 imd_band = select_imd_band(self.rng, student.socioeconomic_level)
                 # Learner-level outcome: grading is not per course, so every
@@ -385,7 +444,7 @@ class OuladExporter:
             writer.writeheader()
             for student in students:
                 state = states[student.id]
-                student_int_id = id_map.get(student.id, 0)
+                student_int_id = id_map[student.id]
                 reg_date = int(self.rng.integers(-180, -10))
                 unreg_date = ""
                 if state.has_dropped_out and state.dropout_week is not None:
@@ -426,7 +485,7 @@ class OuladExporter:
                 assessment_id = assessment_lookup.get(key)
                 if assessment_id is None:
                     continue  # No matching assessment in catalog
-                student_int_id = id_map.get(record.student_id, 0)
+                student_int_id = id_map[record.student_id]
                 # date_submitted: days since presentation start
                 day_offset = int(record.timestamp_offset_hours / 24) if record.timestamp_offset_hours else 0
                 date_submitted = (record.week - 1) * 7 + day_offset
@@ -467,7 +526,7 @@ class OuladExporter:
                 site_id = site_lookup.get(site_key)
                 if site_id is None:
                     continue
-                student_int_id = id_map.get(record.student_id, 0)
+                student_int_id = id_map[record.student_id]
                 day_offset = int(record.timestamp_offset_hours / 24) if record.timestamp_offset_hours else 0
                 date = (record.week - 1) * 7 + day_offset
                 clicks = click_heuristic(

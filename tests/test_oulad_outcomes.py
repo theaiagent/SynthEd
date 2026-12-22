@@ -166,7 +166,7 @@ class TestUnfinishedOutcomeIsRejected:
         student = _student()
         output = tmp_path / "absent"
 
-        with pytest.raises(ValueError, match="Missing OULAD state") as raised:
+        with pytest.raises(ValueError, match="Invalid OULAD state owner") as raised:
             OuladExporter(str(output)).export_all(
                 [student], [], {}, ODLEnvironment(),
             )
@@ -195,7 +195,7 @@ class TestUnfinishedOutcomeIsRejected:
         students = [_student(1), _student(2)]
         states = {students[0].id: SimulationState(students[0].id, outcome="Pass")}
 
-        with pytest.raises(ValueError, match="Missing OULAD state") as raised:
+        with pytest.raises(ValueError, match="Invalid OULAD state owner") as raised:
             OuladExporter(str(output)).export_all(
                 students, [], states, ODLEnvironment(),
             )
