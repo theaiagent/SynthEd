@@ -9,6 +9,25 @@ from ..config_bridge import check_warning
 _OULAD_SUPPORTED_SEMESTERS = 1
 
 
+def _oulad_scope_issues(values: dict[str, Any]) -> list[dict[str, str]]:
+    """Error for OULAD export combined with more than one semester.
+
+    The pipeline rejects this pair at run time; reporting it in the pre-flight
+    check stops the run before any output directory is created.
+    """
+    n_semesters = values.get("n_semesters", _OULAD_SUPPORTED_SEMESTERS)
+    if not values.get("export_oulad", False) or n_semesters == _OULAD_SUPPORTED_SEMESTERS:
+        return []
+    return [{
+        "field": "OULAD export",
+        "message": (
+            f"OULAD export supports a single semester only (Semesters is {n_semesters}); "
+            "set Semesters to 1 or turn off Export OULAD Format"
+        ),
+        "level": "error",
+    }]
+
+
 def validate_config(values: dict[str, Any]) -> list[dict[str, str]]:
     """Run all validation checks and return list of warning/error dicts.
 
@@ -54,18 +73,7 @@ def validate_config(values: dict[str, Any]) -> list[dict[str, str]]:
             "level": "error",
         })
 
-    # Cross-field: the pipeline rejects this pair at run time; reporting it
-    # here stops the run before any output directory is created.
-    n_semesters = values.get("n_semesters", _OULAD_SUPPORTED_SEMESTERS)
-    if values.get("export_oulad", False) and n_semesters != _OULAD_SUPPORTED_SEMESTERS:
-        issues.append({
-            "field": "OULAD export",
-            "message": (
-                f"OULAD export supports a single semester only (Semesters is {n_semesters}); "
-                "set Semesters to 1 or turn off Export OULAD Format"
-            ),
-            "level": "error",
-        })
+    issues.extend(_oulad_scope_issues(values))
 
     # Distribution sums must equal 1.0
     from ..config_bridge import DISTRIBUTION_FIELDS
