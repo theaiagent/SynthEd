@@ -225,7 +225,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1606 pytest tests across 66 files
+├── tests/                       # 1614 pytest tests across 67 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -278,7 +278,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1606 pytest tests across 66 files:
+1614 pytest tests across 67 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -321,6 +321,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_llm_memory.py` | 14 | ConversationMemory and LLM streaming |
 | `test_name_pools.py` | 11 | name_pools module |
 | `test_network_scaling.py` | 7 | network scaling: sampling, degree caps, backward compatibility |
+| `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |
 | `test_nsga2_calibrator.py` | 25 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
 | `test_oulad_enrollments.py` | 27 | Term-start course enrollments: recorded by the engine, exported as registrations |
