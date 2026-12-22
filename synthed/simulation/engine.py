@@ -51,6 +51,8 @@ from .state import CommunityOfInquiryState, SimulationState, InteractionRecord
 
 logger = logging.getLogger(__name__)
 
+_ENROLLMENT_FIELD = "courses_enrolled"
+
 
 class SimulationEngine:
     """
@@ -174,6 +176,8 @@ class SimulationEngine:
             initial_state_overrides: Per-student state attribute overrides, keyed
                 by student ID.  Applied after default state initialization to
                 carry forward evolved values from a previous semester.
+                ``courses_enrolled`` is recorded by the engine at the start
+                of each run and cannot be overridden.
             initial_network: Pre-existing social network to continue from
                 (e.g., carried over from a previous semester).
 
@@ -207,10 +211,21 @@ class SimulationEngine:
 
         # Apply per-student state overrides (multi-semester carry-over)
         if initial_state_overrides:
+            # Checked for every student before any override is applied: an
+            # earlier term's record must not be carried into this one.
+            if any(_ENROLLMENT_FIELD in o for o in initial_state_overrides.values()):
+                raise ValueError(f"{_ENROLLMENT_FIELD} is engine-owned")
             for sid, overrides in initial_state_overrides.items():
                 if sid in states:
                     for key, value in overrides.items():
                         setattr(states[sid], key, value)
+
+        # Record the term-start selection once, after overrides so an explicit
+        # starting course list counts. The active list is copied so a caller's
+        # list is not shared with the state.
+        for state in states.values():
+            state.courses_active = list(state.courses_active)
+            state.courses_enrolled = tuple(state.courses_active)
 
         for week in range(1, weeks + 1):
             week_context = self.env.get_week_context(week)

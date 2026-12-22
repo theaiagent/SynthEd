@@ -33,11 +33,32 @@ logger = logging.getLogger(__name__)
 
 _SINGLE_TERM_SEMESTER = 1
 _FIRST_TERM_WEEK = 1
+# Existing exporter mapping from a course to OULAD studied_credits; not an
+# empirical estimate.
+_CREDITS_PER_COURSE = 30
 
 
 def _is_term_week(week: object, last_week: int) -> bool:
     """True for a plain ``int`` week inside the term; ``bool`` is not a week."""
     return type(week) is int and _FIRST_TERM_WEEK <= week <= last_week
+
+
+def _enrollment_message(owner: str, detail: str) -> str:
+    return f"Invalid OULAD enrollment: {owner}: {detail}"
+
+
+def _enrollment_problem(enrolled: object, known_courses: set[str]) -> str | None:
+    """Describe why ``enrolled`` is not a usable enrollment record, if it is not."""
+    if type(enrolled) is not tuple:
+        return f"courses_enrolled must be a tuple, got {enrolled!r}"
+    for course_id in enrolled:
+        if not isinstance(course_id, str):
+            return f"course id {course_id!r} is not a string"
+        if course_id not in known_courses:
+            return f"course {course_id!r} is not in the environment"
+    if len(set(enrolled)) != len(enrolled):
+        return f"repeated course in {enrolled!r}"
+    return None
 
 
 def _single_term_message(student_id: str, field: str, value: object, rule: str) -> str:
@@ -108,6 +129,44 @@ class OuladExporter:
                     f"Invalid OULAD outcome for {student.id}: {state.outcome!r}"
                 ) from exc
 
+    def _validate_enrollments(
+        self,
+        students: list[StudentPersona],
+        records: list[InteractionRecord],
+        states: dict[str, SimulationState],
+        environment: ODLEnvironment,
+    ) -> None:
+        """Require a usable term-start enrollment record for every student.
+
+        Registrations are written from ``state.courses_enrolled`` alone. An
+        unknown history is an error, never a fallback to every course.
+        """
+        course_ids = [course.id for course in environment.courses]
+        known_courses = set(course_ids)
+        if len(known_courses) != len(course_ids):
+            repeated = sorted({c for c in course_ids if course_ids.count(c) > 1})
+            raise ValueError(_enrollment_message(
+                "environment", f"duplicate course ids {repeated!r}",
+            ))
+        enrolled_by_student: dict[str, frozenset[str]] = {}
+        for student in students:
+            enrolled = states[student.id].courses_enrolled
+            if enrolled is None:
+                raise ValueError(f"Missing OULAD enrollment history: {student.id}")
+            problem = _enrollment_problem(enrolled, known_courses)
+            if problem is not None:
+                raise ValueError(_enrollment_message(student.id, problem))
+            enrolled_by_student[student.id] = frozenset(enrolled)
+        for record in records:
+            # Records of students outside this export are not judged here.
+            enrolled_courses = enrolled_by_student.get(record.student_id)
+            if enrolled_courses is not None and record.course_id not in enrolled_courses:
+                raise ValueError(_enrollment_message(
+                    record.student_id,
+                    f"week {record.week} {record.interaction_type} record for "
+                    f"{record.course_id!r}, which is not in the recorded enrollment",
+                ))
+
     def export_all(
         self,
         students: list[StudentPersona],
@@ -118,11 +177,14 @@ class OuladExporter:
         """Export all 7 OULAD tables. Returns dict of table_name -> filepath.
 
         Raises:
-            ValueError: If the data does not fit one term, or a student has no
-                state or no finalized outcome. Nothing is written.
+            ValueError: If the data does not fit one term, a student has no
+                state or no finalized outcome, or a student's recorded
+                enrollment is missing, malformed or contradicted by a record.
+                Nothing is written.
         """
         self._validate_single_term(records, states, environment)
         self._validate_outcomes(students, states)
+        self._validate_enrollments(students, records, states, environment)
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
         presentation = semester_to_presentation(environment.semester_name)
@@ -139,10 +201,10 @@ class OuladExporter:
         paths["assessments"] = self._export_assessments(assessment_catalog)
         paths["vle"] = self._export_vle(vle_catalog)
         paths["studentInfo"] = self._export_student_info(
-            students, states, environment, presentation, id_map,
+            students, states, presentation, id_map,
         )
         paths["studentRegistration"] = self._export_student_registration(
-            students, states, environment, presentation, id_map,
+            students, states, presentation, id_map,
         )
         paths["studentAssessment"] = self._export_student_assessment(
             records, assessment_catalog, id_map,
@@ -276,7 +338,6 @@ class OuladExporter:
         self,
         students: list[StudentPersona],
         states: dict[str, SimulationState],
-        env: ODLEnvironment,
         presentation: str,
         id_map: dict[str, int],
     ) -> str:
@@ -293,10 +354,10 @@ class OuladExporter:
                 # course row of the student carries the same value.
                 final_result = map_final_result(state.outcome)
                 disability = "Y" if student.disability_severity > 0 else "N"
-                # One row per (student, course) -- OULAD convention
-                for course in env.courses:
+                # One row per recorded enrollment -- OULAD convention
+                for course_id in state.courses_enrolled:
                     writer.writerow({
-                        "code_module": course.id,
+                        "code_module": course_id,
                         "code_presentation": presentation,
                         "id_student": student_int_id,
                         "gender": gender_to_oulad(student.gender),
@@ -305,7 +366,7 @@ class OuladExporter:
                         "imd_band": imd_band,
                         "age_band": age_to_band(student.age),
                         "num_of_prev_attempts": 0,
-                        "studied_credits": student.enrolled_courses * 30,
+                        "studied_credits": len(state.courses_enrolled) * _CREDITS_PER_COURSE,
                         "disability": disability,
                         "final_result": final_result,
                     })
@@ -315,7 +376,6 @@ class OuladExporter:
         self,
         students: list[StudentPersona],
         states: dict[str, SimulationState],
-        env: ODLEnvironment,
         presentation: str,
         id_map: dict[str, int],
     ) -> str:
@@ -332,9 +392,9 @@ class OuladExporter:
                     unreg_date = state.dropout_week * 7
                 elif state.withdrawal_reason is not None and state.dropout_week is not None:
                     unreg_date = state.dropout_week * 7
-                for course in env.courses:
+                for course_id in state.courses_enrolled:
                     writer.writerow({
-                        "code_module": course.id,
+                        "code_module": course_id,
                         "code_presentation": presentation,
                         "id_student": student_int_id,
                         "date_registration": reg_date,

@@ -163,11 +163,18 @@ class TestOuladExportIntegration:
             assert tuple(reader.fieldnames) == STUDENT_VLE_COLUMNS
 
     def test_student_info_row_count(self, oulad_output):
-        """Each student has one row per course in studentInfo."""
-        oulad_dir, _, students, _, env = oulad_output
-        with open(oulad_dir / "studentInfo.csv", encoding="utf-8") as f:
-            rows = list(csv.DictReader(f))
-        assert len(rows) == len(students) * len(env.courses)
+        """Both student tables have one row per recorded enrollment."""
+        oulad_dir, _, students, states, _ = oulad_output
+        expected = [
+            (course_id, str(student_id_to_int(s.display_id)))
+            for s in students for course_id in states[s.id].courses_enrolled
+        ]
+        assert len(expected) == sum(len(s.courses_enrolled) for s in states.values())
+        assert len(expected) > 0
+        for table in ("studentInfo.csv", "studentRegistration.csv"):
+            with open(oulad_dir / table, encoding="utf-8") as f:
+                rows = list(csv.DictReader(f))
+            assert [(r["code_module"], r["id_student"]) for r in rows] == expected
 
     def test_final_result_vocabulary(self, oulad_output):
         oulad_dir, _, students, states, _ = oulad_output
