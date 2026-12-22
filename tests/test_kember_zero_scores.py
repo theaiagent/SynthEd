@@ -41,10 +41,9 @@ def test_zero_is_the_worst_score_without_a_jump(kind):
     zero = _after([_record(kind, 0.0)])
     near_zero = _after([_record(kind, 0.01)])
 
-    assert zero < near_zero
-    # A hundredth of a point cannot move the result by more than the whole
-    # quality term is worth; the old rule made 0.0 score better than 0.01.
-    assert near_zero - zero < 0.001
+    # The response is linear down to zero: a hundredth of a point is worth a
+    # hundredth of the quality factor. The old rule made 0.0 better than 0.01.
+    assert near_zero - zero == pytest.approx(0.01 * KemberCostBenefit._QUALITY_FACTOR)
 
 
 @pytest.mark.parametrize("kind", _GRADED_TYPES)
