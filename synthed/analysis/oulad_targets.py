@@ -4,6 +4,11 @@ OULAD target statistics extraction for calibration.
 Reads real OULAD CSV data and computes reference distributions that
 the trait-based calibrator optimizes SynthEd parameters to match.
 
+Four files are read: studentInfo.csv, assessments.csv, studentAssessment.csv
+and studentVle.csv. The unit of observation is one enrollment, identified by
+(code_module, code_presentation, id_student). Scores carry no module of their
+own, so assessments.csv resolves which module and presentation they belong to.
+
 Reference: Kuzilek et al. (2017). Open University Learning Analytics Dataset.
 """
 
@@ -11,6 +16,9 @@ from __future__ import annotations
 
 import csv
 import logging
+import math
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,14 +26,32 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
+EnrollmentKey = tuple[str, str, str]  # code_module, code_presentation, id_student
+AssessmentOwner = tuple[str, str]     # code_module, code_presentation
+
 _GPA_SCALE: float = 4.0  # US 4.0 GPA scale for score→GPA conversion
+
+_WITHDRAWN_RESULT: str = "Withdrawn"
+_DISABLED_FLAG: str = "Y"
+_MALE_GENDER: str = "M"
+
+_INFO_COLUMNS: frozenset[str] = frozenset({
+    "code_module", "code_presentation", "id_student", "gender", "disability", "final_result",
+})
+_CATALOG_COLUMNS: frozenset[str] = frozenset({
+    "id_assessment", "code_module", "code_presentation",
+})
+_SCORE_COLUMNS: frozenset[str] = frozenset({"id_assessment", "id_student", "score"})
+_VLE_COLUMNS: frozenset[str] = frozenset({
+    "code_module", "code_presentation", "id_student", "date", "sum_click",
+})
 
 
 @dataclass(frozen=True)
 class OuladTargets:
     """Reference statistics extracted from real OULAD data."""
     # Dropout
-    overall_dropout_rate: float          # fraction of Withdrawn students
+    overall_dropout_rate: float          # fraction of Withdrawn enrollments
     module_dropout_rates: dict[str, float]  # code_module → dropout rate
 
     # Scores (0-100 scale)
@@ -37,7 +63,7 @@ class OuladTargets:
     gpa_mean: float
     gpa_std: float
 
-    # Engagement (mean daily clicks per student)
+    # Engagement (mean daily clicks per enrollment)
     engagement_mean: float
     engagement_std: float
     engagement_median: float
@@ -46,176 +72,252 @@ class OuladTargets:
     # Demographics
     disability_rate: float
     gender_male_rate: float
-    n_students: int
+    n_students: int                   # number of selected enrollments
 
 
 def extract_targets(
     oulad_dir: str | Path,
-    modules: set[str] | None = None,
+    modules: set[str] | frozenset[str] | None = None,
+    *,
+    presentations: set[str] | frozenset[str] | None = None,
 ) -> OuladTargets:
     """
     Extract calibration targets from OULAD CSV files.
 
+    Each selected enrollment (module, presentation, student) contributes one
+    score observation, the mean of its numeric scores, and one engagement
+    observation, the mean clicks over its observed days. Enrollments without
+    scores or clicks are left out of that distribution only.
+
     Args:
         oulad_dir: Path to directory containing OULAD CSV files
-                   (studentInfo.csv, studentAssessment.csv, studentVle.csv).
-        modules: If provided, only include students from these code_modules.
-                 Use for held-out splits (calibration vs validation).
+                   (studentInfo.csv, assessments.csv, studentAssessment.csv,
+                   studentVle.csv).
+        modules: Only include enrollments in these code_modules. ``None``
+                 selects every module; an empty set selects nothing.
+        presentations: Only include enrollments in these code_presentations,
+                 combined with ``modules`` by AND. ``None`` selects every
+                 presentation; an empty set selects nothing.
 
     Returns:
-        OuladTargets with reference distributions.
+        OuladTargets with reference distributions. ``n_students`` counts the
+        selected enrollments, which is also the denominator of every rate.
+
+    Raises:
+        ValueError: If a required column or assessments.csv is missing, an
+            enrollment or assessment id is repeated, a score refers to an
+            unknown assessment or is not finite, or the selection has no
+            enrollments, no numeric scores or no engagement.
     """
     oulad_path = Path(oulad_dir)
 
-    student_info = _read_student_info(oulad_path / "studentInfo.csv")
-    if modules is not None:
-        student_info = [s for s in student_info if s["code_module"] in modules]
-        logger.info("Filtered to modules %s: %d students", modules, len(student_info))
-
-    # Get student IDs for filtering scores and engagement
-    student_ids = {s["id_student"] for s in student_info} if modules else None
-    scores = _read_scores(oulad_path / "studentAssessment.csv", student_ids)
-    student_daily_means = _read_and_aggregate_engagement(
-        oulad_path / "studentVle.csv", student_ids,
+    enrollments = _select_enrollments(
+        _read_student_info(oulad_path / "studentInfo.csv"), modules, presentations,
     )
+    enrollment_keys = {_enrollment_key(row) for row in enrollments}
+    owners = _read_assessment_owners(oulad_path / "assessments.csv")
+    scores = _read_scores(oulad_path / "studentAssessment.csv", owners, enrollment_keys)
+    daily_means = _read_and_aggregate_engagement(
+        oulad_path / "studentVle.csv", enrollment_keys,
+    )
+    return _summarize(enrollments, scores, daily_means)
 
-    # Dropout rate
-    n_total = len(student_info)
-    n_withdrawn = sum(1 for s in student_info if s["final_result"] == "Withdrawn")
-    overall_dropout = n_withdrawn / n_total if n_total > 0 else 0.0
 
-    # Per-module dropout
-    module_counts: dict[str, list[int]] = {}  # module → [total, withdrawn]
-    for s in student_info:
-        mod = s["code_module"]
-        if mod not in module_counts:
-            module_counts[mod] = [0, 0]
-        module_counts[mod][0] += 1
-        if s["final_result"] == "Withdrawn":
-            module_counts[mod][1] += 1
-    module_dropout = {
-        mod: counts[1] / counts[0] if counts[0] > 0 else 0.0
-        for mod, counts in sorted(module_counts.items())
-    }
+# ─────────────────────────────────────────────
+# Selection and statistics
+# ─────────────────────────────────────────────
 
-    # Disability
-    n_disabled = sum(1 for s in student_info if s["disability"] == "Y")
-    disability_rate = n_disabled / n_total if n_total > 0 else 0.0
+def _enrollment_key(row: dict[str, str]) -> EnrollmentKey:
+    return row["code_module"], row["code_presentation"], row["id_student"]
 
-    # Gender
-    n_male = sum(1 for s in student_info if s["gender"] == "M")
-    male_rate = n_male / n_total if n_total > 0 else 0.0
 
-    # Scores (guard empty arrays)
-    if scores:
-        score_arr = np.array(scores, dtype=float)
-        gpa_arr = score_arr / 100.0 * _GPA_SCALE
-        score_mean = round(float(np.mean(score_arr)), 2)
-        score_std = round(float(np.std(score_arr)), 2)
-        score_median = round(float(np.median(score_arr)), 2)
-        gpa_mean = round(float(np.mean(gpa_arr)), 3)
-        gpa_std = round(float(np.std(gpa_arr)), 3)
-    else:
-        score_mean = score_std = score_median = 0.0
-        gpa_mean = gpa_std = 0.0
+def _select_enrollments(
+    student_info: list[dict[str, str]],
+    modules: set[str] | frozenset[str] | None,
+    presentations: set[str] | frozenset[str] | None,
+) -> list[dict[str, str]]:
+    """Keep enrollments matching both filters; ``None`` matches everything."""
+    selected = [
+        row for row in student_info
+        if (modules is None or row["code_module"] in modules)
+        and (presentations is None or row["code_presentation"] in presentations)
+    ]
+    if not selected:
+        raise ValueError("No OULAD enrollments selected")
+    if modules is not None or presentations is not None:
+        logger.info(
+            "Filtered to modules %s, presentations %s: %d enrollments",
+            modules, presentations, len(selected),
+        )
+    return selected
 
-    # Engagement: mean clicks per student per day (guard empty)
-    if student_daily_means:
-        eng_arr = np.array(student_daily_means, dtype=float)
-        eng_mean = round(float(np.mean(eng_arr)), 2)
-        eng_std = round(float(np.std(eng_arr)), 2)
-        eng_median = round(float(np.median(eng_arr)), 2)
-        eng_cv = round(float(np.std(eng_arr) / np.mean(eng_arr)), 4) if float(np.mean(eng_arr)) > 0 else 0.0
-    else:
-        eng_mean = eng_std = eng_median = eng_cv = 0.0
 
+def _summarize(
+    enrollments: list[dict[str, str]],
+    scores: list[float],
+    daily_means: list[float],
+) -> OuladTargets:
+    """Build the targets from the selected enrollments and their observations."""
+    overall_dropout = _fraction(enrollments, "final_result", _WITHDRAWN_RESULT)
+    targets = OuladTargets(
+        overall_dropout_rate=round(overall_dropout, 4),
+        module_dropout_rates=_module_dropout_rates(enrollments),
+        **_score_statistics(scores),
+        **_engagement_statistics(daily_means),
+        disability_rate=round(_fraction(enrollments, "disability", _DISABLED_FLAG), 4),
+        gender_male_rate=round(_fraction(enrollments, "gender", _MALE_GENDER), 4),
+        n_students=len(enrollments),
+    )
     logger.info(
         "OULAD targets: %d students, dropout=%.1f%%, GPA=%.2f, engagement=%.1f clicks/day",
-        n_total, overall_dropout * 100, gpa_mean, eng_mean,
+        targets.n_students, overall_dropout * 100, targets.gpa_mean, targets.engagement_mean,
     )
+    return targets
 
-    return OuladTargets(
-        overall_dropout_rate=round(overall_dropout, 4),
-        module_dropout_rates=module_dropout,
-        score_mean=score_mean,
-        score_std=score_std,
-        score_median=score_median,
-        gpa_mean=gpa_mean,
-        gpa_std=gpa_std,
-        engagement_mean=eng_mean,
-        engagement_std=eng_std,
-        engagement_median=eng_median,
-        engagement_cv=eng_cv,
-        disability_rate=round(disability_rate, 4),
-        gender_male_rate=round(male_rate, 4),
-        n_students=n_total,
-    )
+
+def _fraction(enrollments: list[dict[str, str]], column: str, value: str) -> float:
+    """Share of enrollments whose column equals the value."""
+    return sum(1 for row in enrollments if row[column] == value) / len(enrollments)
+
+
+def _module_dropout_rates(enrollments: list[dict[str, str]]) -> dict[str, float]:
+    """Withdrawn share per code_module, in module order."""
+    by_module: dict[str, list[dict[str, str]]] = {}
+    for row in enrollments:
+        by_module.setdefault(row["code_module"], []).append(row)
+    return {
+        module: _fraction(rows, "final_result", _WITHDRAWN_RESULT)
+        for module, rows in sorted(by_module.items())
+    }
+
+
+def _score_statistics(scores: list[float]) -> dict[str, float]:
+    """Score and GPA fields of OuladTargets from per-enrollment mean scores."""
+    score_arr = np.array(scores, dtype=float)
+    gpa_arr = score_arr / 100.0 * _GPA_SCALE
+    return {
+        "score_mean": round(float(np.mean(score_arr)), 2),
+        "score_std": round(float(np.std(score_arr)), 2),
+        "score_median": round(float(np.median(score_arr)), 2),
+        "gpa_mean": round(float(np.mean(gpa_arr)), 3),
+        "gpa_std": round(float(np.std(gpa_arr)), 3),
+    }
+
+
+def _engagement_statistics(daily_means: list[float]) -> dict[str, float]:
+    """Engagement fields of OuladTargets from per-enrollment daily click means."""
+    eng_arr = np.array(daily_means, dtype=float)
+    mean = float(np.mean(eng_arr))
+    std = float(np.std(eng_arr))
+    return {
+        "engagement_mean": round(mean, 2),
+        "engagement_std": round(std, 2),
+        "engagement_median": round(float(np.median(eng_arr)), 2),
+        "engagement_cv": round(std / mean, 4) if mean > 0 else 0.0,
+    }
 
 
 # ─────────────────────────────────────────────
 # CSV readers
 # ─────────────────────────────────────────────
 
-def _read_student_info(path: Path) -> list[dict[str, str]]:
-    """Read studentInfo.csv into list of dicts with column validation."""
-    required = {"final_result", "code_module", "gender", "disability"}
+@contextmanager
+def _open_table(path: Path, required: frozenset[str]) -> Iterator[csv.DictReader]:
+    """Open a CSV for row-by-row reading once its header has the required columns."""
     with open(path, encoding="utf-8") as f:
         reader = csv.DictReader(f)
-        columns = set(reader.fieldnames or [])
-        missing = required - columns
+        missing = required - set(reader.fieldnames or [])
         if missing:
-            raise ValueError(f"studentInfo.csv missing columns: {missing}")
-        return list(reader)
+            raise ValueError(f"{path.name} missing columns: {sorted(missing)}")
+        yield reader
+
+
+def _read_student_info(path: Path) -> list[dict[str, str]]:
+    """Read studentInfo.csv, rejecting repeated enrollments."""
+    rows: list[dict[str, str]] = []
+    seen: set[EnrollmentKey] = set()
+    with _open_table(path, _INFO_COLUMNS) as reader:
+        for row in reader:
+            key = _enrollment_key(row)
+            if key in seen:
+                raise ValueError(f"{path.name} duplicate enrollment: {key}")
+            seen.add(key)
+            rows.append(row)
+    return rows
+
+
+def _read_assessment_owners(path: Path) -> dict[str, AssessmentOwner]:
+    """Map each id_assessment in assessments.csv to its module and presentation."""
+    if not path.exists():
+        raise ValueError(f"OULAD assessment catalog missing: {path}")
+    owners: dict[str, AssessmentOwner] = {}
+    with _open_table(path, _CATALOG_COLUMNS) as reader:
+        for row in reader:
+            assessment_id = row["id_assessment"]
+            if assessment_id in owners:
+                raise ValueError(f"{path.name} duplicate id_assessment: {assessment_id}")
+            owners[assessment_id] = (row["code_module"], row["code_presentation"])
+    return owners
 
 
 def _read_scores(
     path: Path,
-    student_ids: set[str] | None = None,
+    owners: dict[str, AssessmentOwner],
+    enrollment_keys: set[EnrollmentKey],
 ) -> list[float]:
-    """Read numeric scores from studentAssessment.csv."""
-    scores: list[float] = []
-    with open(path, encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        if "score" not in (reader.fieldnames or []):
-            raise ValueError("studentAssessment.csv missing 'score' column")
+    """Read studentAssessment.csv and return the mean numeric score per enrollment.
+
+    Averaging within the enrollment first keeps enrollments with many
+    assessments from outweighing those with few.
+    """
+    enrollment_scores: dict[EnrollmentKey, list[float]] = {}
+    with _open_table(path, _SCORE_COLUMNS) as reader:
         for row in reader:
-            if student_ids is not None and row.get("id_student") not in student_ids:
+            assessment_id, student_id, raw = row["id_assessment"], row["id_student"], row["score"]
+            if assessment_id not in owners:
+                raise ValueError(f"{path.name} unknown id_assessment: {assessment_id}")
+            module, presentation = owners[assessment_id]
+            key = (module, presentation, student_id)
+            if key not in enrollment_keys:
                 continue
             try:
-                score = float(row["score"])
-                scores.append(score)
-            except (ValueError, KeyError):
+                score = float(raw)
+            except ValueError:
                 continue
-    return scores
+            if not math.isfinite(score):
+                raise ValueError(
+                    f"{path.name} non-finite score for assessment {assessment_id}, "
+                    f"student {student_id}: {raw}"
+                )
+            enrollment_scores.setdefault(key, []).append(score)
+
+    if not enrollment_scores:
+        raise ValueError("No assessed OULAD enrollments")
+    return [sum(values) / len(values) for values in enrollment_scores.values()]
 
 
 def _read_and_aggregate_engagement(
     path: Path,
-    student_ids: set[str] | None = None,
+    enrollment_keys: set[EnrollmentKey],
 ) -> list[float]:
-    """Stream studentVle.csv and compute mean daily clicks per student.
+    """Stream studentVle.csv and return the mean daily clicks per enrollment.
 
+    Only days with rows count; missing days are not treated as zero clicks.
     Aggregates on-the-fly to avoid loading 10M+ rows into memory.
     """
-    student_days: dict[str, dict[str, int]] = {}
-    with open(path, encoding="utf-8") as f:
-        reader = csv.DictReader(f)
+    enrollment_days: dict[EnrollmentKey, dict[str, int]] = {}
+    with _open_table(path, _VLE_COLUMNS) as reader:
         for row in reader:
-            sid = row.get("id_student", "")
-            if student_ids is not None and sid not in student_ids:
+            key = _enrollment_key(row)
+            if key not in enrollment_keys:
                 continue
-            day = row.get("date", "")
             try:
-                clicks = int(row.get("sum_click", "0"))
+                clicks = int(row["sum_click"])
             except ValueError:
                 continue
-            if sid not in student_days:
-                student_days[sid] = {}
-            student_days[sid][day] = student_days[sid].get(day, 0) + clicks
+            days = enrollment_days.setdefault(key, {})
+            days[row["date"]] = days.get(row["date"], 0) + clicks
 
-    means: list[float] = []
-    for daily_clicks in student_days.values():
-        if daily_clicks:
-            vals = list(daily_clicks.values())
-            means.append(sum(vals) / len(vals))
-    return means
+    if not enrollment_days:
+        raise ValueError("No observed OULAD engagement")
+    return [sum(days.values()) / len(days) for days in enrollment_days.values()]

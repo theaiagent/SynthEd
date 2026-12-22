@@ -221,7 +221,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1492 pytest tests across 62 files
+├── tests/                       # 1524 pytest tests across 63 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -274,7 +274,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1492 pytest tests across 62 files:
+1524 pytest tests across 63 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -321,6 +321,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_oulad_export_scope.py` | 35 | OULAD export scope: one term only, and no output when a request is rejected |
 | `test_oulad_identities.py` | 34 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
 | `test_oulad_outcomes.py` | 33 | OULAD final_result: the grading engine's outcome is exported unchanged |
+| `test_oulad_target_scope.py` | 32 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_pareto_utils.py` | 19 | Pareto dominance, front extraction, utilities |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_pipeline_config.py` | 40 | PipelineConfig frozen dataclass |

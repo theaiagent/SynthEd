@@ -78,24 +78,39 @@ def validate_against_oulad(
     n_students: int = 200,
     seed: int = 42,
     validation_modules: frozenset[str] | None = None,
+    *,
+    validation_presentations: frozenset[str] | None = None,
 ) -> ValidationReport:
     """
     Run calibrated SynthEd and compare against held-out OULAD modules.
+
+    A module or presentation split separates enrollments, not people: the same
+    student can appear on both sides, so it does not make the samples
+    independent.
 
     Args:
         calibrated_params: Optimized parameter dict from TraitCalibrator.
         oulad_dir: Path to OULAD CSV directory.
         n_students: Population size for validation simulation.
         seed: RNG seed.
-        validation_modules: OULAD modules to validate against.
+        validation_modules: OULAD modules to validate against. ``None`` uses
+            ``VALIDATION_MODULES``; an empty set selects nothing.
+        validation_presentations: OULAD presentations to validate against.
+            ``None`` uses every presentation of the selected modules.
 
     Returns:
         ValidationReport with per-metric comparisons.
+
+    Raises:
+        ValueError: If the selection or the OULAD files are unusable (see
+            ``extract_targets``); raised before the simulation runs.
     """
-    val_modules = validation_modules or VALIDATION_MODULES
+    val_modules = VALIDATION_MODULES if validation_modules is None else validation_modules
 
     # Extract held-out OULAD targets
-    oulad_targets = extract_targets(oulad_dir, modules=val_modules)
+    oulad_targets = extract_targets(
+        oulad_dir, modules=val_modules, presentations=validation_presentations,
+    )
     logger.info(
         "Validation targets (modules %s): dropout=%.1f%%, GPA=%.3f, n=%d",
         val_modules, oulad_targets.overall_dropout_rate * 100,
