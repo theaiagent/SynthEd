@@ -225,7 +225,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1606 pytest tests across 66 files
+├── tests/                       # 1619 pytest tests across 67 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -278,7 +278,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1606 pytest tests across 66 files:
+1619 pytest tests across 67 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -336,6 +336,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_report.py` | 11 | SynthEd report generation module |
 | `test_semester.py` | 26 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 2 | sensitivity analysis module |
+| `test_shock_lifecycle.py` | 13 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 48 | Sobol sensitivity analysis |
 | `test_social_network.py` | 11 | SocialNetwork |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
