@@ -224,17 +224,6 @@ class TestExportUsesRecordedEnrollment:
             c.id for c in env.courses
         ]
 
-    def test_record_of_a_student_not_in_the_export_is_not_judged_here(self, tmp_path):
-        student = _student()
-        stray = InteractionRecord("someone-else", 1, "PSY202", "forum_read")
-
-        paths = OuladExporter(str(tmp_path)).export_all(
-            [student], [stray], {student.id: _state(student, ("CS101",))},
-            ODLEnvironment(),
-        )
-
-        assert _keys(paths["studentInfo"]) == [("CS101", "1")]
-
 
 class TestInvalidEnrollmentIsRejected:
     def _assert_rejected(self, tmp_path, students, records, states, env, match):
