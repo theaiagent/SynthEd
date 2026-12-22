@@ -78,3 +78,17 @@ def test_final_hurdle_still_fails_a_continuous_student_without_a_final(policy):
 def test_exam_only_ignores_default_outer_weights():
     cfg = GradingConfig(assessment_mode="exam_only")
     assert calculate_semester_grade(cfg, [1.0], [1.0], [1.0], 0.7, 1, 1) == pytest.approx(0.7)
+
+
+@pytest.mark.parametrize("policy", ["zero", "redistribute"])
+@pytest.mark.parametrize("component", ["assignment", "forum"])
+def test_continuous_outcome_counts_unsubmitted_work_from_the_state(policy, component):
+    cfg = GradingConfig(assessment_mode="continuous", missing_policy=policy,
+                        midterm_components={component: 1.0})
+    state = SimulationState(student_id="s", gpa_count=2, **{
+        f"{component}_scores": [0.8, 0.8], f"n_total_{component}s": 4,
+    })
+
+    assign_outcomes({"s": state}, cfg)
+
+    assert state.semester_grade == pytest.approx(0.4)
