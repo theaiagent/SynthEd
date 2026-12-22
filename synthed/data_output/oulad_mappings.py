@@ -89,9 +89,8 @@ _ACTIVITY_TYPE_MAP: dict[str, str] = {
     "live_session": "oucollaborate",
 }
 
-# Final result vocabulary
-_FINAL_RESULT_DISTINCTION_GPA: float = 3.4  # GPA >= this → Distinction
-_FINAL_RESULT_PASS_GPA: float = 1.6         # GPA >= this → Pass
+# Final result vocabulary: the outcomes the grading engine assigns
+_FINAL_RESULTS: frozenset[str] = frozenset({"Withdrawn", "Pass", "Fail", "Distinction"})
 
 
 # ─────────────────────────────────────────────
@@ -142,22 +141,20 @@ def select_imd_band(rng: np.random.Generator, socioeconomic_level: str) -> str:
     return str(rng.choice(bands))
 
 
-def map_final_result(
-    has_dropped_out: bool,
-    withdrawal_reason: str | None,
-    cumulative_gpa: float,
-    gpa_count: int,
-) -> str:
-    """Map simulation outcome to OULAD final_result vocabulary."""
-    if has_dropped_out or withdrawal_reason is not None:
-        return "Withdrawn"
-    if gpa_count == 0:
-        return "Pass"  # No graded items but completed — default to Pass
-    if cumulative_gpa >= _FINAL_RESULT_DISTINCTION_GPA:
-        return "Distinction"
-    if cumulative_gpa >= _FINAL_RESULT_PASS_GPA:
-        return "Pass"
-    return "Fail"
+def map_final_result(outcome: str | None) -> str:
+    """Return the grading engine's outcome as the OULAD final_result.
+
+    The outcome is exported as assigned. Deriving a label from GPA here would
+    override thresholds, missing-final and hurdle decisions made by grading.
+
+    Raises:
+        ValueError: If ``outcome`` is not one of the four assigned outcomes,
+            including ``None`` for a state that grading has not finalized.
+    """
+    # The str check keeps an unhashable value from failing the set lookup.
+    if not isinstance(outcome, str) or outcome not in _FINAL_RESULTS:
+        raise ValueError(f"Invalid OULAD outcome: {outcome!r}")
+    return outcome
 
 
 def map_activity_type(interaction_type: str) -> str | None:

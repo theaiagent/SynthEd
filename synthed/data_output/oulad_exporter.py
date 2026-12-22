@@ -87,6 +87,27 @@ class OuladExporter:
                     f"must be None or an integer from {_FIRST_TERM_WEEK} to {last_week}",
                 ))
 
+    def _validate_outcomes(
+        self,
+        students: list[StudentPersona],
+        states: dict[str, SimulationState],
+    ) -> None:
+        """Require a state with a finalized outcome for every student.
+
+        Checked for all students before anything is written, so an unfinished
+        last student cannot leave the earlier students' rows on disk.
+        """
+        for student in students:
+            state = states.get(student.id)
+            if state is None:
+                raise ValueError(f"Missing OULAD state: {student.id}")
+            try:
+                map_final_result(state.outcome)
+            except ValueError as exc:
+                raise ValueError(
+                    f"Invalid OULAD outcome for {student.id}: {state.outcome!r}"
+                ) from exc
+
     def export_all(
         self,
         students: list[StudentPersona],
@@ -97,9 +118,11 @@ class OuladExporter:
         """Export all 7 OULAD tables. Returns dict of table_name -> filepath.
 
         Raises:
-            ValueError: If the data does not fit one term. Nothing is written.
+            ValueError: If the data does not fit one term, or a student has no
+                state or no finalized outcome. Nothing is written.
         """
         self._validate_single_term(records, states, environment)
+        self._validate_outcomes(students, states)
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
         presentation = semester_to_presentation(environment.semester_name)
@@ -262,16 +285,13 @@ class OuladExporter:
             writer = csv.DictWriter(f, fieldnames=STUDENT_INFO_COLUMNS, quoting=csv.QUOTE_ALL)
             writer.writeheader()
             for student in students:
-                state = states.get(student.id)
-                if state is None:
-                    continue
+                state = states[student.id]
                 student_int_id = id_map.get(student.id, 0)
                 region = select_region(self.rng)
                 imd_band = select_imd_band(self.rng, student.socioeconomic_level)
-                final_result = map_final_result(
-                    state.has_dropped_out, state.withdrawal_reason,
-                    state.cumulative_gpa, state.gpa_count,
-                )
+                # Learner-level outcome: grading is not per course, so every
+                # course row of the student carries the same value.
+                final_result = map_final_result(state.outcome)
                 disability = "Y" if student.disability_severity > 0 else "N"
                 # One row per (student, course) -- OULAD convention
                 for course in env.courses:
