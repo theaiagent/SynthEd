@@ -296,6 +296,8 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 - Sobol sensitivity analysis uses the `grading.*` prefix for GradingConfig parameters.
 - GradingConfig is a frozen dataclass -- use `dataclasses.replace()` for overrides.
 
+**Several finals in one semester:** each course's final is kept per course, and the semester final is the equally weighted mean of the finals the student actually sat within the simulated horizon. A final that was expected but not sat is recorded as missing (`final_courses_expected` lists it, `final_scores_by_course` has no entry for it); it is not counted as zero and `missing_policy` does not apply to it, because a student who did not sit an exam has no result for it. A student who sat one of several finals is therefore graded on that one alone. If none was taken there is no semester final, and modes that require one (`"mixed"`, `"exam_only"`) give `Fail`. Finals outside the horizon are not expected, so the aggregate of a shortened run describes only that horizon. Equal weighting is a design decision, not an empirical coefficient; the model has no course credits. The OULAD export's exam score rows are per course and do not mean the same thing as this semester aggregate. Semester grades differ from earlier versions only for students who sat more than one final (their finals are averaged instead of the last one processed being used). Under absolute grading the same holds for outcomes; under relative grading the cohort mean and SD move, so other students' outcomes can change too. Nothing was recalibrated.
+
 ### Relative Grading (Curve-Based)
 
 ```python

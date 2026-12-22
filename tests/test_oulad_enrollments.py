@@ -57,9 +57,11 @@ def _tree(root: Path) -> dict[str, bytes | None]:
 
 
 class TestEngineRecordsEnrollment:
-    def test_unset_history_is_unknown_and_field_is_last(self):
+    def test_unset_history_is_unknown_and_field_order_is_kept(self):
         assert SimulationState("s").courses_enrolled is None
-        assert fields(SimulationState)[-1].name == "courses_enrolled"
+        assert [f.name for f in fields(SimulationState)][-3:] == [
+            "courses_enrolled", "final_scores_by_course", "final_courses_expected",
+        ]
 
     @pytest.mark.parametrize("seed", _SEEDS)
     def test_every_student_gets_the_courses_selected_at_term_start(self, seed):

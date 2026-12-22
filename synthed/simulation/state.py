@@ -80,6 +80,14 @@ class SimulationState:
     # the history is unknown; () means known and empty. courses_active may
     # change later; this record does not.
     courses_enrolled: tuple[str, ...] | None = None
+    # Unrounded raw [0-1] score of each final actually taken, by course id.
+    # Kept per course so that one final cannot overwrite another; final_score
+    # holds their aggregate.
+    final_scores_by_course: dict[str, float] = field(default_factory=dict)
+    # Courses whose final falls inside the simulated horizon, recorded once at
+    # term start so that a final missed later still counts as missed. None
+    # means the history is unknown; () means known and empty.
+    final_courses_expected: tuple[str, ...] | None = None
 
     @property
     def perceived_mastery(self) -> float:
