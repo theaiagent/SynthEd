@@ -12,6 +12,10 @@ if TYPE_CHECKING:
     from ..state import InteractionRecord, SimulationState
     from .protocol import TheoryContext
 
+# Graded feedback is recognised by event type alone: a score of 0 is the
+# strongest negative signal, not the absence of one.
+_GRADED_INTERACTION_TYPES: frozenset[str] = frozenset({"assignment_submit", "exam"})
+
 
 class KemberCostBenefit:
     """Students perform ongoing cost-benefit analysis (Kember, 1989)."""
@@ -55,7 +59,7 @@ class KemberCostBenefit:
         """
         # Poor performance reduces perceived cost-benefit
         recent_quality = [r.quality_score for r in records
-                          if r.interaction_type in ("assignment_submit", "exam") and r.quality_score > 0]
+                          if r.interaction_type in _GRADED_INTERACTION_TYPES]
         if recent_quality:
             avg_q = np.mean(recent_quality)
             effective_qf = scale_by(
@@ -105,7 +109,7 @@ class KemberCostBenefit:
     def contribute_engagement_delta(self, ctx: TheoryContext) -> float:
         """Cost-benefit feedback on engagement (Kember, 1989)."""
         has_graded_item = any(
-            r.interaction_type in ("assignment_submit", "exam") for r in ctx.records
+            r.interaction_type in _GRADED_INTERACTION_TYPES for r in ctx.records
         )
         if ctx.context.get("is_exam_week") or ctx.state.missed_assignments_streak >= 2 or has_graded_item:
             self.recalculate(ctx.student, ctx.state, ctx.context, ctx.records, ctx.avg_td,
