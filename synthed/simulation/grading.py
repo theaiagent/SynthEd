@@ -334,8 +334,8 @@ def _compute_midterm_aggregate(state: SimulationState, cfg: GradingConfig) -> fl
 def aggregate_final_score(state: SimulationState) -> float | None:
     """Combine a student's per-course finals into one raw [0, 1] semester final.
 
-    Every expected course has the same weight. That is a design decision (the
-    model has no course credits), not an empirical coefficient.
+    Every final actually taken has the same weight. That is a design decision
+    (the model has no course credits), not an empirical coefficient.
 
     Only the finals actually taken are averaged. A missed final is recorded
     as missing (expected, but without a score) and is neither counted as zero
