@@ -136,3 +136,14 @@ def test_institution_context_is_preserved():
     assert collective.context == engine.env.get_week_context(_MIDTERM_WEEK)
     assert ctx.context == {**shared, "is_exam_week": False}
     assert engine.positive_events.contribute_engagement_delta(ctx) > 0
+
+
+@pytest.mark.parametrize("course_order", [("A", "C"), ("C", "A")])
+def test_one_exam_among_several_active_courses_sets_the_flag(course_order):
+    """Any active course's exam counts, wherever it sits in the course list."""
+    exam_weeks = {"A": {"midterm_week": _MIDTERM_WEEK}, "C": {}}
+    engine = SimulationEngine(ODLEnvironment(courses=[
+        Course(id=course, name=course, **exam_weeks[course]) for course in course_order]))
+    engine.network = SocialNetwork()
+    ctx = _student_context(engine, _MIDTERM_WEEK, ["A", "C"])
+    assert ctx.context["is_exam_week"] is True
