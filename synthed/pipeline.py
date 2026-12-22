@@ -352,6 +352,14 @@ class SynthEdPipeline:
         if not isinstance(n_students, int) or n_students <= 0:
             raise ValueError(f"n_students must be a positive integer, got {n_students}")
 
+        # Rejected here, ahead of every stage: the standard export writes its
+        # files before the OULAD exporter could object.
+        if self.export_oulad and self.n_semesters != 1:
+            raise ValueError(
+                "OULAD export supports n_semesters=1 only; "
+                "multi-semester support is tracked in TRACK-04"
+            )
+
         if n_students < 100:
             logger.warning(
                 "n_students=%d is small — stochastic variance may make "

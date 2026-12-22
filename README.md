@@ -53,7 +53,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 - **PipelineConfig** -- Frozen dataclass grouping 16 pipeline params; JSON reload automatically restores event-week keys and custom carry-over objects for reproducibility ([example](docs/GUIDE.md#pipelineconfig-recommended))
 
 ### Data & Integration
-- **OULAD Schema Export** -- 7 CSV tables with OULAD column names and ordering; mapped attributes and heuristic click counts do not establish statistical or semantic equivalence to OULAD
+- **OULAD Schema Export** -- 7 CSV tables with OULAD column names and ordering; mapped attributes and heuristic click counts do not establish statistical or semantic equivalence to OULAD. Single-semester runs only: combining it with `n_semesters > 1` fails before anything is written (multi-semester export is tracked in [#145](https://github.com/theaiagent/SynthEd/issues/145))
 - **Optional LLM Enrichment** -- Persona-grounded narrative backstories via OpenAI, Ollama, or any compatible provider
 - **Benchmark Reports** -- Customizable default profile with CLI report generation (`--benchmark`)
 

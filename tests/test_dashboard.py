@@ -5,6 +5,7 @@ import pytest
 pytest.importorskip("shiny", reason="Dashboard tests require shiny (pip install -e '.[dashboard]')")
 pytest.importorskip("plotly", reason="Dashboard tests require plotly (pip install -e '.[dashboard]')")
 
+from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
 from synthed.dashboard.config_bridge import (
     config_to_dict,
@@ -197,6 +198,57 @@ class TestWarningsExtended:
         issues = validate_config(vals)
         assert warning_badge_count(issues) == len(issues)
         assert warning_badge_count(issues) >= 2
+
+    def test_oulad_export_with_several_semesters_is_an_error(self):
+        vals = config_to_dict(PipelineConfig())
+        vals["export_oulad"] = True
+        vals["n_semesters"] = 2
+        errors = [i for i in validate_config(vals) if i["level"] == "error"]
+        assert [e["field"] for e in errors] == ["OULAD export"]
+        assert "single semester" in errors[0]["message"]
+        assert "2" in errors[0]["message"]
+
+    @pytest.mark.parametrize("n_semesters,export_oulad", [
+        (1, True), (2, False), (1, False),
+    ])
+    def test_supported_oulad_and_semester_choices_have_no_error(
+        self, n_semesters, export_oulad,
+    ):
+        vals = config_to_dict(PipelineConfig())
+        vals["export_oulad"] = export_oulad
+        vals["n_semesters"] = n_semesters
+        errors = [i for i in validate_config(vals) if i["level"] == "error"]
+        assert errors == []
+
+    @pytest.mark.parametrize("n_semesters,export_oulad", [
+        (1, True), (2, True), (3, True), (2, False),
+    ])
+    def test_oulad_error_matches_what_the_pipeline_rejects(
+        self, tmp_path, monkeypatch, n_semesters, export_oulad,
+    ):
+        vals = config_to_dict(PipelineConfig())
+        vals.update(
+            export_oulad=export_oulad, n_semesters=n_semesters,
+            output_dir=str(tmp_path / "out"),
+        )
+        flagged = any(
+            i["level"] == "error" and i["field"] == "OULAD export"
+            for i in validate_config(vals)
+        )
+
+        class _ReachedGeneration(Exception):
+            pass
+
+        def stop_at_generation(*args, **kwargs):
+            raise _ReachedGeneration
+
+        pipeline = SynthEdPipeline(config=dict_to_config(vals))
+        monkeypatch.setattr(pipeline.factory, "generate_population", stop_at_generation)
+        expected = pytest.raises(ValueError, match="n_semesters=1 only") if flagged \
+            else pytest.raises(_ReachedGeneration)
+        with expected:
+            pipeline.run(n_students=100)
+        assert flagged == (export_oulad and n_semesters != 1)
 
 
 # ── T2: Chart edge cases ──

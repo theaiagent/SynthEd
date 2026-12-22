@@ -587,7 +587,9 @@ Produces 7 CSV files in `output/oulad/` with OULAD column names and ordering:
 | `studentAssessment.csv` | Variable |
 | `studentVle.csv` | Variable |
 
-This is schema compatibility. Region/IMD categories and click counts use mappings or heuristics, so exported values are not empirically equivalent to OULAD. The exporter currently builds one presentation and assessment catalog from the environment. Multi-semester runs are not split into separate OULAD presentations; use a single-semester run when those semantics are required.
+This is schema compatibility. Region/IMD categories and click counts use mappings or heuristics, so exported values are not empirically equivalent to OULAD. The exporter builds one presentation and assessment catalog from the environment, so OULAD export supports `n_semesters=1` only.
+
+Requesting it together with `n_semesters > 1` raises `ValueError` at the start of `run()`, before students are generated and before any directory, CSV or report is written; an existing output directory is left as it was. The dashboard's pre-flight check reports the same combination as an error, so the run does not start. `OuladExporter.export_all()` applies the same limit to data passed to it directly: a record whose `metadata["semester"]` is anything but the integer `1`, or a record week or `dropout_week` outside `1..environment.total_weeks`, is rejected with the student, field and value before the `oulad/` directory is created. Records are never dropped, re-dated or relabelled to make an export fit. Multi-semester export needs a presentation and date design of its own, tracked in [TRACK-04](https://github.com/theaiagent/SynthEd/issues/145).
 
 ### Module Filter for Split Analysis
 
