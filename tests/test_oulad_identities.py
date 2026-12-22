@@ -261,6 +261,36 @@ class TestInvalidReferencesAreRejected:
             tmp_path, students, [stray], _states(students), "OULAD single-term",
         )
 
+    def test_term_scope_is_checked_before_student_ids(self, tmp_path):
+        students = [_persona(1, "S-0001"), _persona(1, "S-0002")]
+        late = _record(students[0].id, "forum_read", week=17)
+
+        self._assert_rejected(
+            tmp_path, students, [late], _states(students), "OULAD single-term",
+        )
+
+    @pytest.mark.parametrize(
+        "builder", ["_build_assessment_catalog", "_build_vle_catalog"],
+    )
+    def test_catalog_failure_leaves_no_output_directory(
+        self, tmp_path, monkeypatch, builder,
+    ):
+        def fail(*_args):
+            raise RuntimeError("catalog failure")
+
+        # Both catalogs are built after the preflight checks and must still
+        # precede the first write.
+        monkeypatch.setattr(OuladExporter, builder, fail)
+        students = [_persona(1, "S-0001")]
+        output = tmp_path / "absent"
+
+        with pytest.raises(RuntimeError, match="catalog failure"):
+            OuladExporter(str(output)).export_all(
+                students, [], _states(students), _env(),
+            )
+
+        assert not output.exists()
+
     def test_record_ownership_is_checked_before_outcomes(self, tmp_path):
         student = _persona(1, "S-0001")
         stray = _record("someone-else", "forum_read")
