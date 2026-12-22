@@ -284,17 +284,19 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 |-----------|---------|-------------|
 | `scale` | `GradingScale.SCALE_100` | Grading scale (100-point or 4.0 GPA) |
 | `distribution` | `"beta"` | Grade distribution: `"beta"`, `"normal"`, `"uniform"` |
-| `midterm_weight` | `0.4` | Midterm contribution to semester grade |
-| `final_weight` | `0.6` | Final exam contribution to semester grade |
+| `midterm_weight` | `0.4` | Midterm contribution to semester grade (`"mixed"` mode only) |
+| `final_weight` | `0.6` | Final exam contribution to semester grade (`"mixed"` mode only) |
 | `pass_threshold` | `0.64` | Minimum transcript score to pass |
 | `distinction_threshold` | `0.73` | Minimum transcript score for distinction |
 | `grade_floor` | `0.45` | Floor applied to transcript GPA (not perceived mastery) |
-| `assessment_mode` | `"mixed"` | `"mixed"` (midterm + final), `"continuous"` (midterm only, no final), or `"exam_only"` (final only) |
+| `assessment_mode` | `"mixed"` | `"mixed"` (midterm + final), `"continuous"` (complete weighted component aggregate; the final is not part of the grade), or `"exam_only"` (final only) |
 
 **Notes:**
 - `grade_floor` affects transcript GPA and outcome classification only. Theory modules (Kember, SDT, Baulke) use `perceived_mastery` (raw, no floor) for dropout signals.
 - Sobol sensitivity analysis uses the `grading.*` prefix for GradingConfig parameters.
 - GradingConfig is a frozen dataclass -- use `dataclasses.replace()` for overrides.
+
+**Continuous assessment:** Continuous grading returns the complete weighted component aggregate. Outer midterm/final weights and `final_score` are ignored in this calculation; explicit eligibility and hurdle requirements still apply. The components are the exam, assignment and forum scores weighted by `midterm_components`, with `missing_policy` deciding how empty components count. `midterm_weight` and `final_weight` keep their configured values (they must still sum to 1) and take effect again if `assessment_mode` is changed to `"mixed"`. A `"final"` hurdle still fails a student without a final.
 
 **Several finals in one semester:** each course's final is kept per course, and the semester final is the equally weighted mean of the finals the student actually sat within the simulated horizon. A final that was expected but not sat is recorded as missing (`final_courses_expected` lists it, `final_scores_by_course` has no entry for it); it is not counted as zero and `missing_policy` does not apply to it, because a student who did not sit an exam has no result for it. A student who sat one of several finals is therefore graded on that one alone. If none was taken there is no semester final, and modes that require one (`"mixed"`, `"exam_only"`) give `Fail`. Finals outside the horizon are not expected, so the aggregate of a shortened run describes only that horizon. Equal weighting is a design decision, not an empirical coefficient; the model has no course credits. The OULAD export's exam score rows are per course and do not mean the same thing as this semester aggregate. Semester grades differ from earlier versions only for students who sat more than one final (their finals are averaged instead of the last one processed being used). Under absolute grading the same holds for outcomes; under relative grading the cohort mean and SD move, so other students' outcomes can change too. Nothing was recalibrated.
 
