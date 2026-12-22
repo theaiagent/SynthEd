@@ -29,6 +29,7 @@ def _make_state(
     weekly_engagement_history: list[float] | None = None,
     env_shock_remaining: int = 0,
     env_shock_magnitude: float = 0.0,
+    env_shock_active_week: int | None = None,
 ):
     """Minimal SimulationState-like object for unit tests."""
 
@@ -54,6 +55,7 @@ def _make_state(
     s.weekly_engagement_history = weekly_engagement_history or []
     s.env_shock_remaining = env_shock_remaining
     s.env_shock_magnitude = env_shock_magnitude
+    s.env_shock_active_week = env_shock_active_week
     s.coi_state = _FakeCoI()
     s.memory = []
     return s

@@ -177,7 +177,7 @@ class BaulkeDropoutPhase:
                                     "impact": self._IMPACT_RECOVERY_2_TO_1})
             # Phase 2 -> 3: Deliberation (requires sustained decline or severe life shock)
             elif (eng < t["phase_2_to_3_eng"] and len(history) >= 2 and history[-1] < history[-2]
-                    or (state.env_shock_remaining > 0
+                    or (state.env_shock_active_week == week
                         and state.env_shock_magnitude > self._SHOCK_SEVERITY_THRESHOLD)):
                 state.dropout_phase = 3
                 state.memory.append({"week": week, "event_type": "dropout_phase",

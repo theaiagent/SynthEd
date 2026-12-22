@@ -9,6 +9,7 @@ from synthed.agents.factory import StudentFactory
 from synthed.simulation.engine import SimulationEngine
 from synthed.simulation.state import SimulationState, CommunityOfInquiryState
 from synthed.simulation.environment import ODLEnvironment
+from synthed.simulation.social_network import SocialNetwork
 from synthed.simulation.theories.bean_metzner import BeanMetznerPressure
 from synthed.simulation.theories.baulke import BaulkeDropoutPhase
 from synthed.simulation.theories.sdt_motivation import SDTNeedSatisfaction
@@ -231,45 +232,38 @@ class TestShockEngineIntegration:
                     assert "impact" in ev
                     assert ev["impact"] < 0  # shocks always reduce engagement
 
-    def test_shock_remaining_resets_after_duration(self):
-        """After shock duration expires, env_shock_remaining must return to 0."""
-        state = _make_state(
-            student_id="shock_test",
-            env_shock_remaining=2,
-            env_shock_magnitude=0.8,
-        )
-        # Simulate two engagement update calls manually via the engagement path
-        # We directly step the state counters as the engine would
-        for _ in range(2):
-            if state.env_shock_remaining > 0:
-                state.env_shock_remaining -= 1
-                if state.env_shock_remaining == 0:
-                    state.env_shock_magnitude = 0.0
+    @pytest.fixture
+    def contribute(self):
+        """Bean & Metzner contribution of a student without any pressure of their own."""
+        engine = SimulationEngine(environment=ODLEnvironment(), seed=123)
+        engine.network = SocialNetwork()
+        student = _low_risk_student()
 
+        def _contribute(state: SimulationState, week: int) -> float:
+            ctx = engine._make_ctx(student, state, [], week,
+                                   engine.env.get_week_context(week), {student.id: state}, {})
+            return engine.bean_metzner.contribute_engagement_delta(ctx)
+
+        return _contribute
+
+    def test_shock_remaining_resets_after_duration(self, contribute):
+        """The counter ends at 0; the magnitude is cleared in the week after the last one."""
+        state = _make_state(env_shock_remaining=2, env_shock_magnitude=0.8)
+
+        for week in (1, 2):
+            contribute(state, week)
+        assert state.env_shock_remaining == 0
+        assert state.env_shock_magnitude == 0.8
+
+        contribute(state, 3)
         assert state.env_shock_remaining == 0
         assert state.env_shock_magnitude == 0.0
 
-    def test_active_shock_reduces_engagement(self):
-        """When env_shock_remaining > 0, engagement decreases by magnitude * 0.05."""
-        state = _make_state(
-            student_id="shock_eng_test",
-            current_engagement=0.6,
-            env_shock_remaining=3,
-            env_shock_magnitude=1.0,
-        )
-        # Snapshot engagement before calling the engagement update
-        initial_engagement = state.current_engagement
+    def test_active_shock_reduces_engagement(self, contribute):
+        """An ongoing shock contributes magnitude * 0.05 as an engagement loss."""
+        state = _make_state(env_shock_remaining=3, env_shock_magnitude=1.0)
 
-        # Simulate the shock penalty directly (as the engine does)
-        if state.env_shock_remaining > 0:
-            engagement = state.current_engagement
-            engagement -= state.env_shock_magnitude * 0.05
-            state.env_shock_remaining -= 1
-            if state.env_shock_remaining == 0:
-                state.env_shock_magnitude = 0.0
-            state.current_engagement = engagement
-
-        assert state.current_engagement < initial_engagement
+        assert contribute(state, 1) == pytest.approx(-0.05)
 
 
 # ── 4. Baulke phase advance via severe shock ──────────────────────────────────
@@ -278,12 +272,14 @@ class TestShockEngineIntegration:
 class TestBaulkeShockPhaseAdvance:
     """Severe env shock (above threshold) should push phase 2 → 3."""
 
-    def _make_baulke_state(self, eng: float, shock_remaining: int, shock_mag: float) -> SimulationState:
+    def _make_baulke_state(self, eng: float, shock_remaining: int, shock_mag: float,
+                           env_shock_active_week: int | None = None) -> SimulationState:
         state = _make_state(
             current_engagement=eng,
             dropout_phase=2,
             env_shock_remaining=shock_remaining,
             env_shock_magnitude=shock_mag,
+            env_shock_active_week=env_shock_active_week,
             weekly_engagement_history=[eng - 0.01, eng],  # declining trend required by phase 2→3
         )
         return state
@@ -300,6 +296,7 @@ class TestBaulkeShockPhaseAdvance:
             eng=eng,
             shock_remaining=2,
             shock_mag=baulke._SHOCK_SEVERITY_THRESHOLD + 0.1,
+            env_shock_active_week=5,
         )
         student = _high_risk_student()
 
@@ -327,6 +324,7 @@ class TestBaulkeShockPhaseAdvance:
             eng=eng,
             shock_remaining=1,
             shock_mag=baulke._SHOCK_SEVERITY_THRESHOLD - 0.1,
+            env_shock_active_week=5,
         )
         student = _high_risk_student()
 

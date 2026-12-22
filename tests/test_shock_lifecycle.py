@@ -100,6 +100,7 @@ def test_new_shock_in_the_following_week_is_a_separate_event():
 
     assert deltas == pytest.approx([-0.04, -0.025, 0.0])
     assert _shock_weeks(state) == [1, 2]
+    assert state.env_shock_active_week is None
 
 
 def test_magnitude_at_the_severity_threshold_does_not_advance_the_phase():
