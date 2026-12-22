@@ -48,7 +48,7 @@ class TestGradedOutcomeSurvivesExport:
         state = SimulationState(
             student.id, cumulative_gpa=2.9, gpa_count=1,
             assignment_scores=[0.9], n_total_assignments=1,
-            courses_active=["CS101"],
+            courses_active=["CS101"], courses_enrolled=("CS101",),
         )
         assign_outcomes({student.id: state}, GradingConfig())
         assert state.outcome == "Fail"
@@ -61,7 +61,9 @@ class TestGradedOutcomeSurvivesExport:
 
     def test_completed_student_without_grades_stays_fail(self, tmp_path):
         student = _student()
-        state = SimulationState(student.id, courses_active=["CS101"])
+        state = SimulationState(
+            student.id, courses_active=["CS101"], courses_enrolled=("CS101",),
+        )
         assign_outcomes({student.id: state}, GradingConfig())
         assert state.outcome == "Fail"
 
@@ -87,7 +89,9 @@ class TestGradedOutcomeSurvivesExport:
         self, tmp_path, outcome, overrides,
     ):
         student = _student()
-        state = SimulationState(student.id, outcome=outcome, **overrides)
+        state = SimulationState(
+            student.id, outcome=outcome, courses_enrolled=("CS101",), **overrides,
+        )
 
         paths = OuladExporter(str(tmp_path)).export_all(
             [student], [], {student.id: state}, _one_course_env(),
@@ -99,7 +103,10 @@ class TestGradedOutcomeSurvivesExport:
         env = ODLEnvironment()
         assert len(env.courses) > 1
         student = _student()
-        state = SimulationState(student.id, outcome="Distinction")
+        state = SimulationState(
+            student.id, outcome="Distinction",
+            courses_enrolled=tuple(c.id for c in env.courses),
+        )
 
         paths = OuladExporter(str(tmp_path)).export_all(
             [student], [], {student.id: state}, env,

@@ -76,6 +76,10 @@ class SimulationState:
     outcome: str | None = None
     n_total_assignments: int = 0
     n_total_forums: int = 0
+    # Courses selected at term start, recorded once by the engine. None means
+    # the history is unknown; () means known and empty. courses_active may
+    # change later; this record does not.
+    courses_enrolled: tuple[str, ...] | None = None
 
     @property
     def perceived_mastery(self) -> float:
