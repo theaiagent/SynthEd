@@ -216,7 +216,7 @@ class TestExporterScope:
                               metadata=dict(metadata))
             for week in (1, env.total_weeks)
         ]
-        state = SimulationState(student_id=student.id)
+        state = SimulationState(student_id=student.id, outcome="Withdrawn")
         state.has_dropped_out = True
         state.dropout_week = env.total_weeks
 

@@ -64,23 +64,17 @@ class TestEducationMapping:
 
 
 class TestFinalResult:
-    def test_withdrawn(self):
-        assert map_final_result(True, None, 3.0, 5) == "Withdrawn"
+    @pytest.mark.parametrize("outcome", ["Withdrawn", "Pass", "Fail", "Distinction"])
+    def test_assigned_outcome_is_returned_unchanged(self, outcome):
+        assert map_final_result(outcome) == outcome
 
-    def test_withdrawn_reason(self):
-        assert map_final_result(False, "serious_illness", 3.0, 5) == "Withdrawn"
-
-    def test_distinction(self):
-        assert map_final_result(False, None, 3.5, 5) == "Distinction"
-
-    def test_pass(self):
-        assert map_final_result(False, None, 2.5, 5) == "Pass"
-
-    def test_fail(self):
-        assert map_final_result(False, None, 1.0, 5) == "Fail"
-
-    def test_no_grades_defaults_pass(self):
-        assert map_final_result(False, None, 0.0, 0) == "Pass"
+    @pytest.mark.parametrize("outcome", [
+        None, "", "pass", "PASS", " Pass", "Unknown", 1, True, ["Pass"],
+    ])
+    def test_anything_else_is_rejected(self, outcome):
+        with pytest.raises(ValueError, match="Invalid OULAD outcome") as raised:
+            map_final_result(outcome)
+        assert repr(outcome) in str(raised.value)
 
 
 class TestActivityTypeMapping:
@@ -173,17 +167,21 @@ class TestOuladExportIntegration:
         oulad_dir, _, students, _, env = oulad_output
         with open(oulad_dir / "studentInfo.csv", encoding="utf-8") as f:
             rows = list(csv.DictReader(f))
-        # students * courses (some may be missing if state is None)
-        assert len(rows) > 0
-        assert len(rows) <= len(students) * len(env.courses)
+        assert len(rows) == len(students) * len(env.courses)
 
     def test_final_result_vocabulary(self, oulad_output):
-        oulad_dir, _, _, _, _ = oulad_output
+        oulad_dir, _, students, states, _ = oulad_output
         with open(oulad_dir / "studentInfo.csv", encoding="utf-8") as f:
             rows = list(csv.DictReader(f))
         valid = {"Pass", "Fail", "Withdrawn", "Distinction"}
+        outcome_by_id = {
+            str(student_id_to_int(s.display_id)): states[s.id].outcome for s in students
+        }
+        assert len(outcome_by_id) == len(students)
+        assert len(rows) > 0
         for row in rows:
             assert row["final_result"] in valid
+            assert row["final_result"] == outcome_by_id[row["id_student"]]
 
     def test_score_range(self, oulad_output):
         oulad_dir, _, _, _, _ = oulad_output
