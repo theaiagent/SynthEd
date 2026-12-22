@@ -100,6 +100,12 @@ class TestOuladTargetsEdgeCases:
                          "num_of_prev_attempts", "studied_credits", "disability", "final_result"])
             w.writerow(["AAA", "2024J", "1", "M", "R", "HE", "50%", "0-35", "0", "60", "N", "Pass"])
 
+        with open(tmp_path / "assessments.csv", "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["id_assessment", "code_module", "code_presentation"])
+            w.writerow(["1", "AAA", "2024J"])
+            w.writerow(["2", "AAA", "2024J"])
+
         with open(tmp_path / "studentAssessment.csv", "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["id_assessment", "id_student", "date_submitted", "is_banked", "score"])

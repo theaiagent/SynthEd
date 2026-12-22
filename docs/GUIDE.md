@@ -493,6 +493,7 @@ Weighted composite loss (default: 50% dropout + 30% GPA + 20% engagement) minimi
 from synthed.analysis.trait_calibrator import TraitCalibrator, select_top_parameters
 from synthed.analysis.oulad_targets import extract_targets
 
+# Reads studentInfo.csv, assessments.csv, studentAssessment.csv and studentVle.csv
 targets = extract_targets("oulad/")
 top_params = select_top_parameters(rankings, top_n=15)
 
@@ -507,7 +508,7 @@ print(f"GPA: {result.target_gpa:.3f} -> {result.achieved_gpa:.3f}")
 
 Compare a calibrated parameter dict with OULAD reference metrics and receive a pass/fail grade per check. The helper defaults to a validation-module subset, but it does not verify how the supplied parameters were fitted. The preceding all-module `extract_targets("oulad/")` example is not a held-out design.
 
-**Split limitation:** `extract_targets(modules=...)` filters enrollment rows by module, then filters assessment and VLE records only by student ID. A student enrolled in both module sets can therefore contribute records across the intended split. Before claiming held-out validation, prepare separate calibration and validation directories: restrict `studentInfo` and `studentVle` by module/presentation and restrict `studentAssessment` through its assessment IDs joined to `assessments`. Use `CALIBRATION_MODULES` and `VALIDATION_MODULES` from `synthed.analysis.oulad_validator` consistently. If the claim is about unseen students, also enforce disjoint student IDs; a module split alone does not ensure this. The following example performs a reference comparison on the supplied directory and does not establish independence.
+**Selection and split limitation:** `extract_targets(oulad_dir, modules=..., presentations=...)` selects `studentInfo` rows by module and, optionally, by presentation, and reads scores and clicks only for those (module, presentation, student) enrollments. `None` selects every value of a dimension, an empty set selects nothing, and both filters must match. Scores carry no module of their own, so their ownership is resolved through `assessments.csv`. One enrollment is one observation: the mean of its numeric scores, and its mean clicks over the days it has rows for, without filling other days with zero. An enrollment with many assessments therefore weighs the same as one with few, and an enrollment without scores or clicks is left out of that distribution only. Score and GPA targets therefore describe assessed enrollments, a group that can withdraw less often than the whole selection, while the dropout rate uses every selected enrollment. `n_students` and the dropout, disability and gender denominators count enrollments; it is not the size of the score or engagement sample. An empty selection, or a selection without numeric scores or without VLE rows, raises `ValueError`. `validate_against_oulad` applies the same rules through `validation_modules` and `validation_presentations`; use `CALIBRATION_MODULES` and `VALIDATION_MODULES` from `synthed.analysis.oulad_validator` consistently. A module or presentation split separates records, not people: the same learner can appear on both sides, so a claim about unseen students also needs disjoint student IDs. Targets differ from those computed by earlier versions and are not comparable with earlier calibrations. The stored reference `gpa_mean` 3.03 and `gpa_std` 0.75 (`ReferenceStatistics`) were derived from assessment rows of all modules, not from enrollment means, and are not recomputed here. The following example performs a reference comparison on the supplied directory and does not establish independence.
 
 ```python
 from synthed.analysis.oulad_validator import validate_against_oulad
@@ -767,7 +768,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 - [ ] Package installed: `pip install -e ".[dev]"`
 - [ ] Dependencies OK: `python -c "import numpy, scipy, SALib, optuna; print('OK')"`
 - [ ] (LLM only) `OPENAI_API_KEY` set
-- [ ] (OULAD calibration only) OULAD CSV files present
+- [ ] (OULAD calibration only) OULAD CSV files present: `studentInfo.csv`, `assessments.csv`, `studentAssessment.csv`, `studentVle.csv`
 
 ---
 
@@ -947,15 +948,17 @@ ValueError: base_url must use http or https scheme
 
 **Error:**
 ```
-ValueError: studentInfo.csv missing columns: {'final_result', 'disability'}
+ValueError: studentInfo.csv missing columns: ['disability', 'final_result']
 ```
 
 **Context:** OULAD CSV files must contain specific columns for calibration target extraction.
 
 **Action:**
 1. Download official OULAD dataset: [Kuzilek et al. (2017)](https://doi.org/10.1038/sdata.2017.171)
-2. Required columns in `studentInfo.csv`: `final_result`, `code_module`, `gender`, `disability`
-3. Required columns in `studentAssessment.csv`: `score`
+2. Required columns in `studentInfo.csv`: `code_module`, `code_presentation`, `id_student`, `gender`, `disability`, `final_result`
+3. Required columns in `assessments.csv`: `id_assessment`, `code_module`, `code_presentation`. The file itself is required; without it extraction stops with `OULAD assessment catalog missing`
+4. Required columns in `studentAssessment.csv`: `id_assessment`, `id_student`, `score`
+5. Required columns in `studentVle.csv`: `code_module`, `code_presentation`, `id_student`, `date`, `sum_click`
 
 ---
 

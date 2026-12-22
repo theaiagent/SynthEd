@@ -80,6 +80,15 @@ def mock_oulad_dir(tmp_path):
                         "Region", "HE Qualification", "50-60%", "0-35",
                         "0", "60", disability, result])
 
+    # assessments.csv: 100-104 belong to AAA, 105-109 to BBB
+    with open(tmp_path / "assessments.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["id_assessment", "code_module", "code_presentation",
+                     "assessment_type", "date", "weight"])
+        for i in range(10):
+            module = "AAA" if i < 5 else "BBB"
+            w.writerow([str(100 + i), module, "2024J", "TMA", str(i * 10), "10"])
+
     # studentAssessment.csv
     assess_path = tmp_path / "studentAssessment.csv"
     with open(assess_path, "w", newline="", encoding="utf-8") as f:
@@ -95,8 +104,9 @@ def mock_oulad_dir(tmp_path):
         w.writerow(["code_module", "code_presentation", "id_student",
                      "id_site", "date", "sum_click"])
         for i in range(10):
+            module = "AAA" if i < 5 else "BBB"
             for day in range(5):
-                w.writerow(["AAA", "2024J", str(i), "1", str(day), str(10 + i)])
+                w.writerow([module, "2024J", str(i), "1", str(day), str(10 + i)])
 
     return tmp_path
 
@@ -123,18 +133,18 @@ class TestOuladTargets:
     def test_score_statistics(self, mock_oulad_dir):
         targets = extract_targets(mock_oulad_dir)
         # Scores: 60, 64, 68, 72, 76, 80, 84, 88, 92, 96
-        assert 60 <= targets.score_mean <= 96
+        assert targets.score_mean == 78.0
         assert targets.score_std > 0
 
     def test_gpa_from_scores(self, mock_oulad_dir):
         targets = extract_targets(mock_oulad_dir)
-        # GPA = score/100 * 4.0, mean score = 78 → GPA ≈ 3.12
-        assert 2.0 <= targets.gpa_mean <= 4.0
+        # GPA = score/100 * 4.0, mean score = 78 → GPA = 3.12
+        assert targets.gpa_mean == 3.12
 
     def test_engagement_statistics(self, mock_oulad_dir):
         targets = extract_targets(mock_oulad_dir)
         # Each student has 5 days with clicks = 10+i
-        assert targets.engagement_mean > 0
+        assert targets.engagement_mean == 14.5
         assert targets.engagement_std >= 0
 
     def test_disability_rate(self, mock_oulad_dir):
@@ -166,9 +176,8 @@ class TestOuladTargets:
         with open(tmp_path / "studentVle.csv", "w", newline="", encoding="utf-8") as f:
             csv.writer(f).writerow(["code_module", "code_presentation", "id_student",
                                      "id_site", "date", "sum_click"])
-        # Empty data → n_students=0, will cause division by zero or empty arrays
-        targets = extract_targets(tmp_path)
-        assert targets.n_students == 0
+        with pytest.raises(ValueError, match="No OULAD enrollments selected"):
+            extract_targets(tmp_path)
 
     def test_missing_score_column_raises(self, tmp_path):
         """CSV without required columns should raise ValueError."""
