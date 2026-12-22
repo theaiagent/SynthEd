@@ -287,3 +287,15 @@ class TestCalculateSemesterGrade:
         assert check_dual_hurdle_pass(cfg, 0.35, 0.50) is True
         assert check_dual_hurdle_pass(cfg, 0.25, 0.50) is False  # midterm fail
         assert check_dual_hurdle_pass(cfg, 0.35, 0.35) is False  # final fail
+
+    @pytest.mark.parametrize("thresholds,midterm,final,passes", [
+        ({"midterm": 0.0}, None, 0.50, False),
+        ({"final": 0.0}, 0.35, None, False),
+        ({"final": 0.40}, None, 0.50, True),
+        ({"midterm": 0.0}, 0.0, None, True),
+    ])
+    def test_dual_hurdle_missing_value_fails_only_where_required(
+        self, thresholds, midterm, final, passes,
+    ):
+        cfg = GradingConfig(dual_hurdle=True, component_pass_thresholds=thresholds)
+        assert check_dual_hurdle_pass(cfg, midterm, final) is passes
