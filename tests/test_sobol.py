@@ -21,6 +21,7 @@ from synthed.analysis import sobol_sensitivity
 from synthed.analysis._sim_runner import run_simulation_with_overrides
 from tests._parallel_fakes import (
     VALID_METRICS,
+    ScriptedPool,
     always_failing_worker,
     die_on_first_sighting_worker,
     echo_first_param_worker,
@@ -972,3 +973,94 @@ class TestParallelRetryWiring:
             {"config.dropout_base_rate": float(row[0])} for row in samples
         ]
         assert any("exceeded its time budget" in r.getMessage() for r in caplog.records)
+
+
+SCRIPTED_ROWS = np.array([[0.2], [0.4], [0.6]])
+
+
+def _run_scripted(monkeypatch, pool: ScriptedPool, isolated=None) -> tuple[list[dict], list[float]]:
+    """Run three rows on ``pool``; return the outputs and the isolated retries."""
+    retried = []
+
+    def isolated_run(worker, overrides):
+        """Record the retried row and delegate to the test's behaviour."""
+        (value,) = overrides.values()
+        retried.append(value)
+        return isolated(value) if isolated else {"value": value, "source": "isolated"}
+
+    monkeypatch.setattr("concurrent.futures.ProcessPoolExecutor", pool)
+    monkeypatch.setattr(SobolAnalyzer, "_run_sample_isolated", staticmethod(isolated_run))
+    analyzer = SobolAnalyzer(
+        parameters=(SobolParameter("config.employment_rate", 0.1, 0.9, "test"),), n_workers=2,
+    )
+    return analyzer._run_simulations(SCRIPTED_ROWS), retried
+
+
+class TestSubmissionFailure:
+    """A pool that breaks while rows are submitted loses no row and repeats none."""
+
+    @pytest.mark.parametrize(("breaks_at", "sources", "retried"), [
+        (0, ["isolated", "isolated", "isolated"], [0.2, 0.4, 0.6]),
+        (1, ["pool", "isolated", "isolated"], [0.4, 0.6]),
+        (2, ["pool", "pool", "isolated"], [0.6]),
+    ])
+    def test_unsubmitted_rows_are_recovered_in_order(self, monkeypatch, breaks_at, sources, retried):
+        """Accepted rows keep their pool result; only the others run in isolation."""
+        pool = ScriptedPool(breaks_at=breaks_at)
+        outputs, isolated_rows = _run_scripted(monkeypatch, pool)
+        assert [row["value"] for row in outputs] == [0.2, 0.4, 0.6]
+        assert [row["source"] for row in outputs] == sources
+        assert isolated_rows == retried
+        assert pool.shutdown_calls == 1
+
+    def test_accepted_row_that_fails_is_recovered_too(self, monkeypatch):
+        outputs, isolated_rows = _run_scripted(monkeypatch, ScriptedPool(breaks_at=2, failing=(0,)))
+        assert [row["source"] for row in outputs] == ["isolated", "pool", "isolated"]
+        assert isolated_rows == [0.2, 0.6]
+
+    def test_accepted_row_that_never_finishes_is_recovered_too(self, monkeypatch):
+        """The collection budget still applies after a submission failure."""
+        monkeypatch.setattr(sobol_sensitivity, "_WORKER_TIMEOUT_S", 0.01)
+        outputs, isolated_rows = _run_scripted(
+            monkeypatch, ScriptedPool(breaks_at=2, unfinished=(1,)),
+        )
+        assert [row["source"] for row in outputs] == ["pool", "isolated", "isolated"]
+        assert isolated_rows == [0.4, 0.6]
+
+    def test_failure_is_logged_with_the_row_and_the_remaining_count(self, monkeypatch, caplog):
+        with caplog.at_level(logging.WARNING, logger="synthed.analysis.sobol_sensitivity"):
+            _run_scripted(monkeypatch, ScriptedPool(breaks_at=1))
+        assert any(
+            "index 1" in r.getMessage() and "2 of 3" in r.getMessage() for r in caplog.records
+        )
+
+    def test_exhausted_retries_abort_before_analysis(self, monkeypatch):
+        """Each missing row gets the bounded retry budget, then the run stops."""
+        attempts = []
+
+        def always_fails(value):
+            """Fail every isolated attempt."""
+            attempts.append(value)
+            raise RuntimeError("still failing")
+
+        def unexpected(*args, **kwargs):
+            """Stand in for the SALib analysis, which must not start."""
+            raise AssertionError("analysis started with missing rows")
+
+        monkeypatch.setattr(sobol_sensitivity.sobol_analyze, "analyze", unexpected)
+        monkeypatch.setattr("concurrent.futures.ProcessPoolExecutor", ScriptedPool(breaks_at=1))
+        monkeypatch.setattr(
+            SobolAnalyzer, "_run_sample_isolated",
+            staticmethod(lambda worker, overrides: always_fails(*overrides.values())),
+        )
+        analyzer = SobolAnalyzer(
+            parameters=(SobolParameter("config.employment_rate", 0.1, 0.9, "test"),), n_workers=2,
+        )
+        with pytest.raises(RuntimeError, match="simulation 2/3 failed after"):
+            analyzer.run(sample_matrix=SCRIPTED_ROWS)
+        assert attempts == [0.4] * sobol_sensitivity._MAX_SAMPLE_RETRY_ATTEMPTS
+
+    def test_row_without_a_result_is_an_error(self, monkeypatch):
+        """A retry that returns nothing must not leave a gap in the sample matrix."""
+        with pytest.raises(RuntimeError, match=r"no result.*\[1, 2\]"):
+            _run_scripted(monkeypatch, ScriptedPool(breaks_at=1), isolated=lambda value: None)
