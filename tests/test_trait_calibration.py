@@ -274,6 +274,23 @@ class TestCalibratorInit:
         with pytest.raises(ValueError, match="parameters must not be empty"):
             TraitCalibrator(targets, n_students=10, parameters=()).run(n_trials=1)
 
+    def test_conflicting_ranges_are_rejected_before_study(self, mock_oulad_dir, monkeypatch):
+        """Given ranges that the engine could reject mid-study are reported up front."""
+        def unexpected(*args, **kwargs):
+            """Stand in for work that must not start."""
+            raise AssertionError("work started for conflicting ranges")
+
+        monkeypatch.setattr(trait_calibrator.optuna, "create_study", unexpected)
+        targets = extract_targets(mock_oulad_dir)
+        parameters = (
+            SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.2, 0.6, "test"),
+            SobolParameter("engine._HIGH_QUALITY_THRESHOLD", 0.5, 0.9, "test"),
+        )
+        with pytest.raises(
+            ValueError, match="engine._LOW_QUALITY_THRESHOLD.*engine._HIGH_QUALITY_THRESHOLD",
+        ):
+            TraitCalibrator(targets, n_students=10, parameters=parameters).run(n_trials=1)
+
     def test_none_selects_the_default_space(self, mock_oulad_dir):
         targets = extract_targets(mock_oulad_dir)
         assert TraitCalibrator(targets, parameters=None).parameters == SOBOL_PARAMETER_SPACE

@@ -225,7 +225,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1713 pytest tests across 70 files
+├── tests/                       # 1729 pytest tests across 70 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -278,12 +278,12 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1713 pytest tests across 70 files:
+1729 pytest tests across 70 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
 |-----------|-------|----------|
-| `test_auto_bounds.py` | 22 | auto_bounds parameter generation |
+| `test_auto_bounds.py` | 31 | auto_bounds parameter generation |
 | `test_backstory_templates.py` | 17 | backstory template selection and prompt building |
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
@@ -340,12 +340,12 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_semester.py` | 26 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 2 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
-| `test_sobol.py` | 106 | Sobol sensitivity analysis |
+| `test_sobol.py` | 112 | Sobol sensitivity analysis |
 | `test_social_network.py` | 11 | SocialNetwork |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 32 | TheoryModule Protocol, TheoryContext, and auto-discovery |
-| `test_trait_calibration.py` | 44 | OULAD target extraction and trait-based calibration |
+| `test_trait_calibration.py` | 45 | OULAD target extraction and trait-based calibration |
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal theory module |
 | `test_utils.py` | 14 | shared utility modules: validation and log_config |
 | `test_validation_assessment.py` | 11 | Regression checks for undefined validation measurements and coverage |

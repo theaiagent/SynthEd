@@ -142,6 +142,39 @@ class TestParameterSelection:
         with pytest.raises(ValueError, match="parameters must not be empty"):
             SobolAnalyzer(n_students=10, parameters=()).run(n_samples=1)
 
+    @pytest.mark.parametrize(("parameters", "named"), [
+        (
+            (
+                SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.2, 0.6, "test"),
+                SobolParameter("engine._HIGH_QUALITY_THRESHOLD", 0.5, 0.9, "test"),
+            ),
+            ("engine._LOW_QUALITY_THRESHOLD", "0.2", "0.6", "engine._HIGH_QUALITY_THRESHOLD", "0.5", "0.9"),
+        ),
+        (
+            (SobolParameter("engine._INST_QUALITY_SCALE_LOW", 0.5, 1.4, "test"),),
+            ("engine._INST_QUALITY_SCALE_LOW", "0.5", "1.4", "engine._INST_QUALITY_SCALE_HIGH", "1.3"),
+        ),
+    ])
+    def test_conflicting_ranges_are_rejected_before_any_work(self, monkeypatch, parameters, named):
+        """Given ranges are reported, not narrowed; an unsampled partner keeps its default."""
+        def unexpected(*args, **kwargs):
+            """Stand in for work that must not start."""
+            raise AssertionError("work started for conflicting ranges")
+
+        monkeypatch.setattr(sobol_sensitivity.sobol_sample, "sample", unexpected)
+        monkeypatch.setattr(sobol_sensitivity, "run_simulation_with_overrides", unexpected)
+        with pytest.raises(ValueError) as error:
+            SobolAnalyzer(n_students=10, parameters=parameters).run(n_samples=1)
+        assert all(text in str(error.value) for text in named)
+
+    @pytest.mark.parametrize(("lower", "upper"), [
+        (0.1, float("inf")), (float("-inf"), 0.9), (float("nan"), 0.9), (0.1, float("nan")),
+    ])
+    def test_non_finite_bounds_are_rejected(self, lower, upper):
+        parameters = (SobolParameter("config.employment_rate", lower, upper, "test"),)
+        with pytest.raises(ValueError, match="config.employment_rate.*finite"):
+            SobolAnalyzer(n_students=10, parameters=parameters)
+
     def test_none_selects_the_default_space(self):
         assert SobolAnalyzer(n_students=10, parameters=None).parameters == SOBOL_PARAMETER_SPACE
 

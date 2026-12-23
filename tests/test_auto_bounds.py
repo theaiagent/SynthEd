@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+from itertools import product
+
 import pytest
 
 from synthed.agents.persona import PersonaConfig
@@ -9,6 +12,7 @@ from synthed.analysis.auto_bounds import auto_bounds, _NON_TUNEABLE
 from synthed.analysis.oulad_targets import OuladTargets
 from synthed.analysis.sobol_sensitivity import SobolAnalyzer, SobolParameter
 from synthed.analysis.trait_calibrator import TraitCalibrator
+from synthed.simulation.engine_config import EngineConfig
 
 
 class TestAutoGeneration:
@@ -69,6 +73,77 @@ class TestMarginAndClipping:
         narrow_emp = next(p for p in narrow if p.name == "config.employment_rate")
         wide_emp = next(p for p in wide if p.name == "config.employment_rate")
         assert (wide_emp.upper - wide_emp.lower) >= (narrow_emp.upper - narrow_emp.lower)
+
+
+ORDERED_PAIRS_IN_AUTO_BOUNDS = (
+    ("engine._LOW_QUALITY_THRESHOLD", "engine._HIGH_QUALITY_THRESHOLD"),
+    ("engine._INST_QUALITY_SCALE_LOW", "engine._INST_QUALITY_SCALE_HIGH"),
+)
+
+
+def _assert_engine_accepts_all_corners(low: SobolParameter, high: SobolParameter) -> None:
+    """Build an EngineConfig for the four extreme combinations of two ranges."""
+    for low_value, high_value in product((low.lower, low.upper), (high.lower, high.upper)):
+        EngineConfig(**{
+            low.name.removeprefix("engine."): low_value,
+            high.name.removeprefix("engine."): high_value,
+        })
+
+
+class TestOrderedPairs:
+    """Independently sampled values must always form a valid EngineConfig."""
+
+    @pytest.mark.parametrize("margin", [0.1, 0.5, 0.9])
+    def test_every_corner_is_accepted_by_the_engine(self, margin):
+        params = {p.name: p for p in auto_bounds(margin=margin)}
+        for low_name, high_name in ORDERED_PAIRS_IN_AUTO_BOUNDS:
+            assert params[low_name].upper < params[high_name].lower
+            _assert_engine_accepts_all_corners(params[low_name], params[high_name])
+
+    def test_ranges_meet_at_the_midpoint_of_the_defaults(self):
+        """Neither member may cross the midpoint, and no other bound moves."""
+        params = {p.name: p for p in auto_bounds(margin=0.5)}
+        defaults = EngineConfig()
+        for low_name, high_name in ORDERED_PAIRS_IN_AUTO_BOUNDS:
+            low_default = getattr(defaults, low_name.removeprefix("engine."))
+            high_default = getattr(defaults, high_name.removeprefix("engine."))
+            midpoint = (low_default + high_default) / 2
+            low, high = params[low_name], params[high_name]
+            assert low.upper == pytest.approx(min(low_default * 1.5, midpoint))
+            assert high.lower == pytest.approx(max(high_default * 0.5, midpoint))
+            assert low.lower == pytest.approx(low_default * 0.5)
+            assert high.upper == pytest.approx(high_default * 1.5)
+
+    @pytest.mark.parametrize(("excluded", "kept"), [
+        ("engine._INST_QUALITY_SCALE_LOW", "engine._INST_QUALITY_SCALE_HIGH"),
+        ("engine._INST_QUALITY_SCALE_HIGH", "engine._INST_QUALITY_SCALE_LOW"),
+    ])
+    def test_kept_member_respects_the_default_of_an_excluded_partner(self, excluded, kept):
+        params = {p.name: p for p in auto_bounds(margin=0.9, exclude=frozenset({excluded}))}
+        assert excluded not in params
+        for value in (params[kept].lower, params[kept].upper):
+            EngineConfig(**{kept.removeprefix("engine."): value})
+
+    def test_narrowing_is_logged_with_old_and_new_range(self, caplog):
+        with caplog.at_level(logging.WARNING):
+            params = {p.name: p for p in auto_bounds()}
+        messages = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+        narrowed = params["engine._INST_QUALITY_SCALE_LOW"]
+        assert any(
+            "engine._INST_QUALITY_SCALE_LOW" in m and "1.05" in m and str(narrowed.upper) in m
+            for m in messages
+        )
+
+    def test_same_input_gives_the_same_bounds(self):
+        assert auto_bounds() == auto_bounds()
+
+    def test_narrow_margin_is_left_alone(self, caplog):
+        """Ranges that cannot conflict are neither changed nor reported."""
+        with caplog.at_level(logging.WARNING):
+            params = {p.name: p for p in auto_bounds(margin=0.1)}
+        assert params["engine._LOW_QUALITY_THRESHOLD"].upper == pytest.approx(0.33)
+        assert params["engine._HIGH_QUALITY_THRESHOLD"].lower == pytest.approx(0.63)
+        assert not any("THRESHOLD" in r.getMessage() for r in caplog.records)
 
 
 class TestFiltering:
