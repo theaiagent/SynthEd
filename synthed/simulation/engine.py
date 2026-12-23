@@ -52,9 +52,10 @@ from .state import CommunityOfInquiryState, SimulationState, InteractionRecord
 
 logger = logging.getLogger(__name__)
 
-# State fields the engine records itself; callers cannot supply them.
+# State fields recorded during a run; callers cannot supply them.
 _ENGINE_OWNED_FIELDS = (
     "courses_enrolled", "final_courses_expected", "final_scores_by_course",
+    "env_shock_active_week", "env_shock_last_processed_week",
 )
 
 
@@ -192,9 +193,10 @@ class SimulationEngine:
             initial_state_overrides: Per-student state attribute overrides, keyed
                 by student ID.  Applied after default state initialization to
                 carry forward evolved values from a previous semester.
-                ``courses_enrolled``, ``final_courses_expected`` and
-                ``final_scores_by_course`` are recorded by the engine in each
-                run and cannot be overridden; ``final_score`` always restarts
+                ``courses_enrolled``, ``final_courses_expected``,
+                ``final_scores_by_course``, ``env_shock_active_week`` and
+                ``env_shock_last_processed_week`` are recorded in each run
+                and cannot be overridden; ``final_score`` always restarts
                 as ``None``.
             initial_network: Pre-existing social network to continue from
                 (e.g., carried over from a previous semester).

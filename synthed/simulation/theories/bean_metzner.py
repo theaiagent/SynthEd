@@ -36,6 +36,7 @@ class BeanMetznerPressure:
     _SHOCK_MAX_DURATION: int = 3
     _SHOCK_MIN_MAGNITUDE: float = 0.3
     _SHOCK_MAX_MAGNITUDE: float = 1.0
+    _SHOCK_ENGAGEMENT_FACTOR: float = 0.05  # weekly engagement penalty per unit of magnitude
 
     def calculate_environmental_pressure(
         self, student: StudentPersona, coping_factor: float = 0.0,
@@ -95,22 +96,39 @@ class BeanMetznerPressure:
         """Environmental pressure + shock effect on engagement (Bean & Metzner, 1985)."""
         self.update_coping(ctx.student, ctx.state)
         delta = self.calculate_environmental_pressure(ctx.student, ctx.state.coping_factor)
+        return delta + self._advance_shock(ctx.student, ctx.state, ctx.week, ctx.rng)
 
-        # Environmental shocks: stochastic life events (state machine)
-        if ctx.state.env_shock_remaining > 0:
-            delta -= ctx.state.env_shock_magnitude * 0.05
-            ctx.state.env_shock_remaining -= 1
-            if ctx.state.env_shock_remaining == 0:
-                ctx.state.env_shock_magnitude = 0.0
-        else:
-            duration, magnitude = self.stochastic_pressure_event(ctx.student, ctx.rng)
+    def _advance_shock(self, student: StudentPersona, state: SimulationState,
+                       week: int, rng: np.random.Generator) -> float:
+        """Process one week of the student's shock and return its engagement delta.
+
+        A shock of duration D is penalised in exactly D weeks, its arrival week
+        included. Repeating a processed week returns the same delta and changes
+        nothing; any other week must directly follow the last processed one.
+        """
+        previous = state.env_shock_last_processed_week
+        if previous == week:
+            return (-state.env_shock_magnitude * self._SHOCK_ENGAGEMENT_FACTOR
+                    if state.env_shock_active_week == week else 0.0)
+        if previous is not None and week != previous + 1:
+            raise ValueError("shock weeks must be consecutive")
+        state.env_shock_last_processed_week = week
+        state.env_shock_active_week = None
+        if state.env_shock_remaining <= 0:
+            # Cleared here, not when the counter runs out, because the dropout
+            # phase step still reads the magnitude in the last active week.
+            state.env_shock_magnitude = 0.0
+            duration, magnitude = self.stochastic_pressure_event(student, rng)
             if duration > 0:
-                ctx.state.env_shock_remaining = duration
-                ctx.state.env_shock_magnitude = magnitude
-                delta -= magnitude * 0.05
-                ctx.state.memory.append({
-                    "week": ctx.week, "event_type": "env_shock",
+                state.env_shock_remaining = duration
+                state.env_shock_magnitude = magnitude
+                state.memory.append({
+                    "week": week, "event_type": "env_shock",
                     "details": f"Environmental shock (magnitude={magnitude:.2f}, duration={duration}w)",
-                    "impact": -magnitude * 0.05,
+                    "impact": -magnitude * self._SHOCK_ENGAGEMENT_FACTOR,
                 })
-        return delta
+        if state.env_shock_remaining <= 0:
+            return 0.0
+        state.env_shock_active_week = week
+        state.env_shock_remaining -= 1
+        return -state.env_shock_magnitude * self._SHOCK_ENGAGEMENT_FACTOR

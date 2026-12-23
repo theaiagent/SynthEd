@@ -63,8 +63,8 @@ class SimulationState:
     # Bean & Metzner coping adaptation (Lazarus & Folkman, 1984)
     coping_factor: float = 0.0  # 0.0-0.5; reduces environmental pressure impact
     # Environmental shocks (Bean & Metzner: acute life events)
-    env_shock_remaining: int = 0        # weeks remaining for active shock
-    env_shock_magnitude: float = 0.0    # engagement penalty per week during shock
+    env_shock_remaining: int = 0        # future weeks still to be penalised, current week excluded
+    env_shock_magnitude: float = 0.0    # shock severity; kept through the last active week
     # Temporal memory (moved from StudentPersona to avoid mutating input)
     memory: list[dict[str, Any]] = field(default_factory=list)
     # ── Grading state ──
@@ -88,6 +88,12 @@ class SimulationState:
     # term start so that a final missed later still counts as missed. None
     # means the history is unknown; () means known and empty.
     final_courses_expected: tuple[str, ...] | None = None
+    # Week whose engagement the current shock penalised; None when the last
+    # processed week had no shock. Not carried between terms.
+    env_shock_active_week: int | None = None
+    # Last week whose shock step ran, so a repeat is a no-op and a gap is an
+    # error. None before the first week of a term.
+    env_shock_last_processed_week: int | None = None
 
     @property
     def perceived_mastery(self) -> float:

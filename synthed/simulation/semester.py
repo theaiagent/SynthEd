@@ -199,7 +199,7 @@ class MultiSemesterRunner:
                 semester_index=sem_idx,
                 records=list(records),
                 states=dict(states),
-                network=sem_network,
+                network=sem_network.snapshot(),
             ))
             all_records.extend(records)
 
@@ -238,7 +238,7 @@ class MultiSemesterRunner:
         for sem_result in semester_results:
             for sid, state in sem_result.states.items():
                 final_states[sid] = state
-        final_network = semester_results[-1].network
+        final_network = sem_network
 
         return MultiSemesterResult(
             semester_results=semester_results,

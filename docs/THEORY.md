@@ -68,7 +68,7 @@ flowchart TD
     end
 ```
 
-`SimulationEngine.run()` returns `(records, states, network)`: a list of `InteractionRecord`, a dictionary of `SimulationState` keyed by student ID, and a `SocialNetwork`. `MultiSemesterRunner` repeats the engine with carry-over between semesters. Unavoidable withdrawal skips that student's remaining weekly activity; GPA and mastery are updated during assignment/exam processing, before the individual theory updates. Weekly engagement is recorded after peer influence and the Baulke update.
+`SimulationEngine.run()` returns `(records, states, network)`: a list of `InteractionRecord`, a dictionary of `SimulationState` keyed by student ID, and a `SocialNetwork`. `MultiSemesterRunner` repeats the engine with carry-over between semesters. One live network runs through all semesters and is returned as `final_network`; each `SemesterResult.network` is a separate end-of-semester snapshot (`SocialNetwork.snapshot()`) that later decay or new links do not change. Unavoidable withdrawal skips that student's remaining weekly activity; GPA and mastery are updated during assignment/exam processing, before the individual theory updates. Weekly engagement is recorded after peer influence and the Baulke update.
 
 The environment produces one institution-wide context per week. The `TheoryContext` built for each student holds a copy whose `is_exam_week` flag is true only when a course in that student's current `courses_active` list has its midterm or final that week, whether or not the student sits the exam. Exam-week stress and Kember's cost-benefit recalculation both read this flag. The collective network step keeps the institution-wide context, and events such as `positive_event` still apply to every student.
 
@@ -85,7 +85,7 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 | # | Anchor | Origin | Role in SynthEd |
 |---|--------|--------|-----------------|
 | 1 | **Tinto's Student Integration Model** (1975) | Sociology (Durkheim) | Academic & social integration drive engagement. Social integration weighted lower in ODE context. |
-| 2 | **Bean & Metzner** (1985) | Non-traditional students | Work, family and financial pressures reduce engagement; coping and temporary environmental shocks model stress responses. A separate unavoidable-withdrawal process can end participation immediately, independently of Baulke phase progression. |
+| 2 | **Bean & Metzner** (1985) | Non-traditional students | Work, family and financial pressures reduce engagement; coping and temporary environmental shocks model stress responses. A shock of duration D lowers engagement in D weeks, its arrival week included, unless the term ends or the student leaves first (an unfinished shock is not carried into the next term); a severe one can move a student from Baulke phase 2 to 3 in any of those weeks, the last one too, and a new shock can arrive in the following week at the earliest. A separate unavoidable-withdrawal process can end participation immediately, independently of Baulke phase progression. |
 | 3 | **Kember's Process Model** (1989) | Distance education | Dynamic `perceived_cost_benefit` recalculated on graded items, exam weeks or persistent missed streaks. The missed-event penalty additionally requires a new miss that week; existing cost-benefit effects persist. Every assignment and exam score of the week enters the quality term, including a score of 0. |
 | 4 | **Moore's Transactional Distance** (1993) | Distance education | Course structure and dialogue interact with learner autonomy. |
 | 5 | **Self-Determination Theory** (Deci & Ryan, 1985) | Psychology | Intrinsic/extrinsic motivation and amotivation predict persistence. |
@@ -225,7 +225,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1606 pytest tests across 66 files
+├── tests/                       # 1629 pytest tests across 68 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -278,7 +278,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1606 pytest tests across 66 files:
+1629 pytest tests across 68 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -321,6 +321,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_llm_memory.py` | 14 | ConversationMemory and LLM streaming |
 | `test_name_pools.py` | 11 | name_pools module |
 | `test_network_scaling.py` | 7 | network scaling: sampling, degree caps, backward compatibility |
+| `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |
 | `test_nsga2_calibrator.py` | 25 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
 | `test_oulad_enrollments.py` | 27 | Term-start course enrollments: recorded by the engine, exported as registrations |
@@ -336,6 +337,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_report.py` | 11 | SynthEd report generation module |
 | `test_semester.py` | 26 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 2 | sensitivity analysis module |
+| `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 48 | Sobol sensitivity analysis |
 | `test_social_network.py` | 11 | SocialNetwork |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
