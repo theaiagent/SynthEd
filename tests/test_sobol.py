@@ -366,20 +366,30 @@ METRIC_NAMES = ("dropout_rate", "mean_engagement", "mean_gpa")
 N_METRIC_ROWS = 12  # 4 base samples * (1 parameter + 2)
 BAD_ROW = 5
 
+# Two-parameter design: each base sample gives the rows A, AB_1, AB_2, B.
+TWO_PARAMETERS = (
+    SobolParameter("config.employment_rate", 0.1, 0.9, "test"),
+    SobolParameter("config.dropout_base_rate", 0.5, 0.9, "test"),
+)
+N_BASE_SAMPLES = 16
+ROWS_PER_SAMPLE = 4
+A_ROW, FIRST_AB_ROW, SECOND_AB_ROW, B_ROW = range(ROWS_PER_SAMPLE)
+N_DESIGN_ROWS = N_BASE_SAMPLES * ROWS_PER_SAMPLE
 
-def _varying_outputs() -> list[dict]:
+
+def _varying_outputs(n_rows: int = N_METRIC_ROWS) -> list[dict]:
     """Finite outputs in which every analysed metric varies between rows."""
     return [
         {"dropout_rate": i / 20, "mean_engagement": 0.3 + i / 100, "mean_gpa": 1 + i / 10}
-        for i in range(N_METRIC_ROWS)
+        for i in range(n_rows)
     ]
 
 
-def _analyzer_returning(monkeypatch, outputs: list[dict]) -> SobolAnalyzer:
-    """One-parameter analyzer whose simulations yield ``outputs``."""
-    analyzer = SobolAnalyzer(
-        n_students=10, parameters=(SobolParameter("config.employment_rate", 0.1, 0.9, "test"),),
-    )
+def _analyzer_returning(
+    monkeypatch, outputs: list[dict], parameters=TWO_PARAMETERS[:1],
+) -> SobolAnalyzer:
+    """Analyzer, with one parameter by default, whose simulations yield ``outputs``."""
+    analyzer = SobolAnalyzer(n_students=10, parameters=parameters)
     monkeypatch.setattr(analyzer, "_run_simulations", lambda samples: outputs)
     return analyzer
 
@@ -405,6 +415,29 @@ class TestMetricValidity:
         analyzer = _analyzer_returning(monkeypatch, outputs)
         with pytest.raises(ValueError, match=rf"{metric}.*zero_variance"):
             analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    @pytest.mark.parametrize("metric", ["dropout_rate", "mean_engagement", "mean_gpa"])
+    def test_output_constant_over_the_base_rows_stops_the_run(self, monkeypatch, metric):
+        """SALib divides by the variance of the A and B rows, so AB variation is not enough."""
+        outputs = [{**row, metric: 0.2} for row in _varying_outputs(N_DESIGN_ROWS)]
+        for row in (FIRST_AB_ROW, ROWS_PER_SAMPLE + SECOND_AB_ROW):
+            outputs[row][metric] = 0.4
+        analyzer = _analyzer_returning(monkeypatch, outputs, TWO_PARAMETERS)
+        with pytest.raises(InvalidSobolMetricError, match=rf"{metric}.*zero_variance.*base") as error:
+            analyzer.run(sample_matrix=np.ones((N_DESIGN_ROWS, len(TWO_PARAMETERS))))
+        assert f"{2 * N_BASE_SAMPLES} base rows" in str(error.value)
+        assert "0.2" in str(error.value)
+
+    @pytest.mark.parametrize("varying_row", [A_ROW, B_ROW])
+    def test_variation_in_one_base_block_is_enough(self, monkeypatch, varying_row):
+        """Constant AB rows, and one constant base block, leave the indices defined."""
+        outputs = _varying_outputs(N_DESIGN_ROWS)
+        for i, row in enumerate(outputs):
+            if i % ROWS_PER_SAMPLE != varying_row:
+                row["dropout_rate"] = 0.2
+        analyzer = _analyzer_returning(monkeypatch, outputs, TWO_PARAMETERS)
+        results = analyzer.run(sample_matrix=np.ones((N_DESIGN_ROWS, len(TWO_PARAMETERS))))
+        assert [r.metric for r in results] == list(METRIC_NAMES)
 
     def test_output_count_must_match_the_sample_matrix(self, monkeypatch):
         """Missing rows are an error even when SALib would accept the shorter design."""
