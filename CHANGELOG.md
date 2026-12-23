@@ -4,6 +4,16 @@ All notable changes to SynthEd are documented here.
 
 ## [Unreleased]
 
+## [1.9.0] - YYYY-MM-DD
+
+This is the last planned feature release for Python 3.10, 3.11 and 3.12. The next major version, 2.0.0, will require Python 3.14.
+
+**Results differ from 1.8.1 at the same seed.** Do not combine runs of the two versions in one analysis, and report the SynthEd and Python versions with your results.
+
+- Every run can be affected: seeded peer sampling (#104), exhaustion workload (#106), Kember missed-assignment penalty (#107), shock duration (#129) and, for students with several finals, the semester final (#125).
+- Affected only with the matching setup: multi-semester runs and dropout targeting (#104), continuous assessment (#127), courses with different exam weeks (#128), final-only grading or exam eligibility (#126), scores of exactly zero (#163), reloaded JSON configurations (#117) and benchmark profiles (#118).
+- Validation reports count and label checks differently (#110-#115), so quality grades are not directly comparable. OULAD exports and targets should be regenerated (#120-#124).
+
 ### Changed
 - Keep each course's final score (`SimulationState.final_scores_by_course`, `final_courses_expected`) and use their equally weighted aggregate, `aggregate_final_score()`, as the semester final, instead of the final of whichever course was processed last. A final that was expected but not sat is recorded as missing and left out of the mean under every `missing_policy`. Both fields are engine-owned and cannot be passed as starting overrides. Semester grades change for students who sat several finals, and so can their outcomes; under relative grading other students' outcomes can change as well because the curve uses the cohort; interaction records, GPA and mastery tracks are unchanged, and no recalibration was done (#125).
 - Make the Sobol parallel-timeout retry test independent of how long a worker process takes to start: only the parallel pass runs under the shortened time budget, and the isolated retries use the production timeout. The test failed intermittently on a loaded machine; simulation and analysis code are unchanged (#164).
@@ -11,7 +21,7 @@ All notable changes to SynthEd are documented here.
 - Allow `uuid-utils` 1.x alongside the supported 0.x releases. Student identifiers continue to use the compatible, no-argument `uuid7()` API.
 - Update the test badge action to `v1.9.0` for its GitHub Gist API compatibility and awaited update requests.
 - Update `actions/setup-python` to v7 in CI and package publishing workflows; the configured Python versions remain unchanged.
-- Pin both CodeQL analysis steps to `v4.38.2`, retaining the current v4 release instead of reverting to `v4.37.3`.
+- Pin both CodeQL analysis steps to `v4.39.5`.
 
 ### Added
 - Keep each course's midterm, assignment and forum scores per course in the new `SimulationState.course_records`, together with whether its midterm falls inside the simulated horizon, how many assignment slots were processed and whether the course has a forum. The engine rebuilds the records at the start of each term and rejects them as starting overrides. Nothing reads them yet: grades, outcomes, interaction records and exports are unchanged (#170).
