@@ -42,6 +42,9 @@ _ANALYSED_METRICS = ("dropout_rate", "mean_engagement", "mean_gpa")
 # Per-parameter SobolResult fields, checked before a result is used.
 _INDEX_FIELDS = ("s1", "s1_conf", "st", "st_conf")
 
+# SALib adds the A and the B row of a base sample to its one AB row per parameter.
+_BASE_ROWS_PER_SAMPLE = 2
+
 # Why and where a metric was rejected (InvalidSobolMetricError messages).
 _REASON_MISSING = "missing"
 _REASON_WRONG_DIMENSION = "wrong_dimension"
@@ -282,10 +285,26 @@ def _validate_finite_vector(metric: str, values: np.ndarray, n_expected: int, st
         raise _invalid_metric(metric, _REASON_NON_FINITE, stage, _describe_indices(bad))
 
 
-def _validate_metric_values(metric: str, values: np.ndarray, n_expected: int) -> None:
+def _select_base_rows(values: np.ndarray, n_parameters: int) -> np.ndarray:
+    """Return the outputs of the A and B rows, or none for an incomplete design.
+
+    SALib normalises every index by the variance of these rows alone, so they
+    decide whether sensitivity is defined. Each base sample gives one A row,
+    one AB row per parameter and one B row, in that order. Other lengths have
+    no such layout, and SALib rejects them itself.
+    """
+    rows_per_sample = n_parameters + _BASE_ROWS_PER_SAMPLE
+    if len(values) % rows_per_sample != 0:
+        return values[:0]
+    return np.concatenate((values[::rows_per_sample], values[rows_per_sample - 1::rows_per_sample]))
+
+
+def _validate_metric_values(
+    metric: str, values: np.ndarray, n_expected: int, *, n_parameters: int,
+) -> None:
     """Require simulation outputs for which Sobol indices are defined.
 
-    The constancy test is exact: any tolerance would be an invented threshold
+    The constancy tests are exact: any tolerance would be an invented threshold
     between "no effect" and "small effect".
     """
     _validate_finite_vector(metric, values, n_expected, _STAGE_INPUT)
@@ -294,15 +313,24 @@ def _validate_metric_values(metric: str, values: np.ndarray, n_expected: int) ->
             metric, _REASON_ZERO_VARIANCE, _STAGE_INPUT,
             f"all {n_expected} values equal {values[0]}, so sensitivity is undefined",
         )
+    base_values = _select_base_rows(values, n_parameters)
+    if base_values.size and np.ptp(base_values) == 0:
+        raise _invalid_metric(
+            metric, _REASON_ZERO_VARIANCE, _STAGE_INPUT,
+            f"all {base_values.size} base rows (A and B) equal {base_values[0]}, "
+            f"so sensitivity is undefined although other rows vary",
+        )
 
 
-def _collect_metric(metric: str, outputs: list[dict], n_expected: int) -> np.ndarray:
+def _collect_metric(
+    metric: str, outputs: list[dict], n_expected: int, *, n_parameters: int,
+) -> np.ndarray:
     """Extract one metric in row order and validate it before analysis."""
     missing = [i for i, output in enumerate(outputs) if metric not in output]
     if missing:
         raise _invalid_metric(metric, _REASON_MISSING, _STAGE_INPUT, _describe_indices(missing))
     values = np.array([output[metric] for output in outputs], dtype=float)
-    _validate_metric_values(metric, values, n_expected)
+    _validate_metric_values(metric, values, n_expected, n_parameters=n_parameters)
     return values
 
 
@@ -446,7 +474,8 @@ class SobolAnalyzer:
 
         Raises:
             InvalidSobolMetricError: If any metric is missing, non-finite or
-                constant over the samples, or any computed index is non-finite.
+                constant over all rows or over the base (A and B) rows, or
+                any computed index is non-finite.
                 Every metric is checked before the first one is analysed.
         """
         samples = sample_matrix if sample_matrix is not None else self.generate_samples(n_samples)
@@ -459,7 +488,10 @@ class SobolAnalyzer:
         # Run all simulations
         outputs = self._run_simulations(samples)
         metric_values = {
-            metric: _collect_metric(metric, outputs, n_total) for metric in _ANALYSED_METRICS
+            metric: _collect_metric(
+                metric, outputs, n_total, n_parameters=self._problem["num_vars"],
+            )
+            for metric in _ANALYSED_METRICS
         }
         return [
             self._analyze_metric(metric, values, n_total)

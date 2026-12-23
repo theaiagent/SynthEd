@@ -360,15 +360,15 @@ the Saltelli matrix requires every row in the original order.
 Sobol indices divide by the output variance, so they are undefined for a
 constant output; that is not evidence that the parameters have no effect. Before
 any index is computed, `SobolAnalyzer.run()` checks dropout, mean engagement and
-mean GPA over all rows and raises `InvalidSobolMetricError` (a `ValueError`) if a
-metric is absent from a row's output, has a non-finite value or has exactly zero
+mean GPA and raises `InvalidSobolMetricError` (a `ValueError`) if a metric is
+absent from a row's output, has a non-finite value or has exactly zero
 variance. The message names the metric, the reason and the stage, and for missing
 or non-finite values the affected rows. A mean that cannot be computed is not
 rejected: the simulation runner reports mean engagement without a surviving
 student, or mean GPA without a graded item, as 0.0 with a warning, and the row is
-analysed as 0.0. The constancy check looks at all rows: a metric that is constant
-over the base (A and B) rows and varies only in other rows still yields zero
-indices for every parameter and is not rejected. Computed indices and
+analysed as 0.0. A metric that is constant over all rows or over the base (A and
+B) rows stops the run, because SALib normalises the indices by the variance of the
+base rows only and would return zero for every parameter. Computed indices and
 their intervals must be finite too, and `rank()` applies the same check; finite
 negative estimates are still clipped to zero. This error is not retried, and
 `run_calibration.py` stops before NSGA-II, so such a run has no result to report.

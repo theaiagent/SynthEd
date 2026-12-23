@@ -508,12 +508,12 @@ class TestValidateMetricValues:
         assert issubclass(InvalidSobolMetricError, ValueError)
 
     def test_accepts_finite_varying_values(self):
-        _validate_metric_values("mean_gpa", np.array([1.0, np.nextafter(1.0, 2.0)]), 2)
+        _validate_metric_values("mean_gpa", np.array([1.0, np.nextafter(1.0, 2.0)]), 2, n_parameters=1)
 
     def test_long_index_lists_are_shortened_with_the_total(self):
         values = np.full(25, np.nan)
         with pytest.raises(InvalidSobolMetricError) as error:
-            _validate_metric_values("mean_gpa", values, 25)
+            _validate_metric_values("mean_gpa", values, 25, n_parameters=1)
         assert "[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] (25 in total)" in str(error.value)
         assert "input stage" in str(error.value)
 
@@ -526,7 +526,7 @@ class TestValidateMetricValues:
     def test_first_failing_check_names_the_reason(self, values, n_expected, reason):
         """Shape is checked before content, and finiteness before variance."""
         with pytest.raises(InvalidSobolMetricError, match=f"mean_gpa.*{reason}"):
-            _validate_metric_values("mean_gpa", values, n_expected)
+            _validate_metric_values("mean_gpa", values, n_expected, n_parameters=1)
 
 
 def _two_parameter_result(**changes) -> SobolResult:
