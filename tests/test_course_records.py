@@ -37,10 +37,6 @@ _EARLIER_FIELDS = (
 )
 
 
-def _records(state: SimulationState) -> dict:
-    return getattr(state, "course_records", {})
-
-
 def _run(seed: int, weeks: int | None = None):
     """Run the default courses; return the events and the states."""
     students = StudentFactory(seed=seed).generate_population(n=_N_STUDENTS)
@@ -82,7 +78,7 @@ def _stored_scores(states: dict[str, SimulationState]) -> dict[str, dict]:
     """Stored scores by kind, then by student and course; empty lists left out."""
     stored: dict[str, dict] = {"assignment": {}, "forum": {}, "midterm": {}}
     for sid, state in states.items():
-        for cid, record in _records(state).items():
+        for cid, record in state.course_records.items():
             midterm = [] if record.midterm_score is None else [record.midterm_score]
             for kind, scores in (("assignment", record.assignment_scores),
                                  ("forum", record.forum_scores), ("midterm", midterm)):
@@ -109,7 +105,7 @@ def _assert_matches_events(events, states) -> None:
 
 def _assert_matches_flat_data(state: SimulationState) -> None:
     """The records split the student's flat lists and counters by course."""
-    records = _records(state).values()
+    records = state.course_records.values()
     assignments = Counter(s for r in records for s in r.assignment_scores)
     forums = Counter(s for r in records for s in r.forum_scores)
     midterms = Counter(r.midterm_score for r in records if r.midterm_score is not None)
@@ -126,14 +122,14 @@ class TestRecordSetup:
         _, states = _run(seed)
 
         for state in states.values():
-            assert tuple(_records(state)) == state.courses_enrolled
-            assert all(r.midterm_expected and r.has_forum for r in _records(state).values())
+            assert tuple(state.course_records) == state.courses_enrolled
+            assert all(r.midterm_expected and r.has_forum for r in state.course_records.values())
 
     def test_course_unknown_to_the_environment_has_no_record(self):
         state = _run_one([_course("A"), _course("B")], active=["UNKNOWN", "B"])
 
         assert state.courses_enrolled == ("UNKNOWN", "B")
-        assert set(_records(state)) == {"B"}
+        assert set(state.course_records) == {"B"}
 
     def test_midterm_is_expected_only_inside_the_horizon(self):
         courses = [
@@ -144,17 +140,17 @@ class TestRecordSetup:
 
         state = _run_one(courses, weeks=_SHORT_RUN_WEEKS)
 
-        expected = {cid: r.midterm_expected for cid, r in _records(state).items()}
+        expected = {cid: r.midterm_expected for cid, r in state.course_records.items()}
         assert expected == {"LAST_WEEK": True, "LATER": False, "NO_MIDTERM": False}
-        assert _records(state)["LATER"].midterm_score is None
+        assert state.course_records["LATER"].midterm_score is None
 
     def test_forum_flag_follows_the_course(self):
         state = _run_one([_course("FORUM"), _course("NO_FORUM", has_forum=False)])
 
-        assert {cid: r.has_forum for cid, r in _records(state).items()} == {
+        assert {cid: r.has_forum for cid, r in state.course_records.items()} == {
             "FORUM": True, "NO_FORUM": False,
         }
-        assert _records(state)["NO_FORUM"].forum_scores == []
+        assert state.course_records["NO_FORUM"].forum_scores == []
 
     def test_records_cannot_be_supplied_as_an_override(self):
         student = StudentPersona(id="s")
@@ -209,7 +205,7 @@ class TestRecordedScores:
         state = _run_one(courses)
 
         assert not state.has_dropped_out
-        due = {cid: r.assignments_due for cid, r in _records(state).items()}
+        due = {cid: r.assignments_due for cid, r in state.course_records.items()}
         assert due == {"MANY": 3, "ONE": 1, "LATER": 0}
 
     @pytest.mark.parametrize("seed", _SEEDS)
@@ -219,7 +215,7 @@ class TestRecordedScores:
 
         missed = [
             record for sid, state in states.items() if not state.has_dropped_out
-            for cid, record in _records(state).items() if (sid, cid) not in sat
+            for cid, record in state.course_records.items() if (sid, cid) not in sat
         ]
 
         assert missed
@@ -228,7 +224,8 @@ class TestRecordedScores:
     def test_exam_in_a_shared_midterm_and_final_week_is_the_midterm(self):
         state = _run_one([_course("A", midterm_week=_SHORT_TERM_WEEKS)])
 
-        assert [r.midterm_score for r in _records(state).values()] == state.midterm_exam_scores
+        assert [r.midterm_score for r in state.course_records.values()] == state.midterm_exam_scores
+        assert state.course_records["A"].midterm_expected
         assert len(state.midterm_exam_scores) == 1
         assert state.final_scores_by_course == {}
 
@@ -242,7 +239,7 @@ class TestRecordedScores:
         engine._simulate_student_week(StudentPersona(id="s"), state, 1, {})
 
         assert len(state.midterm_exam_scores) == state.n_total_assignments == 1
-        assert _records(state) == {}
+        assert state.course_records == {}
 
 
 @pytest.mark.parametrize("seed", _SEEDS)

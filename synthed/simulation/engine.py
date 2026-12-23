@@ -457,6 +457,21 @@ class SimulationEngine:
             ))
         return records
 
+    def _assignment_quality(self, student: StudentPersona, engagement: float) -> float:
+        """Raw [0-1] quality of a submitted assignment, before any late penalty."""
+        return float(np.clip(
+            scale_by(self.cfg._ASSIGN_GPA_WEIGHT, self.inst.instructional_design_quality,
+                     self.cfg._INST_QUALITY_SCALE_LOW, self.cfg._INST_QUALITY_SCALE_HIGH)
+            * (student.prior_gpa / self.cfg._GPA_SCALE)
+            + scale_by(self.cfg._ASSIGN_ENG_WEIGHT, self.inst.instructional_design_quality,
+                       self.cfg._INST_QUALITY_SCALE_LOW, self.cfg._INST_QUALITY_SCALE_HIGH)
+            * engagement
+            + self.cfg._ASSIGN_EFFICACY_WEIGHT * student.self_efficacy
+            + self.cfg._ASSIGN_READING_WEIGHT * student.academic_reading_writing
+            + self.cfg._ASSIGN_NOISE_WEIGHT * self.rng.normal(0.5, self.cfg._ASSIGN_NOISE_STD),
+            0.0, 1.0
+        ))
+
     def _sim_assignment(
         self, student: StudentPersona, state: SimulationState,
         course: Any, engagement: float, week: int,
@@ -471,19 +486,10 @@ class SimulationEngine:
                           + self.cfg._ASSIGN_SUBMIT_CONSC_WEIGHT * student.personality.conscientiousness))
         submitted = self.rng.random() < submit_prob
         course_record = self._course_record(state, course.id)
+        if course_record is not None:
+            course_record.assignments_due += 1
         if submitted:
-            quality = float(np.clip(
-                scale_by(self.cfg._ASSIGN_GPA_WEIGHT, self.inst.instructional_design_quality,
-                         self.cfg._INST_QUALITY_SCALE_LOW, self.cfg._INST_QUALITY_SCALE_HIGH)
-                * (student.prior_gpa / self.cfg._GPA_SCALE)
-                + scale_by(self.cfg._ASSIGN_ENG_WEIGHT, self.inst.instructional_design_quality,
-                           self.cfg._INST_QUALITY_SCALE_LOW, self.cfg._INST_QUALITY_SCALE_HIGH)
-                * engagement
-                + self.cfg._ASSIGN_EFFICACY_WEIGHT * student.self_efficacy
-                + self.cfg._ASSIGN_READING_WEIGHT * student.academic_reading_writing
-                + self.cfg._ASSIGN_NOISE_WEIGHT * self.rng.normal(0.5, self.cfg._ASSIGN_NOISE_STD),
-                0.0, 1.0
-            ))
+            quality = self._assignment_quality(student, engagement)
             is_late = self.rng.random() > student.time_management
             if is_late:
                 quality = max(0.0, quality - self.grading_config.late_penalty)
@@ -498,15 +504,12 @@ class SimulationEngine:
             state.n_total_assignments += 1
             if course_record is not None:
                 course_record.assignment_scores.append(quality)
-                course_record.assignments_due += 1
             state.missed_assignments_streak = 0
             state.memory.append({"week": week, "event_type": "assignment",
                                  "details": f"Submitted {'late ' if is_late else ''}assignment for {course.id} ({quality:.0%})",
                                  "impact": quality - 0.5})
         else:
             state.n_total_assignments += 1
-            if course_record is not None:
-                course_record.assignments_due += 1
             state.missed_assignments_streak += 1
             state.memory.append({"week": week, "event_type": "missed_assignment",
                                  "details": f"Missed assignment for {course.id} (streak: {state.missed_assignments_streak})",
