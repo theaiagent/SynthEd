@@ -19,6 +19,7 @@ from synthed.analysis.sobol_sensitivity import (
 )
 from synthed.analysis import sobol_sensitivity
 from synthed.analysis._sim_runner import run_simulation_with_overrides
+from synthed.simulation.engine_config import EngineConfig
 from tests._parallel_fakes import (
     VALID_METRICS,
     ScriptedPool,
@@ -154,6 +155,14 @@ class TestParameterSelection:
         (
             (SobolParameter("engine._INST_QUALITY_SCALE_LOW", 0.5, 1.4, "test"),),
             ("engine._INST_QUALITY_SCALE_LOW", "0.5", "1.4", "engine._INST_QUALITY_SCALE_HIGH", "1.3"),
+        ),
+        (
+            (SobolParameter("engine._INST_QUALITY_SCALE_HIGH", 0.5, 1.5, "test"),),
+            (
+                "engine._INST_QUALITY_SCALE_LOW",
+                f"fixed at {EngineConfig()._INST_QUALITY_SCALE_LOW}",
+                "engine._INST_QUALITY_SCALE_HIGH", "0.5", "1.5",
+            ),
         ),
     ])
     def test_conflicting_ranges_are_rejected_before_any_work(self, monkeypatch, parameters, named):
@@ -1060,10 +1069,19 @@ class TestSubmissionFailure:
             analyzer.run(sample_matrix=SCRIPTED_ROWS)
         assert attempts == [0.4] * sobol_sensitivity._MAX_SAMPLE_RETRY_ATTEMPTS
 
-    def test_other_submission_errors_are_not_retried(self, monkeypatch):
-        """A programming error must surface instead of being recomputed row by row."""
-        with pytest.raises(TypeError, match="bad call"):
-            _run_scripted(monkeypatch, ScriptedPool(breaks_at=1, submit_error=TypeError("bad call")))
+    @pytest.mark.parametrize("error_type", [TypeError, RuntimeError])
+    def test_other_submission_errors_are_not_retried(self, monkeypatch, error_type):
+        """Any other error surfaces at once, and the pool is still released.
+
+        ``BrokenProcessPool`` is a ``RuntimeError``, so a plain one must not be
+        mistaken for a broken pool.
+        """
+        isolated_rows = []
+        pool = ScriptedPool(breaks_at=1, submit_error=error_type("bad call"))
+        with pytest.raises(error_type, match="bad call"):
+            _run_scripted(monkeypatch, pool, isolated=isolated_rows.append)
+        assert isolated_rows == []
+        assert pool.shutdown_calls == 1
 
     def test_out_of_order_completion_keeps_the_sample_order(self, monkeypatch):
         """Results are stored by row, whatever order the futures finish in."""

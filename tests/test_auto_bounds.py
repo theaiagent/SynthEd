@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from itertools import product
 
 import numpy as np
@@ -124,15 +125,29 @@ class TestOrderedPairs:
             assert low.lower == pytest.approx(low_default * 0.5)
             assert high.upper == pytest.approx(high_default * 1.5)
 
-    @pytest.mark.parametrize(("excluded", "kept"), [
-        ("engine._INST_QUALITY_SCALE_LOW", "engine._INST_QUALITY_SCALE_HIGH"),
-        ("engine._INST_QUALITY_SCALE_HIGH", "engine._INST_QUALITY_SCALE_LOW"),
+    @pytest.mark.parametrize(("excluded", "kept", "keeps_upper_member"), [
+        ("engine._INST_QUALITY_SCALE_LOW", "engine._INST_QUALITY_SCALE_HIGH", True),
+        ("engine._INST_QUALITY_SCALE_HIGH", "engine._INST_QUALITY_SCALE_LOW", False),
     ])
-    def test_kept_member_respects_the_default_of_an_excluded_partner(self, excluded, kept):
-        params = {p.name: p for p in auto_bounds(margin=0.9, exclude=frozenset({excluded}))}
+    def test_kept_member_respects_the_default_of_an_excluded_partner(
+        self, excluded, kept, keeps_upper_member,
+    ):
+        """The limit is the partner's default itself, not the midpoint of the pair."""
+        margin = 0.9
+        params = {p.name: p for p in auto_bounds(margin=margin, exclude=frozenset({excluded}))}
         assert excluded not in params
         for value in (params[kept].lower, params[kept].upper):
             EngineConfig(**{kept.removeprefix("engine."): value})
+
+        defaults = EngineConfig()
+        fixed_default = getattr(defaults, excluded.removeprefix("engine."))
+        kept_default = getattr(defaults, kept.removeprefix("engine."))
+        if keeps_upper_member:
+            assert kept_default * (1 - margin) < fixed_default, "margin must force a cut"
+            assert params[kept].lower == math.nextafter(fixed_default, math.inf)
+        else:
+            assert kept_default * (1 + margin) > fixed_default, "margin must force a cut"
+            assert params[kept].upper == math.nextafter(fixed_default, -math.inf)
 
     def test_narrowing_is_logged_with_old_and_new_range(self, caplog):
         with caplog.at_level(logging.WARNING):
