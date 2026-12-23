@@ -220,8 +220,9 @@ class BaulkeDropoutPhase:
                 if (state.perceived_mastery_count >= self._TRIGGER_GPA_MIN_ITEMS
                         and state.perceived_mastery < self._TRIGGER_MASTERY_THRESHOLD):
                     triggers += 1  # Academic failure: mastery below recoverable threshold
-                # Withdrawal deadline at ~70% of the semester: a modeling choice without
-                # a cited source, independent of the event calendar's deadline label
+                # Withdrawal deadline in week int(total_weeks * 0.70) at the default fraction
+                # (week 9 of 14): a modeling choice without a cited source, independent of
+                # the event calendar's deadline label
                 withdrawal_week = int(env.total_weeks * self._WITHDRAWAL_WEEK_FRACTION)
                 if week == withdrawal_week:
                     triggers += 1

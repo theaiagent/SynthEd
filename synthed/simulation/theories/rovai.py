@@ -9,7 +9,13 @@ if TYPE_CHECKING:
 
 
 class RovaiPersistence:
-    """Rovai (2003): Self-regulation and accessibility as persistence factors."""
+    """
+    Self-regulation buffer and persona-based engagement floor.
+
+    A SynthEd construct motivated by Rovai's (2003) persistence model, not a
+    component of it: that model lists neither self-regulation nor disability.
+    The weights below are modeling assumptions without a cited source.
+    """
 
     _ENGAGEMENT_ORDER: int = 400  # engagement composition order
 
