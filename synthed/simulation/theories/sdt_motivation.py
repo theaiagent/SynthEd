@@ -56,7 +56,7 @@ class SDTMotivationDynamics:
     _COMPETENCE_STREAK_CAP: int = 3          # max streak multiplier for competence
     _COMPETENCE_EFFICACY_FACTOR: float = 0.01  # self-efficacy buffer for competence
     _COMPETENCE_GPA_FACTOR: float = 0.008    # competence sensitivity to perceived mastery (weekly)
-    _GPA_SCALE: float = 4.0                   # GPA scale denominator
+    _GPA_SCALE: float = 4.0                   # not read; the engine uses EngineConfig._GPA_SCALE
     _RELATEDNESS_SOCIAL_FACTOR: float = 0.02 # social integration influence on relatedness
     _RELATEDNESS_COI_FACTOR: float = 0.02    # CoI social presence influence on relatedness
     _RELATEDNESS_FORUM_BOOST: float = 0.015  # relatedness boost per forum post

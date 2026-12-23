@@ -29,7 +29,8 @@ class SocialNetwork:
 
     Students form connections through shared forum activity and live sessions.
     Connections carry peer influence on engagement and the engagement penalty
-    from neighbors in advanced dropout phases.
+    from neighbors in advanced dropout phases. The number of connections also
+    raises social integration and CoI social presence.
 
     Edges are stored as source → {target → PeerLink}, where each PeerLink
     tracks aggregated strength and the set of link types that formed the bond.

@@ -121,7 +121,9 @@ CRLF line endings:
 `002781cb012e4a9b2e6c97cbe7780b9e48ebc680f96b8f69a0b5f9dac824b732`.
 With LF line endings the same content hashes to
 `c84d0f2a7b34db83b763e915e98a4f736d47d1ee5658281735d084ecc10da1b9`.
-Its recorded `synthed/calibration.py` hash also matches the current mapper.
+Its recorded `synthed/calibration.py` hash likewise matches the current mapper only
+with CRLF line endings; with LF line endings the mapper hashes to
+`2a441828bb689e2fbd2f68da544d357206958ac58f43abaf39fcef885cba1bdc`.
 However, its recorded Kember source hash
 `4682f48534e17bf70eb11f426a1923bb65ffa078e85fb29fd0c34147a1535929`
 differs from source revision `7636677`'s audited checkout byte hash

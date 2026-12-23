@@ -1,8 +1,8 @@
 """
 StudentPersona: Theory-grounded persona model for ODL student agents.
 
-Attribute structure is organized around the ten theoretical anchors listed in
-docs/THEORY.md:
+Persona attributes and the simulation mechanics that use them draw on the ten
+theoretical anchors listed in docs/THEORY.md:
 
 1. Tinto (1975) — Academic & social integration
 2. Bean & Metzner (1985) — Environmental factors for non-traditional students

@@ -54,7 +54,8 @@ class SemesterCarryOverConfig:
     social_integration_decay: float = 0.70
 
     # Amount subtracted from each peer-link strength (not a percentage). Links left
-    # below 0.01 are removed; measured default runs had strengths of at most 0.08
+    # below 0.01 are removed; at the break, measured default runs (N=200, seeds 42, 7
+    # and 123) had strengths of at most 0.08
     network_link_decay: float = 0.30
 
     # Bäulke: dropout phase regresses by this many steps during break reflection

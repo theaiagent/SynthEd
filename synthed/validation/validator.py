@@ -81,8 +81,9 @@ class SyntheticDataValidator:
 
     Validation Levels:
     1. Marginal Distribution Match — KS-test, chi-squared test
-    2. Correlation Structure — Pearson/Spearman correlation comparison
-    3. Temporal Coherence — Monotonicity and trend consistency checks
+    2. Correlation Structure — sign checks on Pearson and point-biserial
+       correlations, group and rate checks
+    3. Temporal Coherence — engagement divergence, dropout trend and dropout timing
     4. Privacy Assessment — k-anonymity approximation
     5. Backstory — text coverage and attribute keyword relevance
     """

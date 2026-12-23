@@ -183,7 +183,7 @@ config = PipelineConfig.from_dict(data)
 
 Event calendars accept positive integer keys and canonical decimal strings such as `"7"`; booleans, zero, negative weeks, `"07"`, `"7.0"` and normalization collisions are rejected. Positive weeks beyond the current horizon remain valid, and input dictionaries are not modified. This serialization format differs from the CLI's `--config` profile format described under [Customization](#custom-institution-profile-json).
 
-Entries in `scheduled_events` are descriptive labels: they fill the week context's `event` key, which no model component reads, so changing them does not change results. Assignment and exam timing comes from the course definitions. Only `positive_events` entries with a known event name affect students. The withdrawal-deadline trigger of the Baulke process is computed as `int(total_weeks * 0.70)` (week 9 of 14) and does not follow the `registration_withdrawal_deadline` label, which is in week 10 of the default calendar.
+Entries in `scheduled_events` are descriptive labels: they fill the week context's `event` key, which no model component reads, so changing them does not change results. Assignment and exam timing comes from the course definitions. `positive_events` entries do affect students: any entry slightly raises that week's recovery from academic exhaustion, and entries with a known event name also change engagement, social integration, cost-benefit or teaching presence. The withdrawal-deadline trigger of the Baulke process is computed as `int(total_weeks * 0.70)` (week 9 of 14) and does not follow the `registration_withdrawal_deadline` label, which is in week 10 of the default calendar.
 
 ### Theory Protocol (Developer)
 
@@ -311,7 +311,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 ))
 ```
 
-Relative mode applies t-score standardization across the cohort. The t-scores (mean 50, SD 10) are divided by 100 and compared with the same `pass_threshold` and `distinction_threshold`, so a student's result depends on their standing in the cohort while the cut-offs stay fixed. With the defaults, a pass needs a raw semester grade at least 1.4 SD above the cohort mean and a distinction at least 2.3 SD above it, so most students fail unless the thresholds are lowered for this mode. Falls back to absolute grading for cohorts smaller than 2 or with zero or near-zero variance (std < 1e-9). Midterm and final requirements apply in the same way as in absolute mode, on floor-adjusted component scores, not on t-scores.
+Relative mode applies t-score standardization across the eligible students, those who have a semester grade and have not withdrawn. The t-scores (mean 50, SD 10) are divided by 100 and compared with the same `pass_threshold` and `distinction_threshold`, so a student's result depends on their standing in that group while the cut-offs stay fixed. With the defaults, a pass needs a raw semester grade at least 1.4 SD above the group mean and a distinction at least 2.3 SD above it, so most students fail unless the thresholds are lowered for this mode. Falls back to absolute grading for fewer than 2 eligible students or with zero or near-zero variance (std < 1e-9). Midterm and final requirements apply in the same way as in absolute mode, on floor-adjusted component scores, not on t-scores.
 
 ---
 
@@ -397,8 +397,8 @@ report = pipeline.run(n_students=300)
 | Exhaustion recovery capacity (unchanged) | |
 
 `network_link_decay` is an absolute amount, not a percentage. In measured
-default runs (N=200, seeds 42, 7 and 123) every link was weaker than 0.30, so the
-break removed all of them and the next semester started with an empty peer network.
+default runs (N=200, seeds 42, 7 and 123) every link was weaker than 0.30 at the
+semester break, so the break removed all of them and the next semester started with an empty peer network.
 
 The SDT needs and the current motivation type are initialized again from the
 carried-over persona, and the persona's `base_dropout_risk` and

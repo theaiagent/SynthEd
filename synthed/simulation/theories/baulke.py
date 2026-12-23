@@ -31,9 +31,9 @@ class BaulkeDropoutPhase:
     _NONFIT_COG_THRESHOLD: float = 0.25           # cognitive presence threshold for soft trigger
     _NONFIT_TD_THRESHOLD: float = 0.55            # transactional distance threshold for soft trigger
     _EXHAUSTION_THRESHOLD: float = 0.70           # exhaustion level that accelerates dropout
-    _NONFIT_GPA_THRESHOLD: float = 1.6          # not read; _NONFIT_MASTERY_THRESHOLD is used
+    _NONFIT_GPA_THRESHOLD: float = 1.6          # not read by the simulation; _NONFIT_MASTERY_THRESHOLD is used
     _NONFIT_GPA_MIN_ITEMS: int = 2             # minimum graded items for non-fit mastery signal
-    _TRIGGER_GPA_THRESHOLD: float = 1.2        # not read; _TRIGGER_MASTERY_THRESHOLD is used
+    _TRIGGER_GPA_THRESHOLD: float = 1.2        # not read by the simulation; _TRIGGER_MASTERY_THRESHOLD is used
     _TRIGGER_GPA_MIN_ITEMS: int = 2            # minimum graded items for phase 4->5 mastery trigger
     _NONFIT_MASTERY_THRESHOLD: float = 0.4    # perceived mastery below this contributes to non-fit
     _TRIGGER_MASTERY_THRESHOLD: float = 0.3   # perceived mastery below this is phase 4->5 trigger

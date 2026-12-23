@@ -53,7 +53,7 @@ See [docs/THEORY.md](docs/THEORY.md#-project-structure) for the project layout.
 Key directories:
 - `synthed/simulation/theories/` -- one module per theoretical framework, plus two
   simulation mechanisms that are not theories (`unavoidable_withdrawal.py`,
-  `positive_events.py`)
+  `positive_events.py`) and the shared `protocol.py`
 - `synthed/analysis/` -- Sobol, Optuna, validation tools
 - `synthed/validation/` -- statistical validation suite
 - `tests/` -- unit, integration and regression tests
