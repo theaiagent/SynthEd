@@ -226,7 +226,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1837 pytest tests across 71 files
+├── tests/                       # 1850 pytest tests across 71 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -279,7 +279,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1837 pytest tests across 71 files:
+1850 pytest tests across 71 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -298,7 +298,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dashboard_calibrate.py` | 40 | the Calibrate tab UI components (PR B scorecard) |
 | `test_dashboard_nav.py` | 3 | the two-tab mode-split skeleton (PR A). |
 | `test_dashboard_theme.py` | 7 | dashboard theme & layout fixes (v1.7.0). |
-| `test_doc_facts.py` | 8 | the source-derived test counts in doc_facts |
+| `test_doc_facts.py` | 21 | the source-derived test counts in doc_facts |
 | `test_dual_track_gpa.py` | 12 | dual-track GPA: transcript GPA vs perceived mastery |
 | `test_engine.py` | 17 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |

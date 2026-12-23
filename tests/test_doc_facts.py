@@ -20,6 +20,11 @@ def count_tests(tmp_path, monkeypatch):
         'PAIRS: tuple[tuple[str, str], ...] = (("a", "b"), ("c", "d"), ("e", "f"))\n',
         encoding="utf-8",
     )
+    (analysis / "__init__.py").write_text("LEVELS = [1, 2]\n", encoding="utf-8")
+    (analysis / "loop_a.py").write_text(
+        "VALUES = (1, 2)\nfrom synthed.analysis.loop_b import VALUES\n", encoding="utf-8")
+    (analysis / "loop_b.py").write_text(
+        "from synthed.analysis.loop_a import VALUES\n", encoding="utf-8")
     (tmp_path / "tests").mkdir()
     monkeypatch.setattr(doc_facts, "_ROOT", tmp_path)
 
@@ -83,4 +88,83 @@ def test_values_that_cannot_be_counted_are_reported(count_tests, values):
         "def test_sample(x): ...\n"
     )
     with pytest.warns(UserWarning, match=f"test_sample.*{re.escape(values)}"):
+        assert count_tests(source) == 1
+
+
+def test_constants_defined_in_a_package_init_are_expanded(count_tests):
+    source = (
+        "import pytest\n"
+        "from synthed.analysis import LEVELS\n"
+        '@pytest.mark.parametrize("x", LEVELS)\n'
+        "def test_sample(x): ...\n"
+    )
+    assert count_tests(source) == 2
+
+
+def test_the_value_bound_when_the_decorator_runs_is_used(count_tests):
+    source = (
+        "import pytest\n"
+        "_FIRST = [0]\n"
+        "_VALUES = _FIRST\n"
+        "_FIRST = [0, 1]\n"
+        '@pytest.mark.parametrize("x", _VALUES)\n'
+        "def test_sample(x): ...\n"
+        "_VALUES = [0, 1, 2]\n"
+    )
+    assert count_tests(source) == 1
+
+
+@pytest.mark.parametrize("change", [
+    "if pytest: _VALUES = [1, 2, 3]",
+    "_VALUES += [3]",
+    "_VALUES.append(3)",
+    "_LAST = _VALUES.pop()",
+    "_VALUES[2:] = [3]",
+    "try: from synthed.analysis import LEVELS as _VALUES\nexcept ImportError: pass",
+])
+def test_values_that_may_have_changed_are_reported(count_tests, change):
+    source = (
+        "import pytest\n"
+        "_VALUES = [1, 2]\n"
+        f"{change}\n"
+        '@pytest.mark.parametrize("x", _VALUES)\n'
+        "def test_sample(x): ...\n"
+    )
+    with pytest.warns(UserWarning, match="test_sample.*_VALUES"):
+        assert count_tests(source) == 1
+
+
+def test_statements_that_only_read_the_values_do_not_warn(count_tests):
+    source = (
+        "import pytest\n"
+        "_VALUES = [1, 2]\n"
+        "assert len(_VALUES) == 2\n"
+        "_NAMES = {value: str(value) for value in _VALUES}\n"
+        '@pytest.mark.parametrize("x", _VALUES)\n'
+        "def test_sample(x): ...\n"
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert count_tests(source) == 2
+
+
+def test_a_circular_import_is_reported(count_tests):
+    source = (
+        "import pytest\n"
+        "from synthed.analysis.loop_a import VALUES\n"
+        '@pytest.mark.parametrize("x", VALUES)\n'
+        "def test_sample(x): ...\n"
+    )
+    with pytest.warns(UserWarning, match="test_sample.*VALUES"):
+        assert count_tests(source) == 1
+
+
+@pytest.mark.parametrize("arguments", ['"x", **_OPTIONS', "*_OPTIONS", '*_OPTIONS, [1, 2]'])
+def test_unpacked_arguments_are_reported(count_tests, arguments):
+    source = (
+        "import pytest\n"
+        f"@pytest.mark.parametrize({arguments})\n"
+        "def test_sample(x): ...\n"
+    )
+    with pytest.warns(UserWarning, match="test_sample.*_OPTIONS"):
         assert count_tests(source) == 1
