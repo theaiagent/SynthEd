@@ -291,6 +291,37 @@ class TestCalibratorInit:
         ):
             TraitCalibrator(targets, n_students=10, parameters=parameters).run(n_trials=1)
 
+    @pytest.mark.parametrize(("parameters", "repeated"), [
+        (
+            (
+                SobolParameter("config.employment_rate", 0.4, 0.9, "test"),
+                SobolParameter("config.employment_rate", 0.5, 0.8, "test"),
+            ),
+            "config.employment_rate",
+        ),
+        # Only the second range is compatible with the upper threshold.
+        (
+            (
+                SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.71, 0.95, "test"),
+                SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.1, 0.2, "test"),
+            ),
+            "engine._LOW_QUALITY_THRESHOLD",
+        ),
+    ])
+    def test_repeated_names_are_rejected_before_study(
+        self, mock_oulad_dir, monkeypatch, parameters, repeated,
+    ):
+        """A trial would hold one value per name, whichever range was meant."""
+        def unexpected(*args, **kwargs):
+            """Stand in for work that must not start."""
+            raise AssertionError("work started for repeated parameter names")
+
+        monkeypatch.setattr(trait_calibrator.optuna, "create_study", unexpected)
+        monkeypatch.setattr(trait_calibrator, "run_simulation_with_overrides", unexpected)
+        targets = extract_targets(mock_oulad_dir)
+        with pytest.raises(ValueError, match=f"parameter names must be unique.*{repeated}"):
+            TraitCalibrator(targets, n_students=10, parameters=parameters).run(n_trials=1)
+
     def test_none_selects_the_default_space(self, mock_oulad_dir):
         targets = extract_targets(mock_oulad_dir)
         assert TraitCalibrator(targets, parameters=None).parameters == SOBOL_PARAMETER_SPACE

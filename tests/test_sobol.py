@@ -177,6 +177,34 @@ class TestParameterSelection:
             SobolAnalyzer(n_students=10, parameters=parameters).run(n_samples=1)
         assert all(text in str(error.value) for text in named)
 
+    @pytest.mark.parametrize(("parameters", "repeated"), [
+        (
+            (
+                SobolParameter("config.employment_rate", 0.4, 0.9, "test"),
+                SobolParameter("config.employment_rate", 0.5, 0.8, "test"),
+            ),
+            "config.employment_rate",
+        ),
+        # Only the second range is compatible with the upper threshold.
+        (
+            (
+                SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.71, 0.95, "test"),
+                SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.1, 0.2, "test"),
+            ),
+            "engine._LOW_QUALITY_THRESHOLD",
+        ),
+    ])
+    def test_repeated_names_are_rejected_before_any_work(self, monkeypatch, parameters, repeated):
+        """Samples are applied by name, so a second range would silently replace the first."""
+        def unexpected(*args, **kwargs):
+            """Stand in for work that must not start."""
+            raise AssertionError("work started for repeated parameter names")
+
+        monkeypatch.setattr(sobol_sensitivity.sobol_sample, "sample", unexpected)
+        monkeypatch.setattr(sobol_sensitivity, "run_simulation_with_overrides", unexpected)
+        with pytest.raises(ValueError, match=f"parameter names must be unique.*{repeated}"):
+            SobolAnalyzer(n_students=10, parameters=parameters).run(n_samples=1)
+
     @pytest.mark.parametrize(("lower", "upper"), [
         (0.1, float("inf")), (float("-inf"), 0.9), (float("nan"), 0.9), (0.1, float("nan")),
     ])

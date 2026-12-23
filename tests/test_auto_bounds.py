@@ -211,6 +211,22 @@ class TestParameterConstraints:
         with pytest.raises(ValueError, match="engine._LOW_QUALITY_THRESHOLD.*0.8.*0.9"):
             clip_to_ordered_pairs(parameters)
 
+    def test_repeated_names_are_listed_once_and_shortened(self):
+        """Many repeats give a readable message with the total."""
+        names = [f"config.parameter_{i}" for i in range(12)]
+        parameters = [SobolParameter(name, 0.1, 0.9, "test") for name in names * 3]
+        with pytest.raises(ValueError, match="parameter names must be unique") as error:
+            validate_parameter_domain(parameters)
+        message = str(error.value)
+        assert str(names[:10]) in message
+        assert names[10] not in message
+        assert "12 in total" in message
+
+    @pytest.mark.parametrize("build_space", [lambda: SOBOL_PARAMETER_SPACE, auto_bounds])
+    def test_generated_spaces_pass(self, build_space):
+        """The spaces that the package itself provides are valid selections."""
+        validate_parameter_domain(build_space())
+
     def test_ranges_that_touch_are_rejected(self):
         """The engine requires a strict order, so a shared end point is a conflict."""
         with pytest.raises(ValueError, match="must stay below"):
