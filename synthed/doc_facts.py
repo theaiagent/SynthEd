@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import ast
 import re
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,13 +28,103 @@ class DocFacts:
     sobol_param_count: int
 
 
-def _parametrize_cardinality(func: ast.FunctionDef) -> int:
+def _position(node: ast.stmt | ast.expr) -> tuple[int, int]:
+    return node.lineno, node.col_offset
+
+
+def _module_source(module: str) -> Path | None:
+    """Return the source file of an absolute module name below the repository root."""
+    base = _ROOT.joinpath(*module.split("."))
+    for source in (base / "__init__.py", base.with_suffix(".py")):
+        if source.exists():
+            return source
+    return None
+
+
+def _may_change(stmt: ast.stmt, name: str) -> bool:
+    """Return whether *stmt* may rebind *name* or modify the list it refers to."""
+    for node in ast.walk(stmt):
+        if isinstance(node, ast.Name):
+            if node.id == name and not isinstance(node.ctx, ast.Load):
+                return True
+        elif isinstance(node, ast.alias):
+            if node.name == "*" or (node.asname or node.name) == name:
+                return True
+        else:
+            # NAME.method(...), NAME[...] = ... and del NAME[...]
+            owner = None
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                owner = node.func.value
+            elif isinstance(node, ast.Subscript) and not isinstance(node.ctx, ast.Load):
+                owner = node.value
+            if isinstance(owner, ast.Name) and owner.id == name:
+                return True
+    return False
+
+
+def _literal_length(
+    values: ast.expr,
+    tree: ast.Module,
+    before: tuple[float, float],
+    seen: frozenset[tuple[Path, str]] = frozenset(),
+) -> int | None:
+    """Return the length of a list/tuple, or None if the source does not show it.
+
+    A name is followed to its last module-level assignment before the position
+    *before*, or through ``from package.module import NAME`` to that module's
+    source. Nothing is imported, so the count does not depend on installed
+    optional packages. The result is None if another statement in between may
+    change the name, or if imports lead back to a name in *seen*.
+    """
+    if isinstance(values, (ast.List, ast.Tuple)):
+        if any(isinstance(item, ast.Starred) for item in values.elts):
+            return None
+        return len(values.elts)
+    if not isinstance(values, ast.Name):
+        return None
+    name = values.id
+    for stmt in reversed(tree.body):
+        if _position(stmt) >= before:
+            continue
+        if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if stmt.name == name:
+                return None
+        elif isinstance(stmt, (ast.Import, ast.ImportFrom)):
+            for alias in stmt.names:
+                if alias.name == "*":
+                    return None
+                if (alias.asname or alias.name) != name:
+                    continue
+                if isinstance(stmt, ast.Import) or stmt.level or not stmt.module:
+                    return None
+                source = _module_source(stmt.module)
+                if source is None or (source, alias.name) in seen:
+                    return None
+                imported = ast.parse(source.read_text(encoding="utf-8"))
+                return _literal_length(
+                    ast.Name(id=alias.name), imported, (float("inf"), 0),
+                    seen | {(source, alias.name)},
+                )
+        else:
+            targets: list[ast.expr] = []
+            if isinstance(stmt, ast.Assign):
+                targets = stmt.targets
+            elif isinstance(stmt, ast.AnnAssign) and stmt.value is not None:
+                targets = [stmt.target]
+            if any(isinstance(target, ast.Name) and target.id == name for target in targets):
+                return _literal_length(stmt.value, tree, _position(stmt), seen)
+            if _may_change(stmt, name):
+                return None
+    return None
+
+
+def _parametrize_cardinality(func: ast.FunctionDef, tree: ast.Module) -> int:
     """Return the number of pytest collections produced by *func*.
 
     pytest expands `@pytest.mark.parametrize("name", [...])` into one collected
     test per element of the list/tuple, so a literal ast.FunctionDef count
-    undercounts parametrized tests. Recognises the common literal form; falls
-    back to 1 when the argument is dynamic (preserves prior behaviour).
+    undercounts parametrized tests. Recognises a literal list/tuple and a name
+    bound to one; warns and counts 1 when the argument is dynamic.
     """
     cardinality = 1
     for deco in func.decorator_list:
@@ -41,12 +132,23 @@ def _parametrize_cardinality(func: ast.FunctionDef) -> int:
         if not (isinstance(deco, ast.Call) and isinstance(deco.func, ast.Attribute)
                 and deco.func.attr == "parametrize"):
             continue
-        # parametrize(argname, argvalues, ...): argvalues is positional arg index 1
-        if len(deco.args) < 2:
+        # parametrize(argnames, argvalues, ...): positional index 1 or keyword.
+        # Unpacked arguments (*args, **kwargs) hide the values.
+        argvalues = None
+        if not any(isinstance(arg, ast.Starred) for arg in deco.args):
+            argvalues = deco.args[1] if len(deco.args) > 1 else next(
+                (kw.value for kw in deco.keywords if kw.arg == "argvalues"), None)
+        length = None
+        if argvalues is not None:
+            length = _literal_length(argvalues, tree, _position(deco))
+        if length is None:
+            warnings.warn(
+                f"{func.name}: cannot count parametrize values "
+                f"`{ast.unparse(argvalues or deco)}` from source; counted as 1",
+                stacklevel=2,
+            )
             continue
-        argvalues = deco.args[1]
-        if isinstance(argvalues, (ast.List, ast.Tuple)):
-            cardinality *= max(1, len(argvalues.elts))
+        cardinality *= max(1, length)
     return cardinality
 
 
@@ -78,7 +180,7 @@ def _extract_module_docstring(tree: ast.Module) -> str:
 def _count_file_tests(tree: ast.Module) -> int:
     """Count test functions in an AST, accounting for parametrize."""
     return sum(
-        _parametrize_cardinality(node)
+        _parametrize_cardinality(node, tree)
         for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
     )

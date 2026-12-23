@@ -143,7 +143,7 @@ Examples:
 3. Update `CHANGELOG.md` under `[Unreleased]` and keep documentation consistent with the change
 4. All CI checks must pass (tests, lint, doc-health, CodeQL, pipeline-smoke)
 5. Complete independent Python and security reviews; changes to calibration or validation parameters also require statistical consistency review
-6. Wait for CodeRabbit feedback and explicit maintainer approval before merging. A skipped bot review is not a completed review
+6. Wait for automated review feedback and explicit maintainer approval before merging. A skipped bot review is not a completed review
 7. Resolve merge conflicts with `main` and verify the resulting changes
 
 Before creating a release tag, update the `.zenodo.json` description from the changelog and align `CITATION.cff` with the actual release version/date. Keep release history distinct from unreleased changes.
