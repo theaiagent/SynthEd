@@ -14,6 +14,7 @@ Requires: SALib (pip install SALib)
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass, fields
 
 import numpy as np
@@ -176,6 +177,21 @@ SOBOL_PARAMETER_SPACE: tuple[SobolParameter, ...] = (
 )
 
 
+def resolve_parameters(
+    parameters: Iterable[SobolParameter] | None,
+) -> tuple[SobolParameter, ...]:
+    """Return the parameters an analysis will vary.
+
+    Only ``None`` selects ``SOBOL_PARAMETER_SPACE``. An empty selection usually
+    comes from a filter that removed everything, so it is an error rather than
+    a silent request for the far more expensive default space.
+    """
+    selected = SOBOL_PARAMETER_SPACE if parameters is None else tuple(parameters)
+    if not selected:
+        raise ValueError("parameters must not be empty; use None for defaults")
+    return selected
+
+
 # ─────────────────────────────────────────────
 # Results
 # ─────────────────────────────────────────────
@@ -232,7 +248,7 @@ class SobolAnalyzer:
     ):
         self.n_students = n_students
         self.seed = seed
-        self.parameters = parameters or SOBOL_PARAMETER_SPACE
+        self.parameters = resolve_parameters(parameters)
         self._n_workers = max(1, n_workers)
         self._problem = self._build_problem()
         self._default_config = PersonaConfig()  # cached to avoid repeated construction

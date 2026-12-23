@@ -460,6 +460,8 @@ for r in rankings[:20]:
     print(f"{r.rank:2d}. {r.parameter:<40s} ST={r.st:.4f}")
 ```
 
+To vary other parameters, pass a non-empty selection as `parameters`. Only `parameters=None` (the default) selects the full default space; an empty tuple or list raises `ValueError` before anything is sampled. `TraitCalibrator` follows the same rule.
+
 #### 2. NSGA-II Multi-Objective Calibration
 
 Explores the Pareto front for the dropout and GPA objectives jointly, rather than collapsing them into a single weighted loss. The knee-point of the front is the recommended compromise solution.
@@ -907,7 +909,7 @@ ValueError: Unknown PersonaConfig field: 'emplyment_rate' in config.emplyment_ra
 
 **Symptom:** A custom `auto_bounds(...)` selection is empty or omits a parameter.
 
-**Context:** Exclusion filters or clipping can remove candidate parameters. A small positive margin does not by itself imply an empty result.
+**Context:** Exclusion filters or clipping can remove candidate parameters. A small positive margin does not by itself imply an empty result; `margin=0` always gives one. `SobolAnalyzer` and `TraitCalibrator` reject an empty selection with `parameters must not be empty; use None for defaults`.
 
 **Action:** Inspect `exclude`, the inclusion flags and the returned bounds. Start with `auto_bounds()` (default margin 0.5) and narrow the space deliberately.
 
