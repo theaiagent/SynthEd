@@ -38,7 +38,7 @@ class SDTNeedSatisfaction:
 class SDTMotivationDynamics:
     """Update SDT need satisfaction and derive motivation type shifts.
 
-    Autonomy: from learner_autonomy + low course structure.
+    Autonomy: from learner_autonomy and self_regulation, with a weekly decay.
     Competence: from academic outcomes (assignment/exam quality).
     Relatedness: from social_integration + CoI social_presence.
     """
@@ -49,13 +49,13 @@ class SDTMotivationDynamics:
     # ── tuneable constants ──
     _AUTONOMY_FACTOR: float = 0.03           # autonomy need sensitivity to learner autonomy
     _AUTONOMY_REGULATION_FACTOR: float = 0.01  # self-regulation's contribution to autonomy
-    _AUTONOMY_DECAY: float = 0.005           # weekly autonomy decay toward neutral
+    _AUTONOMY_DECAY: float = 0.005           # fixed weekly autonomy decrease
     _COMPETENCE_QUALITY_FACTOR: float = 0.06 # competence sensitivity to academic quality
     _COMPETENCE_EROSION: float = 0.02        # competence erosion when no academic activity
     _COMPETENCE_STREAK_PENALTY: float = 0.02 # per-streak competence erosion
     _COMPETENCE_STREAK_CAP: int = 3          # max streak multiplier for competence
     _COMPETENCE_EFFICACY_FACTOR: float = 0.01  # self-efficacy buffer for competence
-    _COMPETENCE_GPA_FACTOR: float = 0.008    # competence sensitivity to cumulative GPA (weekly)
+    _COMPETENCE_GPA_FACTOR: float = 0.008    # competence sensitivity to perceived mastery (weekly)
     _GPA_SCALE: float = 4.0                   # GPA scale denominator
     _RELATEDNESS_SOCIAL_FACTOR: float = 0.02 # social integration influence on relatedness
     _RELATEDNESS_COI_FACTOR: float = 0.02    # CoI social presence influence on relatedness
@@ -76,8 +76,8 @@ class SDTMotivationDynamics:
     ) -> None:
         """Update need satisfaction based on weekly events.
 
-        Autonomy rises when the learner has high autonomy and the course
-        structure is not overly rigid (proxied by learner_autonomy).
+        Autonomy rises with learner_autonomy and self_regulation and loses a
+        fixed amount each week; course structure does not enter the update.
         Competence tracks academic outcomes — good grades raise it,
         missed assignments or low scores erode it.
         Relatedness mirrors social bonds (social_integration + CoI social_presence).
@@ -89,7 +89,7 @@ class SDTMotivationDynamics:
         autonomy_delta = (student.learner_autonomy - 0.5) * self._AUTONOMY_FACTOR
         # Self-regulation supports sense of control
         autonomy_delta += (student.self_regulation - 0.5) * self._AUTONOMY_REGULATION_FACTOR
-        # Small weekly decay toward neutral
+        # Small fixed weekly decrease
         autonomy_delta -= self._AUTONOMY_DECAY
         needs.autonomy = float(np.clip(needs.autonomy + autonomy_delta, self._NEED_CLIP_LO, self._NEED_CLIP_HI))
 

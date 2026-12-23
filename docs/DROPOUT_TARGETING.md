@@ -116,8 +116,11 @@ not the atomic replacement used by
 the diagnosis/comparison scripts. A readable partial file is not proof of a
 finished sweep.
 
-The holdout's `curve_sha256` matches the checked-out curve file bytes:
+The holdout's `curve_sha256` matches the curve file bytes only in a checkout with
+CRLF line endings:
 `002781cb012e4a9b2e6c97cbe7780b9e48ebc680f96b8f69a0b5f9dac824b732`.
+With LF line endings the same content hashes to
+`c84d0f2a7b34db83b763e915e98a4f736d47d1ee5658281735d084ecc10da1b9`.
 Its recorded `synthed/calibration.py` hash also matches the current mapper.
 However, its recorded Kember source hash
 `4682f48534e17bf70eb11f426a1923bb65ffa078e85fb29fd0c34147a1535929`

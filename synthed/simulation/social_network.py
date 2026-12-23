@@ -20,16 +20,16 @@ import numpy as np
 class PeerLink:
     """A single edge in the peer network: strength + link type."""
     strength: float = 0.1   # 0-1; aggregated influence weight
-    link_types: frozenset[str] = frozenset({"forum"})  # forum, live_session, cohort
+    link_types: frozenset[str] = frozenset({"forum"})  # forum, live_session
 
 
 class SocialNetwork:
     """
     Epstein & Axtell (1996): Emergent social structure from agent interactions.
 
-    Students form connections through shared forum activity, live sessions,
-    and cohort membership. Connections mediate influence on engagement,
-    motivation, and dropout contagion.
+    Students form connections through shared forum activity and live sessions.
+    Connections carry peer influence on engagement and the engagement penalty
+    from neighbors in advanced dropout phases.
 
     Edges are stored as source → {target → PeerLink}, where each PeerLink
     tracks aggregated strength and the set of link types that formed the bond.
@@ -152,7 +152,7 @@ class SocialNetwork:
         Epstein & Axtell: Dropout cascade/tipping point effect.
 
         Returns additional engagement penalty based on proportion of
-        neighbors in advanced dropout phases (>= 3).
+        neighbors in advanced dropout phases (4 or 5).
         """
         neighbors = self._adjacency.get(student_id, {})
         if not neighbors:

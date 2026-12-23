@@ -28,7 +28,7 @@ class KemberCostBenefit:
     _TD_PENALTY_FACTOR: float = 0.02         # Moore TD influence on perceived value
     _TEACHING_PRESENCE_FACTOR: float = 0.03  # Garrison teaching presence boost
     _COI_COMPOSITE_FACTOR: float = 0.02      # CoI composite influence on value
-    _GPA_CB_FACTOR: float = 0.01             # cost-benefit sensitivity to cumulative GPA
+    _GPA_CB_FACTOR: float = 0.01             # cost-benefit sensitivity to perceived mastery
     _GPA_SCALE: float = 4.0                   # GPA scale denominator
     _OC_FACTOR: float = 0.015              # opportunity cost pressure per week
     _TIME_DISCOUNT_FACTOR: float = 0.008   # time-based CB erosion per week

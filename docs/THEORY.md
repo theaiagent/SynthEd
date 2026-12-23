@@ -103,10 +103,10 @@ Organized using Rovai's (2003) composite persistence model:
 
 | Cluster | Attributes | Source |
 |---------|------------|--------|
-| **Student Characteristics** | personality (Big Five), goal_commitment, ode_beliefs, motivation_type | Tinto, Kember, Costa & McCrae, Deci & Ryan |
+| **Student Characteristics** | personality (Big Five), goal_commitment, ode_beliefs | Tinto, Kember, Costa & McCrae |
 | **Student Skills** | self_regulation, digital_literacy, time_management, learner_autonomy | Rovai, Moore, Baulke |
 | **External Factors** | employment_intensity, family_responsibility_level, financial_stress | Bean & Metzner, Economic Rationality |
-| **Internal Factors** | academic_integration, social_integration, self_efficacy | Tinto, Bandura |
+| **Internal Factors** | academic_integration, social_integration, self_efficacy, motivation_type | Tinto, Bandura, Deci & Ryan |
 | **Emergent Properties** | `social_presence`, `cognitive_presence`, `teaching_presence` (emergent; stored on `SimulationState.coi_state`, not on `StudentPersona`) | Garrison et al. |
 | **Network Properties** | network_degree, peer influence, dropout contagion | Epstein & Axtell |
 
@@ -119,6 +119,7 @@ Following Bean & Metzner's emphasis on non-traditional students, SynthEd **weigh
 - Social integration is capped at 0.80 in population generation and weekly integration updates. Its coefficient is 0.04 in initial `base_engagement_probability`; the default weekly Tinto engagement coefficient is 0.02.
 - The external-risk block has nominal coefficients totaling 0.30 for work, family, finances **and internet reliability**. Input transformations, scaling and clipping mean this is not a fixed 30% share of an individual's risk or of observed dropouts.
 - These are modeling choices for the ODL context. Actual withdrawal emerges from weekly dynamics, the Baulke decision process and the separate unavoidable-withdrawal process.
+- Unavoidable withdrawal and positive events are simulation mechanisms, not theoretical anchors, although their modules are stored in `synthed/simulation/theories/`. The default withdrawal rate (0.003 per semester) and the weights of the withdrawal reasons are modeling assumptions without a cited source.
 
 ---
 
@@ -183,7 +184,7 @@ SynthEd/
 │   │   ├── social_network.py    # Peer network with link decay
 │   │   ├── semester.py          # Multi-semester with carry-over
 │   │   ├── institutional.py     # InstitutionalConfig (5 quality parameters)
-│   │   └── theories/            # 10 theory modules + positive_events, unavoidable_withdrawal, protocol
+│   │   └── theories/            # 10 theory modules, protocol + 2 mechanisms (positive_events, unavoidable_withdrawal)
 │   ├── data_output/
 │   │   ├── exporter.py          # CSV export (4 standard files)
 │   │   ├── oulad_exporter.py    # OULAD-compatible 7-table export
@@ -258,6 +259,8 @@ Backstory coverage uses all student rows, including missing, whitespace-only and
 Quality grades: **A** (90%+), **B** (75%+), **C** (60%+), **D** (40%+), **F** (<40%) of assessed checks (`passed + failed`). `not_assessed` is separate from failure and excluded from the pass-rate denominator. With no assessed checks, quality is **N/A (Not assessed)** and `pass_rate` is 0.0. Reports expose `total_tests`, `assessed_tests`, `passed`, `failed`, `not_assessed` and `assessment_complete`; the latter is false whenever an emitted check is unassessed. Tables and radar charts disclose coverage, and radar scores exclude unassessed checks. Historical rows without a status derive it from their boolean `passed`; summary-only historical reports retain their original grade and treat their total as assessed. New pipeline JSON forbids NaN/Infinity.
 
 GPA validation keeps the two-sample KS comparison against an equally sized normal reference clipped to [0, 4]. Each call recreates the reference from the constructor's fixed integer seed, mean, standard deviation and observed count. Repeated calls, intervening sample sizes and input reordering therefore preserve the decision for unchanged inputs; a fresh validator with the same seed produces the same first result. The default validator seed remains 42. The row discloses `reference=clipped_normal`, seed and reference count. This preserves the first-call numeric result, KS method and effective alpha. The benefit is independence from call history; the cost is repeating the same finite-reference sampling error. Different seeds or sample sizes can change results. Clipping creates endpoint masses and ties, so this repair does not establish continuous-distribution KS p-value calibration or empirical model validity.
+
+**Default age and prior-GPA references:** the default population draws age from a Beta(2, 5) distribution scaled to 18-55 and prior GPA with mean 2.3 and SD 0.8, while the default references are Normal(28, 8) for age and mean 3.03, SD 0.75 for prior GPA. The two sides differ by construction, so both checks failed at default settings in every measured run (N=200, seeds 42, 7 and 123). These failures reflect the chosen generator and reference values, not a simulation error; supply `ReferenceStatistics` that match the population you model.
 
 Correlation checks pass on the expected sign, and the SDT comparison passes on the expected ordering of group means; reported p-values and reference magnitudes are not their pass criteria. A high grade therefore summarizes these implemented checks, not comprehensive empirical or literature validation. Grades from older reports that counted undefined checks as failures are not directly comparable to the new assessed-only grades; compare coverage as well.
 
@@ -347,7 +350,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 32 | TheoryModule Protocol, TheoryContext, and auto-discovery |
 | `test_trait_calibration.py` | 47 | OULAD target extraction and trait-based calibration |
-| `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal theory module |
+| `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
 | `test_utils.py` | 14 | shared utility modules: validation and log_config |
 | `test_validation_assessment.py` | 11 | Regression checks for undefined validation measurements and coverage |
 | `test_validation_consumers.py` | 16 | Regression tests for assessment coverage in rendered reports and exports |

@@ -81,7 +81,7 @@ class SobolParameter:
 
 # Prefix convention:
 #   "config."   → PersonaConfig attribute
-#   "engine."   → SimulationEngine class-level constant
+#   "engine."   → EngineConfig field (frozen, use replace())
 #   "tinto."    → engine.tinto attribute
 #   "bean."     → engine.bean_metzner attribute
 #   "kember."   → engine.kember attribute
@@ -90,6 +90,7 @@ class SobolParameter:
 #   "rovai."    → engine.rovai attribute
 #   "garrison." → engine.garrison attribute
 #   "gonzalez." → engine.gonzalez attribute
+#   "epstein."  → engine.epstein_axtell attribute
 #   "moore."    → engine.moore attribute
 #   "grading."  → GradingConfig field (frozen, use replace())
 #   "inst."     → InstitutionalConfig field (frozen, use replace())

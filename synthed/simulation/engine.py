@@ -3,17 +3,19 @@ SimulationEngine: Theory-grounded week-by-week simulation of ODL student behavio
 
 Engagement and dropout mechanics map to established theoretical frameworks:
 
-- Tinto (1975): Academic/social integration drive institutional commitment
+- Tinto (1975): Academic/social integration drive institutional commitment;
+  social disconnection increases dropout risk (after Durkheim)
 - Bean & Metzner (1985): Environmental pressures (work, family, finances)
   outweigh social integration for non-traditional/ODE students
 - Kember (1989): Students perform ongoing cost-benefit analysis
 - Rovai (2003): Accessibility and digital skills as persistence factors
 - Bäulke et al.: Phase-oriented view of dropout
   (non-fit perception → thoughts of quitting → deliberation → info search → decision)
-- Durkheim/Tinto: Social disconnection increases dropout risk
 - Moore (1993): Transactional distance = f(structure, dialogue, autonomy)
 - Garrison et al. (2000): Community of Inquiry — social, cognitive, teaching presence
+- Deci & Ryan (1985): Self-Determination Theory — needs and motivation type
 - Epstein & Axtell (1996): Agent-based social simulation — peer influence and contagion
+- Gonzalez et al. (2025): Academic exhaustion lowers engagement and affects dropout phases
 """
 
 from __future__ import annotations

@@ -256,7 +256,7 @@ class TestCalculateSemesterGrade:
 
     def test_partial_submission_uses_total_denominator(self):
         cfg = GradingConfig(midterm_components={"assignment": 1.0})
-        # 2 teslim / 4 toplam, her ikisi 0.80
+        # 2 submitted out of 4 assignments, both scored 0.80
         grade = calculate_semester_grade(
             cfg, [], [0.80, 0.80], [], 0.70,
             n_total_assignments=4, n_total_forums=0,
@@ -267,7 +267,7 @@ class TestCalculateSemesterGrade:
 
     def test_missing_policy_redistribute(self):
         cfg = GradingConfig(missing_policy="redistribute")
-        # forum boş, ağırlığı exam ve assignment'a dağıtılır
+        # no forum scores: its weight is redistributed to exam and assignment
         grade = calculate_semester_grade(
             cfg, [0.70], [0.80], [], 0.75,
             n_total_assignments=1, n_total_forums=0,

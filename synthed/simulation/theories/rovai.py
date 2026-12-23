@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 
 class RovaiPersistence:
-    """Rovai (2003): Accessibility and digital skills as persistence factors."""
+    """Rovai (2003): Self-regulation and accessibility as persistence factors."""
 
     _ENGAGEMENT_ORDER: int = 400  # engagement composition order
 

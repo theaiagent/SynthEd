@@ -139,8 +139,7 @@ The shared runner obtains these values from `simulation_summary`:
   `semester_grade`. Default grade floor is **0.45**; absolute classification
   applies the floor to semester grade separately.
 - Mean final engagement is computed over **retained students** using their last
-  observed engagement. Despite a contrary inline constraint comment, this
-  aggregate excludes dropouts. If no GPA or engagement aggregate is available,
+  observed engagement; this aggregate excludes dropouts. If no GPA or engagement aggregate is available,
   `_extract_metrics()` logs a warning and substitutes **0.0**; inspect such runs.
 
 `pass_rate` and `distinction_rate` are recorded as Optuna trial attributes, but

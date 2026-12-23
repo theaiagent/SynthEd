@@ -183,6 +183,8 @@ config = PipelineConfig.from_dict(data)
 
 Event calendars accept positive integer keys and canonical decimal strings such as `"7"`; booleans, zero, negative weeks, `"07"`, `"7.0"` and normalization collisions are rejected. Positive weeks beyond the current horizon remain valid, and input dictionaries are not modified. This serialization format differs from the CLI's `--config` profile format described under [Customization](#custom-institution-profile-json).
 
+Entries in `scheduled_events` are descriptive labels: they fill the week context's `event` key, which no model component reads, so changing them does not change results. Assignment and exam timing comes from the course definitions. Only `positive_events` entries with a known event name affect students. The withdrawal-deadline trigger of the Baulke process is computed as `int(total_weeks * 0.70)` (week 9 of 14) and does not follow the `registration_withdrawal_deadline` label, which is in week 10 of the default calendar.
+
 ### Theory Protocol (Developer)
 
 Theory modules implement a phase-based protocol for engine dispatch:
@@ -255,16 +257,13 @@ All values range 0-1 (default 0.5 = neutral). Higher values strengthen the assoc
 
 ## 📊 Grading Configuration
 
-`GradingConfig` controls institution-level grading policy: grade distribution, semester weighting, pass/fail thresholds, and outcome classification.
+`GradingConfig` controls institution-level grading policy: semester weighting, pass/fail thresholds, and outcome classification.
 
 ```python
-from synthed.simulation.grading import GradingConfig, GradingScale
+from synthed.simulation.grading import GradingConfig
 
-# Default: 100-point scale, 40/60 midterm/final, Beta(5,3)
+# Default: 40/60 midterm/final
 config = GradingConfig()
-
-# 4.0 GPA scale with piecewise conversion
-config = GradingConfig(scale=GradingScale.SCALE_4)
 
 # Corporate exam-only
 config = GradingConfig(
@@ -282,8 +281,8 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `scale` | `GradingScale.SCALE_100` | Grading scale (100-point or 4.0 GPA) |
-| `distribution` | `"beta"` | Grade distribution: `"beta"`, `"normal"`, `"uniform"` |
+| `scale` | `GradingScale.SCALE_100` | Label reported as `grading_scale` in the summary; grades, thresholds and outcomes do not change with it |
+| `distribution`, `dist_alpha`, `dist_beta`, `noise_std` | `"beta"`, `5.0`, `3.0`, `0.05` | Used only by the standalone helpers `sample_base_quality()` and `compute_grade()`, which the simulation does not call; changing them has no effect on results |
 | `midterm_weight` | `0.4` | Midterm contribution to semester grade (`"mixed"` mode only) |
 | `final_weight` | `0.6` | Final exam contribution to semester grade (`"mixed"` mode only) |
 | `pass_threshold` | `0.64` | Minimum transcript score to pass |
@@ -312,7 +311,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 ))
 ```
 
-Relative mode applies t-score standardization across the cohort. Students are classified by their standing relative to peers rather than fixed thresholds. Falls back to absolute grading for cohorts smaller than 2 or with zero or near-zero variance (std < 1e-9). Midterm and final requirements apply in the same way as in absolute mode, on floor-adjusted component scores, not on t-scores.
+Relative mode applies t-score standardization across the cohort. The t-scores (mean 50, SD 10) are divided by 100 and compared with the same `pass_threshold` and `distinction_threshold`, so a student's result depends on their standing in the cohort while the cut-offs stay fixed. With the defaults, a pass needs a raw semester grade at least 1.4 SD above the cohort mean and a distinction at least 2.3 SD above it, so most students fail unless the thresholds are lowered for this mode. Falls back to absolute grading for cohorts smaller than 2 or with zero or near-zero variance (std < 1e-9). Midterm and final requirements apply in the same way as in absolute mode, on floor-adjusted component scores, not on t-scores.
 
 ---
 
@@ -390,11 +389,20 @@ report = pipeline.run(n_students=300)
 | Dropout phase (regressed by 1, minimum 0) | |
 | Cost-benefit (+0.03, clipped to [0.01, 0.95]) | |
 | Prior GPA (60% earned transcript GPA + 40% prior GPA) | |
-| Network links (strength decays by 30%; weak links can disappear) | |
+| Network links (0.30 is subtracted from each strength; links below 0.01 are removed) | |
 | Transcript GPA and raw mastery accumulators | |
 | Coping factor (70% retained) | |
 | Exhaustion (reduced 60%) | |
-| CoI social/cognitive/teaching presence (60%/70%/80% retained) | |
+| CoI social/cognitive/teaching presence (60%/70%/80% retained; fixed in the code, not configurable) | |
+| Exhaustion recovery capacity (unchanged) | |
+
+`network_link_decay` is an absolute amount, not a percentage. In measured
+default runs (N=200, seeds 42, 7 and 123) every link was weaker than 0.30, so the
+break removed all of them and the next semester started with an empty peer network.
+
+The SDT needs and the current motivation type are initialized again from the
+carried-over persona, and the persona's `base_dropout_risk` and
+`base_engagement_probability` are recomputed from its updated attributes.
 
 Validation concatenates observed engagement histories across terms separately and
 uses the full simulation horizon for global dropout weeks. Theory state continues
@@ -750,6 +758,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 | `rovai.*` | RovaiPersistence | `rovai._FLOOR_SCALE` |
 | `garrison.*` | GarrisonCoI | `garrison._SOCIAL_DECAY` |
 | `gonzalez.*` | GonzalezExhaustion | `gonzalez._ENGAGEMENT_IMPACT` |
+| `epstein.*` | EpsteinAxtellPeerInfluence | `epstein._FORUM_LINK_WEIGHT` |
 | `moore.*` | MooreTransactionalDistance | `moore._STRUCTURE_WEIGHT` |
 | `grading.*` | GradingConfig | `grading.pass_threshold` |
 | `inst.*` | InstitutionalConfig | `inst.technology_quality` |
