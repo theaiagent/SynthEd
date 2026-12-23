@@ -14,7 +14,7 @@ Requires: SALib (pip install SALib)
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, fields
 
 import numpy as np
@@ -33,6 +33,23 @@ _WORKER_TIMEOUT_S = 300  # align with nsga2_calibrator
 # isolated retries (each on a fresh executor, see _run_sample_isolated), so a
 # single worker death costs at most one wasted retry.
 _MAX_SAMPLE_RETRY_ATTEMPTS = 2
+
+# Output metrics analysed by SobolAnalyzer.run(), in result order.
+_ANALYSED_METRICS = ("dropout_rate", "mean_engagement", "mean_gpa")
+# Per-parameter SobolResult fields, checked before a result is used.
+_INDEX_FIELDS = ("s1", "s1_conf", "st", "st_conf")
+
+# Why and where a metric was rejected (InvalidSobolMetricError messages).
+_REASON_MISSING = "missing"
+_REASON_WRONG_DIMENSION = "wrong_dimension"
+_REASON_WRONG_LENGTH = "wrong_length"
+_REASON_NON_FINITE = "non_finite"
+_REASON_ZERO_VARIANCE = "zero_variance"
+_REASON_INVALID_NAMES = "invalid_names"
+_STAGE_INPUT = "input"    # simulation outputs, before SALib
+_STAGE_OUTPUT = "output"  # sensitivity indices computed by SALib
+# Error messages list at most this many row indices, plus the total count.
+_MAX_REPORTED_INDICES = 10
 
 
 # ─────────────────────────────────────────────
@@ -219,6 +236,97 @@ class SobolRanking:
 
 
 # ─────────────────────────────────────────────
+# Metric validity
+# ─────────────────────────────────────────────
+
+class InvalidSobolMetricError(ValueError):
+    """Raised when a metric cannot support a sensitivity statement.
+
+    Sobol indices divide by the output variance, so a non-finite or constant
+    output has no defined sensitivity. SALib reports zero indices in those
+    cases, which reads as "no parameter matters". Re-running the same seeded
+    simulation gives the same value, so this error is never retried.
+    """
+
+
+def _invalid_metric(metric: str, reason: str, stage: str, detail: str) -> InvalidSobolMetricError:
+    """Build the error with the metric, reason and stage in a fixed order."""
+    return InvalidSobolMetricError(
+        f"Sobol metric {metric} is invalid: {reason} at the {stage} stage; {detail}"
+    )
+
+
+def _describe_indices(indices: Sequence[int]) -> str:
+    """List the first bad indices and the total, so long lists stay readable."""
+    shown = [int(i) for i in indices[:_MAX_REPORTED_INDICES]]
+    return f"bad indices {shown} ({len(indices)} in total)"
+
+
+def _validate_finite_vector(metric: str, values: np.ndarray, n_expected: int, stage: str) -> None:
+    """Require a one-dimensional, complete and finite vector."""
+    if values.ndim != 1:
+        raise _invalid_metric(
+            metric, _REASON_WRONG_DIMENSION, stage, f"expected 1 dimension, got {values.ndim}",
+        )
+    if len(values) != n_expected:
+        raise _invalid_metric(
+            metric, _REASON_WRONG_LENGTH, stage, f"expected {n_expected} values, got {len(values)}",
+        )
+    bad = np.flatnonzero(~np.isfinite(values))
+    if bad.size:
+        raise _invalid_metric(metric, _REASON_NON_FINITE, stage, _describe_indices(bad))
+
+
+def _validate_metric_values(metric: str, values: np.ndarray, n_expected: int) -> None:
+    """Require simulation outputs for which Sobol indices are defined.
+
+    The constancy test is exact: any tolerance would be an invented threshold
+    between "no effect" and "small effect".
+    """
+    _validate_finite_vector(metric, values, n_expected, _STAGE_INPUT)
+    if np.ptp(values) == 0:
+        raise _invalid_metric(
+            metric, _REASON_ZERO_VARIANCE, _STAGE_INPUT,
+            f"all {n_expected} values equal {values[0]}, so sensitivity is undefined",
+        )
+
+
+def _collect_metric(metric: str, outputs: list[dict], n_expected: int) -> np.ndarray:
+    """Extract one metric in row order and validate it before analysis."""
+    missing = [i for i, output in enumerate(outputs) if metric not in output]
+    if missing:
+        raise _invalid_metric(metric, _REASON_MISSING, _STAGE_INPUT, _describe_indices(missing))
+    values = np.array([output[metric] for output in outputs], dtype=float)
+    _validate_metric_values(metric, values, n_expected)
+    return values
+
+
+def _validate_indices(result: SobolResult) -> None:
+    """Require one finite value per parameter in every index and interval."""
+    for field_name in _INDEX_FIELDS:
+        _validate_finite_vector(
+            f"{result.metric} {field_name}",
+            np.asarray(getattr(result, field_name), dtype=float),
+            len(result.parameter_names),
+            _STAGE_OUTPUT,
+        )
+
+
+def _validate_names(result: SobolResult) -> None:
+    """Require distinct, non-empty names, because rankings select by name."""
+    seen: set[str] = set()
+    bad = []
+    for i, name in enumerate(result.parameter_names):
+        if not name or name in seen:
+            bad.append(i)
+        seen.add(name)
+    if bad:
+        raise _invalid_metric(
+            result.metric, _REASON_INVALID_NAMES, _STAGE_OUTPUT, _describe_indices(bad),
+        )
+
+
+# ─────────────────────────────────────────────
 # Analyzer
 # ─────────────────────────────────────────────
 
@@ -324,6 +432,11 @@ class SobolAnalyzer:
         Returns:
             List of SobolResult for each output metric:
             [dropout_rate, mean_engagement, mean_gpa].
+
+        Raises:
+            InvalidSobolMetricError: If any metric is missing, non-finite or
+                constant over the samples, or any computed index is non-finite.
+                Every metric is checked before the first one is analysed.
         """
         samples = sample_matrix if sample_matrix is not None else self.generate_samples(n_samples)
         n_total = len(samples)
@@ -334,31 +447,28 @@ class SobolAnalyzer:
 
         # Run all simulations
         outputs = self._run_simulations(samples)
-        dropout_rates = np.array([o["dropout_rate"] for o in outputs])
-        mean_engagements = np.array([o["mean_engagement"] for o in outputs])
-        mean_gpas = np.array([o["mean_gpa"] for o in outputs])
+        metric_values = {
+            metric: _collect_metric(metric, outputs, n_total) for metric in _ANALYSED_METRICS
+        }
+        return [
+            self._analyze_metric(metric, values, n_total)
+            for metric, values in metric_values.items()
+        ]
 
-        # Compute Sobol indices for each metric
-        results = []
-        for metric_name, metric_values in [
-            ("dropout_rate", dropout_rates),
-            ("mean_engagement", mean_engagements),
-            ("mean_gpa", mean_gpas),
-        ]:
-            si = sobol_analyze.analyze(
-                self._problem, metric_values, calc_second_order=False,
-            )
-            results.append(SobolResult(
-                metric=metric_name,
-                parameter_names=tuple(self._problem["names"]),
-                s1=tuple(float(v) for v in si["S1"]),
-                s1_conf=tuple(float(v) for v in si["S1_conf"]),
-                st=tuple(float(v) for v in si["ST"]),
-                st_conf=tuple(float(v) for v in si["ST_conf"]),
-                n_simulations=n_total,
-            ))
-
-        return results
+    def _analyze_metric(self, metric: str, values: np.ndarray, n_total: int) -> SobolResult:
+        """Compute the Sobol indices of one validated metric."""
+        si = sobol_analyze.analyze(self._problem, values, calc_second_order=False)
+        result = SobolResult(
+            metric=metric,
+            parameter_names=tuple(self._problem["names"]),
+            s1=tuple(float(v) for v in si["S1"]),
+            s1_conf=tuple(float(v) for v in si["S1_conf"]),
+            st=tuple(float(v) for v in si["ST"]),
+            st_conf=tuple(float(v) for v in si["ST_conf"]),
+            n_simulations=n_total,
+        )
+        _validate_indices(result)
+        return result
 
     def rank(self, result: SobolResult, top_n: int | None = None) -> list[SobolRanking]:
         """
@@ -370,7 +480,13 @@ class SobolAnalyzer:
 
         Returns:
             Sorted list of SobolRanking, most important first.
+
+        Raises:
+            InvalidSobolMetricError: If names are empty or repeated, or an
+                index or interval is non-finite or has the wrong length.
         """
+        _validate_names(result)
+        _validate_indices(result)
         rankings = []
         for i, name in enumerate(result.parameter_names):
             s1_val = max(0.0, result.s1[i])  # clip negative noise

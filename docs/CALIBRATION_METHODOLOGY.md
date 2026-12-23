@@ -354,6 +354,19 @@ forcibly killed by `shutdown(wait=False, cancel_futures=True)`.
 An unrecovered row aborts the analysis. It is not dropped or replaced with zero;
 the Saltelli matrix requires every row in the original order.
 
+Sobol indices divide by the output variance, so they are undefined for a
+constant output; that is not evidence that the parameters have no effect. Before
+any index is computed, `SobolAnalyzer.run()` checks dropout, mean engagement and
+mean GPA over all rows and raises `InvalidSobolMetricError` (a `ValueError`) if a
+value is missing or non-finite, or if a metric has exactly zero variance. The
+message names the metric, the reason and the affected rows. Computed indices and
+their intervals must be finite too, and `rank()` applies the same check; finite
+negative estimates are still clipped to zero. This error is not retried, and
+`run_calibration.py` stops before NSGA-II, so such a run has no result to report.
+A small design can produce a constant metric legitimately; use more students per
+simulation, more base samples or wider bounds. Very few base samples can also
+leave a bootstrap interval undefined, which stops the run in the same way.
+
 The analyzer's `seed` controls the simulator seed for each Sobol row, but the
 SALib sampling/bootstrap calls do not pass a seed. The CLI does not save a sample
 matrix, so `--seed` alone does not reproduce the full screening/ranking process.

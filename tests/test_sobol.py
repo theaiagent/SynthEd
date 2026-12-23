@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
+from functools import partial
 
 import numpy as np
 import pytest
 
 from synthed.analysis.sobol_sensitivity import (
     SOBOL_PARAMETER_SPACE,
+    InvalidSobolMetricError,
     SobolAnalyzer,
     SobolParameter,
     SobolResult,
+    _validate_metric_values,
 )
 from synthed.analysis import sobol_sensitivity
 from synthed.analysis._sim_runner import run_simulation_with_overrides
@@ -424,6 +427,32 @@ class TestMetricValidity:
             assert result.st == tuple(expected["ST"])
 
 
+class TestValidateMetricValues:
+    def test_error_is_a_value_error(self):
+        assert issubclass(InvalidSobolMetricError, ValueError)
+
+    def test_accepts_finite_varying_values(self):
+        _validate_metric_values("mean_gpa", np.array([1.0, np.nextafter(1.0, 2.0)]), 2)
+
+    def test_long_index_lists_are_shortened_with_the_total(self):
+        values = np.full(25, np.nan)
+        with pytest.raises(InvalidSobolMetricError) as error:
+            _validate_metric_values("mean_gpa", values, 25)
+        assert "[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] (25 in total)" in str(error.value)
+        assert "input stage" in str(error.value)
+
+    @pytest.mark.parametrize(("values", "n_expected", "reason"), [
+        (np.full((2, 2), np.nan), 4, "wrong_dimension"),
+        (np.full(3, np.nan), 4, "wrong_length"),
+        (np.array([1.0, 1.0, np.nan, 1.0]), 4, "non_finite"),
+        (np.ones(4), 4, "zero_variance"),
+    ])
+    def test_first_failing_check_names_the_reason(self, values, n_expected, reason):
+        """Shape is checked before content, and finiteness before variance."""
+        with pytest.raises(InvalidSobolMetricError, match=f"mean_gpa.*{reason}"):
+            _validate_metric_values("mean_gpa", values, n_expected)
+
+
 def _two_parameter_result(**changes) -> SobolResult:
     """A valid two-parameter result with selected fields replaced."""
     valid = SobolResult(
@@ -488,11 +517,27 @@ def test_calibration_script_stops_before_optimization(monkeypatch, tmp_path):
 # Integration test (small-scale)
 # ─────────────────────────────────────────────
 
+@pytest.fixture
+def seeded_salib(monkeypatch):
+    """Fix SALib's design and bootstrap seeds for one test.
+
+    Unseeded, a tiny design can yield a bootstrap resample without variance,
+    whose confidence interval is undefined and stops the run.
+    """
+    for module, function_name in (
+        (sobol_sensitivity.sobol_sample, "sample"),
+        (sobol_sensitivity.sobol_analyze, "analyze"),
+    ):
+        monkeypatch.setattr(
+            module, function_name, partial(getattr(module, function_name), seed=42),
+        )
+
+
 class TestSobolIntegration:
     @pytest.mark.slow
-    def test_full_run_with_minimal_params(self):
+    def test_full_run_with_minimal_params(self, seeded_salib):
         """
-        End-to-end Sobol with 2 parameters, N=8, n_students=15.
+        End-to-end Sobol with 2 parameters, N=16, n_students=15.
 
         This is a smoke test — Sobol indices with so few samples are
         not statistically meaningful, but the pipeline must complete
@@ -503,7 +548,7 @@ class TestSobolIntegration:
             SobolParameter("config.employment_rate", 0.40, 0.90, "Employment rate"),
         )
         analyzer = SobolAnalyzer(n_students=15, seed=42, parameters=subset)
-        results = analyzer.run(n_samples=8)
+        results = analyzer.run(n_samples=16)
 
         # Should produce 3 results (dropout_rate, mean_engagement, mean_gpa)
         assert len(results) == 3
@@ -515,7 +560,7 @@ class TestSobolIntegration:
         for r in results:
             assert len(r.s1) == 2
             assert len(r.st) == 2
-            assert r.n_simulations == 8 * (2 + 2)  # 32
+            assert r.n_simulations == 16 * (2 + 2)  # 64
 
         # Rankings work
         rankings = analyzer.rank(results[0])
@@ -524,7 +569,7 @@ class TestSobolIntegration:
         assert rankings[1].rank == 2
 
     @pytest.mark.slow
-    def test_parallel_run_matches_sequential_structure(self):
+    def test_parallel_run_matches_sequential_structure(self, seeded_salib):
         """
         Parallel branch (`n_workers=2`) must produce the same dict structure
         and result count as sequential. Uses real ProcessPoolExecutor — mocking
@@ -537,13 +582,13 @@ class TestSobolIntegration:
             n_students=10, seed=42, parameters=subset, n_workers=2,
         )
         assert analyzer._n_workers == 2  # guard against silent fallback to sequential
-        results = analyzer.run(n_samples=4)
+        results = analyzer.run(n_samples=16)
         # 1 param → 1*(D+2) = 3 results per metric; 3 metrics
         assert len(results) == 3
         for r in results:
             assert len(r.s1) == 1
             assert len(r.st) == 1
-            assert r.n_simulations == 4 * (1 + 2)
+            assert r.n_simulations == 16 * (1 + 2)
 
     @pytest.mark.slow
     def test_engine_and_theory_overrides_in_run(self):
