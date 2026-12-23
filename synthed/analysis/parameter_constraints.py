@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import math
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -23,6 +24,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 _ENGINE_PREFIX = "engine."
+# Error messages list at most this many repeated names, plus the total count.
+_MAX_REPORTED_NAMES = 10
 
 # (lower member, upper member) of every ordering that EngineConfig enforces.
 ORDERED_ENGINE_PAIRS: tuple[tuple[str, str], ...] = (
@@ -44,15 +47,30 @@ def _describe_range(name: str, sampled: dict[str, SobolParameter]) -> str:
     return f"{name} (not sampled, fixed at {_engine_default(name)})"
 
 
-def validate_parameter_domain(parameters: Iterable[SobolParameter]) -> None:
-    """Raise ``ValueError`` for invalid bounds or conflicting ordered engine pairs.
+def _reject_repeated_names(parameters: Iterable[SobolParameter]) -> None:
+    """Raise ``ValueError`` when a name occurs more than once.
 
-    Bounds must be finite and increasing, and for every ordered engine pair the
+    Samples are applied by name, so one of the ranges would be silently ignored.
+    """
+    counts = Counter(p.name for p in parameters)
+    repeated = [name for name, count in counts.items() if count > 1]
+    if repeated:
+        raise ValueError(
+            f"parameter names must be unique; repeated: {repeated[:_MAX_REPORTED_NAMES]} "
+            f"({len(repeated)} in total)"
+        )
+
+
+def validate_parameter_domain(parameters: Iterable[SobolParameter]) -> None:
+    """Raise ``ValueError`` for repeated names, invalid bounds or conflicting pairs.
+
+    Names must be unique, bounds must be finite and increasing, and for every ordered engine pair the
     largest lower-member value must be below the smallest upper-member value. A
     member that is not sampled stays at its EngineConfig default. Supplied
     ranges are never adjusted: narrowing them would change the question asked.
     """
     selected = tuple(parameters)
+    _reject_repeated_names(selected)
     for p in selected:
         if not (math.isfinite(p.lower) and math.isfinite(p.upper) and p.lower < p.upper):
             raise ValueError(

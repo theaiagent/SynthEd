@@ -559,7 +559,7 @@ params = auto_bounds(config=my_config, margin=0.3)
 
 Some engine constants must stay in order: `_ENGAGEMENT_CLIP_LO` < `_ENGAGEMENT_CLIP_HI`, `_LOW_QUALITY_THRESHOLD` < `_HIGH_QUALITY_THRESHOLD` and `_INST_QUALITY_SCALE_LOW` < `_INST_QUALITY_SCALE_HIGH`. Samples are drawn independently, so `auto_bounds()` cuts a range at the midpoint of the two defaults whenever the range crosses that midpoint, even if the two ranges do not overlap, and logs a warning with the old and new range. If one member is excluded, the other is limited by its default. The narrowing is one-sided, so the default is no longer the centre of an affected range. Sensitivity indices then describe the narrowed ranges, not the full margin.
 
-Ranges you supply yourself are never narrowed. `SobolAnalyzer` and `TraitCalibrator` raise `ValueError` during setup, naming both parameters and their ranges, if any combination could break the order; a member you do not sample counts as fixed at its default.
+Ranges you supply yourself are never narrowed. `SobolAnalyzer` and `TraitCalibrator` raise `ValueError` during setup, naming both parameters and their ranges, if any combination could break the order; a member you do not sample counts as fixed at its default. They also reject non-finite bounds and a parameter name that occurs more than once.
 
 ---
 
