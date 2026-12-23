@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import ast
 import re
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,13 +28,44 @@ class DocFacts:
     sobol_param_count: int
 
 
-def _parametrize_cardinality(func: ast.FunctionDef) -> int:
+def _literal_length(values: ast.expr, tree: ast.Module) -> int | None:
+    """Return the length of a list/tuple, or None if the source does not show it.
+
+    A name is followed to its module-level assignment in *tree*, or through a
+    ``from package.module import NAME`` to that module's source. Nothing is
+    imported, so the count does not depend on installed optional packages.
+    """
+    if isinstance(values, (ast.List, ast.Tuple)):
+        if any(isinstance(item, ast.Starred) for item in values.elts):
+            return None
+        return len(values.elts)
+    if not isinstance(values, ast.Name):
+        return None
+    for stmt in reversed(tree.body):
+        if isinstance(stmt, (ast.Assign, ast.AnnAssign)):
+            targets = stmt.targets if isinstance(stmt, ast.Assign) else [stmt.target]
+            if stmt.value is not None and any(
+                    isinstance(t, ast.Name) and t.id == values.id for t in targets):
+                return _literal_length(stmt.value, tree)
+        elif isinstance(stmt, ast.ImportFrom) and stmt.module and not stmt.level:
+            for alias in stmt.names:
+                if (alias.asname or alias.name) != values.id:
+                    continue
+                source = _ROOT.joinpath(*stmt.module.split(".")).with_suffix(".py")
+                if not source.exists():
+                    return None
+                imported = ast.parse(source.read_text(encoding="utf-8"))
+                return _literal_length(ast.Name(id=alias.name), imported)
+    return None
+
+
+def _parametrize_cardinality(func: ast.FunctionDef, tree: ast.Module) -> int:
     """Return the number of pytest collections produced by *func*.
 
     pytest expands `@pytest.mark.parametrize("name", [...])` into one collected
     test per element of the list/tuple, so a literal ast.FunctionDef count
-    undercounts parametrized tests. Recognises the common literal form; falls
-    back to 1 when the argument is dynamic (preserves prior behaviour).
+    undercounts parametrized tests. Recognises a literal list/tuple and a name
+    bound to one; warns and counts 1 when the argument is dynamic.
     """
     cardinality = 1
     for deco in func.decorator_list:
@@ -41,12 +73,20 @@ def _parametrize_cardinality(func: ast.FunctionDef) -> int:
         if not (isinstance(deco, ast.Call) and isinstance(deco.func, ast.Attribute)
                 and deco.func.attr == "parametrize"):
             continue
-        # parametrize(argname, argvalues, ...): argvalues is positional arg index 1
-        if len(deco.args) < 2:
+        # parametrize(argnames, argvalues, ...): positional index 1 or keyword
+        argvalues = deco.args[1] if len(deco.args) > 1 else next(
+            (kw.value for kw in deco.keywords if kw.arg == "argvalues"), None)
+        if argvalues is None:
             continue
-        argvalues = deco.args[1]
-        if isinstance(argvalues, (ast.List, ast.Tuple)):
-            cardinality *= max(1, len(argvalues.elts))
+        length = _literal_length(argvalues, tree)
+        if length is None:
+            warnings.warn(
+                f"{func.name}: cannot count parametrize values "
+                f"`{ast.unparse(argvalues)}` from source; counted as 1",
+                stacklevel=2,
+            )
+            continue
+        cardinality *= max(1, length)
     return cardinality
 
 
@@ -78,7 +118,7 @@ def _extract_module_docstring(tree: ast.Module) -> str:
 def _count_file_tests(tree: ast.Module) -> int:
     """Count test functions in an AST, accounting for parametrize."""
     return sum(
-        _parametrize_cardinality(node)
+        _parametrize_cardinality(node, tree)
         for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
     )

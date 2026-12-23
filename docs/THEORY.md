@@ -226,7 +226,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1760 pytest tests across 70 files
+├── tests/                       # 1837 pytest tests across 71 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -279,18 +279,18 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1760 pytest tests across 70 files:
+1837 pytest tests across 71 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
 |-----------|-------|----------|
-| `test_auto_bounds.py` | 40 | auto_bounds parameter generation |
+| `test_auto_bounds.py` | 42 | auto_bounds parameter generation |
 | `test_backstory_templates.py` | 17 | backstory template selection and prompt building |
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
 | `test_continuous_grading.py` | 18 | Continuous grading returns the full weighted component aggregate |
-| `test_course_records.py` | 17 | Per-course assessment records: what the engine stores for each enrolled course |
+| `test_course_records.py` | 35 | Per-course assessment records: what the engine stores for each enrolled course |
 | `test_coverage_boost.py` | 37 | boost coverage from 93% to 95%+. |
 | `test_coverage_gaps.py` | 8 | close remaining coverage gaps |
 | `test_dashboard.py` | 50 | SynthEd Dashboard config bridge, distribution normalization, and charts |
@@ -298,6 +298,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dashboard_calibrate.py` | 40 | the Calibrate tab UI components (PR B scorecard) |
 | `test_dashboard_nav.py` | 3 | the two-tab mode-split skeleton (PR A). |
 | `test_dashboard_theme.py` | 7 | dashboard theme & layout fixes (v1.7.0). |
+| `test_doc_facts.py` | 8 | the source-derived test counts in doc_facts |
 | `test_dual_track_gpa.py` | 12 | dual-track GPA: transcript GPA vs perceived mastery |
 | `test_engine.py` | 17 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
@@ -306,17 +307,17 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
 | `test_exam_context_scope.py` | 13 | Exam-week effects are limited to each student's active courses |
 | `test_factory.py` | 26 | StudentFactory population generation |
-| `test_final_aggregation.py` | 38 | Per-course final scores and their equally weighted semester aggregate |
+| `test_final_aggregation.py` | 45 | Per-course final scores and their equally weighted semester aggregate |
 | `test_final_only_grading.py` | 38 | Final-only grading and the evidence a required midterm needs |
 | `test_gpa.py` | 9 | GPA/academic success computation |
 | `test_grading.py` | 53 | GradingConfig and grading utilities |
-| `test_grading_characterization.py` | 1 | Grades and outcomes pinned across the grading configurations and run shapes |
+| `test_grading_characterization.py` | 30 | Grades and outcomes pinned across the grading configurations and run shapes |
 | `test_horizon_diagnostics.py` | 20 | Guard the diagnostic observer against changing the stochastic model |
 | `test_institutional_config.py` | 15 | InstitutionalConfig validation, scale_by, defaults |
 | `test_institutional_integration.py` | 5 | InstitutionalConfig wired into SimulationEngine |
 | `test_interaction_scores.py` | 17 | Standard interactions CSV: a score cell is present for scored event types, including zero |
 | `test_kember_events.py` | 18 | Kember current-week missed events, persistent feedback and engine integration |
-| `test_kember_zero_scores.py` | 13 | Kember cost-benefit feedback counts a graded score of zero as a score |
+| `test_kember_zero_scores.py` | 16 | Kember cost-benefit feedback counts a graded score of zero as a score |
 | `test_llm_cache.py` | 9 | LLM cache TTL expiry and LRU eviction |
 | `test_llm_client.py` | 28 | LLMClient with mocked OpenAI API |
 | `test_llm_cost_warning.py` | 11 | LLM cost estimation and warning system |
@@ -327,10 +328,10 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |
 | `test_nsga2_calibrator.py` | 26 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
-| `test_oulad_enrollments.py` | 27 | Term-start course enrollments: recorded by the engine, exported as registrations |
+| `test_oulad_enrollments.py` | 35 | Term-start course enrollments: recorded by the engine, exported as registrations |
 | `test_oulad_export.py` | 42 | OULAD-compatible export |
 | `test_oulad_export_scope.py` | 35 | OULAD export scope: one term only, and no output when a request is rejected |
-| `test_oulad_identities.py` | 34 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
+| `test_oulad_identities.py` | 36 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
 | `test_oulad_outcomes.py` | 33 | OULAD final_result: the grading engine's outcome is exported unchanged |
 | `test_oulad_target_scope.py` | 35 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_pareto_utils.py` | 19 | Pareto dominance, front extraction, utilities |
