@@ -248,9 +248,9 @@ class InvalidSobolMetricError(ValueError):
     """Raised when a metric cannot support a sensitivity statement.
 
     Sobol indices divide by the output variance, so a non-finite or constant
-    output has no defined sensitivity. SALib reports zero indices in those
-    cases, which reads as "no parameter matters". Re-running the same seeded
-    simulation gives the same value, so this error is never retried.
+    output has no defined sensitivity. SALib returns NaN or zero indices in
+    those cases, and ranking turned both into zero importance. Re-running the
+    same seeded simulation gives the same value, so this error is never retried.
     """
 
 

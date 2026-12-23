@@ -45,7 +45,7 @@ def _describe_range(name: str, sampled: dict[str, SobolParameter]) -> str:
 
 
 def validate_parameter_domain(parameters: Iterable[SobolParameter]) -> None:
-    """Raise ``ValueError`` unless every combination of values is admissible.
+    """Raise ``ValueError`` for invalid bounds or conflicting ordered engine pairs.
 
     Bounds must be finite and increasing, and for every ordered engine pair the
     largest lower-member value must be below the smallest upper-member value. A

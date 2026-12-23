@@ -99,8 +99,10 @@ def auto_bounds(
 
     Bounds are computed as default * (1 ± margin), clipped to validation
     ranges. Adapts automatically when PersonaConfig defaults or engine
-    constants change. Ranges of engine constants that must stay in order are
-    narrowed until they no longer overlap, with a warning for each change.
+    constants change. For two engine constants that must stay in order, a range
+    that crosses the midpoint of their defaults is cut there, even if the two
+    ranges do not overlap. If one of them is excluded, the other is limited by
+    its default. Each change is logged as a warning.
 
     Args:
         config: PersonaConfig to use as center. None = default config.
