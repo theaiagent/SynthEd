@@ -117,6 +117,35 @@ class TestParameterValidation:
         assert len(analyzer.parameters) == len(SOBOL_PARAMETER_SPACE)
 
 
+class TestParameterSelection:
+    """``None`` selects the default space; an explicit selection is never replaced."""
+
+    @pytest.mark.parametrize("empty", [(), []])
+    def test_explicit_empty_selection_is_rejected(self, empty):
+        """An empty selection must not turn into a run over the whole default space."""
+        with pytest.raises(ValueError, match="^parameters must not be empty; use None for defaults$"):
+            SobolAnalyzer(n_students=10, parameters=empty)
+
+    def test_empty_selection_fails_before_any_engine_or_sampling_work(self, monkeypatch):
+        """The selection error surfaces before an engine, a sample or a simulation exists."""
+        def unexpected(*args, **kwargs):
+            """Stand in for work that must not start."""
+            raise AssertionError("work started for an empty selection")
+
+        monkeypatch.setattr("synthed.simulation.engine.SimulationEngine", unexpected)
+        monkeypatch.setattr(sobol_sensitivity.sobol_sample, "sample", unexpected)
+        monkeypatch.setattr(sobol_sensitivity, "run_simulation_with_overrides", unexpected)
+        with pytest.raises(ValueError, match="parameters must not be empty"):
+            SobolAnalyzer(n_students=10, parameters=()).run(n_samples=1)
+
+    def test_none_selects_the_default_space(self):
+        assert SobolAnalyzer(n_students=10, parameters=None).parameters == SOBOL_PARAMETER_SPACE
+
+    def test_single_parameter_is_kept_as_given(self):
+        single = (SobolParameter("config.employment_rate", 0.4, 0.9, "test"),)
+        assert SobolAnalyzer(n_students=10, parameters=single).parameters == single
+
+
 class TestProblemBuilder:
     def test_build_problem_structure(self):
         analyzer = SobolAnalyzer(n_students=10, seed=42)

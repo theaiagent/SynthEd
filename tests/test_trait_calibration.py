@@ -6,6 +6,7 @@ import csv
 
 import pytest
 
+from synthed.analysis import trait_calibrator
 from synthed.analysis.oulad_targets import OuladTargets, extract_targets
 from synthed.analysis.trait_calibrator import (
     CalibrationResult,
@@ -253,6 +254,34 @@ class TestCalibratorInit:
         )
         cal = TraitCalibrator(targets, n_students=10, parameters=subset)
         assert len(cal.parameters) == 1
+
+    @pytest.mark.parametrize("empty", [(), []])
+    def test_explicit_empty_selection_is_rejected(self, mock_oulad_dir, empty):
+        """An empty selection must not turn into a search over the whole default space."""
+        targets = extract_targets(mock_oulad_dir)
+        with pytest.raises(ValueError, match="^parameters must not be empty; use None for defaults$"):
+            TraitCalibrator(targets, n_students=10, parameters=empty)
+
+    def test_empty_selection_fails_before_study_or_simulation(self, mock_oulad_dir, monkeypatch):
+        """The selection error surfaces before a study or a simulation is started."""
+        def unexpected(*args, **kwargs):
+            """Stand in for work that must not start."""
+            raise AssertionError("work started for an empty selection")
+
+        monkeypatch.setattr(trait_calibrator.optuna, "create_study", unexpected)
+        monkeypatch.setattr(trait_calibrator, "run_simulation_with_overrides", unexpected)
+        targets = extract_targets(mock_oulad_dir)
+        with pytest.raises(ValueError, match="parameters must not be empty"):
+            TraitCalibrator(targets, n_students=10, parameters=()).run(n_trials=1)
+
+    def test_none_selects_the_default_space(self, mock_oulad_dir):
+        targets = extract_targets(mock_oulad_dir)
+        assert TraitCalibrator(targets, parameters=None).parameters == SOBOL_PARAMETER_SPACE
+
+    def test_single_parameter_is_kept_as_given(self, mock_oulad_dir):
+        targets = extract_targets(mock_oulad_dir)
+        single = (SobolParameter("config.dropout_base_rate", 0.5, 0.9, "test"),)
+        assert TraitCalibrator(targets, parameters=single).parameters == single
 
 
 # ─────────────────────────────────────────────

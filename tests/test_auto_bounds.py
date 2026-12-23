@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import pytest
+
 from synthed.agents.persona import PersonaConfig
 from synthed.analysis.auto_bounds import auto_bounds, _NON_TUNEABLE
+from synthed.analysis.oulad_targets import OuladTargets
 from synthed.analysis.sobol_sensitivity import SobolAnalyzer, SobolParameter
+from synthed.analysis.trait_calibrator import TraitCalibrator
 
 
 class TestAutoGeneration:
@@ -129,6 +133,23 @@ class TestEdgeCases:
         """margin=0 produces lower==upper for all params, so all are skipped."""
         params = auto_bounds(margin=0.0)
         assert len(params) == 0
+
+    def test_margin_zero_selection_is_rejected_by_sobol_analyzer(self):
+        """The empty result is reported, not replaced by the default space."""
+        with pytest.raises(ValueError, match="parameters must not be empty"):
+            SobolAnalyzer(n_students=10, parameters=auto_bounds(margin=0.0))
+
+    def test_margin_zero_selection_is_rejected_by_trait_calibrator(self):
+        """The empty result is reported, not replaced by the default space."""
+        targets = OuladTargets(
+            overall_dropout_rate=0.31, module_dropout_rates={},
+            score_mean=75.8, score_std=18.8, score_median=80.0,
+            gpa_mean=3.03, gpa_std=0.75,
+            engagement_mean=19.7, engagement_std=11.8, engagement_median=17.0, engagement_cv=0.5990,
+            disability_rate=0.097, gender_male_rate=0.55, n_students=32593,
+        )
+        with pytest.raises(ValueError, match="parameters must not be empty"):
+            TraitCalibrator(targets, n_students=10, parameters=auto_bounds(margin=0.0))
 
     def test_single_source_only(self):
         """Only config, no engine/theories."""
