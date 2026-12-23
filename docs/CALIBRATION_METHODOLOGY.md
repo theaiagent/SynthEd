@@ -350,6 +350,9 @@ fresh one-worker pools: at most one first-pass execution plus two retries per
 row. Each isolated wait has a **300-second** timeout. The initial collection
 budget is `min(300 × number_of_rows, 86400)` seconds. Running workers are not
 forcibly killed by `shutdown(wait=False, cancel_futures=True)`.
+If the pool breaks while rows are still being submitted, submission stops, results
+of the rows already accepted are still collected, and the rows without a result,
+including those never submitted, receive the same two isolated retries.
 
 An unrecovered row aborts the analysis. It is not dropped or replaced with zero;
 the Saltelli matrix requires every row in the original order.

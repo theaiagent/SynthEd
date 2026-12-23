@@ -1060,6 +1060,20 @@ class TestSubmissionFailure:
             analyzer.run(sample_matrix=SCRIPTED_ROWS)
         assert attempts == [0.4] * sobol_sensitivity._MAX_SAMPLE_RETRY_ATTEMPTS
 
+    def test_other_submission_errors_are_not_retried(self, monkeypatch):
+        """A programming error must surface instead of being recomputed row by row."""
+        with pytest.raises(TypeError, match="bad call"):
+            _run_scripted(monkeypatch, ScriptedPool(breaks_at=1, submit_error=TypeError("bad call")))
+
+    def test_out_of_order_completion_keeps_the_sample_order(self, monkeypatch):
+        """Results are stored by row, whatever order the futures finish in."""
+        monkeypatch.setattr(
+            "concurrent.futures.as_completed", lambda futures, timeout: reversed(list(futures)),
+        )
+        outputs, isolated_rows = _run_scripted(monkeypatch, ScriptedPool())
+        assert [row["value"] for row in outputs] == [0.2, 0.4, 0.6]
+        assert isolated_rows == []
+
     def test_row_without_a_result_is_an_error(self, monkeypatch):
         """A retry that returns nothing must not leave a gap in the sample matrix."""
         with pytest.raises(RuntimeError, match=r"no result.*\[1, 2\]"):

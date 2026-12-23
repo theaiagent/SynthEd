@@ -34,6 +34,8 @@ _WORKER_TIMEOUT_S = 300  # align with nsga2_calibrator
 # isolated retries (each on a fresh executor, see _run_sample_isolated), so a
 # single worker death costs at most one wasted retry.
 _MAX_SAMPLE_RETRY_ATTEMPTS = 2
+# Approximate number of progress messages per run.
+_PROGRESS_REPORTS = 20
 
 # Output metrics analysed by SobolAnalyzer.run(), in result order.
 _ANALYSED_METRICS = ("dropout_rate", "mean_engagement", "mean_gpa")
@@ -329,6 +331,12 @@ def _validate_names(result: SobolResult) -> None:
         )
 
 
+def _log_progress(completed: int, n_total: int) -> None:
+    """Log simulation progress about ``_PROGRESS_REPORTS`` times per run."""
+    if completed % max(1, n_total // _PROGRESS_REPORTS) == 0:
+        logger.info("  Progress: %d/%d (%.0f%%)", completed, n_total, completed / n_total * 100)
+
+
 # ─────────────────────────────────────────────
 # Analyzer
 # ─────────────────────────────────────────────
@@ -566,32 +574,31 @@ class SobolAnalyzer:
 
     def _run_simulations(self, samples: np.ndarray) -> list[dict]:
         """Run one simulation per sample row, collecting output metrics."""
-        n_total = len(samples)
-        log_interval = max(1, n_total // 20)
-
         override_list = [
             dict(zip(self._problem["names"], row)) for row in samples
         ]
-
         if self._n_workers <= 1:
-            # Sequential (deterministic, default)
-            outputs = []
-            for i, overrides in enumerate(override_list):
-                result = run_simulation_with_overrides(
-                    overrides, self.n_students, self.seed, self._default_config,
-                    calibration_mode=True,
-                )
-                outputs.append(result)
-                if (i + 1) % log_interval == 0:
-                    logger.info("  Progress: %d/%d (%.0f%%)", i + 1, n_total, (i + 1) / n_total * 100)
-            return outputs
+            return self._run_sequential(override_list)
+        return self._run_parallel(override_list)
 
-        # Parallel execution (follows nsga2_calibrator._run_parallel pattern)
-        from concurrent.futures import (
-            ProcessPoolExecutor,
-            TimeoutError as FuturesTimeout,
-            as_completed,
-        )
+    def _run_sequential(self, override_list: list[dict]) -> list[dict]:
+        """Run every row in this process (deterministic, default)."""
+        n_total = len(override_list)
+        outputs = []
+        for overrides in override_list:
+            outputs.append(run_simulation_with_overrides(
+                overrides, self.n_students, self.seed, self._default_config,
+                calibration_mode=True,
+            ))
+            _log_progress(len(outputs), n_total)
+        return outputs
+
+    def _run_parallel(self, override_list: list[dict]) -> list[dict]:
+        """Run every row once in a shared pool, then retry the missing ones.
+
+        Follows the ``nsga2_calibrator._run_parallel`` pattern.
+        """
+        from concurrent.futures import ProcessPoolExecutor
         from functools import partial
 
         worker = partial(
@@ -601,37 +608,13 @@ class SobolAnalyzer:
             default_config=self._default_config,
             calibration_mode=True,
         )
-
+        n_total = len(override_list)
         logger.info("Running %d simulations with %d workers...", n_total, self._n_workers)
-        outputs: list[dict | None] = [None] * n_total
 
-        # First pass: run every sample once in a shared pool.
         pool = ProcessPoolExecutor(max_workers=self._n_workers)
         try:
-            future_to_idx = {
-                pool.submit(worker, overrides=od): i
-                for i, od in enumerate(override_list)
-            }
-            completed = 0
-            try:
-                for future in as_completed(future_to_idx, timeout=min(_WORKER_TIMEOUT_S * n_total, 86400)):
-                    idx = future_to_idx[future]
-                    try:
-                        outputs[idx] = future.result()
-                    except Exception as exc:  # noqa: BLE001 - any worker failure is retryable
-                        logger.warning(
-                            "Sobol simulation %d/%d failed in the parallel pass: %s",
-                            idx + 1, n_total, exc,
-                        )
-                    completed += 1
-                    if completed % log_interval == 0:
-                        logger.info("  Progress: %d/%d (%.0f%%)", completed, n_total, completed / n_total * 100)
-            except FuturesTimeout:
-                logger.warning(
-                    "Parallel pass exceeded its time budget; %d sample(s) unfinished "
-                    "and will be retried in isolation.",
-                    sum(1 for o in outputs if o is None),
-                )
+            future_to_idx = self._submit_samples(pool, worker, override_list)
+            outputs = self._collect_outputs(future_to_idx, n_total)
         finally:
             # wait=False keeps normal completion fast (as_completed has already
             # drained every future there, so nothing leaks). On the rare
@@ -640,20 +623,86 @@ class SobolAnalyzer:
             # during isolated retries, preferable to re-introducing the very stall
             # that caused the timeout.
             pool.shutdown(wait=False, cancel_futures=True)
+        return self._retry_missing(worker, override_list, outputs)
 
-        # Any sample without a result — failed OR unfinished/timed-out — is retried
-        # in isolation on a fresh executor, so neither placeholder values nor a pool
-        # broken by a worker death can contaminate the sensitivity indices. Fail fast
-        # if a sample is still unrecoverable after its retry budget.
-        failed_indices = [i for i in range(n_total) if outputs[i] is None]
-        if failed_indices:
-            logger.info("Retrying %d failed/unfinished sample(s) in isolation...", len(failed_indices))
-        for idx in failed_indices:
+    @staticmethod
+    def _submit_samples(pool, worker, override_list: list[dict]) -> dict:
+        """Submit rows in order and map each accepted future to its row index.
+
+        A worker death can break the pool while rows are still being submitted.
+        The futures accepted so far are kept, because some may hold results;
+        the caller retries every row that ends up without one.
+        """
+        from concurrent.futures.process import BrokenProcessPool
+
+        n_total = len(override_list)
+        future_to_idx = {}
+        for i, overrides in enumerate(override_list):
+            try:
+                future = pool.submit(worker, overrides=overrides)
+            except BrokenProcessPool as exc:
+                logger.warning(
+                    "Worker pool broke while submitting the sample at index %d; "
+                    "%d of %d sample(s) not submitted and will be retried in isolation: %s",
+                    i, n_total - i, n_total, exc,
+                )
+                break
+            future_to_idx[future] = i
+        return future_to_idx
+
+    @staticmethod
+    def _collect_outputs(future_to_idx: dict, n_total: int) -> list[dict | None]:
+        """Collect accepted futures by row index; rows without a result stay ``None``."""
+        from concurrent.futures import TimeoutError as FuturesTimeout, as_completed
+
+        outputs: list[dict | None] = [None] * n_total
+        if not future_to_idx:
+            return outputs
+        completed = 0
+        try:
+            for future in as_completed(future_to_idx, timeout=min(_WORKER_TIMEOUT_S * n_total, 86400)):
+                idx = future_to_idx[future]
+                try:
+                    outputs[idx] = future.result()
+                except Exception as exc:  # noqa: BLE001 - any worker failure is retryable
+                    logger.warning(
+                        "Sobol simulation %d/%d failed in the parallel pass: %s",
+                        idx + 1, n_total, exc,
+                    )
+                completed += 1
+                _log_progress(completed, n_total)
+        except FuturesTimeout:
+            logger.warning(
+                "Parallel pass exceeded its time budget; %d sample(s) unfinished "
+                "and will be retried in isolation.",
+                sum(1 for o in outputs if o is None),
+            )
+        return outputs
+
+    def _retry_missing(
+        self, worker, override_list: list[dict], outputs: list[dict | None],
+    ) -> list[dict]:
+        """Fill every row without a result, or raise if one cannot be recovered.
+
+        Any such row — failed, unfinished or never submitted — is retried in
+        isolation on a fresh executor, so neither placeholder values nor a pool
+        broken by a worker death can contaminate the sensitivity indices.
+        """
+        n_total = len(outputs)
+        recovered = list(outputs)
+        missing = [i for i, output in enumerate(outputs) if output is None]
+        if missing:
+            logger.info("Retrying %d missing sample(s) in isolation...", len(missing))
+        for idx in missing:
             od = override_list[idx]
-            outputs[idx] = self._result_with_retry(
+            recovered[idx] = self._result_with_retry(
                 lambda od=od: self._run_sample_isolated(worker, od),
                 max_attempts=_MAX_SAMPLE_RETRY_ATTEMPTS,
                 label=f"Sobol simulation {idx + 1}/{n_total}",
             )
-
-        return outputs
+        still_missing = [i for i, output in enumerate(recovered) if output is None]
+        if still_missing:
+            raise RuntimeError(
+                f"Sobol simulations returned no result; {_describe_indices(still_missing)}"
+            )
+        return recovered
