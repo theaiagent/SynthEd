@@ -25,6 +25,7 @@ from dataclasses import fields
 from ..agents.persona import PersonaConfig
 from ..simulation.engine import SimulationEngine
 from ..simulation.environment import ODLEnvironment
+from .parameter_constraints import clip_to_ordered_pairs
 from .sobol_sensitivity import SobolParameter
 from ._sim_runner import MODULE_ALIASES
 
@@ -98,7 +99,10 @@ def auto_bounds(
 
     Bounds are computed as default * (1 ± margin), clipped to validation
     ranges. Adapts automatically when PersonaConfig defaults or engine
-    constants change.
+    constants change. For two engine constants that must stay in order, a range
+    that crosses the midpoint of their defaults is cut there, even if the two
+    ranges do not overlap. If one of them is excluded, the other is limited by
+    its default. Each change is logged as a warning.
 
     Args:
         config: PersonaConfig to use as center. None = default config.
@@ -127,9 +131,8 @@ def auto_bounds(
             module = getattr(engine, engine_attr)
             params.extend(_bounds_from_constants(module, alias, margin))
 
-    # Filter exclusions
-    filtered = [p for p in params if p.name not in exclude]
-    return tuple(filtered)
+    # Exclude first: an excluded pair member is fixed, which changes the limits.
+    return clip_to_ordered_pairs(p for p in params if p.name not in exclude)
 
 
 # ─────────────────────────────────────────────

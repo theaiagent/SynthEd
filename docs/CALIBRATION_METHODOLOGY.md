@@ -350,12 +350,37 @@ fresh one-worker pools: at most one first-pass execution plus two retries per
 row. Each isolated wait has a **300-second** timeout. The initial collection
 budget is `min(300 × number_of_rows, 86400)` seconds. Running workers are not
 forcibly killed by `shutdown(wait=False, cancel_futures=True)`.
+If the pool breaks while rows are still being submitted, submission stops, results
+of the rows already accepted are still collected, and the rows without a result,
+including those never submitted, receive the same two isolated retries.
 
 An unrecovered row aborts the analysis. It is not dropped or replaced with zero;
 the Saltelli matrix requires every row in the original order.
 
+Sobol indices divide by the output variance, so they are undefined for a
+constant output; that is not evidence that the parameters have no effect. Before
+any index is computed, `SobolAnalyzer.run()` checks dropout, mean engagement and
+mean GPA and raises `InvalidSobolMetricError` (a `ValueError`) if a metric is
+absent from a row's output, has a non-finite value or has exactly zero
+variance. The message names the metric, the reason and the stage, and for missing
+or non-finite values the affected rows. A mean that cannot be computed is not
+rejected: the simulation runner reports mean engagement without a surviving
+student, or mean GPA without a graded item, as 0.0 with a warning, and the row is
+analysed as 0.0. A metric that is constant over all rows or over the base (A and
+B) rows stops the run, because SALib normalises the indices by the variance of the
+base rows only and would return zero for every parameter. Computed indices and
+their intervals must be finite too, and `rank()` applies the same check; finite
+negative estimates are still clipped to zero. This error is not retried, and
+`run_calibration.py` stops before NSGA-II, so such a run has no result to report.
+A small design can produce a constant metric legitimately; use more students per
+simulation, more base samples or wider bounds. Very few base samples can also
+leave a bootstrap interval undefined, which stops the run in the same way; with
+very few base samples or a very rare outcome an interval can also be finite but
+meaninglessly large, which is not rejected.
+
 The analyzer's `seed` controls the simulator seed for each Sobol row, but the
-SALib sampling/bootstrap calls do not pass a seed. The CLI does not save a sample
+SALib sampling/bootstrap calls do not pass a seed, so intervals differ between
+runs even for the same sample matrix. The CLI does not save a sample
 matrix, so `--seed` alone does not reproduce the full screening/ranking process.
 The API accepts `sample_matrix` for callers that retain one.
 

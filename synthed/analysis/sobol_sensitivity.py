@@ -14,6 +14,7 @@ Requires: SALib (pip install SALib)
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, fields
 
 import numpy as np
@@ -23,6 +24,7 @@ from SALib.sample import sobol as sobol_sample
 from ..agents.persona import PersonaConfig
 from ..simulation.institutional import InstitutionalConfig
 from ._sim_runner import MODULE_ALIASES, run_simulation_with_overrides
+from .parameter_constraints import validate_parameter_domain
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +34,28 @@ _WORKER_TIMEOUT_S = 300  # align with nsga2_calibrator
 # isolated retries (each on a fresh executor, see _run_sample_isolated), so a
 # single worker death costs at most one wasted retry.
 _MAX_SAMPLE_RETRY_ATTEMPTS = 2
+# Approximate number of progress messages per run.
+_PROGRESS_REPORTS = 20
+
+# Output metrics analysed by SobolAnalyzer.run(), in result order.
+_ANALYSED_METRICS = ("dropout_rate", "mean_engagement", "mean_gpa")
+# Per-parameter SobolResult fields, checked before a result is used.
+_INDEX_FIELDS = ("s1", "s1_conf", "st", "st_conf")
+
+# SALib adds the A and the B row of a base sample to its one AB row per parameter.
+_BASE_ROWS_PER_SAMPLE = 2
+
+# Why and where a metric was rejected (InvalidSobolMetricError messages).
+_REASON_MISSING = "missing"
+_REASON_WRONG_DIMENSION = "wrong_dimension"
+_REASON_WRONG_LENGTH = "wrong_length"
+_REASON_NON_FINITE = "non_finite"
+_REASON_ZERO_VARIANCE = "zero_variance"
+_REASON_INVALID_NAMES = "invalid_names"
+_STAGE_INPUT = "input"    # simulation outputs, before SALib
+_STAGE_OUTPUT = "output"  # sensitivity indices computed by SALib
+# Error messages list at most this many row indices, plus the total count.
+_MAX_REPORTED_INDICES = 10
 
 
 # ─────────────────────────────────────────────
@@ -176,6 +200,23 @@ SOBOL_PARAMETER_SPACE: tuple[SobolParameter, ...] = (
 )
 
 
+def resolve_parameters(
+    parameters: Iterable[SobolParameter] | None,
+) -> tuple[SobolParameter, ...]:
+    """Return the parameters an analysis will vary, checked before any work.
+
+    Only ``None`` selects ``SOBOL_PARAMETER_SPACE``. An empty selection usually
+    comes from a filter that removed everything, so it is an error rather than
+    a silent request for the far more expensive default space. Ranges that the
+    engine could reject for some samples are an error too.
+    """
+    selected = SOBOL_PARAMETER_SPACE if parameters is None else tuple(parameters)
+    if not selected:
+        raise ValueError("parameters must not be empty; use None for defaults")
+    validate_parameter_domain(selected)
+    return selected
+
+
 # ─────────────────────────────────────────────
 # Results
 # ─────────────────────────────────────────────
@@ -200,6 +241,128 @@ class SobolRanking:
     st: float           # total-order (direct + interaction effects)
     interaction: float  # st - s1 (pure interaction contribution)
     rank: int           # 1 = most important
+
+
+# ─────────────────────────────────────────────
+# Metric validity
+# ─────────────────────────────────────────────
+
+class InvalidSobolMetricError(ValueError):
+    """Raised when a metric cannot support a sensitivity statement.
+
+    Sobol indices divide by the output variance, so a non-finite or constant
+    output has no defined sensitivity. SALib returns NaN or zero indices in
+    those cases, and ranking turned both into zero importance. Re-running the
+    same seeded simulation gives the same value, so this error is never retried.
+    """
+
+
+def _invalid_metric(metric: str, reason: str, stage: str, detail: str) -> InvalidSobolMetricError:
+    """Build the error with the metric, reason and stage in a fixed order."""
+    return InvalidSobolMetricError(
+        f"Sobol metric {metric} is invalid: {reason} at the {stage} stage; {detail}"
+    )
+
+
+def _describe_indices(indices: Sequence[int]) -> str:
+    """List the first bad indices and the total, so long lists stay readable."""
+    shown = [int(i) for i in indices[:_MAX_REPORTED_INDICES]]
+    return f"bad indices {shown} ({len(indices)} in total)"
+
+
+def _validate_finite_vector(metric: str, values: np.ndarray, n_expected: int, stage: str) -> None:
+    """Require a one-dimensional, complete and finite vector."""
+    if values.ndim != 1:
+        raise _invalid_metric(
+            metric, _REASON_WRONG_DIMENSION, stage, f"expected 1 dimension, got {values.ndim}",
+        )
+    if len(values) != n_expected:
+        raise _invalid_metric(
+            metric, _REASON_WRONG_LENGTH, stage, f"expected {n_expected} values, got {len(values)}",
+        )
+    bad = np.flatnonzero(~np.isfinite(values))
+    if bad.size:
+        raise _invalid_metric(metric, _REASON_NON_FINITE, stage, _describe_indices(bad))
+
+
+def _select_base_rows(values: np.ndarray, n_parameters: int) -> np.ndarray:
+    """Return the outputs of the A and B rows, or none for an incomplete design.
+
+    SALib normalises every index by the variance of these rows alone, so they
+    decide whether sensitivity is defined. Each base sample gives one A row,
+    one AB row per parameter and one B row, in that order. Other lengths have
+    no such layout, and SALib rejects them itself.
+    """
+    rows_per_sample = n_parameters + _BASE_ROWS_PER_SAMPLE
+    if len(values) % rows_per_sample != 0:
+        return values[:0]
+    return np.concatenate((values[::rows_per_sample], values[rows_per_sample - 1::rows_per_sample]))
+
+
+def _validate_metric_values(
+    metric: str, values: np.ndarray, n_expected: int, *, n_parameters: int,
+) -> None:
+    """Require simulation outputs for which Sobol indices are defined.
+
+    The constancy tests are exact: any tolerance would be an invented threshold
+    between "no effect" and "small effect".
+    """
+    _validate_finite_vector(metric, values, n_expected, _STAGE_INPUT)
+    if np.ptp(values) == 0:
+        raise _invalid_metric(
+            metric, _REASON_ZERO_VARIANCE, _STAGE_INPUT,
+            f"all {n_expected} values equal {values[0]}, so sensitivity is undefined",
+        )
+    base_values = _select_base_rows(values, n_parameters)
+    if base_values.size and np.ptp(base_values) == 0:
+        raise _invalid_metric(
+            metric, _REASON_ZERO_VARIANCE, _STAGE_INPUT,
+            f"all {base_values.size} base rows (A and B) equal {base_values[0]}, "
+            f"so sensitivity is undefined although other rows vary",
+        )
+
+
+def _collect_metric(
+    metric: str, outputs: list[dict], n_expected: int, *, n_parameters: int,
+) -> np.ndarray:
+    """Extract one metric in row order and validate it before analysis."""
+    missing = [i for i, output in enumerate(outputs) if metric not in output]
+    if missing:
+        raise _invalid_metric(metric, _REASON_MISSING, _STAGE_INPUT, _describe_indices(missing))
+    values = np.array([output[metric] for output in outputs], dtype=float)
+    _validate_metric_values(metric, values, n_expected, n_parameters=n_parameters)
+    return values
+
+
+def _validate_indices(result: SobolResult) -> None:
+    """Require one finite value per parameter in every index and interval."""
+    for field_name in _INDEX_FIELDS:
+        _validate_finite_vector(
+            f"{result.metric} {field_name}",
+            np.asarray(getattr(result, field_name), dtype=float),
+            len(result.parameter_names),
+            _STAGE_OUTPUT,
+        )
+
+
+def _validate_names(result: SobolResult) -> None:
+    """Require distinct, non-empty names, because rankings select by name."""
+    seen: set[str] = set()
+    bad = []
+    for i, name in enumerate(result.parameter_names):
+        if not name or name in seen:
+            bad.append(i)
+        seen.add(name)
+    if bad:
+        raise _invalid_metric(
+            result.metric, _REASON_INVALID_NAMES, _STAGE_OUTPUT, _describe_indices(bad),
+        )
+
+
+def _log_progress(completed: int, n_total: int) -> None:
+    """Log simulation progress about ``_PROGRESS_REPORTS`` times per run."""
+    if completed % max(1, n_total // _PROGRESS_REPORTS) == 0:
+        logger.info("  Progress: %d/%d (%.0f%%)", completed, n_total, completed / n_total * 100)
 
 
 # ─────────────────────────────────────────────
@@ -232,7 +395,7 @@ class SobolAnalyzer:
     ):
         self.n_students = n_students
         self.seed = seed
-        self.parameters = parameters or SOBOL_PARAMETER_SPACE
+        self.parameters = resolve_parameters(parameters)
         self._n_workers = max(1, n_workers)
         self._problem = self._build_problem()
         self._default_config = PersonaConfig()  # cached to avoid repeated construction
@@ -308,6 +471,12 @@ class SobolAnalyzer:
         Returns:
             List of SobolResult for each output metric:
             [dropout_rate, mean_engagement, mean_gpa].
+
+        Raises:
+            InvalidSobolMetricError: If any metric is missing, non-finite or
+                constant over all rows or over the base (A and B) rows, or
+                any computed index is non-finite.
+                Every metric is checked before the first one is analysed.
         """
         samples = sample_matrix if sample_matrix is not None else self.generate_samples(n_samples)
         n_total = len(samples)
@@ -318,31 +487,31 @@ class SobolAnalyzer:
 
         # Run all simulations
         outputs = self._run_simulations(samples)
-        dropout_rates = np.array([o["dropout_rate"] for o in outputs])
-        mean_engagements = np.array([o["mean_engagement"] for o in outputs])
-        mean_gpas = np.array([o["mean_gpa"] for o in outputs])
-
-        # Compute Sobol indices for each metric
-        results = []
-        for metric_name, metric_values in [
-            ("dropout_rate", dropout_rates),
-            ("mean_engagement", mean_engagements),
-            ("mean_gpa", mean_gpas),
-        ]:
-            si = sobol_analyze.analyze(
-                self._problem, metric_values, calc_second_order=False,
+        metric_values = {
+            metric: _collect_metric(
+                metric, outputs, n_total, n_parameters=self._problem["num_vars"],
             )
-            results.append(SobolResult(
-                metric=metric_name,
-                parameter_names=tuple(self._problem["names"]),
-                s1=tuple(float(v) for v in si["S1"]),
-                s1_conf=tuple(float(v) for v in si["S1_conf"]),
-                st=tuple(float(v) for v in si["ST"]),
-                st_conf=tuple(float(v) for v in si["ST_conf"]),
-                n_simulations=n_total,
-            ))
+            for metric in _ANALYSED_METRICS
+        }
+        return [
+            self._analyze_metric(metric, values, n_total)
+            for metric, values in metric_values.items()
+        ]
 
-        return results
+    def _analyze_metric(self, metric: str, values: np.ndarray, n_total: int) -> SobolResult:
+        """Compute the Sobol indices of one validated metric."""
+        si = sobol_analyze.analyze(self._problem, values, calc_second_order=False)
+        result = SobolResult(
+            metric=metric,
+            parameter_names=tuple(self._problem["names"]),
+            s1=tuple(float(v) for v in si["S1"]),
+            s1_conf=tuple(float(v) for v in si["S1_conf"]),
+            st=tuple(float(v) for v in si["ST"]),
+            st_conf=tuple(float(v) for v in si["ST_conf"]),
+            n_simulations=n_total,
+        )
+        _validate_indices(result)
+        return result
 
     def rank(self, result: SobolResult, top_n: int | None = None) -> list[SobolRanking]:
         """
@@ -354,7 +523,13 @@ class SobolAnalyzer:
 
         Returns:
             Sorted list of SobolRanking, most important first.
+
+        Raises:
+            InvalidSobolMetricError: If names are empty or repeated, or an
+                index or interval is non-finite or has the wrong length.
         """
+        _validate_names(result)
+        _validate_indices(result)
         rankings = []
         for i, name in enumerate(result.parameter_names):
             s1_val = max(0.0, result.s1[i])  # clip negative noise
@@ -431,32 +606,31 @@ class SobolAnalyzer:
 
     def _run_simulations(self, samples: np.ndarray) -> list[dict]:
         """Run one simulation per sample row, collecting output metrics."""
-        n_total = len(samples)
-        log_interval = max(1, n_total // 20)
-
         override_list = [
             dict(zip(self._problem["names"], row)) for row in samples
         ]
-
         if self._n_workers <= 1:
-            # Sequential (deterministic, default)
-            outputs = []
-            for i, overrides in enumerate(override_list):
-                result = run_simulation_with_overrides(
-                    overrides, self.n_students, self.seed, self._default_config,
-                    calibration_mode=True,
-                )
-                outputs.append(result)
-                if (i + 1) % log_interval == 0:
-                    logger.info("  Progress: %d/%d (%.0f%%)", i + 1, n_total, (i + 1) / n_total * 100)
-            return outputs
+            return self._run_sequential(override_list)
+        return self._run_parallel(override_list)
 
-        # Parallel execution (follows nsga2_calibrator._run_parallel pattern)
-        from concurrent.futures import (
-            ProcessPoolExecutor,
-            TimeoutError as FuturesTimeout,
-            as_completed,
-        )
+    def _run_sequential(self, override_list: list[dict]) -> list[dict]:
+        """Run every row in this process (deterministic, default)."""
+        n_total = len(override_list)
+        outputs = []
+        for overrides in override_list:
+            outputs.append(run_simulation_with_overrides(
+                overrides, self.n_students, self.seed, self._default_config,
+                calibration_mode=True,
+            ))
+            _log_progress(len(outputs), n_total)
+        return outputs
+
+    def _run_parallel(self, override_list: list[dict]) -> list[dict]:
+        """Run every row once in a shared pool, then retry the missing ones.
+
+        Follows the ``nsga2_calibrator._run_parallel`` pattern.
+        """
+        from concurrent.futures import ProcessPoolExecutor
         from functools import partial
 
         worker = partial(
@@ -466,37 +640,13 @@ class SobolAnalyzer:
             default_config=self._default_config,
             calibration_mode=True,
         )
-
+        n_total = len(override_list)
         logger.info("Running %d simulations with %d workers...", n_total, self._n_workers)
-        outputs: list[dict | None] = [None] * n_total
 
-        # First pass: run every sample once in a shared pool.
         pool = ProcessPoolExecutor(max_workers=self._n_workers)
         try:
-            future_to_idx = {
-                pool.submit(worker, overrides=od): i
-                for i, od in enumerate(override_list)
-            }
-            completed = 0
-            try:
-                for future in as_completed(future_to_idx, timeout=min(_WORKER_TIMEOUT_S * n_total, 86400)):
-                    idx = future_to_idx[future]
-                    try:
-                        outputs[idx] = future.result()
-                    except Exception as exc:  # noqa: BLE001 - any worker failure is retryable
-                        logger.warning(
-                            "Sobol simulation %d/%d failed in the parallel pass: %s",
-                            idx + 1, n_total, exc,
-                        )
-                    completed += 1
-                    if completed % log_interval == 0:
-                        logger.info("  Progress: %d/%d (%.0f%%)", completed, n_total, completed / n_total * 100)
-            except FuturesTimeout:
-                logger.warning(
-                    "Parallel pass exceeded its time budget; %d sample(s) unfinished "
-                    "and will be retried in isolation.",
-                    sum(1 for o in outputs if o is None),
-                )
+            future_to_idx = self._submit_samples(pool, worker, override_list)
+            outputs = self._collect_outputs(future_to_idx, n_total)
         finally:
             # wait=False keeps normal completion fast (as_completed has already
             # drained every future there, so nothing leaks). On the rare
@@ -505,20 +655,87 @@ class SobolAnalyzer:
             # during isolated retries, preferable to re-introducing the very stall
             # that caused the timeout.
             pool.shutdown(wait=False, cancel_futures=True)
+        return self._retry_missing(worker, override_list, outputs)
 
-        # Any sample without a result — failed OR unfinished/timed-out — is retried
-        # in isolation on a fresh executor, so neither placeholder values nor a pool
-        # broken by a worker death can contaminate the sensitivity indices. Fail fast
-        # if a sample is still unrecoverable after its retry budget.
-        failed_indices = [i for i in range(n_total) if outputs[i] is None]
-        if failed_indices:
-            logger.info("Retrying %d failed/unfinished sample(s) in isolation...", len(failed_indices))
-        for idx in failed_indices:
+    @staticmethod
+    def _submit_samples(pool, worker, override_list: list[dict]) -> dict:
+        """Submit rows in order and map each accepted future to its row index.
+
+        A worker death can break the pool while rows are still being submitted.
+        The futures accepted so far are kept, because some may hold results;
+        the caller retries every row that ends up without one.
+        """
+        from concurrent.futures.process import BrokenProcessPool
+
+        n_total = len(override_list)
+        future_to_idx = {}
+        for i, overrides in enumerate(override_list):
+            try:
+                future = pool.submit(worker, overrides=overrides)
+            except BrokenProcessPool as exc:
+                logger.warning(
+                    "Worker pool broke while submitting the sample at index %d; "
+                    "%d of %d sample(s) not submitted and will be retried in isolation: %s",
+                    i, n_total - i, n_total, exc,
+                )
+                break
+            future_to_idx[future] = i
+        return future_to_idx
+
+    @staticmethod
+    def _collect_outputs(future_to_idx: dict, n_total: int) -> list[dict | None]:
+        """Collect accepted futures by row index; rows without a result stay ``None``."""
+        from concurrent.futures import TimeoutError as FuturesTimeout, as_completed
+
+        outputs: list[dict | None] = [None] * n_total
+        if not future_to_idx:
+            return outputs
+        completed = 0
+        try:
+            for future in as_completed(future_to_idx, timeout=min(_WORKER_TIMEOUT_S * n_total, 86400)):
+                idx = future_to_idx[future]
+                try:
+                    outputs[idx] = future.result()
+                except Exception as exc:  # noqa: BLE001 - any worker failure is retryable
+                    logger.warning(
+                        "Sobol simulation %d/%d failed in the parallel pass: %s",
+                        idx + 1, n_total, exc,
+                    )
+                completed += 1
+                _log_progress(completed, n_total)
+        except FuturesTimeout:
+            logger.warning(
+                "Parallel pass exceeded its time budget; %d sample(s) unfinished "
+                "and will be retried in isolation.",
+                sum(1 for o in outputs if o is None),
+            )
+        return outputs
+
+    def _retry_missing(
+        self, worker, override_list: list[dict], outputs: list[dict | None],
+    ) -> list[dict]:
+        """Fill every row without a result, or raise if one cannot be recovered.
+
+        Any such row — failed, unfinished or never submitted — is retried in
+        isolation on a fresh executor, so neither placeholder values nor a pool
+        broken by a worker death can contaminate the sensitivity indices.
+        """
+        n_total = len(outputs)
+        recovered = list(outputs)
+        missing = [i for i, output in enumerate(outputs) if output is None]
+        if missing:
+            logger.info("Retrying %d missing sample(s) in isolation...", len(missing))
+        for done, idx in enumerate(missing, start=1):
             od = override_list[idx]
-            outputs[idx] = self._result_with_retry(
+            recovered[idx] = self._result_with_retry(
                 lambda od=od: self._run_sample_isolated(worker, od),
                 max_attempts=_MAX_SAMPLE_RETRY_ATTEMPTS,
                 label=f"Sobol simulation {idx + 1}/{n_total}",
             )
-
-        return outputs
+            _log_progress(done, len(missing))
+        still_missing = [i for i, output in enumerate(recovered) if output is None]
+        if still_missing:
+            raise RuntimeError(
+                f"Sobol simulations returned no result; {_describe_indices(still_missing)}"
+            )
+        return recovered

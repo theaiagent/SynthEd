@@ -3,20 +3,26 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
+from functools import partial
 
 import numpy as np
 import pytest
 
 from synthed.analysis.sobol_sensitivity import (
     SOBOL_PARAMETER_SPACE,
+    InvalidSobolMetricError,
     SobolAnalyzer,
     SobolParameter,
     SobolResult,
+    _validate_metric_values,
 )
 from synthed.analysis import sobol_sensitivity
 from synthed.analysis._sim_runner import run_simulation_with_overrides
+from synthed.simulation.engine_config import EngineConfig
 from tests._parallel_fakes import (
     VALID_METRICS,
+    ScriptedPool,
     always_failing_worker,
     die_on_first_sighting_worker,
     echo_first_param_worker,
@@ -115,6 +121,104 @@ class TestParameterValidation:
         """Full SOBOL_PARAMETER_SPACE validates without error."""
         analyzer = SobolAnalyzer(n_students=10, seed=42)
         assert len(analyzer.parameters) == len(SOBOL_PARAMETER_SPACE)
+
+
+class TestParameterSelection:
+    """``None`` selects the default space; an explicit selection is never replaced."""
+
+    @pytest.mark.parametrize("empty", [(), []])
+    def test_explicit_empty_selection_is_rejected(self, empty):
+        """An empty selection must not turn into a run over the whole default space."""
+        with pytest.raises(ValueError, match="^parameters must not be empty; use None for defaults$"):
+            SobolAnalyzer(n_students=10, parameters=empty)
+
+    def test_empty_selection_fails_before_any_engine_or_sampling_work(self, monkeypatch):
+        """The selection error surfaces before an engine, a sample or a simulation exists."""
+        def unexpected(*args, **kwargs):
+            """Stand in for work that must not start."""
+            raise AssertionError("work started for an empty selection")
+
+        monkeypatch.setattr("synthed.simulation.engine.SimulationEngine", unexpected)
+        monkeypatch.setattr(sobol_sensitivity.sobol_sample, "sample", unexpected)
+        monkeypatch.setattr(sobol_sensitivity, "run_simulation_with_overrides", unexpected)
+        with pytest.raises(ValueError, match="parameters must not be empty"):
+            SobolAnalyzer(n_students=10, parameters=()).run(n_samples=1)
+
+    @pytest.mark.parametrize(("parameters", "named"), [
+        (
+            (
+                SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.2, 0.6, "test"),
+                SobolParameter("engine._HIGH_QUALITY_THRESHOLD", 0.5, 0.9, "test"),
+            ),
+            ("engine._LOW_QUALITY_THRESHOLD", "0.2", "0.6", "engine._HIGH_QUALITY_THRESHOLD", "0.5", "0.9"),
+        ),
+        (
+            (SobolParameter("engine._INST_QUALITY_SCALE_LOW", 0.5, 1.4, "test"),),
+            ("engine._INST_QUALITY_SCALE_LOW", "0.5", "1.4", "engine._INST_QUALITY_SCALE_HIGH", "1.3"),
+        ),
+        (
+            (SobolParameter("engine._INST_QUALITY_SCALE_HIGH", 0.5, 1.5, "test"),),
+            (
+                "engine._INST_QUALITY_SCALE_LOW",
+                f"fixed at {EngineConfig()._INST_QUALITY_SCALE_LOW}",
+                "engine._INST_QUALITY_SCALE_HIGH", "0.5", "1.5",
+            ),
+        ),
+    ])
+    def test_conflicting_ranges_are_rejected_before_any_work(self, monkeypatch, parameters, named):
+        """Given ranges are reported, not narrowed; an unsampled partner keeps its default."""
+        def unexpected(*args, **kwargs):
+            """Stand in for work that must not start."""
+            raise AssertionError("work started for conflicting ranges")
+
+        monkeypatch.setattr(sobol_sensitivity.sobol_sample, "sample", unexpected)
+        monkeypatch.setattr(sobol_sensitivity, "run_simulation_with_overrides", unexpected)
+        with pytest.raises(ValueError) as error:
+            SobolAnalyzer(n_students=10, parameters=parameters).run(n_samples=1)
+        assert all(text in str(error.value) for text in named)
+
+    @pytest.mark.parametrize(("parameters", "repeated"), [
+        (
+            (
+                SobolParameter("config.employment_rate", 0.4, 0.9, "test"),
+                SobolParameter("config.employment_rate", 0.5, 0.8, "test"),
+            ),
+            "config.employment_rate",
+        ),
+        # Only the second range is compatible with the upper threshold.
+        (
+            (
+                SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.71, 0.95, "test"),
+                SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.1, 0.2, "test"),
+            ),
+            "engine._LOW_QUALITY_THRESHOLD",
+        ),
+    ])
+    def test_repeated_names_are_rejected_before_any_work(self, monkeypatch, parameters, repeated):
+        """Samples are applied by name, so a second range would silently replace the first."""
+        def unexpected(*args, **kwargs):
+            """Stand in for work that must not start."""
+            raise AssertionError("work started for repeated parameter names")
+
+        monkeypatch.setattr(sobol_sensitivity.sobol_sample, "sample", unexpected)
+        monkeypatch.setattr(sobol_sensitivity, "run_simulation_with_overrides", unexpected)
+        with pytest.raises(ValueError, match=f"parameter names must be unique.*{repeated}"):
+            SobolAnalyzer(n_students=10, parameters=parameters).run(n_samples=1)
+
+    @pytest.mark.parametrize(("lower", "upper"), [
+        (0.1, float("inf")), (float("-inf"), 0.9), (float("nan"), 0.9), (0.1, float("nan")),
+    ])
+    def test_non_finite_bounds_are_rejected(self, lower, upper):
+        parameters = (SobolParameter("config.employment_rate", lower, upper, "test"),)
+        with pytest.raises(ValueError, match="config.employment_rate.*finite"):
+            SobolAnalyzer(n_students=10, parameters=parameters)
+
+    def test_none_selects_the_default_space(self):
+        assert SobolAnalyzer(n_students=10, parameters=None).parameters == SOBOL_PARAMETER_SPACE
+
+    def test_single_parameter_is_kept_as_given(self):
+        single = (SobolParameter("config.employment_rate", 0.4, 0.9, "test"),)
+        assert SobolAnalyzer(n_students=10, parameters=single).parameters == single
 
 
 class TestProblemBuilder:
@@ -283,14 +387,261 @@ class TestRanking:
 
 
 # ─────────────────────────────────────────────
+# Metric validity tests
+# ─────────────────────────────────────────────
+
+METRIC_NAMES = ("dropout_rate", "mean_engagement", "mean_gpa")
+N_METRIC_ROWS = 12  # 4 base samples * (1 parameter + 2)
+BAD_ROW = 5
+
+# Two-parameter design: each base sample gives the rows A, AB_1, AB_2, B.
+TWO_PARAMETERS = (
+    SobolParameter("config.employment_rate", 0.1, 0.9, "test"),
+    SobolParameter("config.dropout_base_rate", 0.5, 0.9, "test"),
+)
+N_BASE_SAMPLES = 16
+ROWS_PER_SAMPLE = 4
+A_ROW, FIRST_AB_ROW, SECOND_AB_ROW, B_ROW = range(ROWS_PER_SAMPLE)
+N_DESIGN_ROWS = N_BASE_SAMPLES * ROWS_PER_SAMPLE
+
+
+def _varying_outputs(n_rows: int = N_METRIC_ROWS) -> list[dict]:
+    """Finite outputs in which every analysed metric varies between rows."""
+    return [
+        {"dropout_rate": i / 20, "mean_engagement": 0.3 + i / 100, "mean_gpa": 1 + i / 10}
+        for i in range(n_rows)
+    ]
+
+
+def _analyzer_returning(
+    monkeypatch, outputs: list[dict], parameters=TWO_PARAMETERS[:1],
+) -> SobolAnalyzer:
+    """Analyzer, with one parameter by default, whose simulations yield ``outputs``."""
+    analyzer = SobolAnalyzer(n_students=10, parameters=parameters)
+    monkeypatch.setattr(analyzer, "_run_simulations", lambda samples: outputs)
+    return analyzer
+
+
+class TestMetricValidity:
+    """Sobol indices exist only for finite outputs that vary between rows."""
+
+    @pytest.mark.parametrize("metric", ["dropout_rate", "mean_engagement", "mean_gpa"])
+    @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_output_stops_the_run(self, monkeypatch, metric, bad):
+        """One non-finite row must not become a ranking with zero importance."""
+        outputs = _varying_outputs()
+        outputs[BAD_ROW][metric] = bad
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+        with pytest.raises(ValueError, match=rf"{metric}.*non_finite.*\[{BAD_ROW}\]"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    @pytest.mark.parametrize("metric", ["dropout_rate", "mean_engagement", "mean_gpa"])
+    @pytest.mark.parametrize("constant", [0.0, 0.4])
+    def test_constant_output_stops_the_run(self, monkeypatch, metric, constant):
+        """Sensitivity to a constant output is undefined, not zero."""
+        outputs = [{**row, metric: constant} for row in _varying_outputs()]
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+        with pytest.raises(ValueError, match=rf"{metric}.*zero_variance"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    @pytest.mark.parametrize("metric", ["dropout_rate", "mean_engagement", "mean_gpa"])
+    def test_output_constant_over_the_base_rows_stops_the_run(self, monkeypatch, metric):
+        """SALib divides by the variance of the A and B rows, so AB variation is not enough."""
+        outputs = [{**row, metric: 0.2} for row in _varying_outputs(N_DESIGN_ROWS)]
+        for row in (FIRST_AB_ROW, ROWS_PER_SAMPLE + SECOND_AB_ROW):
+            outputs[row][metric] = 0.4
+        analyzer = _analyzer_returning(monkeypatch, outputs, TWO_PARAMETERS)
+        with pytest.raises(InvalidSobolMetricError, match=rf"{metric}.*zero_variance.*base") as error:
+            analyzer.run(sample_matrix=np.ones((N_DESIGN_ROWS, len(TWO_PARAMETERS))))
+        assert f"{2 * N_BASE_SAMPLES} base rows" in str(error.value)
+        assert "0.2" in str(error.value)
+
+    @pytest.mark.parametrize("varying_row", [A_ROW, B_ROW])
+    def test_variation_in_one_base_block_is_enough(self, monkeypatch, varying_row):
+        """Constant AB rows, and one constant base block, leave the indices defined."""
+        outputs = _varying_outputs(N_DESIGN_ROWS)
+        for i, row in enumerate(outputs):
+            if i % ROWS_PER_SAMPLE != varying_row:
+                row["dropout_rate"] = 0.2
+        analyzer = _analyzer_returning(monkeypatch, outputs, TWO_PARAMETERS)
+        results = analyzer.run(sample_matrix=np.ones((N_DESIGN_ROWS, len(TWO_PARAMETERS))))
+        assert [r.metric for r in results] == list(METRIC_NAMES)
+
+    def test_output_count_must_match_the_sample_matrix(self, monkeypatch):
+        """Missing rows are an error even when SALib would accept the shorter design."""
+        analyzer = _analyzer_returning(monkeypatch, _varying_outputs()[:9])
+        with pytest.raises(ValueError, match="dropout_rate.*wrong_length"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    def test_missing_metric_is_reported_with_its_rows(self, monkeypatch):
+        outputs = _varying_outputs()
+        del outputs[BAD_ROW]["mean_gpa"]
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+        with pytest.raises(ValueError, match=rf"mean_gpa.*missing.*\[{BAD_ROW}\]"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    def test_every_metric_is_checked_before_the_first_analysis(self, monkeypatch):
+        """A bad last metric stops the run before any index is computed."""
+        outputs = _varying_outputs()
+        outputs[BAD_ROW]["mean_gpa"] = float("nan")
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+
+        def unexpected(*args, **kwargs):
+            """Stand in for the SALib analysis, which must not start."""
+            raise AssertionError("analysis started before every metric was checked")
+
+        monkeypatch.setattr(sobol_sensitivity.sobol_analyze, "analyze", unexpected)
+        with pytest.raises(ValueError, match="mean_gpa"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    @pytest.mark.parametrize("index_name", ["S1", "S1_conf", "ST", "ST_conf"])
+    def test_non_finite_computed_index_stops_the_run(self, monkeypatch, index_name):
+        """Finite outputs do not excuse a non-finite index computed from them."""
+        analyzer = _analyzer_returning(monkeypatch, _varying_outputs())
+        indices = {name: np.array([0.5]) for name in ("S1", "S1_conf", "ST", "ST_conf")}
+        indices[index_name] = np.array([np.nan])
+        monkeypatch.setattr(
+            sobol_sensitivity.sobol_analyze, "analyze", lambda *args, **kwargs: indices,
+        )
+        with pytest.raises(ValueError, match="dropout_rate.*non_finite.*output"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    def test_finite_varying_outputs_keep_their_indices(self, monkeypatch):
+        """Valid outputs reach SALib unchanged, in row order, for every metric."""
+        outputs = _varying_outputs()
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+        analysed = []
+        real_analyze = sobol_sensitivity.sobol_analyze.analyze
+
+        def recording_analyze(problem, values, **kwargs):
+            """Record the analysed vector and delegate to SALib."""
+            analysed.append(values.tolist())
+            return real_analyze(problem, values, **kwargs)
+
+        monkeypatch.setattr(sobol_sensitivity.sobol_analyze, "analyze", recording_analyze)
+        results = analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+        assert analysed == [[row[metric] for row in outputs] for metric in METRIC_NAMES]
+        assert [r.metric for r in results] == list(METRIC_NAMES)
+        for metric, result in zip(METRIC_NAMES, results):
+            expected = real_analyze(
+                analyzer._problem, np.array([row[metric] for row in outputs]),
+                calc_second_order=False,
+            )
+            assert result.s1 == tuple(expected["S1"])
+            assert result.st == tuple(expected["ST"])
+
+
+class TestValidateMetricValues:
+    def test_error_is_a_value_error(self):
+        assert issubclass(InvalidSobolMetricError, ValueError)
+
+    def test_accepts_finite_varying_values(self):
+        _validate_metric_values("mean_gpa", np.array([1.0, np.nextafter(1.0, 2.0)]), 2, n_parameters=1)
+
+    def test_long_index_lists_are_shortened_with_the_total(self):
+        values = np.full(25, np.nan)
+        with pytest.raises(InvalidSobolMetricError) as error:
+            _validate_metric_values("mean_gpa", values, 25, n_parameters=1)
+        assert "[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] (25 in total)" in str(error.value)
+        assert "input stage" in str(error.value)
+
+    @pytest.mark.parametrize(("values", "n_expected", "reason"), [
+        (np.full((2, 2), np.nan), 4, "wrong_dimension"),
+        (np.full(3, np.nan), 4, "wrong_length"),
+        (np.array([1.0, 1.0, np.nan, 1.0]), 4, "non_finite"),
+        (np.ones(4), 4, "zero_variance"),
+    ])
+    def test_first_failing_check_names_the_reason(self, values, n_expected, reason):
+        """Shape is checked before content, and finiteness before variance."""
+        with pytest.raises(InvalidSobolMetricError, match=f"mean_gpa.*{reason}"):
+            _validate_metric_values("mean_gpa", values, n_expected, n_parameters=1)
+
+
+def _two_parameter_result(**changes) -> SobolResult:
+    """A valid two-parameter result with selected fields replaced."""
+    valid = SobolResult(
+        metric="dropout_rate", parameter_names=("a", "b"),
+        s1=(0.1, 0.5), s1_conf=(0.01, 0.01), st=(0.2, 0.6), st_conf=(0.01, 0.01),
+        n_simulations=16,
+    )
+    return replace(valid, **changes)
+
+
+class TestRankInputValidity:
+    @pytest.mark.parametrize("field", ["s1", "s1_conf", "st", "st_conf"])
+    @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_index_is_not_ranked(self, field, bad):
+        """Clipping negative noise must not turn an undefined index into zero."""
+        analyzer = SobolAnalyzer(n_students=10)
+        with pytest.raises(ValueError, match=rf"dropout_rate.*{field}\b.*non_finite.*\[1\]"):
+            analyzer.rank(_two_parameter_result(**{field: (0.1, bad)}))
+
+    @pytest.mark.parametrize("field", ["s1", "s1_conf", "st", "st_conf"])
+    @pytest.mark.parametrize("values", [(0.1,), (0.1, 0.2, 0.3)])
+    def test_index_count_must_match_the_names(self, field, values):
+        analyzer = SobolAnalyzer(n_students=10)
+        with pytest.raises(ValueError, match=rf"dropout_rate.*{field}\b.*wrong_length"):
+            analyzer.rank(_two_parameter_result(**{field: values}))
+
+    @pytest.mark.parametrize("names", [("a", "a"), ("a", "")])
+    def test_ambiguous_names_are_not_ranked(self, names):
+        """A ranking is used to select parameters by name."""
+        analyzer = SobolAnalyzer(n_students=10)
+        with pytest.raises(ValueError, match=r"dropout_rate.*invalid_names.*\[1\]"):
+            analyzer.rank(_two_parameter_result(parameter_names=names))
+
+
+def test_calibration_script_stops_before_optimization(monkeypatch, tmp_path):
+    """The command-line run fails, and starts no optimizer, on an invalid metric."""
+    import run_calibration
+
+    def unexpected(*args, **kwargs):
+        """Stand in for the optimization stage, which must not start."""
+        raise AssertionError("optimization started after an invalid Sobol metric")
+
+    def outputs_with_nan(self, samples):
+        """Varying outputs with one non-finite dropout rate."""
+        rows = [
+            {"dropout_rate": i / len(samples), "mean_engagement": i / len(samples), "mean_gpa": float(i)}
+            for i in range(len(samples))
+        ]
+        rows[BAD_ROW]["dropout_rate"] = float("nan")
+        return rows
+
+    monkeypatch.setattr(SobolAnalyzer, "_run_simulations", outputs_with_nan)
+    monkeypatch.setattr(run_calibration, "NSGAIICalibrator", unexpected)
+    monkeypatch.setattr(run_calibration, "OUTPUT_DIR", tmp_path / "calibration")
+    monkeypatch.setattr("sys.argv", ["run_calibration.py", "--quick"])
+    with pytest.raises(ValueError, match="dropout_rate.*non_finite"):
+        run_calibration.main()
+    assert list((tmp_path / "calibration").iterdir()) == []
+
+
+# ─────────────────────────────────────────────
 # Integration test (small-scale)
 # ─────────────────────────────────────────────
 
+@pytest.fixture
+def seeded_salib(monkeypatch):
+    """Fix SALib's design and bootstrap seeds for one test.
+
+    Unseeded, a tiny design can yield a bootstrap resample without variance,
+    whose confidence interval is undefined and stops the run.
+    """
+    for module, function_name in (
+        (sobol_sensitivity.sobol_sample, "sample"),
+        (sobol_sensitivity.sobol_analyze, "analyze"),
+    ):
+        monkeypatch.setattr(
+            module, function_name, partial(getattr(module, function_name), seed=42),
+        )
+
+
 class TestSobolIntegration:
     @pytest.mark.slow
-    def test_full_run_with_minimal_params(self):
+    def test_full_run_with_minimal_params(self, seeded_salib):
         """
-        End-to-end Sobol with 2 parameters, N=8, n_students=15.
+        End-to-end Sobol with 2 parameters, N=16, n_students=15.
 
         This is a smoke test — Sobol indices with so few samples are
         not statistically meaningful, but the pipeline must complete
@@ -301,7 +652,7 @@ class TestSobolIntegration:
             SobolParameter("config.employment_rate", 0.40, 0.90, "Employment rate"),
         )
         analyzer = SobolAnalyzer(n_students=15, seed=42, parameters=subset)
-        results = analyzer.run(n_samples=8)
+        results = analyzer.run(n_samples=16)
 
         # Should produce 3 results (dropout_rate, mean_engagement, mean_gpa)
         assert len(results) == 3
@@ -313,7 +664,7 @@ class TestSobolIntegration:
         for r in results:
             assert len(r.s1) == 2
             assert len(r.st) == 2
-            assert r.n_simulations == 8 * (2 + 2)  # 32
+            assert r.n_simulations == 16 * (2 + 2)  # 64
 
         # Rankings work
         rankings = analyzer.rank(results[0])
@@ -322,7 +673,7 @@ class TestSobolIntegration:
         assert rankings[1].rank == 2
 
     @pytest.mark.slow
-    def test_parallel_run_matches_sequential_structure(self):
+    def test_parallel_run_matches_sequential_structure(self, seeded_salib):
         """
         Parallel branch (`n_workers=2`) must produce the same dict structure
         and result count as sequential. Uses real ProcessPoolExecutor — mocking
@@ -335,13 +686,13 @@ class TestSobolIntegration:
             n_students=10, seed=42, parameters=subset, n_workers=2,
         )
         assert analyzer._n_workers == 2  # guard against silent fallback to sequential
-        results = analyzer.run(n_samples=4)
+        results = analyzer.run(n_samples=16)
         # 1 param → 1*(D+2) = 3 results per metric; 3 metrics
         assert len(results) == 3
         for r in results:
             assert len(r.s1) == 1
             assert len(r.st) == 1
-            assert r.n_simulations == 4 * (1 + 2)
+            assert r.n_simulations == 16 * (1 + 2)
 
     @pytest.mark.slow
     def test_engine_and_theory_overrides_in_run(self):
@@ -692,3 +1043,126 @@ class TestParallelRetryWiring:
             {"config.dropout_base_rate": float(row[0])} for row in samples
         ]
         assert any("exceeded its time budget" in r.getMessage() for r in caplog.records)
+
+
+SCRIPTED_ROWS = np.array([[0.2], [0.4], [0.6]])
+
+
+def _run_scripted(monkeypatch, pool: ScriptedPool, isolated=None) -> tuple[list[dict], list[float]]:
+    """Run three rows on ``pool``; return the outputs and the isolated retries."""
+    retried = []
+
+    def isolated_run(worker, overrides):
+        """Record the retried row and delegate to the test's behaviour."""
+        (value,) = overrides.values()
+        retried.append(value)
+        return isolated(value) if isolated else {"value": value, "source": "isolated"}
+
+    monkeypatch.setattr("concurrent.futures.ProcessPoolExecutor", pool)
+    monkeypatch.setattr(SobolAnalyzer, "_run_sample_isolated", staticmethod(isolated_run))
+    analyzer = SobolAnalyzer(
+        parameters=(SobolParameter("config.employment_rate", 0.1, 0.9, "test"),), n_workers=2,
+    )
+    return analyzer._run_simulations(SCRIPTED_ROWS), retried
+
+
+class TestSubmissionFailure:
+    """A pool that breaks while rows are submitted loses no row and repeats none."""
+
+    @pytest.mark.parametrize(("breaks_at", "sources", "retried"), [
+        (0, ["isolated", "isolated", "isolated"], [0.2, 0.4, 0.6]),
+        (1, ["pool", "isolated", "isolated"], [0.4, 0.6]),
+        (2, ["pool", "pool", "isolated"], [0.6]),
+    ])
+    def test_unsubmitted_rows_are_recovered_in_order(self, monkeypatch, breaks_at, sources, retried):
+        """Accepted rows keep their pool result; only the others run in isolation."""
+        pool = ScriptedPool(breaks_at=breaks_at)
+        outputs, isolated_rows = _run_scripted(monkeypatch, pool)
+        assert [row["value"] for row in outputs] == [0.2, 0.4, 0.6]
+        assert [row["source"] for row in outputs] == sources
+        assert isolated_rows == retried
+        assert pool.shutdown_calls == 1
+
+    def test_accepted_row_that_fails_is_recovered_too(self, monkeypatch):
+        outputs, isolated_rows = _run_scripted(monkeypatch, ScriptedPool(breaks_at=2, failing=(0,)))
+        assert [row["source"] for row in outputs] == ["isolated", "pool", "isolated"]
+        assert isolated_rows == [0.2, 0.6]
+
+    def test_accepted_row_that_never_finishes_is_recovered_too(self, monkeypatch):
+        """The collection budget still applies after a submission failure."""
+        monkeypatch.setattr(sobol_sensitivity, "_WORKER_TIMEOUT_S", 0.01)
+        outputs, isolated_rows = _run_scripted(
+            monkeypatch, ScriptedPool(breaks_at=2, unfinished=(1,)),
+        )
+        assert [row["source"] for row in outputs] == ["pool", "isolated", "isolated"]
+        assert isolated_rows == [0.4, 0.6]
+
+    def test_failure_is_logged_with_the_row_and_the_remaining_count(self, monkeypatch, caplog):
+        with caplog.at_level(logging.WARNING, logger="synthed.analysis.sobol_sensitivity"):
+            _run_scripted(monkeypatch, ScriptedPool(breaks_at=1))
+        assert any(
+            "index 1" in r.getMessage() and "2 of 3" in r.getMessage() for r in caplog.records
+        )
+
+    def test_recovered_rows_are_reported_as_progress(self, monkeypatch, caplog):
+        """Isolated retries run one by one, so a long phase must not look stalled."""
+        with caplog.at_level(logging.INFO, logger="synthed.analysis.sobol_sensitivity"):
+            _run_scripted(monkeypatch, ScriptedPool(breaks_at=1))
+        messages = [r.getMessage() for r in caplog.records]
+        retry_start = next(i for i, m in enumerate(messages) if m.startswith("Retrying 2 missing"))
+        retry_progress = [m for m in messages[retry_start + 1:] if "Progress" in m]
+        assert ["1/2" in m or "2/2" in m for m in retry_progress] == [True, True]
+
+    def test_exhausted_retries_abort_before_analysis(self, monkeypatch):
+        """Each missing row gets the bounded retry budget, then the run stops."""
+        attempts = []
+
+        def always_fails(value):
+            """Fail every isolated attempt."""
+            attempts.append(value)
+            raise RuntimeError("still failing")
+
+        def unexpected(*args, **kwargs):
+            """Stand in for the SALib analysis, which must not start."""
+            raise AssertionError("analysis started with missing rows")
+
+        monkeypatch.setattr(sobol_sensitivity.sobol_analyze, "analyze", unexpected)
+        monkeypatch.setattr("concurrent.futures.ProcessPoolExecutor", ScriptedPool(breaks_at=1))
+        monkeypatch.setattr(
+            SobolAnalyzer, "_run_sample_isolated",
+            staticmethod(lambda worker, overrides: always_fails(*overrides.values())),
+        )
+        analyzer = SobolAnalyzer(
+            parameters=(SobolParameter("config.employment_rate", 0.1, 0.9, "test"),), n_workers=2,
+        )
+        with pytest.raises(RuntimeError, match="simulation 2/3 failed after"):
+            analyzer.run(sample_matrix=SCRIPTED_ROWS)
+        assert attempts == [0.4] * sobol_sensitivity._MAX_SAMPLE_RETRY_ATTEMPTS
+
+    @pytest.mark.parametrize("error_type", [TypeError, RuntimeError])
+    def test_other_submission_errors_are_not_retried(self, monkeypatch, error_type):
+        """Any other error surfaces at once, and the pool is still released.
+
+        ``BrokenProcessPool`` is a ``RuntimeError``, so a plain one must not be
+        mistaken for a broken pool.
+        """
+        isolated_rows = []
+        pool = ScriptedPool(breaks_at=1, submit_error=error_type("bad call"))
+        with pytest.raises(error_type, match="bad call"):
+            _run_scripted(monkeypatch, pool, isolated=isolated_rows.append)
+        assert isolated_rows == []
+        assert pool.shutdown_calls == 1
+
+    def test_out_of_order_completion_keeps_the_sample_order(self, monkeypatch):
+        """Results are stored by row, whatever order the futures finish in."""
+        monkeypatch.setattr(
+            "concurrent.futures.as_completed", lambda futures, timeout: reversed(list(futures)),
+        )
+        outputs, isolated_rows = _run_scripted(monkeypatch, ScriptedPool())
+        assert [row["value"] for row in outputs] == [0.2, 0.4, 0.6]
+        assert isolated_rows == []
+
+    def test_row_without_a_result_is_an_error(self, monkeypatch):
+        """A retry that returns nothing must not leave a gap in the sample matrix."""
+        with pytest.raises(RuntimeError, match=r"no result.*\[1, 2\]"):
+            _run_scripted(monkeypatch, ScriptedPool(breaks_at=1), isolated=lambda value: None)

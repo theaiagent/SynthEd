@@ -20,7 +20,7 @@ import optuna
 
 from ..agents.persona import PersonaConfig
 from .oulad_targets import OuladTargets
-from .sobol_sensitivity import SobolParameter, SOBOL_PARAMETER_SPACE
+from .sobol_sensitivity import SobolParameter, SOBOL_PARAMETER_SPACE, resolve_parameters
 from ._sim_runner import run_simulation_with_overrides
 
 logger = logging.getLogger(__name__)
@@ -103,7 +103,7 @@ class TraitCalibrator:
         self.targets = targets
         self.n_students = n_students
         self.seed = seed
-        self.parameters = parameters or SOBOL_PARAMETER_SPACE
+        self.parameters = resolve_parameters(parameters)
         self.dropout_weight = dropout_weight
         self.gpa_weight = gpa_weight
         self.engagement_weight = engagement_weight

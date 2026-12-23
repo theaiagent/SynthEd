@@ -473,6 +473,30 @@ class TestNSGAIIBranches:
         assert result.profile_name == PROFILES["default"].name
 
 
+class TestSobolStageFailure:
+    def test_invalid_sobol_metric_stops_before_parameter_selection(self, monkeypatch):
+        """An invalid metric in the built-in Sobol stage ends the calibration."""
+        def outputs_with_nan(self, samples):
+            """Varying outputs with one non-finite dropout rate."""
+            rows = [
+                {"dropout_rate": i / len(samples), "mean_engagement": i / len(samples), "mean_gpa": float(i)}
+                for i in range(len(samples))
+            ]
+            rows[0]["dropout_rate"] = float("nan")
+            return rows
+
+        def unexpected(*args, **kwargs):
+            """Stand in for parameter selection, which must not start."""
+            raise AssertionError("parameter selection started after an invalid Sobol metric")
+
+        monkeypatch.setattr(
+            "synthed.analysis.sobol_sensitivity.SobolAnalyzer._run_simulations", outputs_with_nan,
+        )
+        monkeypatch.setattr("synthed.analysis.nsga2_calibrator.select_nsga2_parameters", unexpected)
+        with pytest.raises(ValueError, match="dropout_rate.*non_finite"):
+            NSGAIICalibrator(n_students=10).run(profile="default", pop_size=2, n_trials=2)
+
+
 class TestReevaluatePareto:
     @pytest.mark.slow
     def test_reevaluate_returns_new_pareto_result(self):

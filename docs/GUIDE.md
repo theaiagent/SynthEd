@@ -460,6 +460,8 @@ for r in rankings[:20]:
     print(f"{r.rank:2d}. {r.parameter:<40s} ST={r.st:.4f}")
 ```
 
+To vary other parameters, pass a non-empty selection as `parameters`. Only `parameters=None` (the default) selects the full default space; an empty tuple or list raises `ValueError` before anything is sampled. `TraitCalibrator` follows the same rule.
+
 #### 2. NSGA-II Multi-Objective Calibration
 
 Explores the Pareto front for the dropout and GPA objectives jointly, rather than collapsing them into a single weighted loss. The knee-point of the front is the recommended compromise solution.
@@ -554,6 +556,10 @@ params = auto_bounds(config=my_config, margin=0.3)
 | `include_engine` | True | Include engine constants |
 | `include_theories` | True | Include theory module constants |
 | `exclude` | `frozenset()` | Specific parameters to skip |
+
+Some engine constants must stay in order: `_ENGAGEMENT_CLIP_LO` < `_ENGAGEMENT_CLIP_HI`, `_LOW_QUALITY_THRESHOLD` < `_HIGH_QUALITY_THRESHOLD` and `_INST_QUALITY_SCALE_LOW` < `_INST_QUALITY_SCALE_HIGH`. Samples are drawn independently, so `auto_bounds()` cuts a range at the midpoint of the two defaults whenever the range crosses that midpoint, even if the two ranges do not overlap, and logs a warning with the old and new range. If one member is excluded, the other is limited by its default. The narrowing is one-sided, so the default is no longer the centre of an affected range. Sensitivity indices then describe the narrowed ranges, not the full margin.
+
+Ranges you supply yourself are never narrowed. `SobolAnalyzer` and `TraitCalibrator` raise `ValueError` during setup, naming both parameters and their ranges, if any combination could break the order; a member you do not sample counts as fixed at its default. They also reject non-finite bounds and a parameter name that occurs more than once.
 
 ---
 
@@ -907,7 +913,7 @@ ValueError: Unknown PersonaConfig field: 'emplyment_rate' in config.emplyment_ra
 
 **Symptom:** A custom `auto_bounds(...)` selection is empty or omits a parameter.
 
-**Context:** Exclusion filters or clipping can remove candidate parameters. A small positive margin does not by itself imply an empty result.
+**Context:** Exclusion filters or clipping can remove candidate parameters. A small positive margin does not by itself imply an empty result; `margin=0` always gives one. `SobolAnalyzer` and `TraitCalibrator` reject an empty selection with `parameters must not be empty; use None for defaults`.
 
 **Action:** Inspect `exclude`, the inclusion flags and the returned bounds. Start with `auto_bounds()` (default margin 0.5) and narrow the space deliberately.
 
