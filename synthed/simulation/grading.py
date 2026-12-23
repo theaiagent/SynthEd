@@ -49,8 +49,8 @@ class GradingConfig:
 
     scale: GradingScale = GradingScale.SCALE_100
     assessment_mode: str = "mixed"
-    midterm_weight: float = 0.40
-    final_weight: float = 0.60
+    midterm_weight: float = 0.40  # Applied in "mixed" mode only
+    final_weight: float = 0.60    # Applied in "mixed" mode only
     midterm_components: dict[str, float] = field(
         default_factory=lambda: {"exam": 0.50, "assignment": 0.30, "forum": 0.20}
     )
@@ -228,16 +228,18 @@ def calculate_semester_grade(
     """Calculate weighted semester grade.
 
     Uses n_total_* for correct denominator (submitted 2/4 = sum/4, not sum/2).
-    Respects missing_policy and dual_hurdle settings.
-    Returns None if final is required but not taken.
+    Respects missing_policy. Eligibility and hurdles are checked separately.
+
+    ``"continuous"`` returns the complete weighted component aggregate:
+    ``midterm_weight``, ``final_weight`` and ``final_score`` have no effect on
+    it. ``"exam_only"`` returns ``final_score``. Only ``"mixed"`` applies the
+    outer midterm/final weights.
+
+    Returns None if a required final was not taken, or if every component is
+    empty under the ``"redistribute"`` policy.
     """
     if config.assessment_mode == "exam_only":
         return final_score
-    if config.assessment_mode == "continuous":
-        # All weight on midterm components, no final needed
-        pass
-    elif final_score is None:
-        return None
 
     component_data: dict[str, tuple[list[float], int]] = {
         "exam": (midterm_exam_scores, len(midterm_exam_scores)),
@@ -250,12 +252,12 @@ def calculate_semester_grade(
     )
     if midterm_total is None:
         return None
+    if config.assessment_mode == "continuous":
+        return midterm_total
+    if final_score is None:
+        return None
 
-    semester = midterm_total * config.midterm_weight
-    if config.assessment_mode != "continuous" and final_score is not None:
-        semester += final_score * config.final_weight
-
-    return semester
+    return midterm_total * config.midterm_weight + final_score * config.final_weight
 
 
 def check_dual_hurdle_pass(
