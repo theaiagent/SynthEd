@@ -70,6 +70,8 @@ flowchart TD
 
 `SimulationEngine.run()` returns `(records, states, network)`: a list of `InteractionRecord`, a dictionary of `SimulationState` keyed by student ID, and a `SocialNetwork`. `MultiSemesterRunner` repeats the engine with carry-over between semesters. Unavoidable withdrawal skips that student's remaining weekly activity; GPA and mastery are updated during assignment/exam processing, before the individual theory updates. Weekly engagement is recorded after peer influence and the Baulke update.
 
+The environment produces one institution-wide context per week. The `TheoryContext` built for each student holds a copy whose `is_exam_week` flag is true only when a course in that student's current `courses_active` list has its midterm or final that week, whether or not the student sits the exam. Exam-week stress and Kember's cost-benefit recalculation both read this flag. The collective network step keeps the institution-wide context, and events such as `positive_event` still apply to every student.
+
 In a normal run, the pipeline exports the four standard CSV files, validates dictionaries prepared from the in-memory personas and states, and returns a report dictionary (also saved as `pipeline_report.json` when an output directory is configured). Validation does not read the exported CSVs. `students.csv` contains initial persona values; evolved values are in `outcomes.csv`.
 
 `CalibrationMap` estimates `dropout_base_rate` from the requested cumulative dropout range and simulation horizon. Its built-in curves describe the default model; changing the institution, grading, population configuration, or environment can invalidate that transfer. The pipeline reports whether observed dropout falls within the requested range. Targeting is an estimate, and checking that same target range is not independent empirical validation of the model.
@@ -223,7 +225,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1575 pytest tests across 64 files
+├── tests/                       # 1588 pytest tests across 65 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -276,7 +278,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1575 pytest tests across 64 files:
+1588 pytest tests across 65 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -299,6 +301,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_engine_grading.py` | 20 | GradingConfig |
 | `test_environment.py` | 7 | ODLEnvironment |
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
+| `test_exam_context_scope.py` | 13 | Exam-week effects are limited to each student's active courses |
 | `test_factory.py` | 26 | StudentFactory population generation |
 | `test_final_aggregation.py` | 38 | Per-course final scores and their equally weighted semester aggregate |
 | `test_final_only_grading.py` | 38 | Final-only grading and the evidence a required midterm needs |

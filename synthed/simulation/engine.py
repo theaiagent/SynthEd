@@ -149,12 +149,24 @@ class SimulationEngine:
         avg_td is pre-computed here from Moore.average() once per
         student-week.  All phases (including contribute_engagement_delta)
         use this single computation via ctx.avg_td.
+
+        ``is_exam_week`` in the student's copy of the context covers only
+        that student's active courses. The collective network step
+        (student=None) keeps the institution-wide context.
         """
         active = [c for c in self.env.courses if c.id in state.courses_active] if state else []
+        student_context = context
+        if student is not None and state is not None:
+            # Copied because every student of the week shares the source dict.
+            student_context = dict(context)
+            student_context["is_exam_week"] = any(
+                week == course.midterm_week or week == course.final_week
+                for course in active
+            )
         avg_td = self.moore.average(student, state, self.env) if student else 0.0
         return TheoryContext(
             student=student, state=state, records=records,
-            week=week, context=context, env=self.env,
+            week=week, context=student_context, env=self.env,
             rng=self.rng, inst=self.inst, network=self.network,
             all_states=states, week_records_by_student=week_records_by_student,
             active_courses=active, cfg=self.cfg,
