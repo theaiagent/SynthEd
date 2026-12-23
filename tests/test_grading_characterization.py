@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass, field
 
 import pytest
@@ -21,8 +20,8 @@ from synthed.simulation.state import SimulationState
 # default scenario and no other scenario repeats the default results.
 _N_STUDENTS = 20
 _SHORT_RUN_WEEKS = 7
-_LABELS = ("Distinction", "Pass", "Fail", "Withdrawn", None)
-_SUM_TOLERANCE = 1e-12
+_OUTCOME_INITIALS = {"Distinction": "D", "Pass": "P", "Fail": "F", "Withdrawn": "W", None: "-"}
+_GRADE_TOLERANCE = 1e-12
 _BENCHMARK = PROFILES["default"]
 
 
@@ -56,40 +55,221 @@ _SCENARIOS = {
     "two_semesters": _Scenario(n_semesters=2),
 }
 
-# (scenario, seed, label counts in _LABELS order, graded students, sum of grades).
-# Recorded values, not derived ones: a difference means that grading changed.
+# (scenario, seed, each student's outcome initial, each student's raw semester
+# grade), both in the order the run returns its states. Recorded values, not
+# derived ones: a difference means that grading changed for that student.
 # No final falls inside the seven-week run, so nobody has a grade there.
 _EXPECTED = [
-    ("default", 42, (2, 5, 7, 6, 0), 9, 3.9116856518152257),
-    ("default", 7, (1, 3, 4, 12, 0), 5, 2.21480735739913),
-    ("default", 123, (1, 4, 8, 7, 0), 7, 3.0563013349793318),
-    ("benchmark", 42, (2, 8, 3, 7, 0), 11, 5.042791586099567),
-    ("benchmark", 7, (1, 4, 2, 13, 0), 6, 2.710642487943808),
-    ("benchmark", 123, (0, 9, 3, 8, 0), 10, 4.317209548037684),
-    ("relative", 42, (0, 0, 14, 6, 0), 9, 3.9116856518152257),
-    ("relative", 7, (0, 0, 8, 12, 0), 5, 2.21480735739913),
-    ("relative", 123, (0, 1, 12, 7, 0), 7, 3.0563013349793318),
-    ("dual_hurdle", 42, (2, 1, 11, 6, 0), 9, 3.9116856518152257),
-    ("dual_hurdle", 7, (1, 1, 6, 12, 0), 5, 2.21480735739913),
-    ("dual_hurdle", 123, (1, 0, 12, 7, 0), 7, 3.0563013349793318),
-    ("exam_eligibility", 42, (2, 5, 7, 6, 0), 7, 3.345899368446242),
-    ("exam_eligibility", 7, (1, 2, 5, 12, 0), 3, 1.5067797681948678),
-    ("exam_eligibility", 123, (1, 4, 8, 7, 0), 6, 2.720072816771906),
-    ("exam_only", 42, (5, 4, 5, 6, 0), 9, 4.388262147626757),
-    ("exam_only", 7, (2, 3, 3, 12, 0), 5, 2.4969804292479543),
-    ("exam_only", 123, (2, 4, 7, 7, 0), 7, 3.4273044787099796),
-    ("continuous", 42, (0, 8, 6, 6, 0), 14, 4.8960683752383565),
-    ("continuous", 7, (0, 4, 4, 12, 0), 8, 2.7585637228965245),
-    ("continuous", 123, (0, 8, 5, 7, 0), 13, 4.426807636741697),
-    ("redistribute", 42, (2, 5, 7, 6, 0), 9, 3.9798159062305842),
-    ("redistribute", 7, (2, 3, 3, 12, 0), 5, 2.3924752846500468),
-    ("redistribute", 123, (1, 5, 7, 7, 0), 7, 3.218491686208768),
-    ("seven_weeks", 42, (0, 0, 19, 1, 0), 0, 0),
-    ("seven_weeks", 7, (0, 0, 17, 3, 0), 0, 0),
-    ("seven_weeks", 123, (0, 0, 18, 2, 0), 0, 0),
-    ("two_semesters", 42, (0, 3, 5, 12, 0), 3, 1.3989038486226644),
-    ("two_semesters", 7, (0, 2, 2, 16, 0), 2, 0.8513512934538598),
-    ("two_semesters", 123, (1, 5, 3, 11, 0), 6, 2.515599745322357),
+    ("default", 42, "PWWWFFFDPDFWFFWWPFPP", (
+        0.4784467986066725, None, None, None,
+        0.30817775758881993, None, None, 0.5431694203984387,
+        0.5087706181756715, 0.5574202470907054, None, None,
+        0.2576085257801638, None, None, None,
+        0.4903725722738578, None, 0.3594504747430073, 0.4082692371578888,
+    )),
+    ("default", 7, "FFWWWPPPWWDWWWWFWWWF", (
+        None, None, None, None,
+        None, 0.5061847247753045, 0.3723179012526718, 0.4591773430349654,
+        None, None, 0.5414177003845979, None,
+        None, None, None, 0.3357096879515902,
+        None, None, None, None,
+    )),
+    ("default", 123, "FWPDWPWFWPWFFPWFFWFF", (
+        None, None, 0.48782557785955405, 0.5796047022143773,
+        None, 0.43224133774522966, None, None,
+        None, 0.45813586881119406, None, None,
+        0.31847054595276614, 0.4437947841887849, None, None,
+        0.3362285182074259, None, None, None,
+    )),
+    ("benchmark", 42, "PWFWWPPDPDPWFFWWPPWP", (
+        0.4673171404719391, None, None, None,
+        None, 0.4452389965245555, 0.43020184785878385, 0.5365414083645272,
+        0.4616835262330298, 0.5353678101680222, 0.39271512296756655, None,
+        None, 0.3397216953350193, None, None,
+        0.4821206079220346, 0.5069281093141438, None, 0.44495532093994544,
+    )),
+    ("benchmark", 7, "FPWWWPWPWWDWWWWFWWWP", (
+        0.3302822153138984, 0.4431410118797145, None, None,
+        None, 0.48846045237586466, None, 0.4536153061405722,
+        None, None, 0.5818985450750419, None,
+        None, None, None, None,
+        None, None, None, 0.41324495715871645,
+    )),
+    ("benchmark", 123, "PPWPWPWPWFWWWPWFPPPF", (
+        0.42240827054691366, 0.40867179291581957, None, 0.499702179050663,
+        None, 0.4269535351326215, None, 0.47143241706180705,
+        None, None, None, None,
+        None, 0.45832499231343965, None, None,
+        0.4353393212819594, 0.457278286262494, 0.42197642146797887, 0.31512233200398665,
+    )),
+    ("relative", 42, "FWWWFFFFFFFWFFWWFFFF", (
+        0.4784467986066725, None, None, None,
+        0.30817775758881993, None, None, 0.5431694203984387,
+        0.5087706181756715, 0.5574202470907054, None, None,
+        0.2576085257801638, None, None, None,
+        0.4903725722738578, None, 0.3594504747430073, 0.4082692371578888,
+    )),
+    ("relative", 7, "FFWWWFFFWWFWWWWFWWWF", (
+        None, None, None, None,
+        None, 0.5061847247753045, 0.3723179012526718, 0.4591773430349654,
+        None, None, 0.5414177003845979, None,
+        None, None, None, 0.3357096879515902,
+        None, None, None, None,
+    )),
+    ("relative", 123, "FWFPWFWFWFWFFFWFFWFF", (
+        None, None, 0.48782557785955405, 0.5796047022143773,
+        None, 0.43224133774522966, None, None,
+        None, 0.45813586881119406, None, None,
+        0.31847054595276614, 0.4437947841887849, None, None,
+        0.3362285182074259, None, None, None,
+    )),
+    ("dual_hurdle", 42, "FWWWFFFDPDFWFFWWFFFF", (
+        0.4784467986066725, None, None, None,
+        0.30817775758881993, None, None, 0.5431694203984387,
+        0.5087706181756715, 0.5574202470907054, None, None,
+        0.2576085257801638, None, None, None,
+        0.4903725722738578, None, 0.3594504747430073, 0.4082692371578888,
+    )),
+    ("dual_hurdle", 7, "FFWWWPFFWWDWWWWFWWWF", (
+        None, None, None, None,
+        None, 0.5061847247753045, 0.3723179012526718, 0.4591773430349654,
+        None, None, 0.5414177003845979, None,
+        None, None, None, 0.3357096879515902,
+        None, None, None, None,
+    )),
+    ("dual_hurdle", 123, "FWFDWFWFWFWFFFWFFWFF", (
+        None, None, 0.48782557785955405, 0.5796047022143773,
+        None, 0.43224133774522966, None, None,
+        None, 0.45813586881119406, None, None,
+        0.31847054595276614, 0.4437947841887849, None, None,
+        0.3362285182074259, None, None, None,
+    )),
+    ("exam_eligibility", 42, "PWWWFFFDPDFWFFWWPFPP", (
+        0.4784467986066725, None, None, None,
+        None, None, None, 0.5431694203984387,
+        0.5087706181756715, 0.5574202470907054, None, None,
+        None, None, None, None,
+        0.4903725722738578, None, 0.3594504747430073, 0.4082692371578888,
+    )),
+    ("exam_eligibility", 7, "FFWWWPFPWWDWWWWFWWWF", (
+        None, None, None, None,
+        None, 0.5061847247753045, None, 0.4591773430349654,
+        None, None, 0.5414177003845979, None,
+        None, None, None, None,
+        None, None, None, None,
+    )),
+    ("exam_eligibility", 123, "FWPDWPWFWPWFFPWFFWFF", (
+        None, None, 0.48782557785955405, 0.5796047022143773,
+        None, 0.43224133774522966, None, None,
+        None, 0.45813586881119406, None, None,
+        0.31847054595276614, 0.4437947841887849, None, None,
+        None, None, None, None,
+    )),
+    ("exam_only", 42, "DWWWPFFDDDFWPFWWDFPP", (
+        0.5233959914532318, None, None, None,
+        0.37706970543602114, None, None, 0.6009432227841864,
+        0.5558737982196087, 0.5994788920856231, None, None,
+        0.4057655044030736, None, None, None,
+        0.5184474607598819, None, 0.3884892451318921, 0.4187983273532383,
+    )),
+    ("exam_only", 7, "FFWWWDPPWWDWWWWPWWWF", (
+        None, None, None, None,
+        None, 0.5830821889361927, 0.46373906974618095, 0.48521323937253613,
+        None, None, 0.5785227318003365, None,
+        None, None, None, 0.38642319939270797,
+        None, None, None, None,
+    )),
+    ("exam_only", 123, "FWDDWPWFWPWFFPWFPWFF", (
+        None, None, 0.5428522380930736, 0.6372031001037585,
+        None, 0.4488222790269154, None, None,
+        None, 0.5074234963230726, None, None,
+        0.3192957634889866, 0.4789060510073946, None, None,
+        0.4928015506667782, None, None, None,
+    )),
+    ("continuous", 42, "PWWWFFPPPPFWFFWWPPFP", (
+        0.41102300933683356, None, None, None,
+        0.20483983581801812, 0.30834860970246586, 0.37523704241030736, 0.4565087168198171,
+        0.43811584810976556, 0.49433227959832865, 0.31806479895086015, None,
+        0.03537305784579915, 0.25860195778752926, None, None,
+        0.4482602395448216, 0.43899505828926566, 0.3158923191596802, 0.39247560186486463,
+    )),
+    ("continuous", 7, "FPWWWPFPWWPWWWWFWWWF", (
+        0.28379842103109, 0.38607686099980504, None, None,
+        None, 0.3908385285339722, 0.2351861485124081, 0.4201234985286093,
+        None, None, 0.48576015326098976, None,
+        None, None, None, 0.2596394207899134,
+        None, None, None, 0.29714069123973663,
+    )),
+    ("continuous", 123, "PWPPWPWPWPWFFPWFFWPF", (
+        0.3669101734519899, None, 0.4052855875092747, 0.4932071053803057,
+        None, 0.40736992582270104, None, 0.3790032858820609,
+        None, 0.38420442754337625, None, 0.25314317416510485,
+        0.3172327196484355, 0.3911278839608703, None, 0.2604982387544546,
+        0.10136896951839734, None, 0.3515107256188629, 0.3159454194858629,
+    )),
+    ("redistribute", 42, "PWWWFFFDPDFWFFWWPFPP", (
+        0.4784467986066725, None, None, None,
+        0.3432931580147659, None, None, 0.5431694203984387,
+        0.5087706181756715, 0.5574202470907054, None, None,
+        0.2906233797695763, None, None, None,
+        0.4903725722738578, None, 0.3594504747430073, 0.4082692371578888,
+    )),
+    ("redistribute", 7, "FFWWWDPPWWDWWWWPWWWF", (
+        None, None, None, None,
+        None, 0.5452685776287017, 0.466392360657635, 0.4591773430349654,
+        None, None, 0.5414177003845979, None,
+        None, None, None, 0.38021930294414674,
+        None, None, None, None,
+    )),
+    ("redistribute", 123, "FWPDWPWFWPWFFPWFPWFF", (
+        None, None, 0.48782557785955405, 0.5796047022143773,
+        None, 0.43224133774522966, None, None,
+        None, 0.45813586881119406, None, None,
+        0.31847054595276614, 0.4437947841887849, None, None,
+        0.49841886943686164, None, None, None,
+    )),
+    ("seven_weeks", 42, "FFFFFFFFFFFFFFFWFFFF", (
+        None, None, None, None,
+        None, None, None, None,
+        None, None, None, None,
+        None, None, None, None,
+        None, None, None, None,
+    )),
+    ("seven_weeks", 7, "FFWFFFFFWFFFFFFFFFWF", (
+        None, None, None, None,
+        None, None, None, None,
+        None, None, None, None,
+        None, None, None, None,
+        None, None, None, None,
+    )),
+    ("seven_weeks", 123, "FFFFWFFFWFFFFFFFFFFF", (
+        None, None, None, None,
+        None, None, None, None,
+        None, None, None, None,
+        None, None, None, None,
+        None, None, None, None,
+    )),
+    ("two_semesters", 42, "WWWWWFFPFFWWFWWWPPWW", (
+        None, None, None, None,
+        None, None, None, 0.4491292417290219,
+        None, None, None, None,
+        None, None, None, None,
+        0.49568904416584236, 0.4540855627278, None, None,
+    )),
+    ("two_semesters", 7, "WFWWWFWPWWPWWWWWWWWW", (
+        None, None, None, None,
+        None, None, None, 0.40140213123161506,
+        None, None, 0.44994916222224485, None,
+        None, None, None, None,
+        None, None, None, None,
+    )),
+    ("two_semesters", 123, "PWWDWFWPWPWPWWWFFWPW", (
+        0.381558536912129, None, None, 0.5102183618112459,
+        None, None, None, 0.3985028479137565,
+        None, 0.42660684352100964, None, 0.39351988408255,
+        None, None, None, None,
+        None, None, 0.4051932710816659, None,
+    )),
 ]
 
 
@@ -109,12 +289,13 @@ def _final_states(scenario: _Scenario, seed: int) -> list[SimulationState]:
     return list(states.values())
 
 
-@pytest.mark.parametrize("name,seed,label_counts,n_graded,grade_sum", _EXPECTED)
-def test_outcomes_and_grades_are_unchanged(name, seed, label_counts, n_graded, grade_sum):
+@pytest.mark.parametrize("name,seed,outcomes,grades", _EXPECTED)
+def test_outcomes_and_grades_are_unchanged(name, seed, outcomes, grades):
     states = _final_states(_SCENARIOS[name], seed)
 
-    outcomes = Counter(state.outcome for state in states)
-    grades = [s.semester_grade for s in states if s.semester_grade is not None]
-    assert outcomes == Counter(dict(zip(_LABELS, label_counts, strict=True)))
-    assert len(grades) == n_graded
-    assert sum(grades) == pytest.approx(grade_sum, abs=_SUM_TOLERANCE)
+    actual = [state.semester_grade for state in states]
+    assert "".join(_OUTCOME_INITIALS[state.outcome] for state in states) == outcomes
+    assert [grade is None for grade in actual] == [grade is None for grade in grades]
+    assert [grade for grade in actual if grade is not None] == pytest.approx(
+        [grade for grade in grades if grade is not None], abs=_GRADE_TOLERANCE,
+    )
