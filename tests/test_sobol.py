@@ -1043,6 +1043,15 @@ class TestSubmissionFailure:
             "index 1" in r.getMessage() and "2 of 3" in r.getMessage() for r in caplog.records
         )
 
+    def test_recovered_rows_are_reported_as_progress(self, monkeypatch, caplog):
+        """Isolated retries run one by one, so a long phase must not look stalled."""
+        with caplog.at_level(logging.INFO, logger="synthed.analysis.sobol_sensitivity"):
+            _run_scripted(monkeypatch, ScriptedPool(breaks_at=1))
+        messages = [r.getMessage() for r in caplog.records]
+        retry_start = next(i for i, m in enumerate(messages) if m.startswith("Retrying 2 missing"))
+        retry_progress = [m for m in messages[retry_start + 1:] if "Progress" in m]
+        assert ["1/2" in m or "2/2" in m for m in retry_progress] == [True, True]
+
     def test_exhausted_retries_abort_before_analysis(self, monkeypatch):
         """Each missing row gets the bounded retry budget, then the run stops."""
         attempts = []

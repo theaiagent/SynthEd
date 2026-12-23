@@ -693,13 +693,14 @@ class SobolAnalyzer:
         missing = [i for i, output in enumerate(outputs) if output is None]
         if missing:
             logger.info("Retrying %d missing sample(s) in isolation...", len(missing))
-        for idx in missing:
+        for done, idx in enumerate(missing, start=1):
             od = override_list[idx]
             recovered[idx] = self._result_with_retry(
                 lambda od=od: self._run_sample_isolated(worker, od),
                 max_attempts=_MAX_SAMPLE_RETRY_ATTEMPTS,
                 label=f"Sobol simulation {idx + 1}/{n_total}",
             )
+            _log_progress(done, len(missing))
         still_missing = [i for i, output in enumerate(recovered) if output is None]
         if still_missing:
             raise RuntimeError(
