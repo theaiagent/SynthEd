@@ -935,7 +935,7 @@ class TestResultWithRetry:
 
 
 # ─────────────────────────────────────────────
-# Parallel retry wiring (audit v1 Finding 5 / CodeRabbit)
+# Parallel retry wiring (audit v1 Finding 5 / automated review)
 # ─────────────────────────────────────────────
 
 class TestParallelRetryWiring:

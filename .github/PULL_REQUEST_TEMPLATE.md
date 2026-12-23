@@ -29,5 +29,5 @@
 - [ ] `CHANGELOG.md` updated under `[Unreleased]`
 - [ ] Independent Python and security reviews completed
 - [ ] Statistical consistency review completed (if calibration/validation parameters change)
-- [ ] CodeRabbit feedback reviewed and maintainer merge approval obtained
+- [ ] Automated review feedback checked and maintainer merge approval obtained
 - [ ] Commit messages follow `type: description` convention
