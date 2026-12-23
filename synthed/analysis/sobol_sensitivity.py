@@ -24,6 +24,7 @@ from SALib.sample import sobol as sobol_sample
 from ..agents.persona import PersonaConfig
 from ..simulation.institutional import InstitutionalConfig
 from ._sim_runner import MODULE_ALIASES, run_simulation_with_overrides
+from .parameter_constraints import validate_parameter_domain
 
 logger = logging.getLogger(__name__)
 
@@ -197,15 +198,17 @@ SOBOL_PARAMETER_SPACE: tuple[SobolParameter, ...] = (
 def resolve_parameters(
     parameters: Iterable[SobolParameter] | None,
 ) -> tuple[SobolParameter, ...]:
-    """Return the parameters an analysis will vary.
+    """Return the parameters an analysis will vary, checked before any work.
 
     Only ``None`` selects ``SOBOL_PARAMETER_SPACE``. An empty selection usually
     comes from a filter that removed everything, so it is an error rather than
-    a silent request for the far more expensive default space.
+    a silent request for the far more expensive default space. Ranges that the
+    engine could reject for some samples are an error too.
     """
     selected = SOBOL_PARAMETER_SPACE if parameters is None else tuple(parameters)
     if not selected:
         raise ValueError("parameters must not be empty; use None for defaults")
+    validate_parameter_domain(selected)
     return selected
 
 

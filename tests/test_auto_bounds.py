@@ -5,12 +5,22 @@ from __future__ import annotations
 import logging
 from itertools import product
 
+import numpy as np
 import pytest
 
 from synthed.agents.persona import PersonaConfig
 from synthed.analysis.auto_bounds import auto_bounds, _NON_TUNEABLE
 from synthed.analysis.oulad_targets import OuladTargets
-from synthed.analysis.sobol_sensitivity import SobolAnalyzer, SobolParameter
+from synthed.analysis.parameter_constraints import (
+    ORDERED_ENGINE_PAIRS,
+    clip_to_ordered_pairs,
+    validate_parameter_domain,
+)
+from synthed.analysis.sobol_sensitivity import (
+    SOBOL_PARAMETER_SPACE,
+    SobolAnalyzer,
+    SobolParameter,
+)
 from synthed.analysis.trait_calibrator import TraitCalibrator
 from synthed.simulation.engine_config import EngineConfig
 
@@ -144,6 +154,59 @@ class TestOrderedPairs:
         assert params["engine._LOW_QUALITY_THRESHOLD"].upper == pytest.approx(0.33)
         assert params["engine._HIGH_QUALITY_THRESHOLD"].lower == pytest.approx(0.63)
         assert not any("THRESHOLD" in r.getMessage() for r in caplog.records)
+
+
+class TestParameterConstraints:
+    @pytest.mark.parametrize(("low_name", "high_name"), ORDERED_ENGINE_PAIRS)
+    def test_clipped_overlap_gives_valid_corners(self, low_name, high_name):
+        """Covers every pair, including the clip limits auto_bounds leaves out."""
+        low, high = clip_to_ordered_pairs((
+            SobolParameter(low_name, 0.001, 2.0, "test"),
+            SobolParameter(high_name, 0.001, 2.0, "test"),
+        ))
+        assert low.lower == 0.001
+        assert high.upper == 2.0
+        assert high.lower == np.nextafter(low.upper, np.inf)
+        _assert_engine_accepts_all_corners(low, high)
+        validate_parameter_domain((low, high))
+
+    def test_pairs_cover_every_order_the_engine_enforces(self):
+        """Swapping the defaults of each listed pair is what EngineConfig rejects."""
+        defaults = EngineConfig()
+        for pair in ORDERED_ENGINE_PAIRS:
+            low_attr, high_attr = (name.removeprefix("engine.") for name in pair)
+            with pytest.raises(ValueError, match=f"{low_attr}.*must be <"):
+                EngineConfig(**{
+                    low_attr: getattr(defaults, high_attr), high_attr: getattr(defaults, low_attr),
+                })
+
+    def test_order_and_unrelated_parameters_are_kept(self):
+        parameters = (
+            SobolParameter("engine._HIGH_QUALITY_THRESHOLD", 0.35, 1.05, "test"),
+            SobolParameter("config.employment_rate", 0.1, 0.9, "test"),
+            SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.15, 0.45, "test"),
+        )
+        clipped = clip_to_ordered_pairs(parameters)
+        assert [p.name for p in clipped] == [p.name for p in parameters]
+        assert clipped[1:] == parameters[1:]
+
+    def test_range_without_an_admissible_value_is_rejected(self):
+        """A range entirely on the wrong side of its fixed partner cannot be narrowed."""
+        parameters = (SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.8, 0.9, "test"),)
+        with pytest.raises(ValueError, match="engine._LOW_QUALITY_THRESHOLD.*0.8.*0.9"):
+            clip_to_ordered_pairs(parameters)
+
+    def test_ranges_that_touch_are_rejected(self):
+        """The engine requires a strict order, so a shared end point is a conflict."""
+        with pytest.raises(ValueError, match="must stay below"):
+            validate_parameter_domain((
+                SobolParameter("engine._LOW_QUALITY_THRESHOLD", 0.2, 0.5, "test"),
+                SobolParameter("engine._HIGH_QUALITY_THRESHOLD", 0.5, 0.9, "test"),
+            ))
+
+    def test_default_space_is_unchanged_and_valid(self):
+        validate_parameter_domain(SOBOL_PARAMETER_SPACE)
+        assert clip_to_ordered_pairs(SOBOL_PARAMETER_SPACE) == SOBOL_PARAMETER_SPACE
 
 
 class TestFiltering:

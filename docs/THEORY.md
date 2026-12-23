@@ -198,6 +198,7 @@ SynthEd/
 │   │   ├── oulad_targets.py     # OULAD reference data extraction
 │   │   ├── oulad_validator.py   # Held-out module validation
 │   │   ├── auto_bounds.py       # Adaptive parameter bounds
+│   │   ├── parameter_constraints.py # Ordered engine constants: range checks and narrowing
 │   │   ├── nsga2_calibrator.py  # NSGA-II multi-objective calibration
 │   │   ├── pareto_utils.py      # Pareto front utilities
 │   │   └── _sim_runner.py       # Shared simulation runner
@@ -225,7 +226,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1729 pytest tests across 70 files
+├── tests/                       # 1735 pytest tests across 70 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -278,12 +279,12 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1729 pytest tests across 70 files:
+1735 pytest tests across 70 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
 |-----------|-------|----------|
-| `test_auto_bounds.py` | 31 | auto_bounds parameter generation |
+| `test_auto_bounds.py` | 37 | auto_bounds parameter generation |
 | `test_backstory_templates.py` | 17 | backstory template selection and prompt building |
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
