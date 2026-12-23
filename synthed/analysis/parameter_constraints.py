@@ -64,10 +64,11 @@ def _reject_repeated_names(parameters: Iterable[SobolParameter]) -> None:
 def validate_parameter_domain(parameters: Iterable[SobolParameter]) -> None:
     """Raise ``ValueError`` for repeated names, invalid bounds or conflicting pairs.
 
-    Names must be unique, bounds must be finite and increasing, and for every ordered engine pair the
-    largest lower-member value must be below the smallest upper-member value. A
-    member that is not sampled stays at its EngineConfig default. Supplied
-    ranges are never adjusted: narrowing them would change the question asked.
+    Names must be unique and bounds finite and increasing. For every ordered
+    engine pair the largest lower-member value must be below the smallest
+    upper-member value; a member that is not sampled stays at its EngineConfig
+    default. Supplied ranges are never adjusted: narrowing them would change
+    the question asked.
     """
     selected = tuple(parameters)
     _reject_repeated_names(selected)
