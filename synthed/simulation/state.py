@@ -34,6 +34,22 @@ class CommunityOfInquiryState:
 
 
 @dataclass
+class CourseAssessmentRecord:
+    """One course's coursework evidence for one student in one term.
+
+    The flat score lists on :class:`SimulationState` pool all courses, so a
+    course's own result cannot be read back from them. Scores are unrounded
+    raw [0-1] values. Finals are kept in ``final_scores_by_course``.
+    """
+    midterm_expected: bool = False       # the midterm week lies inside the simulated horizon
+    midterm_score: float | None = None   # None when the midterm was not taken
+    assignment_scores: list[float] = field(default_factory=list)  # submitted only, in order
+    assignments_due: int = 0             # slots processed: submitted + missed
+    has_forum: bool = False
+    forum_scores: list[float] = field(default_factory=list)       # one per post, in order
+
+
+@dataclass
 class SimulationState:
     """Tracks evolving state of a student across the simulation."""
     student_id: str
@@ -94,6 +110,10 @@ class SimulationState:
     # Last week whose shock step ran, so a repeat is a no-op and a gap is an
     # error. None before the first week of a term.
     env_shock_last_processed_week: int | None = None
+    # Midterm, assignment and forum evidence by course id, rebuilt by the
+    # engine at term start. Kept beside the flat lists above, which pool all
+    # courses and remain the input of grading.
+    course_records: dict[str, CourseAssessmentRecord] = field(default_factory=dict)
 
     @property
     def perceived_mastery(self) -> float:

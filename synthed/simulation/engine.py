@@ -48,14 +48,19 @@ from .theories import (
     discover_theories,
 )
 from .theories.protocol import TheoryContext
-from .state import CommunityOfInquiryState, SimulationState, InteractionRecord
+from .state import (
+    CommunityOfInquiryState,
+    CourseAssessmentRecord,
+    InteractionRecord,
+    SimulationState,
+)
 
 logger = logging.getLogger(__name__)
 
 # State fields recorded during a run; callers cannot supply them.
 _ENGINE_OWNED_FIELDS = (
     "courses_enrolled", "final_courses_expected", "final_scores_by_course",
-    "env_shock_active_week", "env_shock_last_processed_week",
+    "env_shock_active_week", "env_shock_last_processed_week", "course_records",
 )
 
 
@@ -194,10 +199,10 @@ class SimulationEngine:
                 by student ID.  Applied after default state initialization to
                 carry forward evolved values from a previous semester.
                 ``courses_enrolled``, ``final_courses_expected``,
-                ``final_scores_by_course``, ``env_shock_active_week`` and
-                ``env_shock_last_processed_week`` are recorded in each run
-                and cannot be overridden; ``final_score`` always restarts
-                as ``None``.
+                ``final_scores_by_course``, ``env_shock_active_week``,
+                ``env_shock_last_processed_week`` and ``course_records``
+                are recorded in each run and cannot be overridden;
+                ``final_score`` always restarts as ``None``.
             initial_network: Pre-existing social network to continue from
                 (e.g., carried over from a previous semester).
 
@@ -248,6 +253,7 @@ class SimulationEngine:
             state.courses_active = list(state.courses_active)
             state.courses_enrolled = tuple(state.courses_active)
             self._start_final_records(state, weeks)
+            self._start_course_records(state, weeks)
 
         for week in range(1, weeks + 1):
             week_context = self.env.get_week_context(week)
@@ -326,6 +332,30 @@ class SimulationEngine:
             course.id for course in self.env.courses
             if course.id in state.courses_enrolled and 1 <= course.final_week <= weeks
         )
+
+    def _start_course_records(self, state: SimulationState, weeks: int) -> None:
+        """Give every enrolled course an empty assessment record for this term.
+
+        Built from scratch so that no score from an earlier term reaches this
+        one. Enrolled ids unknown to the environment get no record, as they
+        have no assessments.
+        """
+        state.course_records = {
+            course.id: CourseAssessmentRecord(
+                midterm_expected=1 <= course.midterm_week <= weeks,
+                has_forum=course.has_forum,
+            )
+            for course in self.env.courses if course.id in state.courses_enrolled
+        }
+
+    @staticmethod
+    def _course_record(state: SimulationState, course_id: str) -> CourseAssessmentRecord | None:
+        """Return the course's record, or None for a course without one.
+
+        Records are not created here: a missing one means that the course was
+        not selected at term start, and a late record would hide that.
+        """
+        return state.course_records.get(course_id)
 
     def _record_graded_item(self, state: SimulationState, quality: float) -> None:
         """Update cumulative GPA with a graded item (assignment or exam).
@@ -416,6 +446,8 @@ class SimulationEngine:
             ))
             state.forum_scores.append(forum_quality)
             state.n_total_forums += 1
+            if (course_record := self._course_record(state, course.id)) is not None:
+                course_record.forum_scores.append(forum_quality)
             records.append(InteractionRecord(
                 student_id=student.id, week=week, course_id=course.id,
                 interaction_type="forum_post",
@@ -438,6 +470,7 @@ class SimulationEngine:
                           + self.cfg._ASSIGN_SUBMIT_TIME_WEIGHT * student.time_management
                           + self.cfg._ASSIGN_SUBMIT_CONSC_WEIGHT * student.personality.conscientiousness))
         submitted = self.rng.random() < submit_prob
+        course_record = self._course_record(state, course.id)
         if submitted:
             quality = float(np.clip(
                 scale_by(self.cfg._ASSIGN_GPA_WEIGHT, self.inst.instructional_design_quality,
@@ -463,12 +496,17 @@ class SimulationEngine:
             self._record_graded_item(state, quality)
             state.assignment_scores.append(quality)
             state.n_total_assignments += 1
+            if course_record is not None:
+                course_record.assignment_scores.append(quality)
+                course_record.assignments_due += 1
             state.missed_assignments_streak = 0
             state.memory.append({"week": week, "event_type": "assignment",
                                  "details": f"Submitted {'late ' if is_late else ''}assignment for {course.id} ({quality:.0%})",
                                  "impact": quality - 0.5})
         else:
             state.n_total_assignments += 1
+            if course_record is not None:
+                course_record.assignments_due += 1
             state.missed_assignments_streak += 1
             state.memory.append({"week": week, "event_type": "missed_assignment",
                                  "details": f"Missed assignment for {course.id} (streak: {state.missed_assignments_streak})",
@@ -526,6 +564,8 @@ class SimulationEngine:
             self._record_graded_item(state, exam_quality)
             if exam_type == "midterm":
                 state.midterm_exam_scores.append(exam_quality)
+                if (course_record := self._course_record(state, course.id)) is not None:
+                    course_record.midterm_score = exam_quality
             elif exam_type == "final":
                 state.final_scores_by_course[course.id] = exam_quality
                 state.final_score = aggregate_final_score(state)

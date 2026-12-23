@@ -14,6 +14,7 @@ All notable changes to SynthEd are documented here.
 - Pin both CodeQL analysis steps to `v4.38.2`, retaining the current v4 release instead of reverting to `v4.37.3`.
 
 ### Added
+- Keep each course's midterm, assignment and forum scores per course in the new `SimulationState.course_records`, together with whether its midterm falls inside the simulated horizon, how many assignment slots were processed and whether the course has a forum. The engine rebuilds the records at the start of each term and rejects them as starting overrides. Nothing reads them yet: grades, outcomes, interaction records and exports are unchanged (#170).
 - **Long-horizon diagnostics:** add a reproducible engagement observer, bounded mechanism ablations, complete validation evidence across five seeds, and a staged plan for trajectory calibration. Production model coefficients are unchanged.
 
 ### Fixed
