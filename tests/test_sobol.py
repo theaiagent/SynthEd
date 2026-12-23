@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -309,6 +310,178 @@ class TestRanking:
         assert rankings[0].s1 == 0.0
         assert rankings[0].st == 0.0
         assert rankings[0].interaction == 0.0
+
+
+# ─────────────────────────────────────────────
+# Metric validity tests
+# ─────────────────────────────────────────────
+
+METRIC_NAMES = ("dropout_rate", "mean_engagement", "mean_gpa")
+N_METRIC_ROWS = 12  # 4 base samples * (1 parameter + 2)
+BAD_ROW = 5
+
+
+def _varying_outputs() -> list[dict]:
+    """Finite outputs in which every analysed metric varies between rows."""
+    return [
+        {"dropout_rate": i / 20, "mean_engagement": 0.3 + i / 100, "mean_gpa": 1 + i / 10}
+        for i in range(N_METRIC_ROWS)
+    ]
+
+
+def _analyzer_returning(monkeypatch, outputs: list[dict]) -> SobolAnalyzer:
+    """One-parameter analyzer whose simulations yield ``outputs``."""
+    analyzer = SobolAnalyzer(
+        n_students=10, parameters=(SobolParameter("config.employment_rate", 0.1, 0.9, "test"),),
+    )
+    monkeypatch.setattr(analyzer, "_run_simulations", lambda samples: outputs)
+    return analyzer
+
+
+class TestMetricValidity:
+    """Sobol indices exist only for finite outputs that vary between rows."""
+
+    @pytest.mark.parametrize("metric", ["dropout_rate", "mean_engagement", "mean_gpa"])
+    @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_output_stops_the_run(self, monkeypatch, metric, bad):
+        """One non-finite row must not become a ranking with zero importance."""
+        outputs = _varying_outputs()
+        outputs[BAD_ROW][metric] = bad
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+        with pytest.raises(ValueError, match=rf"{metric}.*non_finite.*\[{BAD_ROW}\]"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    @pytest.mark.parametrize("metric", ["dropout_rate", "mean_engagement", "mean_gpa"])
+    @pytest.mark.parametrize("constant", [0.0, 0.4])
+    def test_constant_output_stops_the_run(self, monkeypatch, metric, constant):
+        """Sensitivity to a constant output is undefined, not zero."""
+        outputs = [{**row, metric: constant} for row in _varying_outputs()]
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+        with pytest.raises(ValueError, match=rf"{metric}.*zero_variance"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    def test_output_count_must_match_the_sample_matrix(self, monkeypatch):
+        """Missing rows are an error even when SALib would accept the shorter design."""
+        analyzer = _analyzer_returning(monkeypatch, _varying_outputs()[:9])
+        with pytest.raises(ValueError, match="dropout_rate.*wrong_length"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    def test_missing_metric_is_reported_with_its_rows(self, monkeypatch):
+        outputs = _varying_outputs()
+        del outputs[BAD_ROW]["mean_gpa"]
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+        with pytest.raises(ValueError, match=rf"mean_gpa.*missing.*\[{BAD_ROW}\]"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    def test_every_metric_is_checked_before_the_first_analysis(self, monkeypatch):
+        """A bad last metric stops the run before any index is computed."""
+        outputs = _varying_outputs()
+        outputs[BAD_ROW]["mean_gpa"] = float("nan")
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+
+        def unexpected(*args, **kwargs):
+            """Stand in for the SALib analysis, which must not start."""
+            raise AssertionError("analysis started before every metric was checked")
+
+        monkeypatch.setattr(sobol_sensitivity.sobol_analyze, "analyze", unexpected)
+        with pytest.raises(ValueError, match="mean_gpa"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    @pytest.mark.parametrize("index_name", ["S1", "S1_conf", "ST", "ST_conf"])
+    def test_non_finite_computed_index_stops_the_run(self, monkeypatch, index_name):
+        """Finite outputs do not excuse a non-finite index computed from them."""
+        analyzer = _analyzer_returning(monkeypatch, _varying_outputs())
+        indices = {name: np.array([0.5]) for name in ("S1", "S1_conf", "ST", "ST_conf")}
+        indices[index_name] = np.array([np.nan])
+        monkeypatch.setattr(
+            sobol_sensitivity.sobol_analyze, "analyze", lambda *args, **kwargs: indices,
+        )
+        with pytest.raises(ValueError, match="dropout_rate.*non_finite.*output"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
+    def test_finite_varying_outputs_keep_their_indices(self, monkeypatch):
+        """Valid outputs reach SALib unchanged, in row order, for every metric."""
+        outputs = _varying_outputs()
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+        analysed = []
+        real_analyze = sobol_sensitivity.sobol_analyze.analyze
+
+        def recording_analyze(problem, values, **kwargs):
+            """Record the analysed vector and delegate to SALib."""
+            analysed.append(values.tolist())
+            return real_analyze(problem, values, **kwargs)
+
+        monkeypatch.setattr(sobol_sensitivity.sobol_analyze, "analyze", recording_analyze)
+        results = analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+        assert analysed == [[row[metric] for row in outputs] for metric in METRIC_NAMES]
+        assert [r.metric for r in results] == list(METRIC_NAMES)
+        for metric, result in zip(METRIC_NAMES, results):
+            expected = real_analyze(
+                analyzer._problem, np.array([row[metric] for row in outputs]),
+                calc_second_order=False,
+            )
+            assert result.s1 == tuple(expected["S1"])
+            assert result.st == tuple(expected["ST"])
+
+
+def _two_parameter_result(**changes) -> SobolResult:
+    """A valid two-parameter result with selected fields replaced."""
+    valid = SobolResult(
+        metric="dropout_rate", parameter_names=("a", "b"),
+        s1=(0.1, 0.5), s1_conf=(0.01, 0.01), st=(0.2, 0.6), st_conf=(0.01, 0.01),
+        n_simulations=16,
+    )
+    return replace(valid, **changes)
+
+
+class TestRankInputValidity:
+    @pytest.mark.parametrize("field", ["s1", "s1_conf", "st", "st_conf"])
+    @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_index_is_not_ranked(self, field, bad):
+        """Clipping negative noise must not turn an undefined index into zero."""
+        analyzer = SobolAnalyzer(n_students=10)
+        with pytest.raises(ValueError, match=rf"dropout_rate.*{field}\b.*non_finite.*\[1\]"):
+            analyzer.rank(_two_parameter_result(**{field: (0.1, bad)}))
+
+    @pytest.mark.parametrize("field", ["s1", "s1_conf", "st", "st_conf"])
+    @pytest.mark.parametrize("values", [(0.1,), (0.1, 0.2, 0.3)])
+    def test_index_count_must_match_the_names(self, field, values):
+        analyzer = SobolAnalyzer(n_students=10)
+        with pytest.raises(ValueError, match=rf"dropout_rate.*{field}\b.*wrong_length"):
+            analyzer.rank(_two_parameter_result(**{field: values}))
+
+    @pytest.mark.parametrize("names", [("a", "a"), ("a", "")])
+    def test_ambiguous_names_are_not_ranked(self, names):
+        """A ranking is used to select parameters by name."""
+        analyzer = SobolAnalyzer(n_students=10)
+        with pytest.raises(ValueError, match=r"dropout_rate.*invalid_names.*\[1\]"):
+            analyzer.rank(_two_parameter_result(parameter_names=names))
+
+
+def test_calibration_script_stops_before_optimization(monkeypatch, tmp_path):
+    """The command-line run fails, and starts no optimizer, on an invalid metric."""
+    import run_calibration
+
+    def unexpected(*args, **kwargs):
+        """Stand in for the optimization stage, which must not start."""
+        raise AssertionError("optimization started after an invalid Sobol metric")
+
+    def outputs_with_nan(self, samples):
+        """Varying outputs with one non-finite dropout rate."""
+        rows = [
+            {"dropout_rate": i / len(samples), "mean_engagement": i / len(samples), "mean_gpa": float(i)}
+            for i in range(len(samples))
+        ]
+        rows[BAD_ROW]["dropout_rate"] = float("nan")
+        return rows
+
+    monkeypatch.setattr(SobolAnalyzer, "_run_simulations", outputs_with_nan)
+    monkeypatch.setattr(run_calibration, "NSGAIICalibrator", unexpected)
+    monkeypatch.setattr(run_calibration, "OUTPUT_DIR", tmp_path / "calibration")
+    monkeypatch.setattr("sys.argv", ["run_calibration.py", "--quick"])
+    with pytest.raises(ValueError, match="dropout_rate.*non_finite"):
+        run_calibration.main()
+    assert list((tmp_path / "calibration").iterdir()) == []
 
 
 # ─────────────────────────────────────────────
