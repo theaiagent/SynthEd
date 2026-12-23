@@ -31,7 +31,7 @@ class KemberCostBenefit:
     _GPA_CB_FACTOR: float = 0.01             # cost-benefit sensitivity to perceived mastery
     _GPA_SCALE: float = 4.0                   # not read; the engine uses EngineConfig._GPA_SCALE
     _OC_FACTOR: float = 0.015              # opportunity cost pressure per week
-    _TIME_DISCOUNT_FACTOR: float = 0.008   # not read; there is no time-based CB erosion
+    _TIME_DISCOUNT_FACTOR: float = 0.008   # not read; there is no separate time-discount term
     _CLIP_LO: float = 0.05                   # cost-benefit lower bound
     _CLIP_HI: float = 0.95                   # cost-benefit upper bound
 
