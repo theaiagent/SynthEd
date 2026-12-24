@@ -1,5 +1,7 @@
 """
-Automatic parameter bounds generation for Sobol and Optuna analyses.
+Automatic parameter bounds generation for SobolAnalyzer and TraitCalibrator.
+
+NSGAIICalibrator cannot use these bounds: it always takes SOBOL_PARAMETER_SPACE.
 
 Generates SobolParameter entries programmatically from PersonaConfig defaults
 and engine/theory module constants, so the parameter space adapts when users

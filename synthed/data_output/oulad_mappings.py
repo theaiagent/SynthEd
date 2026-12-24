@@ -53,7 +53,8 @@ STUDENT_VLE_COLUMNS: tuple[str, ...] = (
 # Mapping constants
 # ─────────────────────────────────────────────
 
-# OULAD regions (UK-based, weighted by OULAD observed distribution)
+# OULAD regions. The weights are placeholders without a documented source; they are not
+# the observed OULAD distribution
 _OULAD_REGIONS: tuple[str, ...] = (
     "East Anglian Region", "East Midlands Region", "Ireland",
     "London Region", "North Region", "North Western Region",
@@ -120,17 +121,25 @@ def age_to_band(age: int) -> str:
 
 
 def gender_to_oulad(gender: str) -> str:
-    """Convert SynthEd gender to OULAD format."""
+    """Convert SynthEd gender to OULAD format.
+
+    Only ``"male"`` becomes ``"M"``; every other label, including ``"M"``, becomes ``"F"``.
+    """
     return "M" if gender == "male" else "F"
 
 
 def education_to_oulad(prior_education_level: str) -> str:
-    """Convert SynthEd education level to OULAD highest_education."""
+    """Convert SynthEd education level to OULAD highest_education.
+
+    The label order does not follow the model's order of prior education: ``associate``
+    becomes ``Lower Than A Level`` while ``high_school`` becomes ``A Level or Equivalent``.
+    ``No Formal quals`` and ``Post Graduate Qualification`` are never returned.
+    """
     return _EDUCATION_MAP.get(prior_education_level, "A Level or Equivalent")
 
 
 def select_region(rng: np.random.Generator) -> str:
-    """Select a UK region weighted by OULAD observed distribution."""
+    """Select a UK region using placeholder weights, independently of the student."""
     idx = rng.choice(len(_OULAD_REGIONS), p=_REGION_WEIGHTS)
     return _OULAD_REGIONS[idx]
 

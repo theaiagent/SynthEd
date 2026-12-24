@@ -42,7 +42,9 @@ class ReferenceStatistics:
     )
     employment_rate: float = 0.69
 
-    # Academic
+    # Academic. gpa_mean has two uses: reference for the *prior* GPA check and, in a
+    # benchmark profile, the NSGA-II target for mean *final* GPA. gpa_std is used by the
+    # check only
     gpa_mean: float = 3.03
     gpa_std: float = 0.75
     dropout_rate: float = 0.312

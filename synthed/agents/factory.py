@@ -30,9 +30,12 @@ class StudentFactory:
     """
     Generates a calibrated population of StudentPersona instances.
 
-    Attribute correlations reflect established theoretical relationships:
-    - Conscientiousness ↔ self-regulation (r ≈ 0.5, Bidjerano & Dai, 2007)
-    - Financial stress ↔ employment hours (positive)
+    Attribute correlations are motivated by theoretical relationships:
+    - Conscientiousness ↔ self-regulation (cited target r ≈ 0.5, Bidjerano & Dai, 2007;
+      the implemented formula gives r ≈ 0.60 at the default self_regulation_std and
+      changes with it)
+    - Financial stress ↔ SES and family responsibility (Bean & Metzner, 1985);
+      employment is sampled independently of it
     - Self-efficacy ↔ prior GPA + conscientiousness (Bandura, 1997)
     - Goal commitment ↔ motivation type (SDT; Deci & Ryan, 1985)
     - Perceived cost-benefit ↔ financial stress (inverse; Kember, 1989)
@@ -125,7 +128,7 @@ class StudentFactory:
             p=list(cfg.socioeconomic_distribution.values()),
         )
 
-        # Financial stress: correlated with SES and employment (Bean & Metzner)
+        # Financial stress: correlated with SES and family responsibility, not with employment
         ses_offset = {"low": 0.25, "middle": 0.0, "high": -0.20}[socioeconomic_level]
         family_offset = family_responsibility_level * 0.10
         financial_stress = float(np.clip(
@@ -137,6 +140,9 @@ class StudentFactory:
         prior_gpa = float(np.clip(
             self.rng.normal(cfg.prior_gpa_mean, cfg.prior_gpa_std), 0.0, 4.0
         ))
+        # Known limitation: prior education and years since last education are sampled
+        # independently of age, so some combinations are impossible (for example a gap
+        # longer than the student's age)
         prior_education = self.rng.choice(
             list(cfg.prior_education_distribution.keys()),
             p=list(cfg.prior_education_distribution.values()),
@@ -171,7 +177,7 @@ class StudentFactory:
             self.rng.normal(cfg.digital_literacy_mean, cfg.digital_literacy_std), 0.0, 1.0
         ))
 
-        # Self-regulation: correlated with conscientiousness (r ≈ 0.5)
+        # Self-regulation: correlated with conscientiousness (r ≈ 0.60 at the default std)
         self_regulation = float(np.clip(
             0.5 * big_five.conscientiousness
             + 0.5 * self.rng.normal(cfg.self_regulation_mean, cfg.self_regulation_std),
@@ -376,7 +382,7 @@ class StudentFactory:
                 g: sum(1 for p in personas if p.gender == g) / n
                 for g in set(p.gender for p in personas)
             },
-            # Disability (Rovai, 2003: accessibility)
+            # Disability (SynthEd accessibility factor)
             "disability_rate": sum(1 for p in personas if p.disability_severity > 0) / n,
             # External factors (Bean & Metzner)
             "employment_intensity_mean": float(np.mean([p.employment_intensity for p in personas])),

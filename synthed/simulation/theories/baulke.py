@@ -60,7 +60,7 @@ class BaulkeDropoutPhase:
     _TRIGGER_MISSED_STREAK: int = 3               # missed assignment streak trigger
     _TRIGGER_CB_THRESHOLD: float = 0.15           # cost-benefit "not worth it" trigger
     _TRIGGER_FINANCIAL_THRESHOLD: float = 0.7     # financial stress crisis trigger
-    _WITHDRAWAL_WEEK_FRACTION: float = 0.70       # fraction of semester for withdrawal deadline
+    _WITHDRAWAL_WEEK_FRACTION: float = 0.70       # deadline week = int(total_weeks * fraction), truncated
     _DECISION_RISK_MULTIPLIER: float = 0.28       # scales base_dropout_risk per trigger
 
     # ── memory impact values ──
@@ -214,7 +214,7 @@ class BaulkeDropoutPhase:
                 if state.perceived_cost_benefit < self._TRIGGER_CB_THRESHOLD:
                     triggers += 1  # Economic rationality: not worth it
                 if student.financial_stress > self._TRIGGER_FINANCIAL_THRESHOLD:
-                    triggers += 1  # Bean & Metzner: environmental crisis
+                    triggers += 1  # high financial stress (fixed persona trait)
                 if exhausted:
                     triggers += 1  # Gonzalez: academic exhaustion crisis
                 if (state.perceived_mastery_count >= self._TRIGGER_GPA_MIN_ITEMS

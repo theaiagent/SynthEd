@@ -19,6 +19,13 @@ def summary_statistics(
 ) -> dict[str, Any]:
     """Compute aggregate statistics from simulation states.
 
+    Pass, distinction, fail and withdrawn rates count each student's last outcome
+    label and divide by the number of students in ``states`` that have one; states
+    without an outcome are excluded with a warning. After a multi-semester run every
+    student has a label: those who left in an earlier semester keep ``"Withdrawn"``, and
+    the other labels come from the last semester. The rates then refer to the original
+    cohort; they are not pass rates per semester.
+
     Parameters
     ----------
     states:

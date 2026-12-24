@@ -114,7 +114,7 @@ Opens at `http://127.0.0.1:8080` by default. Environment variables:
 - **Engine Constants**: 70 advanced parameters in a slide-out panel
 - **Presets**: Default, High Risk, Low Dropout — one-click configuration
 - **Distributions**: 7 probability distributions with slider + numeric stepper, reactive sum validation (must equal 1.0)
-- **Run Simulation**: Produces 4 summary cards (Dropout Rate, Engagement, GPA, Validation) and 4 Plotly charts
+- **Run Simulation**: Produces 4 summary cards (Dropout Rate, Engagement, GPA, Validation) and 4 Plotly charts. The Engagement card is the final-week engagement of students who did not drop out, and the distribution, timeline and radar charts have the limits described under [Optional HTML/PDF Reports](#optional-htmlpdf-reports)
 - **Export/Import**: Save and load configurations as JSON
 
 **Security:** User-specified output paths are restricted to the working directory, JSON imports are capped at 512 KiB and student count at 10,000. An empty output field uses an operating-system temporary directory; the dashboard does not automatically remove it. Unexpected errors use a generic UI message. The dashboard has no built-in authentication and defaults to a local bind address.
@@ -185,6 +185,16 @@ Event calendars accept positive integer keys and canonical decimal strings such 
 
 Entries in `scheduled_events` are descriptive labels: they fill the week context's `event` key, which no model component reads, so changing them does not change results. Assignment and exam timing comes from the course definitions. `positive_events` entries do affect students: any non-empty entry slightly raises that week's recovery from academic exhaustion, and entries with a known event name also change engagement, social integration, cost-benefit or teaching presence. The withdrawal-deadline trigger of the Baulke process is computed as `int(total_weeks * 0.70)` (week 9 of 14) and does not follow the `registration_withdrawal_deadline` label, which is in week 10 of the default calendar.
 
+**Term length and courses:** the default course catalogue is a fixed 14-week calendar (midterm in week 7, final in week 14, assignments in weeks 2-13). It is not rescaled when you change `total_weeks`, and no warning is given:
+
+- With fewer than 14 weeks no final lies inside the run, so in the `"mixed"` and `"exam_only"` modes every student who does not withdraw is graded `Fail`.
+- With more than 14 weeks the additional weeks contain no assignment or exam.
+- With 7 weeks or fewer at most three of the four default positive events remain, because the orientation event shares week 1 with the next event and is replaced by it.
+
+If you change `total_weeks`, supply `courses` whose weeks fit the term. Course weeks and ids are not validated. A numeric `midterm_week`, `final_week` or `assignment_weeks` value that matches no week of the simulated term silently removes that assessment, while a string or `None` as `midterm_week` or `final_week` stops the run with a `TypeError`; a midterm in the same week as the final leaves the course without a final. Course ids must be unique; a repeated id is accepted at construction and stops the run with a `ValueError` only when a final is graded.
+
+`Course.weekly_workload_hours`, `Course.num_assignments` and `Course.difficulty` are descriptive and do not change results; assignment slots come from `assignment_weeks`. An empty `courses` list and an empty dictionary for `positive_events` or `scheduled_events` mean "use the defaults", not "none". For a run without positive events, pass a single entry in a week beyond the simulated term. The `ODLEnvironment` constructor also accepts event weeks of zero or below, but `PipelineConfig.from_dict()` rejects them, so such a configuration can be saved and not reloaded.
+
 ### Theory Protocol (Developer)
 
 Theory modules implement a phase-based protocol for engine dispatch:
@@ -208,10 +218,10 @@ from synthed.agents.persona import PersonaConfig
 config = PersonaConfig(
     employment_rate=0.69,           # fraction employed (0-1)
     has_family_rate=0.52,           # family responsibilities
-    financial_stress_mean=0.55,     # mean financial stress (0-1)
+    financial_stress_mean=0.55,     # centre for middle SES without family duties (0-1); see below
     prior_gpa_mean=2.3,             # mean prior GPA (0-4)
     digital_literacy_mean=0.50,     # mean digital literacy (0-1)
-    self_regulation_mean=0.42,      # mean self-regulation (0-1)
+    self_regulation_mean=0.42,      # one of two components of self-regulation (0-1); see below
     dropout_base_rate=0.46,         # base dropout risk scaling (0.01-1.0)
     disability_rate=0.10,           # fraction with disability (0-1)
 )
@@ -219,6 +229,13 @@ config = PersonaConfig(
 pipeline = SynthEdPipeline(config=PipelineConfig(persona_config=config, seed=42))
 report = pipeline.run(n_students=300)
 ```
+
+Two of these names do not give the population mean of the generated attribute:
+
+- **Self-regulation** is `0.5 * conscientiousness + 0.5 * Normal(self_regulation_mean, self_regulation_std)`, clipped to [0.05, 0.95]. The population mean is about `0.25 + 0.5 * self_regulation_mean` (0.46 at the default 0.42) and the SD is about 0.125 at the default `self_regulation_std` of 0.20. A change of 0.10 in the parameter therefore moves the mean by about 0.05.
+- **Financial stress** uses `financial_stress_mean` as the centre for a middle-SES student without family responsibilities. Low SES adds 0.25, high SES subtracts 0.20 and family responsibility adds 0.10 times its level; the value is then clipped to [0, 1]. At the defaults the population mean is about 0.60, and about 5% of students (about 15% of low-SES students) have exactly 1.0.
+
+These figures were measured on populations of 5,000 students at seeds 42, 7 and 123.
 
 ### Matching Your Institution
 
@@ -281,12 +298,12 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `scale` | `GradingScale.SCALE_100` | Label reported as `grading_scale` in the summary; grades, thresholds and outcomes do not change with it |
+| `scale` | `GradingScale.SCALE_100` | Label reported as `grading_scale` in the summary; simulated grades, thresholds and outcomes do not change with it (only the standalone `compute_grade()` converts to it) |
 | `distribution`, `dist_alpha`, `dist_beta`, `noise_std` | `"beta"`, `5.0`, `3.0`, `0.05` | Used only by the standalone helpers `sample_base_quality()` and `compute_grade()`, which the simulation does not call; changing them has no effect on results |
 | `midterm_weight` | `0.4` | Midterm contribution to semester grade (`"mixed"` mode only) |
 | `final_weight` | `0.6` | Final exam contribution to semester grade (`"mixed"` mode only) |
-| `pass_threshold` | `0.64` | Minimum transcript score to pass |
-| `distinction_threshold` | `0.73` | Minimum transcript score for distinction |
+| `pass_threshold` | `0.64` | Minimum transcript score to pass; with `grading_method="relative"` it is compared with the t-score divided by 100, not with a transcript score |
+| `distinction_threshold` | `0.73` | Minimum transcript score for distinction; with `grading_method="relative"` it is compared with the t-score divided by 100 |
 | `grade_floor` | `0.45` | Floor applied to transcript GPA (not perceived mastery) |
 | `assessment_mode` | `"mixed"` | `"mixed"` (midterm + final), `"continuous"` (complete weighted component aggregate; the final is not part of the grade), or `"exam_only"` (final only) |
 
@@ -297,9 +314,11 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 
 **Continuous assessment:** Continuous grading returns the complete weighted component aggregate. Outer midterm/final weights and `final_score` are ignored in this calculation; explicit eligibility and hurdle requirements still apply. The components are the exam, assignment and forum scores weighted by `midterm_components`, with `missing_policy` deciding how empty components count. `midterm_weight` and `final_weight` keep their configured values (they must still sum to 1) and take effect again if `assessment_mode` is changed to `"mixed"`. A `"final"` hurdle still fails a student without a final. Earlier versions multiplied this aggregate by `midterm_weight`, so continuous grades (and, under absolute grading, outcomes) differ from them; the default `pass_threshold` and `distinction_threshold` were not re-derived for the continuous scale.
 
-**Several finals in one semester:** each course's final is kept per course, and the semester final is the equally weighted mean of the finals the student actually sat within the simulated horizon. A final that was expected but not sat is recorded as missing (`final_courses_expected` lists it, `final_scores_by_course` has no entry for it); it is not counted as zero and `missing_policy` does not apply to it, because a student who did not sit an exam has no result for it. A student who sat one of several finals is therefore graded on that one alone. If none was taken there is no semester final, and modes that require one (`"mixed"`, `"exam_only"`) give `Fail`. Finals outside the horizon are not expected, so the aggregate of a shortened run describes only that horizon. Equal weighting is a design decision, not an empirical coefficient; the model has no course credits. The OULAD export's exam score rows are per course and do not mean the same thing as this semester aggregate. Semester grades differ from earlier versions only for students who sat more than one final (their finals are averaged instead of the last one processed being used). Under absolute grading the same holds for outcomes; under relative grading the cohort mean and SD move, so other students' outcomes can change too. Nothing was recalibrated.
+**Several finals in one semester:** each course's final is kept per course, and the semester final is the equally weighted mean of the finals the student actually sat within the simulated horizon. A final that was expected but not sat is recorded as missing (`final_courses_expected` lists it, `final_scores_by_course` has no entry for it); it is not counted as zero and `missing_policy` does not apply to it, because a student who did not sit an exam has no result for it. A student who sat one of several finals is therefore graded on that one alone. If none was taken there is no semester final, and modes that require one (`"mixed"`, `"exam_only"`) give `Fail`. Finals outside the horizon are not expected, so the aggregate of a shortened run describes only that horizon. If no final at all lies inside the horizon, modes that require one grade every student who does not withdraw as `Fail`. Equal weighting is a design decision, not an empirical coefficient; the model has no course credits. The OULAD export's exam score rows are per course and do not mean the same thing as this semester aggregate. Semester grades differ from earlier versions only for students who sat more than one final (their finals are averaged instead of the last one processed being used). Under absolute grading the same holds for outcomes; under relative grading the cohort mean and SD move, so other students' outcomes can change too. Nothing was recalibrated.
 
 **Midterm requirements:** a midterm requirement is checked only when a midterm rule is configured, that is `exam_eligibility_threshold`, or `dual_hurdle=True` with a `"midterm"` entry in `component_pass_thresholds`. Without one, an `"exam_only"` run grades students even if no midterm work exists, for example when the final comes before the midterm. `"mixed"` and `"continuous"` grades always use the midterm components: with `missing_policy="redistribute"` and no component score there is no grade and the outcome is `Fail`. With one, the student needs at least one score in a midterm component of positive weight. If there is none, a student who has not withdrawn gets `Fail` under every `missing_policy` (a withdrawn student stays `Withdrawn`), even for a threshold of `0`: missing evidence is not a zero, so `grade_floor` cannot lift it over the threshold. A real score of `0.0` is evidence and is floor-adjusted as usual. A `"final"` hurdle likewise fails a student without a final.
+
+`component_pass_thresholds` reads only the keys `"midterm"` and `"final"`; any other key is accepted and ignored. Hurdle and eligibility thresholds are not range-checked. They are compared with floor-adjusted scores (`grade_floor + (1 - grade_floor) * raw`), so use values in [0, 1]. A threshold at or below `grade_floor` is met by every student who has a score for that component; a student without one still fails.
 
 ### Relative Grading (Curve-Based)
 
@@ -338,6 +357,9 @@ settings makes the default curve a transfer estimate, flagged in the report.
 `population_size_match` separately checks the measured N=500 cohort size; other
 sizes are flagged with low coverage confidence because peer interactions can change.
 Seed variation also affects observed results; targeting is not a guarantee.
+Targets that map to a base rate between 0.010 and 0.025 tend to come out below the
+midpoint, because the individual risk floor makes `dropout_base_rate` inactive below
+about 0.014; see [what the calibration estimates](DROPOUT_TARGETING.md#what-the-calibration-estimates).
 
 | Duration | Archived cumulative dropout, no targeting | Archived mean dropout with a 30–45% target |
 |----------|------------------------------------------|----------------------------------|
@@ -362,6 +384,13 @@ For multi-semester runs, `semester_summary` separates dropout among students who
 entered each semester from cumulative dropout relative to the initial cohort.
 The cumulative rate cannot decrease; the conditional semester rate can rise or fall.
 
+In a multi-semester run, `pass_rate`, `distinction_rate` and `fail_rate` in
+`simulation_summary` count the students who hold that label at the end of the last
+semester, divided by the original cohort. Students who left earlier count as
+`Withdrawn`, so `withdrawn_rate` equals `dropout_rate`. These are not pass rates per
+semester or per registration; leave the reference `pass_rate` and `distinction_rate`
+unset for multi-semester runs.
+
 **Validation grades:** A/B grades summarize the fraction of executed checks that
 pass. They do not establish external validity or realistic multi-year retention.
 With targeting enabled, the dropout check uses the requested range as its reference.
@@ -385,7 +414,7 @@ report = pipeline.run(n_students=300)
 |-------------|--------|
 | Academic integration | Theory-facing weekly engagement history |
 | Social integration (70% retained) | Memory/event log |
-| Engagement (+0.05, capped at 0.80) | Missed assignments streak |
+| Engagement (+0.05, capped at 0.80; values above 0.80 are reduced to 0.80) | Missed assignments streak |
 | Dropout phase (regressed by 1, minimum 0) | |
 | Cost-benefit (+0.03, clipped to [0.01, 0.95]) | |
 | Prior GPA (60% earned transcript GPA + 40% prior GPA) | |
@@ -399,10 +428,16 @@ report = pipeline.run(n_students=300)
 `network_link_decay` is an absolute amount, not a percentage. In measured
 default runs (N=200, seeds 42, 7 and 123) every link was weaker than 0.30 at the
 semester break, so the break removed all of them and the next semester started with an empty peer network.
+The same was measured with 500 and 1,000 students. The largest strength at the first
+break was 0.08, 0.05 and 0.05 with 200 students (mean 0.06), 0.11, 0.08 and 0.10 with 500 (mean 0.10)
+and 0.17, 0.10 and 0.12 with 1,000 (mean 0.13). Strengths tend to grow with cohort size, so
+links could survive in larger cohorts.
 
 The SDT needs and the current motivation type are initialized again from the
 carried-over persona, and the persona's `base_dropout_risk` and
-`base_engagement_probability` are recomputed from its updated attributes.
+`base_engagement_probability` are recomputed from its updated attributes. The
+motivation type is then replaced in week 1 of every semester by the rule described
+under [Output Files](#-output-files).
 
 Validation concatenates observed engagement histories across terms separately and
 uses the full simulation horizon for global dropout weeks. Theory state continues
@@ -472,7 +507,7 @@ To vary other parameters, pass a non-empty selection as `parameters`. Only `para
 
 #### 2. NSGA-II Multi-Objective Calibration
 
-Explores the Pareto front for the dropout and GPA objectives jointly, rather than collapsing them into a single weighted loss. The knee-point of the front is the recommended compromise solution.
+Explores the Pareto front for the dropout and GPA objectives jointly, rather than collapsing them into a single weighted loss. The knee-point is the point selected by the [implemented rule](CALIBRATION_METHODOLOGY.md#strengthening-re-evaluation-and-replication), not a proven optimum.
 
 ```python
 from synthed.analysis.nsga2_calibrator import NSGAIICalibrator
@@ -492,13 +527,17 @@ print(f"Pareto front: {len(result.pareto_front)} solutions")
 print(f"Knee-point dropout error: {result.knee_point.dropout_error:.4f}")
 ```
 
-This example reuses the full `rankings` from the Sobol example. Like the CLI, selection excludes fixed `config.*` and `inst.*` candidates and includes four GPA-related parameters within the 20-parameter budget. Truncating the rankings before filtering can leave fewer than 20 parameters. This API example runs one optimizer seed; the CLI also performs Pareto re-evaluation and final validation. For a parallel API run, place the entire analysis entry point under `if __name__ == "__main__":` before increasing `n_workers`; this is required for process spawning on Windows. The CLI already supplies this guard.
+This example reuses the full `rankings` from the Sobol example. Like the CLI, selection excludes fixed `config.*` and `inst.*` candidates and force-includes four grading-related parameters within the 20-parameter budget. Three of them change mean GPA; `grading.pass_threshold` changes only the outcome labels and affects neither objective nor any constraint, so its value in a solution is arbitrary. Truncating the rankings before filtering can leave fewer than 20 parameters. This API example runs one optimizer seed; the CLI also performs Pareto re-evaluation and final validation. For a parallel API run, place the entire analysis entry point under `if __name__ == "__main__":` before increasing `n_workers`; this is required for process spawning on Windows. The CLI already supplies this guard.
+
+`NSGAIICalibrator.run()` and the helpers `select_nsga2_parameters()` and `select_top_parameters()` look up ranked names in `SOBOL_PARAMETER_SPACE`. A ranked name outside that space is dropped without a message, and the optimizer uses the built-in bounds, not the bounds that were screened.
 
 The standard invocation (two optimizer seeds, Pareto re-evaluation and ten-seed validation) is wired up in `run_calibration.py`. Some validation seeds overlap optimization/re-evaluation seeds, so this is not a fully held-out evaluation. Run the configured workflow with:
 
 ```bash
 python run_calibration.py --workers 8
 ```
+
+With more than one worker, a single failed trial currently stops the search for that optimizer seed; see [failure behavior](CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior).
 
 This is a substantial computation: 512 Sobol base samples across 68 parameters, followed by 62,000 trials per optimizer seed. `--quick` reduces the Sobol/optimization budget but still runs validation; runtime depends on hardware. Running it from current `main` does not reproduce an older release unless the model revision, dependencies and inputs also match.
 
@@ -529,6 +568,19 @@ print(f"GPA: {result.target_gpa:.3f} -> {result.achieved_gpa:.3f}")
 
 Compare a calibrated parameter dict with OULAD reference metrics and receive a pass/fail grade per check. The helper defaults to a validation-module subset, but it does not verify how the supplied parameters were fitted. The preceding all-module `extract_targets("oulad/")` example is not a held-out design.
 
+Four scalar checks are made; no distributions are compared:
+
+| Check | Tolerance |
+|-------|-----------|
+| `dropout_rate` | absolute difference of at most 0.10 |
+| `gpa_mean` | relative error of at most 20% |
+| `engagement_cv` | relative error of at most 30% |
+| `score_mean_approx` | relative error of at most 15% |
+
+`score_mean_approx` is the simulated mean GPA times 25, so it repeats the GPA comparison on the 0-100 scale and the grade rests on three separate simulated quantities. The tolerances are conventions without an empirical source. For `dropout_rate`, the report field `relative_error` holds the absolute difference.
+
+`TraitCalibrator` and `validate_against_oulad` share the defaults `n_students=200` and `seed=42`, so a call with the defaults replays the simulation of the selected calibration trial. Pass a `seed` that was not used in calibration, better several. `report.calibration_modules` is always the constant `CALIBRATION_MODULES`; it does not record which modules your targets came from.
+
 **Selection and split limitation:** `extract_targets(oulad_dir, modules=..., presentations=...)` selects `studentInfo` rows by module and, optionally, by presentation, and reads scores and clicks only for those (module, presentation, student) enrollments. `None` selects every value of a dimension, an empty set selects nothing, and both filters must match. Scores carry no module of their own, so their ownership is resolved through `assessments.csv`. One enrollment is one observation: the mean of its numeric scores, and its mean clicks over the days it has rows for, without filling other days with zero. An enrollment with many assessments therefore weighs the same as one with few, and an enrollment without scores or clicks is left out of that distribution only. Score and GPA targets therefore describe assessed enrollments, a group that can withdraw less often than the whole selection, while the dropout rate uses every selected enrollment. `n_students` and the dropout, disability and gender denominators count enrollments; it is not the size of the score or engagement sample. An empty selection, or a selection without numeric scores or without VLE rows, raises `ValueError`. `validate_against_oulad` applies the same rules through `validation_modules` and `validation_presentations`; use `CALIBRATION_MODULES` and `VALIDATION_MODULES` from `synthed.analysis.oulad_validator` consistently. A module or presentation split separates records, not people: the same learner can appear on both sides, so a claim about unseen students also needs disjoint student IDs. Targets differ from those computed by earlier versions and are not comparable with earlier calibrations. The stored reference `gpa_mean` 3.03 and `gpa_std` 0.75 (`ReferenceStatistics`) were derived from assessment rows of all modules, not from enrollment means, and are not recomputed here. The following example performs a reference comparison on the supplied directory and does not establish independence.
 
 ```python
@@ -538,13 +590,14 @@ report = validate_against_oulad(
     calibrated_params=result.best_params,
     oulad_dir="oulad/",
     n_students=200,
+    seed=7,  # not the calibration seed (default 42)
 )
 print(f"Grade: {report.grade} ({report.passed_count}/{report.total_count})")
 ```
 
 #### auto_bounds — adaptive parameter space
 
-When you change `PersonaConfig` defaults, use `auto_bounds()` to generate matching parameter bounds for Sobol or NSGA-II custom runs.
+When you change `PersonaConfig` defaults, use `auto_bounds()` to generate matching parameter bounds for `SobolAnalyzer(parameters=...)` or `TraitCalibrator(parameters=...)`. NSGA-II cannot use them: `NSGAIICalibrator` has no parameter-space argument and always takes names and bounds from `SOBOL_PARAMETER_SPACE`.
 
 ```python
 from synthed.analysis.auto_bounds import auto_bounds
@@ -621,7 +674,16 @@ The two student tables are written from `SimulationState.courses_enrolled`, the 
 
 `id_student` comes from one map shared by `studentInfo`, `studentRegistration`, `studentAssessment` and `studentVle`. A `display_id` of the form `S-<digits>` or bare ASCII digits with a value above zero is kept when no other exported student has the same number. Students whose display id is empty, malformed, zero or shared get the smallest unused positive integers in ascending order of their internal UUID string, so `0` is never written. The mapping does not depend on input order as long as the UUIDs and display ids are the same, but fallback numbers can change when students are added to or removed from the export, so they are not stable across cohorts. A kept number changes too when an added student claims the same number. Kept and fallback ids are not marked, and a fallback id can equal another student's display number, so join `id_student` to `display_id` only when every display id is a unique positive number, which holds for `StudentFactory` populations. Ids are unique within one export only: every factory population starts at `S-0001`, so add a run key before pooling exports. The order of the student list does not change the map, but it does change the randomly drawn `region`, `imd_band` and `date_registration` values. `export_all()` raises `ValueError` before writing when a student UUID is repeated, when the states do not belong exactly to the exported students, or when a record belongs to a student who is not exported. `student_id_to_int()` in `oulad_mappings` is kept as a plain conversion helper; the exporter no longer uses it, and by itself it guarantees no uniqueness.
 
-This is schema compatibility. Region/IMD categories and click counts use mappings or heuristics, so exported values are not empirically equivalent to OULAD. The exporter builds one presentation and assessment catalog from the environment, so OULAD export supports `n_semesters=1` only.
+This is schema compatibility. Region/IMD categories, `highest_education` and click counts use mappings or heuristics, so exported values are not empirically equivalent to OULAD. In particular:
+
+- **Scores:** `studentAssessment.score` is the raw `quality_score` times 100, before `grade_floor`. It is not on the scale of `final_result`, `final_gpa` or the GPA calibration target: with the defaults, the pass and distinction thresholds of the semester grade correspond to 34.5 and 50.9 on this raw scale. Neither the level nor the spread of the scores is comparable with real OULAD scores.
+- **Education:** `high_school` becomes `A Level or Equivalent`, `associate` becomes `Lower Than A Level` and `bachelor` becomes `HE Qualification`. The order of the labels therefore does not follow the model's order of prior education, and `No Formal quals` and `Post Graduate Qualification` are never written.
+- **Gender:** only the persona label `male` is written as `M`; every other label, including `M`, is written as `F`. Use the labels `male` and `female` when exporting.
+- **Placeholder columns:** `region` is drawn independently of the student, with weights that have no documented source. `imd_band` is uniform within the bands assigned to the socioeconomic level, uses the label `10-20%` where OULAD writes `10-20`, and is never blank. `date_registration` is uniform from -180 to -11. `num_of_prev_attempts` and `is_banked` are always 0. The age band `55<=` does not occur with the default age range.
+- **Shared random numbers:** the exporter's generator starts from the same state as the persona generator. The first student's region and gender, for example, come from the same random number. Do not analyze `region`, `imd_band` or `date_registration` against persona attributes.
+- **Dates:** only logins have a time within the week. Forum and live-session clicks are dated on the first day of their week. `date_submitted` is always the first day of the assessment's week, the same date as in `assessments.csv` (where the final's date is blank), so lateness cannot be derived from the OULAD tables; it is available as `is_late` in `interactions.csv`.
+
+ The exporter builds one presentation and assessment catalog from the environment, so OULAD export supports `n_semesters=1` only.
 
 Requesting it together with `n_semesters > 1` raises `ValueError` at the start of `run()`, before students are generated and before any directory, CSV or report is written; an existing output directory is left as it was. The dashboard's pre-flight check reports the same combination as an error, so the run does not start. `OuladExporter.export_all()` applies the same limit to data passed to it directly: a record whose `metadata["semester"]` is anything but the integer `1`, or a record week or `dropout_week` outside `1..environment.total_weeks`, is rejected with the student, field and value before the `oulad/` directory is created. Records are never dropped, re-dated or relabelled to make an export fit. Multi-semester export needs a presentation and date design of its own, tracked in [TRACK-04](https://github.com/theaiagent/SynthEd/issues/145).
 
@@ -648,7 +710,7 @@ python run_pipeline.py --n 100 --llm
 - **Providers:** OpenAI, Ollama (`--base-url`), any OpenAI-compatible API
 - **Cost control:** `--cost-threshold 2.0` prompts if the pre-run estimate exceeds $2. Without a confirmation callback, library mode skips enrichment above the estimate threshold. This is not a hard spending cap; built-in pricing and token estimates may differ from the provider's actual billing, especially for custom models
 - **Cache:** 7-day TTL, 10K-entry LRU eviction
-- **Current scope:** Backstories do not feed back into simulation mechanics. Dropout, engagement, and GPA are computed from persona attributes and theory modules. Future LLM-augmented mode will use backstories as agent context for generating forum posts and assignment text.
+- **Current scope:** Backstories do not feed back into simulation mechanics. Dropout, engagement, and GPA are computed from persona attributes and theory modules. Enabling enrichment nevertheless changes the numeric cohort for a given seed, even if every LLM call fails, because the prompt templates are chosen with the persona generator's random numbers. A run with `--llm` and a run without it at the same seed are different cohorts and must not be compared as a pair. A run whose enrichment was skipped by the cost check has the cohort of a run without `--llm`. Future LLM-augmented mode will use backstories as agent context for generating forum posts and assignment text.
 
 ---
 
@@ -657,12 +719,22 @@ python run_pipeline.py --n 100 --llm
 | File | Description | Key Columns |
 |------|-------------|-------------|
 | `students.csv` | Initial persona attributes | student_id, display_id, age, personality traits |
-| `interactions.csv` | Timestamped LMS events | student_id, week, interaction_type, quality_score |
+| `interactions.csv` | LMS events by week; only logins have a time within the week | student_id, week, interaction_type, quality_score |
 | `outcomes.csv` | Final results | student_id, has_dropped_out, final_gpa, final_engagement |
 | `weekly_engagement.csv` | Time series | student_id, week-by-week scores |
 | `pipeline_report.json` | Configuration summary, simulation metrics and executed validation results | |
 
+In `students.csv`:
+
+- `age`, `prior_education_level` and `years_since_last_education` are sampled independently of each other. This is a known limitation: in populations of 5,000 students at seeds 42, 7 and 123, the gap implied leaving education before age 15 in 6.9%, 6.6% and 6.1% of the rows (mean 6.5%) and was longer than the student's age in 0.24%, 0.08% and 0.10% (mean 0.14%). Do not combine these columns.
+- `enrolled_courses` is the course load the persona requests, from 1 to 6, not the number of courses simulated. The engine enrols a student in at most the courses that exist. With the default four courses, 11.5%, 10.8% and 10.1% of the same populations (mean 10.8%) request 5 or 6 and are simulated with 4. The number of courses active at the end is `courses_active_count` in `outcomes.csv`; the term-start enrolment is the number of `studentRegistration` rows per student in the OULAD export.
+- `motivation_type` is a persona trait. It acts through base engagement, base dropout risk and goal commitment.
+
+`final_motivation_type` in `outcomes.csv` is not a continuation of `motivation_type`. It is recomputed every week from the composite of the three SDT needs (`intrinsic` from 0.60, `extrinsic` from 0.35, otherwise `amotivation`), and the persona's type is replaced in week 1. These thresholds are modeling assumptions. In default runs with 1,000 students at seeds 42, 7 and 123, 95.4%, 93.9% and 93.8% of the students (mean 94.4%) were `extrinsic` after week 1, and 74.2%, 75.2% and 72.1% of those who did not withdraw (mean 73.8%) ended as `amotivation`.
+
 In `interactions.csv`, the `quality_score` cell is filled for the three scored event types `assignment_submit`, `exam` and `forum_post`, including a real score of `0.0`. For every other event type (`lms_login`, `forum_read`, `live_session`, and any other type) the cell is empty, which means "not scored", never "scored zero". A `forum_post` score is the engine's quality observation of a social interaction, not an examination mark, so analyses should separate rows by `interaction_type` before averaging. `quality_score` is the raw 0-1 score before `grade_floor` is applied, rounded to two decimals, so `0.0` means a score that rounds to 0.00 and the column is not comparable with `pass_threshold` or `final_gpa`. A missed assignment or an exam not taken writes no row, so a mean of `quality_score` describes submitted work only and is not the student's grade; with the default `missing_policy="zero"` the semester grade counts missed assignments as 0 (except in `exam_only` mode, which ignores assignments), while `final_gpa` averages submitted assignments and exams taken only. Earlier versions wrote real zeros as empty cells, so in files from runs that produced zero scores (for example with a high `late_penalty`) means that skip blanks are biased upward; default runs at seeds 42, 7 and 123 produced none. Existing files are not corrected: run the simulation again with the same configuration and seed to export the zeros, and replace the whole set of output files, because `student_id` values are new in every run (match earlier files by `display_id`). The events are reproduced only if the simulation code and dependencies are also unchanged.
+
+`timestamp_offset_hours` is modeled for `lms_login` only. For every other event type it is `0.0`, which means "not simulated", not "at the start of the week".
 
 `duration_minutes` is never negative and a `forum_post` has a `post_length` of at least 1. Forum-post duration, live-session duration and `post_length` are normal draws; a draw below the limit is written as the limit (`0.0` minutes, a length of `1`) and nothing is drawn again, so the random stream is the same as without the limit. The rest of the run is the same too: `post_length` is also read by the deep-post rule of the Community of Inquiry module, and a length of `1` stays below its default threshold of 100. Only a run that sets this threshold below 1, which a custom `garrison._DEEP_POST_MIN_LENGTH` parameter can do, differs: there a post written with length `1` counts as a deep post. For `forum_post` and `live_session` a duration of `0.0` means a draw under 0.05 minutes or below zero; for `forum_read` it means a draw under 0.05 minutes. `assignment_submit` and `exam` rows always carry `0.0`, because no duration is simulated for them. Earlier versions wrote the draw as it was, so a default `interactions.csv` could hold negative forum-post durations and post lengths below 1: 0.43%, 0.51% and 0.62% of the forum posts with 1,000 students (mean 0.52%) and 1.49%, 1.04% and 0.73% with 200 students (mean 1.09%), at seeds 42, 7 and 123. Existing files are not corrected; in them, treat a negative `duration_minutes` as `0.0` and a `post_length` below 1 as `1` to obtain the values now written.
 
@@ -705,6 +777,14 @@ document.save_pdf("output/report.pdf")
 
 Chromium is used for chart images as well as PDF rendering. The `detailed` option is reserved for future use.
 
+Read the figures of the report with these limits in mind. The first three also apply to the dashboard:
+
+- **Mean Engagement** is the final-week engagement averaged over students who did not drop out. Their mean over the whole term is about twice as high in default runs.
+- **Distribution charts:** the engagement and GPA histograms and the report's age histogram are random draws from a normal distribution with a mean and an SD, using a fixed seed. The dropout timeline is a normal curve computed from the mean and SD of the dropout week. None of them shows the simulated students. The GPA histogram uses a fixed SD of 0.6, about 3.5 times the simulated SD (0.16 to 0.18 in default runs). Use `students.csv`, `outcomes.csv` and `weekly_engagement.csv` for real distributions.
+- **Validation radar:** checks are grouped by fragments of their names, not by the levels in the [Validation Suite](THEORY.md#-validation-suite). The fragment `age` also matches `engagement`, so with the default checks the "Demographics" axis contains ten correlation and trajectory checks and no "Correlations" axis is drawn. "Temporal" holds only the early-attrition check, k-anonymity is under "Other", and a "Privacy" axis appears only with backstories and then holds the backstory checks. Use the results table for the individual checks.
+- **Semesters:** the header is derived from the length of one term divided by 14 weeks, so it shows 1 for every run with 14-week terms, whatever `n_semesters` is. The dropout timeline is likewise compressed into the weeks of one term. For multi-semester timing use `dropout_week` in `outcomes.csv`, which counts weeks over the whole run.
+- **Gender chart:** only the keys `male` and `female` are shown. A missing key is replaced by 55% or 45%.
+
 ---
 
 ## 🔧 Customization
@@ -729,6 +809,8 @@ Save this CLI profile as `institution.json`, then run `python run_pipeline.py --
 ```
 
 `--config` reads `persona_config`, `reference_statistics` and selected `simulation` fields (`n_students`, `seed`, `use_llm`, `llm_model`). Simulation values in the file override the corresponding CLI arguments. It does not load a full `PipelineConfig.to_dict()` export; use the Python API for institutional, grading, engine, carry-over or multi-semester configuration. The dashboard's own JSON import/export format is also separate.
+
+The age row of the validation fails for this example: the generated ages start at 22, while the reference is a normal distribution with mean 32 and the default SD of 8. See [Low validation grade](#low-validation-grade).
 
 ### Override Engine Constants
 
@@ -761,6 +843,8 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
     engine_config=custom_cfg, output_dir="./output", seed=42,
 ))
 ```
+
+`EngineConfig` checks only the order of three pairs of constants, the sums of the assignment-quality and exam-quality weights, the upper limit of 1 for the sum of the submission weights, and the sign of some constants. Most other NaN, infinite or out-of-range values are accepted, for example `_EXAM_TAKE_HIGH_ENG_PROB` above 1. `_ENGAGEMENT_CLIP_LO` and `_ENGAGEMENT_CLIP_HI` bound the individual weekly engagement update only: the peer step that follows uses fixed bounds of 0.01 and 0.99, so recorded engagement can lie outside a narrower range set here. The same two constants are also applied to Community of Inquiry social presence after the peer step.
 
 ### Parameter Naming Convention
 
@@ -879,7 +963,9 @@ ValueError: employment_rate must be between 0.0 and 1.0, got 1.5
 ValueError: gender_distribution must sum to 1.0, got 0.9000
 ```
 
-**Context:** Any categorical distribution (gender, motivation, socioeconomic, education, device, goal, learning style) must sum to 1.0 (tolerance: 0.01).
+**Context:** Any categorical distribution (gender, motivation, socioeconomic, education, device, goal, learning style) must sum to 1.0. The configuration check accepts a sum within 0.01 of 1, but population generation needs non-negative probabilities that sum to 1 within floating-point accuracy and otherwise stops with numpy's `Probabilities do not sum to 1` or `Probabilities are not non-negative`.
+
+The category names of the socioeconomic, prior-education and motivation distributions are fixed; another name stops generation with a `KeyError`. Other gender labels are generated, but only `male` and `female` are carried through the OULAD export. `age_range` must be given as (minimum, maximum); a reversed pair is accepted and gives a wrong age distribution. The maximum itself is not reached.
 
 **Action:**
 ```python
@@ -903,6 +989,10 @@ config = PersonaConfig(
 2. If using custom config, provide matching `ReferenceStatistics`
 3. Check `pipeline_report.json` for per-test details and assessment coverage. `not_assessed` checks carry a reason and null measurements; they are excluded from the grade. With no assessed checks the grade is N/A.
 
+With the shipped references, single-semester runs of 14 weeks fail three rows for reasons that neither step 1 nor your cohort size changes: `age_distribution`, `gpa_distribution` and `dropout_early_attrition`. They failed in all nine default runs (N=200, 500 and 1,000, seeds 42, 7 and 123) and in all six runs of the `default` benchmark profile (N=200 and 1,000, same seeds). At most 19 of the 22 assessed checks then pass, which is grade B. Setting the prior-GPA reference to the generator's values (`gpa_mean=2.3`, `gpa_std=0.8`) gave 20 of 22 and grade A at N=200 for the three seeds.
+
+Step 2 does not solve the age row: it compares whole-year, right-skewed ages with a normal distribution. A reference with the generator's own mean and SD (28.07 and 5.9) was still rejected at all three seeds with 500 and with 1,000 students; with 200 students it passed at seed 42 only. See [Validation Suite](THEORY.md#-validation-suite).
+
 > **Why:** With N < 100, stochastic variance dominates. The validator uses scale-adjusted alpha for N > 500 to prevent overpowered tests.
 
 `ReferenceStatistics` requires finite numeric rates in [0, 1] for employment, dropout, pass and distinction. Only pass/distinction may be `None`. A 0% or 100% employment reference (or dropout reference with `dropout_range=None`) passes only when the observed proportion agrees exactly; the report labels this `Exact binomial boundary`. Empty employment/dropout samples are unassessed. Interior references retain the existing Z-test, and configured dropout ranges retain the range check. See [validation methods](THEORY.md#-validation-suite).
@@ -914,7 +1004,7 @@ config = PersonaConfig(
 **Action:**
 1. Use `target_dropout_range`: `python run_pipeline.py --target-dropout 0.40 0.60`
 2. Too low? Increase `dropout_base_rate`
-3. Too high? Decrease `dropout_base_rate` or increase `self_regulation_mean`
+3. Too high? Decrease `dropout_base_rate` or increase `self_regulation_mean` (the generated mean moves by half of the change)
 4. N < 100 → high variance between runs
 
 > **Why:** `dropout_base_rate` is a scaling factor, not the literal rate. The built-in grid now covers base rates 0.01–0.95 for each of 1–4 semesters. Check `observed_dropout_range`, `clamped` and `actual_dropout_rate` in the report. These bounds describe observed means on the measured default-model grid, not universal achievable limits. See [calibration measurements](DROPOUT_TARGETING.md).
@@ -1027,6 +1117,8 @@ The validator now checks for constant inputs before computing correlations and e
 #### Student IDs differ between runs
 
 UUIDv7 embeds wall-clock time. The same seed at different times produces different IDs. Use `display_id` (S-0001) to match participants by generation order. With the same source revision, dependencies, configuration, seed and participant order, simulation trajectories are reproducible after normalizing identifier labels. LLM text, UUIDs and timing metadata are outside that guarantee.
+
+This holds for a newly constructed pipeline or engine. A second `run()` on the same `SynthEdPipeline` or `SimulationEngine` continues the random stream and returns a different dataset, so build a new pipeline for each dataset. The persona factory, the simulation engine and the OULAD exporter are each seeded with the same value and start from the same generator state. The first activity draws of week 1 therefore reuse random numbers that also generated the first personas and are not statistically independent of them.
 
 #### Calibration data staleness
 

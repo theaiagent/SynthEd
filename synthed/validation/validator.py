@@ -26,6 +26,10 @@ _DROPOUT_NEGATIVE_TREND_THRESHOLD = 0.50
 # ── Standard correlation tests (declarative table) ──
 # Columns: attr_key, outcome_key, test_name, expected_direction,
 #          reference_value, description, continuous
+# The reference values are modeling expectations without a literature source. The
+# author-year labels name the framework behind the expected sign. Poropat (2009; academic
+# performance, not dropout), Rovai (2003) and Epstein & Axtell (1996) do not study the
+# relationship stated next to them.
 _STANDARD_TESTS: list[tuple] = [
     (
         "conscientiousness", "has_dropped_out",
@@ -213,7 +217,8 @@ class SyntheticDataValidator:
 
         results.append(gender_result)
 
-        # Employment rate (proportion with employment_intensity > 0.05)
+        # Employment rate (proportion with employment_intensity > 0.05). The generator's lowest
+        # employed value is exactly 0.05, so a few employed students are not counted
         emp_rate = sum(1 for s in students if s.get("employment_intensity", 0) > 0.05) / len(students)
         z_stat, z_p = self._proportion_z_test(
             emp_rate, self.reference.employment_rate, len(students)
@@ -326,7 +331,7 @@ class SyntheticDataValidator:
     def _validate_academic(
         self, students: list[dict], outcomes: list[dict]
     ) -> list[ValidationResult]:
-        """Validate academic outcome distributions."""
+        """Validate prior GPA (a pre-enrolment input) and the dropout rate."""
         results = []
 
         # GPA distribution
