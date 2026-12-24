@@ -8,13 +8,15 @@ Engagement and dropout mechanics map to established theoretical frameworks:
 - Bean & Metzner (1985): Environmental pressures (work, family, finances)
   outweigh social integration for non-traditional/ODE students
 - Kember (1989): Students perform ongoing cost-benefit analysis
-- Rovai (2003): Accessibility and digital skills as persistence factors
+- Rovai (2003): Student skills in online persistence; the self-regulation buffer and the
+  engagement floor are SynthEd constructs motivated by it
 - Bäulke et al.: Phase-oriented view of dropout
   (non-fit perception → thoughts of quitting → deliberation → info search → decision)
 - Moore (1993): Transactional distance = f(structure, dialogue, autonomy)
 - Garrison et al. (2000): Community of Inquiry — social, cognitive, teaching presence
 - Deci & Ryan (1985): Self-Determination Theory — needs and motivation type
-- Epstein & Axtell (1996): Agent-based social simulation — peer influence and contagion
+- Epstein & Axtell (1996): Agent-based social simulation; the peer influence and contagion
+  rules are SynthEd constructs motivated by it
 - Gonzalez et al. (2025): Academic exhaustion lowers engagement and affects dropout phases
 """
 
@@ -101,6 +103,12 @@ class SimulationEngine:
     - Phase 3 (Deliberation): Consciously weighing pros/cons of staying vs leaving
     - Phase 4 (Information Search): Targeted search for alternative options
     - Phase 5 (Final Decision): Dropout occurs
+
+    Constructing an engine calls ``random.seed(seed)`` on Python's global random
+    module, which the simulation itself does not use. ``auto_bounds()`` and
+    ``SobolAnalyzer`` build an engine with seed 0 and so reset that global stream too.
+    A second ``run()`` on the same engine continues its random stream and gives a
+    different result.
     """
 
     def __init__(
@@ -121,6 +129,7 @@ class SimulationEngine:
         self.llm = llm_client
         self.rng = np.random.default_rng(seed)
         self.mode = mode
+        # Side effect: reseeds Python's global random module (see the class docstring)
         random.seed(seed)
 
         # Protocol-discovered theories (Phase 1/2 dispatch)
@@ -214,6 +223,10 @@ class SimulationEngine:
         Args:
             students: List of student personas to simulate.
             weeks: Number of weeks to simulate (defaults to environment total).
+                Stops the run after that many weeks of the environment's calendar;
+                it does not define a shorter term. The unavoidable-withdrawal
+                probability, the withdrawal-deadline week and the course calendar
+                still follow ``environment.total_weeks``.
             initial_state_overrides: Per-student state attribute overrides, keyed
                 by student ID.  Applied after default state initialization to
                 carry forward evolved values from a previous semester.

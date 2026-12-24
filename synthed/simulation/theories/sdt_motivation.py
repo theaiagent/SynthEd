@@ -134,7 +134,7 @@ class SDTMotivationDynamics:
     def evaluate_motivation_shift(self, state: SimulationState) -> str:
         """Return current motivation type based on composite need satisfaction.
 
-        Thresholds follow SDT predictions:
+        The ordering follows SDT; the threshold values are modeling assumptions:
         - High need satisfaction → intrinsic motivation
         - Moderate satisfaction → extrinsic (identified/introjected regulation)
         - Low satisfaction → amotivation

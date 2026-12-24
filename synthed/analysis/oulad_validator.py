@@ -1,14 +1,16 @@
 """
 OULAD comparative validation (Phase 3 of trait-based calibration).
 
-Validates calibrated SynthEd parameters against held-out OULAD modules.
-Compares distribution shapes using KS test, and scalar metrics using
-normalized error.
+Compares four scalar metrics of a calibrated SynthEd run with selected OULAD
+modules. No distributions are compared.
 
 Pipeline:
-  1. Calibrate on training modules (Phase 2)
+  1. Calibrate (Phase 2); the caller decides which modules the targets come from
   2. Run SynthEd with calibrated parameters
-  3. Compare output against held-out OULAD modules (this module)
+  3. Compare the output with the selected OULAD modules (this module)
+
+Only the OULAD side can be held out. With the default n_students and seed, step 2
+replays the simulation that TraitCalibrator selected.
 """
 
 from __future__ import annotations
@@ -33,14 +35,18 @@ class ValidationMetric:
     name: str
     synthed_value: float
     oulad_value: float
-    error: float           # absolute error
-    relative_error: float  # |error| / |target|
+    error: float           # signed difference, synthed_value - oulad_value
+    relative_error: float  # |error| / |target|; absolute difference for dropout_rate
     passed: bool           # within acceptable threshold
 
 
 @dataclass(frozen=True)
 class ValidationReport:
-    """Full validation report comparing calibrated SynthEd vs held-out OULAD."""
+    """Comparison of a calibrated SynthEd run with the selected OULAD modules.
+
+    ``calibration_modules`` is always the constant ``CALIBRATION_MODULES``; it does not
+    record which modules the calibration targets came from.
+    """
     metrics: tuple[ValidationMetric, ...]
     passed_count: int
     total_count: int
@@ -82,7 +88,11 @@ def validate_against_oulad(
     validation_presentations: frozenset[str] | None = None,
 ) -> ValidationReport:
     """
-    Run calibrated SynthEd and compare against held-out OULAD modules.
+    Run calibrated SynthEd and compare against the selected OULAD modules.
+
+    The defaults ``n_students=200`` and ``seed=42`` are those of ``TraitCalibrator``, so
+    a default call replays the selected calibration trial. Pass a seed that was not
+    used in calibration.
 
     A module or presentation split separates enrollments, not people: the same
     student can appear on both sides, so it does not make the samples

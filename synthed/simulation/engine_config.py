@@ -47,11 +47,14 @@ class EngineConfig:
     _ASSIGN_READING_WEIGHT: float = 0.15
     _ASSIGN_NOISE_WEIGHT: float = 0.15
     _ASSIGN_NOISE_STD: float = 0.15
+    # Also divides prior_gpa, which is always on 0-4: values other than 4.0 distort that term
     _GPA_SCALE: float = 4.0
     _MISSED_IMPACT: float = -0.3
 
     # ── Live sessions ──
     _LIVE_ENG_FACTOR: float = 0.5
+    # Fraction of the attendance probability kept at full employment: a larger value
+    # weakens the penalty
     _LIVE_EMPLOYED_PENALTY: float = 0.4
     _LIVE_DURATION_MEAN: float = 55.0
     _LIVE_DURATION_STD: float = 10.0

@@ -5,11 +5,12 @@ Between semesters, surviving students receive partial recovery of engagement
 and exhaustion, and peer-link strengths are reduced by a fixed amount.
 Dropped-out students (Bäulke phase 5) are permanently removed.
 
-Carry-over mechanics reflect established theoretical anchors:
+The break rules are SynthEd's own modeling assumptions. Each acts on a construct
+associated with an anchor, but the cited works do not state these rules:
 - Tinto (1975): Social integration decays over breaks but doesn't vanish
 - Gonzalez et al. (2025): Exhaustion partially recovers during inter-semester gaps
 - Kember (1989): Cost-benefit perception receives small positive adjustment
-- Bäulke et al.: Dropout phase regresses by one step during break reflection
+- Bäulke et al.: Dropout phase regresses by one step during the break
 - Epstein & Axtell (1996): Peer links weaken over the break by a fixed amount;
   with default settings this removed every link in measured runs (see network_link_decay)
 """
@@ -47,10 +48,10 @@ class SemesterCarryOverConfig:
     # Engagement: small positive recovery during break
     engagement_recovery: float = 0.05
 
-    # Cap on engagement recovery (students won't exceed this from recovery alone)
+    # Upper limit for engagement at re-entry. A student already above it is lowered to it
     engagement_recovery_cap: float = 0.80
 
-    # Social integration retention factor (Tinto: connections fade without contact)
+    # Social integration retention factor (assumption: connections fade without contact)
     social_integration_decay: float = 0.70
 
     # Amount subtracted from each peer-link strength (not a percentage). Links left
@@ -58,13 +59,13 @@ class SemesterCarryOverConfig:
     # and 123) had strengths of at most 0.08
     network_link_decay: float = 0.30
 
-    # Bäulke: dropout phase regresses by this many steps during break reflection
+    # Dropout phase regresses by this many steps over the break (assumption)
     dropout_phase_regression: int = 1
 
-    # Gonzalez: exhaustion recovery factor (0-1, fraction of exhaustion removed)
+    # Exhaustion recovery factor (0-1, fraction of exhaustion removed; assumption)
     exhaustion_recovery: float = 0.60
 
-    # Kember: small positive cost-benefit adjustment after break reflection
+    # Small positive cost-benefit adjustment over the break (assumption)
     cost_benefit_recovery: float = 0.03
 
     # Prior GPA blending: weight given to earned GPA vs. original prior_gpa
@@ -90,7 +91,13 @@ class SemesterResult:
 
 @dataclass(frozen=True)
 class SemesterInterimReport:
-    """Progress report generated after each semester when a target range is set."""
+    """Progress report generated after each semester when a target range is set.
+
+    ``status`` compares the cumulative dropout so far with the range for the end of
+    the run. Before the last semester, ``"below_target"`` is the expected label for a
+    run on course and ``"on_track"`` means that the final range is already reached;
+    only the last semester's status says whether the target was met.
+    """
     semester: int
     cumulative_dropout_rate: float
     target_range: tuple[float, float] | None
@@ -133,6 +140,12 @@ class MultiSemesterRunner:
 
     The single-semester case (n_semesters=1) is never routed here;
     pipeline.py calls engine.run() directly for that case.
+
+    ``weeks_per_semester`` stops each semester after that many weeks of the
+    environment's calendar; it does not define a shorter term. The
+    unavoidable-withdrawal probability, the withdrawal-deadline week and the course
+    calendar still follow ``environment.total_weeks``. To simulate a shorter term, set
+    ``ODLEnvironment(total_weeks=...)`` with courses that fit it.
     """
 
     def __init__(
@@ -309,7 +322,7 @@ def _create_carry_over_persona(
     Carries forward evolved integration values while keeping
     immutable traits (personality, demographics) unchanged.
     """
-    # Social integration decays over break (Tinto)
+    # Social integration decays over break (assumption)
     new_social_integration = float(np.clip(
         state.social_integration * config.social_integration_decay,
         0.01, 0.95,
@@ -320,7 +333,7 @@ def _create_carry_over_persona(
         state.academic_integration, 0.01, 0.95,
     ))
 
-    # Cost-benefit gets small positive adjustment (Kember: break reflection)
+    # Cost-benefit gets small positive adjustment (assumption)
     new_cost_benefit = float(np.clip(
         state.perceived_cost_benefit + config.cost_benefit_recovery,
         0.01, 0.95,
@@ -355,10 +368,10 @@ def _build_state_overrides(
     These overrides are applied after SimulationEngine initializes states
     from persona attributes, allowing evolved values to carry forward.
     """
-    # Dropout phase regresses during break (Bäulke: reflection period)
+    # Dropout phase regresses during break (assumption)
     new_dropout_phase = max(0, state.dropout_phase - config.dropout_phase_regression)
 
-    # Exhaustion partially recovers (Gonzalez)
+    # Exhaustion partially recovers (assumption)
     new_exhaustion_level = float(np.clip(
         state.exhaustion.exhaustion_level * (1.0 - config.exhaustion_recovery),
         0.0, 1.0,

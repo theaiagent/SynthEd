@@ -19,8 +19,8 @@ class InteractionRecord:
     week: int
     course_id: str
     interaction_type: str  # lms_login, forum_post, forum_read, assignment_submit, live_session, exam
-    timestamp_offset_hours: float = 0.0
-    duration_minutes: float = 0.0
+    timestamp_offset_hours: float = 0.0  # simulated for lms_login only; 0.0 otherwise
+    duration_minutes: float = 0.0  # not simulated for assignment_submit and exam (0.0)
     quality_score: float = 0.0  # 0-1, for assignments/exams
     metadata: dict[str, Any] = field(default_factory=dict)
 

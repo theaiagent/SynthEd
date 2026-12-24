@@ -18,6 +18,8 @@ This document records the method choices, current source behavior, and limits of
 
 Before optimization, we must identify which of the 68 tunable parameters meaningfully affect simulation outputs. Screening limits the dimension of the subsequent search under the configured budget. Sobol analysis decomposes the total output variance into contributions from individual parameters and their interactions.
 
+Four of the 68 entries have indices of exactly zero for all three analyzed metrics (dropout rate, mean engagement, mean GPA). `kember._TIME_DISCOUNT_FACTOR` and `gonzalez._DROPOUT_THRESHOLD` are not read by the simulation; the exhaustion threshold that acts on dropout is `baulke._EXHAUSTION_THRESHOLD`, which is not screened (see [#185](https://github.com/theaiagent/SynthEd/issues/185)). `grading.pass_threshold` and `grading.distinction_threshold` change only the outcome labels.
+
 ### Why Sobol over alternatives?
 
 | Method | Pros | Cons | Verdict |
@@ -58,6 +60,14 @@ a half-width of 0.065 or reliable detection at ST=0.05. The previous table used
 an assumed c=0.75, not measured intervals. Inspect actual intervals and ranking
 stability for a new study; the CLI currently does not persist those results.
 
+All rows share one simulator seed. This does not hold the random draws fixed: once a
+parameter changes a single draw or the number of draws, later draws and peer
+interactions change too. The ST of every parameter with such an effect therefore
+contains a term from simulator noise, and the bootstrap interval, which resamples the
+rows of one seed, does not show it. A small ST whose interval excludes zero is not
+evidence of an effect on expected dropout. Repeat the analysis with other seeds before
+you interpret weak parameters or the last selected ranks.
+
 ### Parameter: `sobol_top_n = 20`
 
 The CLI uses the dropout ST ranking. It excludes 8 `config.*` and 5 `inst.*` candidates, leaving exactly 55 eligible parameters, and selects 20 in full mode or 10 in quick mode. The Sobol screen itself uses `PersonaConfig()` and runner defaults, not the named benchmark profile.
@@ -65,7 +75,7 @@ The CLI uses the dropout ST ranking. It excludes 8 `config.*` and 5 `inst.*` can
 **Force-included parameters:** Because Sobol ranks parameters by dropout_rate sensitivity, GPA-affecting parameters may rank low despite being critical for the GPA objective. Four grading parameters are force-included regardless of Sobol rank:
 
 - `grading.grade_floor` — most direct GPA lever: `floor + (1-floor) * quality`
-- `grading.pass_threshold` — affects Pass/Fail/Distinction classification
+- `grading.pass_threshold` — affects Pass/Fail/Distinction classification only, not GPA (see below)
 - `engine._ASSIGN_GPA_WEIGHT` — prior GPA influence on assignment quality
 - `engine._EXAM_GPA_WEIGHT` — prior GPA influence on exam quality
 
@@ -75,7 +85,10 @@ These 4 force-included parameters count toward the top-20 budget (4 forced + 16 
 
 Quick mode uses four forced entries plus six ranked entries. `pass_threshold`
 affects outcome classification but does not
-make pass/distinction rates objectives. Parameter count is an operational choice.
+make pass/distinction rates objectives. Dropout, mean GPA and mean engagement are the
+same for every value of it, so it affects neither objective nor any constraint. It
+takes one of the search dimensions, and its value in a saved solution is not
+determined by the calibration. Parameter count is an operational choice.
 
 ST includes interactions involving a parameter. Summing ST values can count the
 same interaction more than once; it is not cumulative explained variance. The
@@ -230,6 +243,11 @@ line between endpoints. With one or two points it returns the first; degenerate
 endpoints also have a fallback. The selected point is not a statistical optimum
 certificate.
 
+The distance is unsigned, so a point on the far side of the line, away from the
+ideal corner, can be chosen. With three points the result is the middle one by
+dropout error unless it lies on the line. After re-evaluation nondominance is not
+recomputed, so the chosen point can be dominated by another one.
+
 **Replicated calibration:** The full NSGA-II uses seeds 42 and 2024. The
 `compare_knee_points < 0.1` rule is informational, not a release gate or a
 Fisher Information-derived threshold. See §7.3 for the measured distance and
@@ -377,7 +395,8 @@ leave a bootstrap interval undefined, which stops the run in the same way; with
 very few base samples or a very rare outcome an interval can also be finite but
 meaninglessly large, which is not rejected.
 
-The analyzer's `seed` controls the simulator seed for each Sobol row, but the
+The analyzer's `seed` controls the simulator seed for each Sobol row (its effect on
+weak indices is described under [`n_samples`](#parameter-n_samples--512)), but the
 SALib sampling/bootstrap calls do not pass a seed, so intervals differ between
 runs even for the same sample matrix. The CLI does not save a sample
 matrix, so `--seed` alone does not reproduce the full screening/ranking process.
@@ -392,9 +411,12 @@ replaced by a new invocation.
 
 Parallel NSGA-II asks for the whole batch before returning results in trial
 order; sequential mode asks/evaluates/tells one trial at a time. The same seed
-need not produce identical searches across worker modes. Trial simulation failures
-are recorded as failed trials, with no Sobol-style retry; outer failures can
-abort the profile. The CLI catches profile failures and writes `error` entries
+need not produce identical searches across worker modes. In sequential mode, trial
+simulation failures are recorded as failed trials and the search continues, with no
+Sobol-style retry. With `--workers` above 1, a single failed trial currently stops
+that seed's search: it is reported to Optuna twice, and the second report raises
+`ValueError('Cannot tell a FAIL trial.')` (observed with Optuna 5.1.0). Outer
+failures can abort the profile. The CLI catches profile failures and writes `error` entries
 to the combined JSON. Inspect these entries because old per-seed success files
 can remain after a failure.
 
@@ -497,7 +519,8 @@ Using the archived rounded dictionaries, `compare_knee_points()` returns
 then takes the RMS; it does not normalize by Sobol parameter bounds. Individual
 normalized differences are **0.005967** for `grade_floor`, **0.045685** for
 `pass_threshold`, **0.133947** for `_EXAM_GPA_WEIGHT`, and **0.424371** for
-`_ASSIGN_GPA_WEIGHT`.
+`_ASSIGN_GPA_WEIGHT`. The `pass_threshold` values (0.555 and 0.582) are arbitrary,
+because the parameter affects neither objective nor any constraint (§2).
 
 The CLI's **0.1** comparison threshold is informational. Agreement of two
 optimizer runs, even for the grading fields, does not identify a physical or

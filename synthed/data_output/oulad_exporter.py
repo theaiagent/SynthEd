@@ -2,7 +2,10 @@
 OuladExporter: Export simulation data in OULAD-compatible 7-table format.
 
 Produces CSV files matching the Open University Learning Analytics Dataset
-schema for drop-in compatibility with EDM research pipelines.
+schema (file names, column names and order). This is schema compatibility only:
+several columns are placeholders or heuristics, and ``studentAssessment.score`` is the
+raw score before the grade floor, so values are not comparable with OULAD. See
+"OULAD-Compatible Export" in docs/GUIDE.md.
 """
 
 from __future__ import annotations

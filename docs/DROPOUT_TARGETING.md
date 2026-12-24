@@ -13,7 +13,12 @@ It replaces the persona configuration's base rate and the validator's dropout
 reference/range; it does not change theory coefficients or individual outcomes
 to force the requested result. A run outside the range emits a warning and
 reports `target_achieved=false`; there is no automatic retry, seed selection,
-or adjustment between semesters. Interim reports are descriptive.
+or adjustment between semesters.
+
+Interim reports compare the cumulative dropout so far with the range for the end of
+the run. Before the last semester, `below_target` is the expected label for a run on
+course, and `on_track` means that the final range is already reached. Only the last
+semester's status says whether the target was met.
 
 The default data contain 15 base-rate measurements per horizon, covering 1–4
 semesters of 14 weeks. Each point averages five N=500 cohorts, seeds 42–46.
@@ -22,6 +27,17 @@ lower region of `PersonaConfig`. The 0.01 limit comes from that model's input
 domain. Seed and grid selections are experimental choices, not theoretical
 coefficients. The individual risk floor remains 0.02, so lowering the base rate
 does not make every target attainable.
+
+With the default population, every persona is on that floor for base rates below
+about 0.014 (the exact value depends on the cohort), so the parameter has no effect
+there. The map still interpolates linearly between the measured points 0.010 and
+0.025. Targets mapped into this segment therefore tend to come out below the
+requested midpoint, although they are reported as `interpolated` with high coverage.
+Example: the target (0.30, 0.45) over four semesters maps to a base rate of 0.0186.
+With 500 students it gave 0.318, 0.310 and 0.354 at seeds 42, 7 and 123 (mean 0.327)
+against the midpoint 0.375; the archived mean at the held-out seeds 47–51 is 0.350.
+All of these lie inside the requested range. Part of the difference is variation
+between seeds and the seeds used for the curve.
 
 Interpolation connects adjacent **base-rate** measurements. Monte Carlo noise
 can produce reversals or flat segments. When several segments match the target,
@@ -232,13 +248,18 @@ passing that check demonstrates target compliance. Other checks retain fixed
 heuristics: for example, `baulke_phase_distribution` requires terminal-phase
 prevalence at most 50%, and early attrition expects at least 30% of departures in
 the first half of the run. Such checks may disagree with a high cumulative target.
+In single-semester runs of 14 weeks with the shipped references, the age, prior-GPA
+and early-attrition rows failed in every measured run, so such a run reaches at most
+19 of 22 checks and grade B; see [Validation Suite](THEORY.md#-validation-suite).
 Read individual results and their assumptions; a lower letter grade across
 horizons does not by itself demonstrate lower empirical validity.
 
 The standard correlations use Pearson r for continuous outcomes and
 point-biserial r for dropout. They need more than ten usable observations and
 usually pass on **sign alone**. Reported reference coefficients and p-values
-are not magnitude-matching or significance gates. The engagement–GPA check
+are not magnitude-matching or significance gates. The coefficients are modeling
+expectations without a literature source, and the author-year labels name the
+framework behind the expected sign, not a study that measured the coefficient. The engagement–GPA check
 compares each learner's mean engagement over observed weeks with their
 transcript GPA (rounded to two decimals in validation data); no post-dropout
 weeks are imputed. Undefined coefficients must remain visible rather than being

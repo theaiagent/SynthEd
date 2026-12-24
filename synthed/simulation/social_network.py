@@ -1,7 +1,8 @@
 """
 SocialNetwork: Emergent peer network for agent-based social simulation.
 
-Implements Epstein & Axtell (1996) principles:
+Motivated by the bottom-up approach of Epstein & Axtell (1996); the rules and
+constants below are SynthEd's own:
 - Bottom-up network formation through shared activity (forum co-posting)
 - Local averaging rule for peer influence on engagement
 - Dropout contagion through network neighborhoods
@@ -23,7 +24,7 @@ class PeerLink:
 
 class SocialNetwork:
     """
-    Epstein & Axtell (1996): Emergent social structure from agent interactions.
+    Emergent social structure from agent interactions.
 
     Students form connections through shared forum activity and live sessions.
     Connections carry peer influence on engagement and the engagement penalty
@@ -116,7 +117,7 @@ class SocialNetwork:
         """
         Calculate peer influence on a given attribute.
 
-        Epstein & Axtell: local averaging rule with decay.
+        Local averaging rule weighted by link strength (SynthEd construct).
         Returns influence delta (can be positive or negative).
         """
         neighbors = self._adjacency.get(student_id, {})

@@ -19,6 +19,10 @@ def summary_statistics(
 ) -> dict[str, Any]:
     """Compute aggregate statistics from simulation states.
 
+    Pass, distinction and fail rates count the final label of every student in
+    ``states``. After a multi-semester run they are last-semester labels over the
+    original cohort, not pass rates per semester.
+
     Parameters
     ----------
     states:

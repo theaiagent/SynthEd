@@ -1,8 +1,9 @@
 """
 Sensitivity analysis for SynthEd simulation parameters.
 
-Performs one-at-a-time (OAT) parameter sweeps to identify which
-PersonaConfig and ODLEnvironment parameters most affect dropout rate.
+Performs one-at-a-time (OAT) sweeps of PersonaConfig fields and reports how the
+dropout rate changes. Each value comes from one simulation seed, so differences near
+the baseline are dominated by simulator noise.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ class SensitivityResult:
     base_dropout_rate: float
     perturbed_dropout_rate: float
     delta: float
-    normalized_sensitivity: float  # |delta_output / delta_input|
+    normalized_sensitivity: float  # |delta_output / delta_input|: slope from the baseline to this grid point, not normalized
 
 
 # Sweepable parameters: name -> (min, max, attribute_path)
@@ -63,8 +64,11 @@ class SensitivityAnalyzer:
         Run one-at-a-time sweep across all sweepable parameters.
 
         For each parameter, varies it from min to max in n_steps while
-        holding all others at their base values. Returns sorted results
-        by normalized sensitivity (most impactful first).
+        holding all others at their base values. Returns one row per grid point,
+        sorted by ``normalized_sensitivity``, the absolute slope from the baseline to
+        that point. The slope is not normalized, so parameters on different scales are
+        not comparable. At points near the baseline it is dominated by simulator noise,
+        so the order of the rows is not reproducible across seeds.
         """
         params = params or SWEEPABLE_PARAMS
         results: list[SensitivityResult] = []
@@ -98,7 +102,7 @@ class SensitivityAnalyzer:
 
             logger.info("  %s sweep complete (%d steps)", param_name, n_steps)
 
-        # Sort by max normalized sensitivity per parameter
+        # Sort rows (grid points, not parameters) by slope
         results.sort(key=lambda r: r.normalized_sensitivity, reverse=True)
         return results
 

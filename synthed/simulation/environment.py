@@ -51,11 +51,17 @@ class ODLEnvironment:
 
     Defines the temporal structure (weeks), available courses,
     interaction channels, and event schedule.
+
+    The default courses are a fixed 14-week calendar and are not rescaled with
+    ``total_weeks``: supply courses that fit another term length, because without a final
+    inside the term, modes that require one grade every remaining student ``Fail``.
+    Course weeks and ids are not validated.
     """
     semester_name: str = field(default_factory=_default_semester_name)
     total_weeks: int = 14
     courses: list[Course] = field(default_factory=list)
 
+    # An empty courses list or an empty event dict means "use the defaults", not "none".
     # Events that occur at specific weeks (week -> event description)
     scheduled_events: dict[int, str] = field(default_factory=dict)
 
@@ -113,7 +119,10 @@ class ODLEnvironment:
         }
 
     def _default_positive_events(self) -> dict[int, str]:
-        """Positive events scaled to semester length."""
+        """Positive events scaled to semester length.
+
+        For 7 weeks or fewer, orientation shares week 1 with the next event and is lost.
+        """
         w = self.total_weeks
         return {
             1: "orientation_welcome",

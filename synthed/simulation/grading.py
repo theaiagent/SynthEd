@@ -45,9 +45,16 @@ _GPA_BREAKPOINTS: tuple[tuple[float, float], ...] = (
 
 @dataclass(frozen=True)
 class GradingConfig:
-    """Institution-level grading policy. Frozen: use dataclasses.replace()."""
+    """Institution-level grading policy. Frozen: use dataclasses.replace().
 
-    scale: GradingScale = GradingScale.SCALE_100
+    ``component_pass_thresholds`` reads only the keys ``"midterm"`` and ``"final"``;
+    other keys are accepted and ignored. Hurdle and eligibility thresholds are compared
+    with floor-adjusted scores and are not range-checked: use values in [0, 1]. A
+    threshold at or below ``grade_floor`` is met by any student who has a score for that
+    component; a student without one still fails.
+    """
+
+    scale: GradingScale = GradingScale.SCALE_100  # Label reported as grading_scale; changes no grade
     assessment_mode: str = "mixed"
     midterm_weight: float = 0.40  # Applied in "mixed" mode only
     final_weight: float = 0.60    # Applied in "mixed" mode only
@@ -156,7 +163,7 @@ def compute_grade(
 
     Note: Not called by SimulationEngine. The engine applies grade_floor
     in _record_graded_item and _assign_outcomes separately. Available for
-    external use and Sobol analysis.
+    external use.
     """
     graded = config.grade_floor + (1.0 - config.grade_floor) * quality
     if rng is not None and config.noise_std > 0:
