@@ -12,7 +12,7 @@ from synthed.agents.persona import StudentPersona
 from synthed.data_output.oulad_exporter import OuladExporter
 from synthed.simulation.engine import SimulationEngine
 from synthed.simulation.environment import Course, ODLEnvironment
-from synthed.simulation.state import InteractionRecord, SimulationState
+from synthed.simulation.state import CourseOutcome, InteractionRecord, SimulationState
 
 _STUDENT_TABLES = ("studentInfo", "studentRegistration", "studentVle")
 _SENTINEL_NAME = "keep.txt"
@@ -30,7 +30,10 @@ def _persona(number: int, display_id: str) -> StudentPersona:
 
 
 def _state(student_id: str, outcome: str | None = "Fail") -> SimulationState:
-    return SimulationState(student_id, outcome=outcome, courses_enrolled=("CS101",))
+    return SimulationState(
+        student_id, outcome=outcome, courses_enrolled=("CS101",),
+        course_outcomes={"CS101": CourseOutcome(outcome=outcome)},
+    )
 
 
 def _states(students: list[StudentPersona]) -> dict[str, SimulationState]:

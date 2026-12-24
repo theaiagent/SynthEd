@@ -18,6 +18,7 @@ from synthed.simulation.state import InteractionRecord, SimulationState
 _SEEDS = (42, 7, 123)
 _N_STUDENTS = 40
 _SHORT_RUN_WEEKS = 7
+_AFTER_SHORT_RUN = 14
 _SHORT_TERM_WEEKS = 3
 _RECORDED_DECIMALS = 2
 # Every student sits every exam.
@@ -133,8 +134,8 @@ class TestRecordSetup:
 
     def test_midterm_is_expected_only_inside_the_horizon(self):
         courses = [
-            _course("LAST_WEEK", midterm_week=_SHORT_RUN_WEEKS),
-            _course("LATER", midterm_week=_SHORT_RUN_WEEKS + 1),
+            _course("LAST_WEEK", midterm_week=_SHORT_RUN_WEEKS, final_week=_AFTER_SHORT_RUN),
+            _course("LATER", midterm_week=_SHORT_RUN_WEEKS + 1, final_week=_AFTER_SHORT_RUN),
             _course("NO_MIDTERM", midterm_week=0),
         ]
 
@@ -220,14 +221,6 @@ class TestRecordedScores:
 
         assert missed
         assert all(r.midterm_expected and r.midterm_score is None for r in missed)
-
-    def test_exam_in_a_shared_midterm_and_final_week_is_the_midterm(self):
-        state = _run_one([_course("A", midterm_week=_SHORT_TERM_WEEKS)])
-
-        assert [r.midterm_score for r in state.course_records.values()] == state.midterm_exam_scores
-        assert state.course_records["A"].midterm_expected
-        assert len(state.midterm_exam_scores) == 1
-        assert state.final_scores_by_course == {}
 
     def test_course_without_a_record_is_skipped(self):
         course = _course("A", assignment_weeks=[1])

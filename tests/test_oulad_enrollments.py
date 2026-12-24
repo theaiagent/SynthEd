@@ -17,7 +17,7 @@ from synthed.simulation.environment import Course, ODLEnvironment
 from synthed.simulation.semester import (
     MultiSemesterRunner, SemesterCarryOverConfig, _build_state_overrides,
 )
-from synthed.simulation.state import InteractionRecord, SimulationState
+from synthed.simulation.state import CourseOutcome, InteractionRecord, SimulationState
 
 _STUDENT_TABLES = ("studentInfo", "studentRegistration")
 _ALL_TABLES = (
@@ -35,9 +35,14 @@ def _student(number: int = 1, enrolled_courses: int = 1) -> StudentPersona:
 
 
 def _state(student: StudentPersona, courses_enrolled, outcome: str = "Pass") -> SimulationState:
-    return SimulationState(
+    state = SimulationState(
         student.id, outcome=outcome, courses_enrolled=courses_enrolled,
     )
+    if type(courses_enrolled) is tuple:
+        state.course_outcomes = {
+            cid: CourseOutcome(outcome=outcome) for cid in courses_enrolled if isinstance(cid, str)
+        }
+    return state
 
 
 def _rows(path: str) -> list[dict[str, str]]:
@@ -59,9 +64,10 @@ def _tree(root: Path) -> dict[str, bytes | None]:
 class TestEngineRecordsEnrollment:
     def test_unset_history_is_unknown_and_field_order_is_kept(self):
         assert SimulationState("s").courses_enrolled is None
-        assert [f.name for f in fields(SimulationState)][-6:] == [
+        assert [f.name for f in fields(SimulationState)][-7:] == [
             "courses_enrolled", "final_scores_by_course", "final_courses_expected",
             "env_shock_active_week", "env_shock_last_processed_week", "course_records",
+            "course_outcomes",
         ]
 
     @pytest.mark.parametrize("seed", _SEEDS)
@@ -164,7 +170,7 @@ class TestExportUsesRecordedEnrollment:
     def test_initial_enrollment_survives_active_list_change(self, tmp_path):
         student = _student()
         env = ODLEnvironment(semester_name="Fall 2026")
-        records, states, _ = SimulationEngine(env, seed=42).run([student], weeks=1)
+        records, states, _ = SimulationEngine(env, seed=42).run([student])
         states[student.id].courses_active.clear()
 
         paths = OuladExporter(str(tmp_path)).export_all([student], records, states, env)
@@ -308,13 +314,13 @@ class TestInvalidEnrollmentIsRejected:
         assert students[-1].id in str(raised.value)
         assert _tree(tmp_path) == before
 
-    def test_outcome_is_checked_before_enrollment(self, tmp_path):
+    def test_enrollment_is_checked_before_outcomes(self, tmp_path):
         student = _student()
         state = SimulationState(student.id, outcome=None)
 
         self._assert_rejected(
             tmp_path, [student], [], {student.id: state}, ODLEnvironment(),
-            "Invalid OULAD outcome",
+            "Missing OULAD enrollment history",
         )
 
     def test_rejection_does_not_change_the_state(self, tmp_path):

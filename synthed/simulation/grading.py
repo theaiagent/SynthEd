@@ -43,6 +43,59 @@ _GPA_BREAKPOINTS: tuple[tuple[float, float], ...] = (
 )
 
 
+# Relative grading: (lowest class mean, t-score to pass, t-score for distinction),
+# all on a 0-100 scale. The numbers are the limits for the letter grades CC and AA
+# in two published relative-grading rules, which agree on these numbers:
+# - Ataturk University Open Education Faculty, implementation principles of the
+#   relative grading system, Table 1:
+#   https://ataaof.edu.tr/file/bagil_degerlendirme_sistemi_uygulama_esaslari.pdf
+# - Yozgat Bozok University, directive on course success assessment, Tables 1-2:
+#   https://bozok.edu.tr/Dosya/1f7fafa1-3.pdf
+# Modelling assumptions of this package, not of the sources: CC stands for Pass, AA
+# for Distinction, and the class mean is read on the floor-adjusted grade scale.
+# The raw-score limits in the same rules (such as a minimum final) are not applied.
+_DEFAULT_RELATIVE_CUTOFFS: tuple[tuple[float, float, float], ...] = (
+    (80.0, 37.0, 57.0),
+    (70.0, 39.0, 59.0),
+    (62.5, 41.0, 61.0),
+    (57.5, 43.0, 63.0),
+    (52.5, 45.0, 65.0),
+    (47.5, 47.0, 67.0),
+    (42.5, 49.0, 69.0),
+    (0.0, 51.0, 71.0),
+)
+# Both comparisons are inclusive, and float rounding must not miss an exact tie:
+# 0.575 * 100 is 57.49999999999999, and a t-score of 45 can come out just below it.
+_CUTOFF_TOLERANCE = 1e-9
+
+
+def _checked_cutoff_table(table: object) -> tuple[tuple[float, float, float], ...]:
+    """Return the relative cut-off table as nested tuples, or raise ValueError."""
+    if not isinstance(table, (list, tuple)) or not all(isinstance(r, (list, tuple)) for r in table):
+        raise ValueError(f"relative_cutoff_table must be a sequence of rows, got {table!r}")
+    rows = tuple(tuple(row) for row in table)
+    if not rows:
+        raise ValueError("relative_cutoff_table needs at least one row")
+    for row in rows:
+        if len(row) != 3 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in row):
+            raise ValueError(f"relative_cutoff_table rows need three numbers, got {row!r}")
+        if not all(math.isfinite(v) for v in row):
+            raise ValueError(f"relative_cutoff_table values must be finite, got {row!r}")
+        lowest_mean, pass_t, distinction_t = row
+        if not 0 <= lowest_mean <= 100:
+            raise ValueError(f"relative_cutoff_table class mean {lowest_mean} outside [0, 100]")
+        if not 0 <= pass_t < distinction_t <= 100:
+            raise ValueError(
+                f"relative_cutoff_table needs 0 <= pass < distinction <= 100, got {row!r}"
+            )
+    means = [row[0] for row in rows]
+    if any(upper <= lower for upper, lower in zip(means, means[1:])):
+        raise ValueError("relative_cutoff_table class means must be strictly descending")
+    if means[-1] != 0:
+        raise ValueError("relative_cutoff_table: the last row must start at 0")
+    return tuple(tuple(float(v) for v in row) for row in rows)
+
+
 @dataclass(frozen=True)
 class GradingConfig:
     """Institution-level grading policy. Frozen: use dataclasses.replace().
@@ -52,6 +105,10 @@ class GradingConfig:
     with floor-adjusted scores and are not range-checked: use values in [0, 1]. A
     threshold at or below ``grade_floor`` is met by any student who has a score for that
     component; a student without one still fails.
+
+    ``pass_threshold`` and ``distinction_threshold`` are floor-adjusted grades in
+    [0, 1]. Relative grading compares t-scores (0-100) with ``relative_cutoff_table``
+    instead and uses the two thresholds only where it falls back to absolute grading.
     """
 
     scale: GradingScale = GradingScale.SCALE_100  # Reported label; only compute_grade() converts to it, simulated grades do not
@@ -74,6 +131,9 @@ class GradingConfig:
     late_penalty: float = 0.05
     noise_std: float = 0.05  # Used by compute_grade() only (not called by engine)
     missing_policy: str = "zero"
+    # Rows of (lowest class mean, t-score to pass, t-score for distinction) on 0-100
+    # scales, highest class mean first and the last row at 0. Relative grading only.
+    relative_cutoff_table: tuple[tuple[float, float, float], ...] = _DEFAULT_RELATIVE_CUTOFFS
 
     def __post_init__(self) -> None:
         # Weight sum
@@ -121,6 +181,9 @@ class GradingConfig:
         # Dual-hurdle consistency
         if self.dual_hurdle and not self.component_pass_thresholds:
             raise ValueError("dual_hurdle=True requires at least one entry in component_pass_thresholds")
+        object.__setattr__(
+            self, "relative_cutoff_table", _checked_cutoff_table(self.relative_cutoff_table),
+        )
         # Defensive copy of mutable dicts
         object.__setattr__(self, "midterm_components", dict(self.midterm_components))
         object.__setattr__(self, "component_pass_thresholds", dict(self.component_pass_thresholds))
@@ -152,6 +215,28 @@ def classify_outcome(quality: float, config: GradingConfig) -> str:
     if quality >= config.pass_threshold:
         return "Pass"
     return "Fail"
+
+
+def relative_cutoffs(config: GradingConfig, class_mean: float) -> tuple[float, float]:
+    """Return the (pass, distinction) t-scores for a class.
+
+    ``class_mean`` is the mean floor-adjusted grade of the cohort in [0, 1].
+    """
+    if not math.isfinite(class_mean):
+        raise ValueError(f"class mean must be finite, got {class_mean!r}")
+    mean_100 = class_mean * 100.0 + _CUTOFF_TOLERANCE
+    for lowest_mean, pass_t, distinction_t in config.relative_cutoff_table:
+        if mean_100 >= lowest_mean:
+            break
+    return pass_t, distinction_t
+
+
+def classify_t_score(t_score: float, cutoffs: tuple[float, float]) -> str:
+    """Classify a t-score (0-100) against (pass, distinction) cut-offs, both inclusive."""
+    pass_t, distinction_t = cutoffs
+    if t_score >= distinction_t - _CUTOFF_TOLERANCE:
+        return "Distinction"
+    return "Pass" if t_score >= pass_t - _CUTOFF_TOLERANCE else "Fail"
 
 
 def compute_grade(
@@ -192,11 +277,11 @@ def sample_base_quality(config: GradingConfig, rng: np.random.Generator) -> floa
 _MIN_T_SCORE_N = 30
 
 
-def apply_relative_grading(raw_scores: list[float]) -> list[float]:
+def apply_relative_grading(raw_scores: list[float], *, cohort: str = "all students") -> list[float]:
     """Apply t-score standardization (T = 50 + 10 * (X - mu) / sigma).
 
     Returns 50.0 for single-student, identical-score, or n<2 cases.
-    Warns if n < 30.
+    Warns if n < 30, naming the ``cohort``.
 
     Used by engine when grading_method='relative'.
     """
@@ -209,14 +294,20 @@ def apply_relative_grading(raw_scores: list[float]) -> list[float]:
     if std < 1e-9:
         return [50.0] * len(raw_scores)
     if len(raw_scores) < _MIN_T_SCORE_N:
-        logger.warning("T-score with n=%d < %d: results may be unstable", len(raw_scores), _MIN_T_SCORE_N)
+        logger.warning("T-score with n=%d < %d (%s): results may be unstable",
+                       len(raw_scores), _MIN_T_SCORE_N, cohort)
     mean = float(np.mean(arr))
     t_scores = 50.0 + 10.0 * (arr - mean) / std
     return [float(np.clip(s, 0.0, 100.0)) for s in t_scores]
 
 
 def normalize_t_scores(t_scores: list[float]) -> list[float]:
-    """Convert t-scores (0-100) to 0-1 scale for classify_outcome."""
+    """Convert t-scores (0-100) to a 0-1 scale.
+
+    Not used by the engine, which compares t-scores with ``relative_cutoff_table``.
+    Do not pass the result to :func:`classify_outcome`: its thresholds are
+    floor-adjusted grades, a different scale. Available for external use.
+    """
     for s in t_scores:
         if not math.isfinite(s):
             raise ValueError(f"normalize_t_scores received non-finite value: {s!r}")
@@ -474,13 +565,14 @@ def _classify_relative(
     cfg: GradingConfig,
     floor: float,
     sids: list[str],
-    normalized: list[float],
+    t_scores: list[float],
+    cutoffs: tuple[float, float],
 ) -> None:
-    """Classify students using normalized t-scores with dual-hurdle check."""
-    for sid, norm_score in zip(sids, normalized, strict=True):
+    """Classify students by t-score cut-offs with dual-hurdle check."""
+    for sid, t_score in zip(sids, t_scores, strict=True):
         state = states[sid]
         if _passes_hurdles(state, cfg, floor):
-            state.outcome = classify_outcome(norm_score, cfg)
+            state.outcome = classify_t_score(t_score, cutoffs)
         else:
             state.outcome = "Fail"
 
@@ -521,7 +613,6 @@ def _assign_outcomes_relative(
     sids = list(eligible.keys())
     raw_grades = [eligible[sid] for sid in sids]
     t_scores = apply_relative_grading(raw_grades)
-    normalized = normalize_t_scores(t_scores)
 
     if all(abs(t - 50.0) < 1e-9 for t in t_scores):
         logger.warning(
@@ -534,7 +625,9 @@ def _assign_outcomes_relative(
             )
         return
 
-    _classify_relative(states, grading_config, floor, sids, normalized)
+    class_mean = floor + (1.0 - floor) * math.fsum(raw_grades) / len(raw_grades)
+    cutoffs = relative_cutoffs(grading_config, class_mean)
+    _classify_relative(states, grading_config, floor, sids, t_scores, cutoffs)
 
 
 def assign_outcomes(

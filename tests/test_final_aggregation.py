@@ -217,15 +217,6 @@ class TestEngineStart:
             "final_score", "final_scores_by_course", "final_courses_expected",
         } & set(overrides)
 
-    def test_midterm_in_the_final_week_leaves_the_final_missing(self):
-        clash = _course("A", midterm_week=_SHORT_TERM_WEEKS)
-
-        state = _run_one([clash, _course("B")])
-
-        assert state.final_courses_expected == ("A", "B")
-        assert set(state.final_scores_by_course) == {"B"}
-        assert state.final_score == state.final_scores_by_course["B"]
-
     def test_course_dropped_mid_run_stays_expected(self):
         student = StudentPersona(id="s", enrolled_courses=2)
         engine = SimulationEngine(

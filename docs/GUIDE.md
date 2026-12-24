@@ -187,11 +187,11 @@ Entries in `scheduled_events` are descriptive labels: they fill the week context
 
 **Term length and courses:** the default course catalogue is a fixed 14-week calendar (midterm in week 7, final in week 14, assignments in weeks 2-13). It is not rescaled when you change `total_weeks`, and no warning is given:
 
-- With fewer than 14 weeks no final lies inside the run, so in the `"mixed"` and `"exam_only"` modes every student who does not withdraw is graded `Fail`.
+- With fewer than 14 weeks no final lies inside the run, so in the `"mixed"` and `"exam_only"` modes every student who does not withdraw is graded `Fail`, the course outcomes of those students stay empty (`final_not_offered`) and the OULAD export stops with a `ValueError`.
 - With more than 14 weeks the additional weeks contain no assignment or exam.
 - With 7 weeks or fewer at most three of the four default positive events remain, because the orientation event shares week 1 with the next event and is replaced by it.
 
-If you change `total_weeks`, supply `courses` whose weeks fit the term. Course weeks and ids are not validated. A numeric `midterm_week`, `final_week` or `assignment_weeks` value that matches no week of the simulated term silently removes that assessment, while a string or `None` as `midterm_week` or `final_week` stops the run with a `TypeError`; a midterm in the same week as the final leaves the course without a final. Course ids must be unique; a repeated id is accepted at construction and stops the run with a `ValueError` only when a final is graded.
+If you change `total_weeks`, supply `courses` whose weeks fit the term. A run stops with a `ValueError` before the first week if a course has its midterm in or after the week of its final, or if a course id occurs twice in `courses` or in a student's starting `courses_active` list. Week `0` means that the course has no such exam. Other week values are not checked: a numeric `midterm_week`, `final_week` or `assignment_weeks` value that matches no week of the simulated term silently removes that assessment, while a string or `None` as `midterm_week` or `final_week` stops the run with a `TypeError`.
 
 `Course.weekly_workload_hours`, `Course.num_assignments` and `Course.difficulty` are descriptive and do not change results; assignment slots come from `assignment_weeks`. An empty `courses` list and an empty dictionary for `positive_events` or `scheduled_events` mean "use the defaults", not "none". For a run without positive events, pass a single entry in a week beyond the simulated term. The `ODLEnvironment` constructor also accepts event weeks of zero or below, but `PipelineConfig.from_dict()` rejects them, so such a configuration can be saved and not reloaded.
 
@@ -302,8 +302,9 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 | `distribution`, `dist_alpha`, `dist_beta`, `noise_std` | `"beta"`, `5.0`, `3.0`, `0.05` | Used only by the standalone helpers `sample_base_quality()` and `compute_grade()`, which the simulation does not call; changing them has no effect on results |
 | `midterm_weight` | `0.4` | Midterm contribution to semester grade (`"mixed"` mode only) |
 | `final_weight` | `0.6` | Final exam contribution to semester grade (`"mixed"` mode only) |
-| `pass_threshold` | `0.64` | Minimum transcript score to pass; with `grading_method="relative"` it is compared with the t-score divided by 100, not with a transcript score |
-| `distinction_threshold` | `0.73` | Minimum transcript score for distinction; with `grading_method="relative"` it is compared with the t-score divided by 100 |
+| `pass_threshold` | `0.64` | Minimum floor-adjusted grade (0-1) to pass in absolute grading; relative grading uses `relative_cutoff_table` |
+| `distinction_threshold` | `0.73` | Minimum floor-adjusted grade (0-1) for distinction in absolute grading; relative grading uses `relative_cutoff_table` |
+| `relative_cutoff_table` | 8 rows | T-scores (0-100) for a pass and a distinction by class mean, used only with `grading_method="relative"`; see [Relative grading](#relative-grading-curve-based) |
 | `grade_floor` | `0.45` | Floor applied to transcript GPA (not perceived mastery) |
 | `assessment_mode` | `"mixed"` | `"mixed"` (midterm + final), `"continuous"` (complete weighted component aggregate; the final is not part of the grade), or `"exam_only"` (final only) |
 
@@ -316,9 +317,44 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 
 **Several finals in one semester:** each course's final is kept per course, and the semester final is the equally weighted mean of the finals the student actually sat within the simulated horizon. A final that was expected but not sat is recorded as missing (`final_courses_expected` lists it, `final_scores_by_course` has no entry for it); it is not counted as zero and `missing_policy` does not apply to it, because a student who did not sit an exam has no result for it. A student who sat one of several finals is therefore graded on that one alone. If none was taken there is no semester final, and modes that require one (`"mixed"`, `"exam_only"`) give `Fail`. Finals outside the horizon are not expected, so the aggregate of a shortened run describes only that horizon. If no final at all lies inside the horizon, modes that require one grade every student who does not withdraw as `Fail`. Equal weighting is a design decision, not an empirical coefficient; the model has no course credits. The OULAD export's exam score rows are per course and do not mean the same thing as this semester aggregate. Semester grades differ from earlier versions only for students who sat more than one final (their finals are averaged instead of the last one processed being used). Under absolute grading the same holds for outcomes; under relative grading the cohort mean and SD move, so other students' outcomes can change too. Nothing was recalibrated.
 
-**Midterm requirements:** a midterm requirement is checked only when a midterm rule is configured, that is `exam_eligibility_threshold`, or `dual_hurdle=True` with a `"midterm"` entry in `component_pass_thresholds`. Without one, an `"exam_only"` run grades students even if no midterm work exists, for example when the final comes before the midterm. `"mixed"` and `"continuous"` grades always use the midterm components: with `missing_policy="redistribute"` and no component score there is no grade and the outcome is `Fail`. With one, the student needs at least one score in a midterm component of positive weight. If there is none, a student who has not withdrawn gets `Fail` under every `missing_policy` (a withdrawn student stays `Withdrawn`), even for a threshold of `0`: missing evidence is not a zero, so `grade_floor` cannot lift it over the threshold. A real score of `0.0` is evidence and is floor-adjusted as usual. A `"final"` hurdle likewise fails a student without a final.
+**Midterm requirements:** a midterm requirement is checked only when a midterm rule is configured, that is `exam_eligibility_threshold`, or `dual_hurdle=True` with a `"midterm"` entry in `component_pass_thresholds`. Without one, an `"exam_only"` run grades students even if no midterm work exists, for example in a course with `midterm_week=0`. `"mixed"` and `"continuous"` grades always use the midterm components: with `missing_policy="redistribute"` and no component score there is no grade and the outcome is `Fail`. With one, the student needs at least one score in a midterm component of positive weight. If there is none, a student who has not withdrawn gets `Fail` under every `missing_policy` (a withdrawn student stays `Withdrawn`), even for a threshold of `0`: missing evidence is not a zero, so `grade_floor` cannot lift it over the threshold. A real score of `0.0` is evidence and is floor-adjusted as usual. A `"final"` hurdle likewise fails a student without a final.
 
 `component_pass_thresholds` reads only the keys `"midterm"` and `"final"`; any other key is accepted and ignored. Hurdle and eligibility thresholds are not range-checked. They are compared with floor-adjusted scores (`grade_floor + (1 - grade_floor) * raw`), so use values in [0, 1]. A threshold at or below `grade_floor` is met by every student who has a score for that component; a student without one still fails.
+
+### Course Outcomes
+
+After each semester the engine also grades every course a student enrolled in, on that course's own midterm, assignments, forum posts and final. `SimulationState.course_outcomes` holds one `CourseOutcome` per course id with `coursework`, `grade`, `outcome` and `reason`, and `course_outcomes.csv` has one row per student, course and semester. The student-level grade and outcome described above are calculated as before and are not derived from the course outcomes, so a student can pass at student level and fail one or more courses. These rules are design decisions, not empirical coefficients.
+
+- **Same policy, one course:** weights, `assessment_mode`, `grade_floor`, thresholds, `exam_eligibility_threshold` and hurdles apply to each course separately. Stored scores and grades are raw values before `grade_floor`; the floor is applied when they are compared with a threshold.
+- **Not offered or not done:** a component that the course does not offer (no forum, no assignment due or no midterm within the simulated weeks) is left out and its weight goes to the others, under every `missing_policy`. A component that was offered but has no score counts as 0 with `"zero"` and is left out with `"redistribute"`. A missed assignment counts as 0 whenever another one was submitted. The forum score is the mean of the posts written.
+- **Final:** in the modes that need a final, a final that was offered and not sat gives `Fail` for that course, unlike the student-level grade, which averages only the finals sat. If the final lies outside the simulated weeks the course has no outcome (`None`, an empty cell) and enters no rate.
+- **Withdrawal:** a student who withdraws gets `Withdrawn` in every course and no course grade.
+- **Relative grading:** each course is a cohort of its own, made up of the enrollments that have a grade, including those that miss a hurdle. The cohort's own mean selects the cut-offs. A cohort with fewer than two grades or without spread is graded absolutely, and a warning names a course with fewer than 30 grades.
+
+`reason` says why a course was not passed and is empty for a passed course. If several apply, the first in this order is stored:
+
+| `reason` | Outcome | Meaning |
+|----------|---------|---------|
+| `withdrawn` | `Withdrawn` | The student left during the term |
+| `final_not_offered` | none | The mode or a `"final"` hurdle needs a final and it lies outside the simulated weeks |
+| `final_not_sat` | `Fail` | The mode needs a final and the student did not sit it |
+| `no_coursework` | `Fail` | The mode needs coursework and no component is left to grade; this includes an empty `midterm_components` and, in `"mixed"` mode, a course that offers only a final |
+| `not_eligible` | `Fail` | Coursework is missing or below `exam_eligibility_threshold`; no course grade |
+| `hurdle_not_met` | `Fail` | A `component_pass_thresholds` requirement is missing or not reached |
+| `below_pass_threshold` | `Fail` | The grade is below `pass_threshold`, or its t-score is below the pass cut-off in relative grading |
+
+`simulation_summary["course_outcomes"]` reports the rates in `total` and `by_semester`. Their unit is the enrollment (student x course x semester), so a student counts once per course and semester, and the enrollments of one student are not independent observations. `enrollments` counts those with an outcome and is the denominator of the rates; `enrollments_without_outcome` counts the rest.
+
+**Reading the default results:** most course failures are finals that were not sat, not low grades. With 200 students, one semester and default settings, the enrollments of students who did not withdraw ended as follows:
+
+| Seed | Enrollments | Final sat | Distinction or Pass | Fail | of which `final_not_sat` |
+|---:|---:|---:|---:|---:|---:|
+| 42 | 379 | 164 (43.3%) | 135 (35.6%) | 244 | 215 |
+| 7 | 362 | 133 (36.7%) | 109 (30.1%) | 253 | 229 |
+| 123 | 338 | 127 (37.6%) | 103 (30.5%) | 235 | 211 |
+| Mean | 359.7 | 141.3 (39.2%) | 115.7 (32.1%) | 244.0 | 218.3 |
+
+These are simulation results, not an estimate of real course pass rates, and nothing was calibrated to them.
 
 ### Relative Grading (Curve-Based)
 
@@ -330,7 +366,37 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 ))
 ```
 
-Relative mode applies t-score standardization across the eligible students, those who have a semester grade and have not withdrawn. The t-scores (mean 50 and SD 10, then clipped to 0-100) are divided by 100 and compared with the same `pass_threshold` and `distinction_threshold`, so a student's result depends on their standing in that group while the cut-offs stay fixed. With the defaults, a pass needs a raw semester grade at least 1.4 SD above the group mean and a distinction at least 2.3 SD above it, so most students fail unless the thresholds are lowered for this mode. Falls back to absolute grading for fewer than 2 eligible students or with zero or near-zero variance (std < 1e-9). Midterm and final requirements apply in the same way as in absolute mode, on floor-adjusted component scores, not on t-scores.
+Relative mode turns raw grades into t-scores (mean 50 and SD 10, clipped to 0-100) within a cohort and compares them with cut-offs that depend on the class mean. For the student-level outcome the cohort is every student who has a semester grade and has not withdrawn; for [course outcomes](#course-outcomes) it is the graded enrollments of one course. The class mean is the mean floor-adjusted grade of the cohort times 100. The first row of `relative_cutoff_table` whose lower limit it reaches gives the t-scores for a pass and a distinction; all limits are inclusive:
+
+| Class mean from | Pass: t-score from | Distinction: t-score from |
+|---:|---:|---:|
+| 80 | 37 | 57 |
+| 70 | 39 | 59 |
+| 62.5 | 41 | 61 |
+| 57.5 | 43 | 63 |
+| 52.5 | 45 | 65 |
+| 47.5 | 47 | 67 |
+| 42.5 | 49 | 69 |
+| 0 | 51 | 71 |
+
+- **Source:** the numbers are the limits for the letter grades CC and AA in the relative-grading rules of the [Ataturk University Open Education Faculty](https://ataaof.edu.tr/file/bagil_degerlendirme_sistemi_uygulama_esaslari.pdf) (Table 1) and of [Yozgat Bozok University](https://bozok.edu.tr/Dosya/1f7fafa1-3.pdf) (Tables 1-2), which agree on these numbers. The limits of the class mean are inclusive in the first and strict in the second; SynthEd uses inclusive limits.
+- **Assumptions of this model:** CC stands for `Pass` and AA for `Distinction`, and the class mean is read on the floor-adjusted scale, so a higher `grade_floor` moves a cohort towards the upper rows; with the default floor of 0.45 the class mean is never below 45 and the last row is not used. The sources apply their rules only from 30 and 16 students per course; SynthEd applies the table from two grades and logs a warning below 30.
+- **Not taken over:** raw-score limits that override the curve in the sources. In the Yozgat Bozok rules a raw grade below 35 or a final below 50 fails, a raw grade above 86 gets AA, grades outside 35-86 do not enter the class statistics, and a class mean of 86 or more is graded absolutely. SynthEd therefore can pass weak work in a weak cohort. Use `dual_hurdle` and `component_pass_thresholds` for minimum scores.
+- **Scales:** `pass_threshold` and `distinction_threshold` are floor-adjusted grades from 0 to 1 and do not decide relative results. They apply only when relative grading falls back to absolute grading, which happens with fewer than 2 graded students or with zero or near-zero variance (std < 1e-9).
+- **Own cut-offs:** pass rows of (class mean, pass, distinction) from the highest class mean down to 0. A single row uses the same cut-offs for every class: `GradingConfig(grading_method="relative", relative_cutoff_table=((0, 47, 67),))`. Versions before 2.0 compared t-score/100 with `pass_threshold` and `distinction_threshold`; `((0, 64, 73),)` reproduces their default.
+
+Midterm and final requirements apply in the same way as in absolute mode, on floor-adjusted component scores, not on t-scores.
+
+Students with `Pass` or `Distinction` among those who did not withdraw, with 200 students, one semester and default settings:
+
+| Seed | Absolute | Relative, `((0, 64, 73),)` | Relative, default table |
+|---:|---:|---:|---:|
+| 42 | 79/130 (60.8%) | 6/130 (4.6%) | 75/130 (57.7%) |
+| 7 | 72/135 (53.3%) | 6/135 (4.4%) | 70/135 (51.9%) |
+| 123 | 64/125 (51.2%) | 6/125 (4.8%) | 61/125 (48.8%) |
+| Mean | 55.1% | 4.6% | 52.8% |
+
+The table was taken over as published and was not tuned to these results.
 
 ---
 
@@ -668,7 +734,7 @@ Produces 7 CSV files in `output/oulad/` with OULAD column names and ordering:
 | `studentAssessment.csv` | Variable |
 | `studentVle.csv` | Variable |
 
-`final_result` is the grading engine's `state.outcome` (`Withdrawn`, `Pass`, `Fail` or `Distinction`), written as assigned; the exporter does not derive a label from GPA or from the dropout flags. Grading is per learner, not per course, so the same outcome is repeated on each of a student's course rows and is not a measure of success in that course. Count outcomes once per `id_student`: a student's rows are not independent observations. By default a student takes the first `enrolled_courses` courses in environment order, so module cohorts are nested: differences in per-module outcome rates reflect which students carry a larger course load, not the module, and row-level rates weight students by course count. A student without a simulation state, or with an outcome that grading has not finalized, makes `export_all()` raise `ValueError` naming the student before anything is written. The helper is `map_final_result(outcome: str | None) -> str`; the earlier four-argument, GPA-based form is removed, and OULAD exports produced with it should be regenerated.
+`final_result` is the outcome of that student in that course (`state.course_outcomes[course_id].outcome`: `Withdrawn`, `Pass`, `Fail` or `Distinction`), as described under [Course outcomes](#course-outcomes). The student-level outcome is not used and is not a fallback. Withdrawal applies to the whole term, so all rows of a withdrawn student are `Withdrawn`. A student's rows are not independent observations. By default a student takes the first `enrolled_courses` courses in environment order, so module cohorts are nested: differences in per-module outcome rates reflect which students carry a larger course load, not the difficulty of the module, and row-level rates weight students by course count. A student without a simulation state, or an enrollment without a finished outcome, makes `export_all()` raise `ValueError` naming the student and course before any file is written. In the `"mixed"` and `"exam_only"` modes this includes every run that ends before a course's final: with the default courses, an OULAD export needs at least 14 weeks. A pipeline run checks this before it writes the standard CSV files, so an existing output directory is left as it was. The helper is `map_final_result(outcome: str | None) -> str`. Exports of earlier versions repeat one student-level result on every course row and should be regenerated.
 
 The two student tables are written from `SimulationState.courses_enrolled`, the tuple of course ids the engine records once at the start of each run, after any starting `courses_active` override. It is not recomputed when `courses_active` changes later, and it is not carried into the next semester: each run records its own. `courses.csv`, `assessments.csv` and `vle.csv` still list every course in the environment. `studied_credits` is 30 per recorded course, the exporter's existing mapping. A persona's `enrolled_courses` can exceed the number of environment courses; the recorded enrollment, and so `studied_credits`, is limited to the courses that exist, while the standard `students.csv` keeps the persona value. Registration and unregistration dates are per learner: a withdrawn student keeps all term-start registrations, each with the same `date_unregistration` (dropout week x 7); single-course withdrawal is not modelled. `None` means the history is unknown and makes `export_all()` raise `ValueError` (`Missing OULAD enrollment history`); `()` means known and empty and writes no row for that student. A list, a repeated or unknown course id, a duplicate course id in the environment, or a record of an exported student for a course outside their enrollment is rejected by `export_all()` as `Invalid OULAD enrollment` before any OULAD file is written; there is no fallback to all courses. In a pipeline run the standard CSV files have already been written by then; engine output passes these checks unless the environment itself repeats a course id. States built by hand for export must set `courses_enrolled`; `initial_state_overrides` may not.
 
@@ -722,6 +788,7 @@ python run_pipeline.py --n 100 --llm
 | `interactions.csv` | LMS events by week; only logins have a time within the week | student_id, week, interaction_type, quality_score |
 | `outcomes.csv` | Final results | student_id, has_dropped_out, final_gpa, final_engagement |
 | `weekly_engagement.csv` | Time series | student_id, week-by-week scores |
+| `course_outcomes.csv` | Grade, outcome and reason per student, course and semester (see [Course outcomes](#course-outcomes)) | student_id, semester, course_id, course_grade, outcome, reason |
 | `pipeline_report.json` | Configuration summary, simulation metrics and executed validation results | |
 
 In `students.csv`:
@@ -731,6 +798,8 @@ In `students.csv`:
 - `motivation_type` is a persona trait. It acts through base engagement, base dropout risk and goal commitment.
 
 `final_motivation_type` in `outcomes.csv` is not a continuation of `motivation_type`. It is recomputed every week from the composite of the three SDT needs (`intrinsic` from 0.60, `extrinsic` from 0.35, otherwise `amotivation`), and the persona's type is replaced in week 1. These thresholds are modeling assumptions. In default runs with 1,000 students at seeds 42, 7 and 123, 95.4%, 93.9% and 93.8% of the students (mean 94.4%) were `extrinsic` after week 1, and 74.2%, 75.2% and 72.1% of those who did not withdraw (mean 73.8%) ended as `amotivation`.
+
+In `course_outcomes.csv`, scores and grades are unrounded raw values from 0 to 1 before `grade_floor`, and an empty cell means that there is no value, never a zero. `midterm_offered`, `forum_offered` and `final_offered` are 1 when the course offers that component within the simulated weeks. `assignment_score` divides by `assignments_due`, so missed assignments count as 0, while `forum_score` is the mean of the posts written. `semester` starts at 1. Code that calls `DataExporter.export_all()` directly for a multi-semester run must pass the states of every semester as `semester_states`; otherwise the file holds the last semester only, labelled 1.
 
 In `interactions.csv`, the `quality_score` cell is filled for the three scored event types `assignment_submit`, `exam` and `forum_post`, including a real score of `0.0`. For every other event type (`lms_login`, `forum_read`, `live_session`, and any other type) the cell is empty, which means "not scored", never "scored zero". A `forum_post` score is the engine's quality observation of a social interaction, not an examination mark, so analyses should separate rows by `interaction_type` before averaging. `quality_score` is the raw 0-1 score before `grade_floor` is applied, rounded to two decimals, so `0.0` means a score that rounds to 0.00 and the column is not comparable with `pass_threshold` or `final_gpa`. A missed assignment or an exam not taken writes no row, so a mean of `quality_score` describes submitted work only and is not the student's grade; with the default `missing_policy="zero"` the semester grade counts missed assignments as 0 (except in `exam_only` mode, which ignores assignments), while `final_gpa` averages submitted assignments and exams taken only. Earlier versions wrote real zeros as empty cells, so in files from runs that produced zero scores (for example with a high `late_penalty`) means that skip blanks are biased upward; default runs at seeds 42, 7 and 123 produced none. Existing files are not corrected: run the simulation again with the same configuration and seed to export the zeros, and replace the whole set of output files, because `student_id` values are new in every run (match earlier files by `display_id`). The events are reproduced only if the simulation code and dependencies are also unchanged.
 

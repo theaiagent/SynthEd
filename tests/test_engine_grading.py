@@ -306,9 +306,9 @@ class TestFinalOnlyRuns:
     @pytest.mark.parametrize("method", ["absolute", "relative"])
     @pytest.mark.parametrize("seed", [42, 7, 123])
     def test_missing_policy_does_not_affect_final_only_outcomes(self, seed, method):
-        """The run ends before any midterm work, so only the finals may decide."""
+        """The course has no midterm work, so only the finals may decide."""
         course = Course(id="FINAL", name="Final only", has_forum=False,
-                        assignment_weeks=[], midterm_week=7, final_week=1)
+                        assignment_weeks=[], midterm_week=0, final_week=1)
         students = _make_students(30, seed=seed)
 
         def graded(policy):

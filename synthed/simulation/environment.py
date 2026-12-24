@@ -55,7 +55,8 @@ class ODLEnvironment:
     The default courses are a fixed 14-week calendar and are not rescaled with
     ``total_weeks``: supply courses that fit another term length, because without a final
     inside the term, modes that require one grade every remaining student ``Fail``.
-    Course weeks and ids are not validated.
+    Weeks outside the term are not reported, but ``SimulationEngine.run()`` rejects a
+    midterm that does not come before the final, and a repeated course id.
     """
     semester_name: str = field(default_factory=_default_semester_name)
     total_weeks: int = 14

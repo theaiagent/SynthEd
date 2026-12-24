@@ -177,19 +177,27 @@ class OuladExporter:
         students: list[StudentPersona],
         states: dict[str, SimulationState],
     ) -> None:
-        """Require a finalized outcome for every student.
+        """Require a finalized outcome for every recorded course enrollment.
 
         Checked for all students before anything is written, so an unfinished
-        last student cannot leave the earlier students' rows on disk.
+        last student cannot leave the earlier students' rows on disk. There is
+        no fallback to the student-level outcome: that would give every course
+        of a student the same result.
         """
         for student in students:
             state = states[student.id]
-            try:
-                map_final_result(state.outcome)
-            except ValueError as exc:
-                raise ValueError(
-                    f"Invalid OULAD outcome for {student.id}: {state.outcome!r}"
-                ) from exc
+            for course_id in state.courses_enrolled:
+                where = f"student {student.id}, course {course_id!r}"
+                result = state.course_outcomes.get(course_id)
+                if result is None:
+                    raise ValueError(f"Missing OULAD course outcome: {where}")
+                try:
+                    map_final_result(result.outcome)
+                except ValueError as exc:
+                    raise ValueError(
+                        f"Invalid OULAD outcome for {where}: {result.outcome!r}"
+                        + (f" ({result.reason})" if result.reason else "")
+                    ) from exc
 
     def _validate_enrollments(
         self,
@@ -228,6 +236,24 @@ class OuladExporter:
                     f"{record.course_id!r}, which is not in the recorded enrollment",
                 ))
 
+    def validate(
+        self,
+        students: list[StudentPersona],
+        records: list[InteractionRecord],
+        states: dict[str, SimulationState],
+        environment: ODLEnvironment,
+    ) -> dict[str, int]:
+        """Raise ``ValueError`` if :meth:`export_all` would refuse this data.
+
+        Writes nothing. Returns the OULAD integer id of every student id.
+        """
+        self._validate_single_term(records, states, environment)
+        id_map = _build_student_id_map(students)
+        self._validate_student_references(students, records, states, id_map)
+        self._validate_enrollments(students, records, states, environment)
+        self._validate_outcomes(students, states)
+        return id_map
+
     def export_all(
         self,
         students: list[StudentPersona],
@@ -240,16 +266,13 @@ class OuladExporter:
         Raises:
             ValueError: If the data does not fit one term, a student id is
                 repeated, a state does not belong to an exported student, a
-                record belongs to a student who is not exported, a student has
-                no finalized outcome, or a student's recorded enrollment is
-                missing, malformed or contradicted by a record. Nothing is
-                written.
+                record belongs to a student who is not exported, a student's
+                recorded enrollment is missing, malformed or contradicted by a
+                record, or an enrollment has no finalized course outcome, for
+                example because its final lies outside the simulated weeks.
+                Nothing is written.
         """
-        self._validate_single_term(records, states, environment)
-        id_map = _build_student_id_map(students)
-        self._validate_student_references(students, records, states, id_map)
-        self._validate_outcomes(students, states)
-        self._validate_enrollments(students, records, states, environment)
+        id_map = self.validate(students, records, states, environment)
 
         presentation = semester_to_presentation(environment.semester_name)
 
@@ -412,9 +435,6 @@ class OuladExporter:
                 student_int_id = id_map[student.id]
                 region = select_region(self.rng)
                 imd_band = select_imd_band(self.rng, student.socioeconomic_level)
-                # Learner-level outcome: grading is not per course, so every
-                # course row of the student carries the same value.
-                final_result = map_final_result(state.outcome)
                 disability = "Y" if student.disability_severity > 0 else "N"
                 # One row per recorded enrollment -- OULAD convention
                 for course_id in state.courses_enrolled:
@@ -430,7 +450,9 @@ class OuladExporter:
                         "num_of_prev_attempts": 0,
                         "studied_credits": len(state.courses_enrolled) * _CREDITS_PER_COURSE,
                         "disability": disability,
-                        "final_result": final_result,
+                        "final_result": map_final_result(
+                            state.course_outcomes[course_id].outcome,
+                        ),
                     })
         return str(filepath)
 

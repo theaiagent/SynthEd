@@ -181,14 +181,15 @@ class TestOuladExportIntegration:
         with open(oulad_dir / "studentInfo.csv", encoding="utf-8") as f:
             rows = list(csv.DictReader(f))
         valid = {"Pass", "Fail", "Withdrawn", "Distinction"}
-        outcome_by_id = {
-            str(student_id_to_int(s.display_id)): states[s.id].outcome for s in students
+        outcomes = {
+            (str(student_id_to_int(s.display_id)), course_id): result.outcome
+            for s in students for course_id, result in states[s.id].course_outcomes.items()
         }
-        assert len(outcome_by_id) == len(students)
+        assert len(outcomes) == len(rows)
         assert len(rows) > 0
         for row in rows:
             assert row["final_result"] in valid
-            assert row["final_result"] == outcome_by_id[row["id_student"]]
+            assert row["final_result"] == outcomes[row["id_student"], row["code_module"]]
 
     def test_score_range(self, oulad_output):
         oulad_dir, _, _, _, _ = oulad_output

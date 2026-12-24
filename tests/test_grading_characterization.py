@@ -102,21 +102,21 @@ _EXPECTED = [
         None, 0.45832499231343965, None, None,
         0.4353393212819594, 0.457278286262494, 0.42197642146797887, 0.31512233200398665,
     )),
-    ("relative", 42, "FWWWFFFFFFFWFFWWFFFF", (
+    ("relative", 42, "PWWWFFFPPDFWFFWWPFPP", (
         0.4784467986066725, None, None, None,
         0.30817775758881993, None, None, 0.5431694203984387,
         0.5087706181756715, 0.5574202470907054, None, None,
         0.2576085257801638, None, None, None,
         0.4903725722738578, None, 0.3594504747430073, 0.4082692371578888,
     )),
-    ("relative", 7, "FFWWWFFFWWFWWWWFWWWF", (
+    ("relative", 7, "FFWWWPFPWWDWWWWFWWWF", (
         None, None, None, None,
         None, 0.5061847247753045, 0.3723179012526718, 0.4591773430349654,
         None, None, 0.5414177003845979, None,
         None, None, None, 0.3357096879515902,
         None, None, None, None,
     )),
-    ("relative", 123, "FWFPWFWFWFWFFFWFFWFF", (
+    ("relative", 123, "FWPDWPWFWPWFFPWFFWFF", (
         None, None, 0.48782557785955405, 0.5796047022143773,
         None, 0.43224133774522966, None, None,
         None, 0.45813586881119406, None, None,
