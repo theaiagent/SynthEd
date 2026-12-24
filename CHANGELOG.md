@@ -4,6 +4,9 @@ All notable changes to SynthEd are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Point the DOI in `README.md` and `CITATION.cff` to the Zenodo record that covers all versions, `10.5281/zenodo.19334117`. The previous DOI, `10.5281/zenodo.19334118`, belongs to v0.1.1 only.
+
 ## [1.9.0] - 2026-12-24
 
 This is the last planned feature release for Python 3.10, 3.11 and 3.12. The next major version, 2.0.0, will require Python 3.14.
