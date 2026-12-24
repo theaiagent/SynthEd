@@ -1,7 +1,7 @@
 # SynthEd: From synthetic data to simulated learners
 
 [![GitHub release](https://img.shields.io/github/v/release/theaiagent/SynthEd)](https://github.com/theaiagent/SynthEd/releases/latest)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/downloads/)
 [![CI](https://github.com/theaiagent/SynthEd/actions/workflows/ci.yml/badge.svg)](https://github.com/theaiagent/SynthEd/actions/workflows/ci.yml)
 [![pytest](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/theaiagent/cbf1abd6cdc2134e7e26374de286f2c9/raw/synthed-test-badge.json)](#test-suite)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
@@ -15,6 +15,16 @@
 pip install synthedu
 python -c "from synthed.pipeline import SynthEdPipeline; SynthEdPipeline().run(n_students=200)"
 ```
+
+SynthEd 2 requires Python 3.14. The 1.x releases remain on PyPI for older interpreters:
+
+| Your Python | SynthEd version | Install |
+|-------------|-----------------|---------|
+| 3.14 | 2.x | `pip install synthedu` |
+| 3.10, 3.11, 3.12 | 1.x (final series for these versions) | `pip install "synthedu<2"` |
+| 3.13 | 1.x installs, but is not tested on 3.13 | `pip install "synthedu<2"` |
+
+Record both the SynthEd and the Python version with published results.
 
 The repository scripts and development setup are shown in [Quick Start](#quick-start). The `main` branch can contain changes beyond the latest published package; see [Unreleased](CHANGELOG.md#unreleased) before reproducing results across versions.
 

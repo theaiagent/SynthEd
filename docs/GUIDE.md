@@ -45,7 +45,7 @@ pip install -e ".[dev]"
 python -c "import synthed; print('OK')"
 ```
 
-**Requirements:** Python 3.10+. Core dependencies (numpy, scipy, uuid-utils, SALib and optuna) are installed automatically within the bounds in `pyproject.toml`. The examples using `run_pipeline.py`, `run_calibration.py` or `scripts/` require the source checkout. `main` may contain unreleased changes beyond the installed PyPI release.
+**Requirements:** Python 3.14 (SynthEd 1.x supports 3.10–3.12: `pip install "synthedu<2"`). Core dependencies (numpy, scipy, uuid-utils, SALib and optuna) are installed automatically within the bounds in `pyproject.toml`. The examples using `run_pipeline.py`, `run_calibration.py` or `scripts/` require the source checkout. `main` may contain unreleased changes beyond the installed PyPI release.
 
 ---
 
@@ -527,7 +527,7 @@ print(f"Pareto front: {len(result.pareto_front)} solutions")
 print(f"Knee-point dropout error: {result.knee_point.dropout_error:.4f}")
 ```
 
-This example reuses the full `rankings` from the Sobol example. Like the CLI, selection excludes fixed `config.*` and `inst.*` candidates and force-includes four grading-related parameters within the 20-parameter budget. Three of them change mean GPA; `grading.pass_threshold` changes only the outcome labels and affects neither objective nor any constraint, so its value in a solution is arbitrary. Truncating the rankings before filtering can leave fewer than 20 parameters. This API example runs one optimizer seed; the CLI also performs Pareto re-evaluation and final validation. For a parallel API run, place the entire analysis entry point under `if __name__ == "__main__":` before increasing `n_workers`; this is required for process spawning on Windows. The CLI already supplies this guard.
+This example reuses the full `rankings` from the Sobol example. Like the CLI, selection excludes fixed `config.*` and `inst.*` candidates and force-includes four grading-related parameters within the 20-parameter budget. Three of them change mean GPA; `grading.pass_threshold` changes only the outcome labels and affects neither objective nor any constraint, so its value in a solution is arbitrary. Truncating the rankings before filtering can leave fewer than 20 parameters. This API example runs one optimizer seed; the CLI also performs Pareto re-evaluation and final validation. For a parallel API run, place the entire analysis entry point under `if __name__ == "__main__":` before increasing `n_workers`; this is required wherever worker processes import the main module: on Windows, on macOS and, since Python 3.14 changed the default start method from `fork` to `forkserver`, on Linux. Without the guard the workers stop with `RuntimeError`. The CLI already supplies this guard.
 
 `NSGAIICalibrator.run()` and the helpers `select_nsga2_parameters()` and `select_top_parameters()` look up ranked names in `SOBOL_PARAMETER_SPACE`. A ranked name outside that space is dropped without a message, and the optimizer uses the built-in bounds, not the bounds that were screened.
 
@@ -892,7 +892,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 
 ### Prerequisites Checklist
 
-- [ ] Python 3.10+: `python --version`
+- [ ] Python 3.14: `python --version`
 - [ ] Package installed: `pip install -e ".[dev]"`
 - [ ] Dependencies OK: `python -c "import numpy, scipy, SALib, optuna; print('OK')"`
 - [ ] (LLM only) `OPENAI_API_KEY` set
@@ -920,14 +920,14 @@ ModuleNotFoundError: No module named 'synthed'
 
 **Error:**
 ```
-TypeError: unsupported operand type(s) for |: 'type' and 'NoneType'
+ERROR: Package 'synthedu' requires a different Python: 3.12.13 not in '>=3.14'
 ```
 
-**Context:** SynthEd requires Python 3.10+. Older interpreters or incompatible dependencies may fail during import or annotation evaluation; the exact exception depends on the code path.
+**Context:** SynthEd 2 requires Python 3.14. `pip install synthedu` on Python 3.10–3.12 selects the latest 1.x release instead of failing; a source checkout of 2.x is refused with the message above.
 
 **Action:**
-1. `python --version` -- must be 3.10+
-2. Upgrade Python if needed
+1. `python --version` -- must be 3.14
+2. Install Python 3.14, or stay on the older interpreter with `pip install "synthedu<2"`
 
 ---
 

@@ -65,9 +65,10 @@ body:
     attributes:
       label: Python Version
       options:
-        - "3.12"
-        - "3.11"
-        - "3.10"
+        - "3.14"
+        - "3.12 (SynthEd 1.x)"
+        - "3.11 (SynthEd 1.x)"
+        - "3.10 (SynthEd 1.x)"
     validations:
       required: true
 
