@@ -91,10 +91,11 @@ measured horizon.
 `SynthEdPipeline.from_profile("default")` enables targeting using that
 profile's 20–45% range. `BenchmarkGenerator.generate()` (also used by
 `run_pipeline.py --benchmark`) follows a different path: it checks the observed
-rate against the profile range after an untargeted run. It forwards the profile's
-persona, environment, reference statistics and seed, but currently does not
-forward its institutional or grading configurations. Do not treat those entry
-points as equivalent calibration reproductions.
+rate against the profile range after an untargeted run. Both entry points apply
+the profile's persona, environment, reference, institutional and grading
+settings; `BenchmarkGenerator` also uses the profile's seed and population size.
+Because only one of them uses targeting, do not treat them as equivalent
+calibration reproductions.
 
 ## Reproducible measurements
 

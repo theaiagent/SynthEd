@@ -14,12 +14,16 @@ authors:
     given-names: Evrim
     orcid: "https://orcid.org/0000-0002-2568-8054"
     affiliation: "Anadolu University"
-version: "1.8.1"
-date-released: "2026-06-29"
+version: "1.9.0"
+date-released: "2026-12-24"
 keywords:
   - synthetic data
   - agent-based simulation
-  - open distance learning
+  - open and distance learning
   - dropout prediction
+  - student retention
   - educational data mining
   - learning analytics
+  - OULAD
+  - Sobol sensitivity analysis
+  - NSGA-II
