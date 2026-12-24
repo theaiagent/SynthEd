@@ -274,7 +274,8 @@ def run_diagnostic(n_students: int, seed: int, scenario: str) -> dict:
     with trace_engagement(pipeline.engine, neutralize) as trace:
         result = MultiSemesterRunner(pipeline.engine, 4, carry_over=carry_over).run(students)
     validation_data = pipeline._prepare_validation_data(
-        students, result.final_states, result.final_network, engagement_histories=result.engagement_histories)
+        students, result.final_states, result.final_network, engagement_histories=result.engagement_histories,
+        semester_states=[semester.states for semester in result.semester_results])
     validation = pipeline.validator.validate_all(*validation_data, total_weeks=4 * config.environment.total_weeks)
     skipped_checks = _skipped_validation_checks(*validation_data, validation)
     validation, undefined_fields = _finite_validation(validation)

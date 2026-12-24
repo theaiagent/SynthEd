@@ -9,6 +9,7 @@ import pytest
 
 from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
+from synthed.simulation.environment import ODLEnvironment
 from synthed.validation import ReferenceStatistics
 
 
@@ -130,6 +131,19 @@ def test_course_rate_check_covers_every_semester(tmp_path, seed):
 
 
 @pytest.mark.parametrize("seed", [42, 7, 123])
+def test_run_that_ends_before_the_finals_does_not_assess_course_rates(tmp_path, seed):
+    """The few withdrawals must not stand in for the courses that were not finished."""
+    report = SynthEdPipeline(config=PipelineConfig(
+        seed=seed, output_dir=str(tmp_path), environment=ODLEnvironment(total_weeks=7),
+        reference_stats=ReferenceStatistics(pass_rate=0.4, distinction_rate=0.1),
+    )).run(n_students=60)
+    assert report["simulation_summary"]["dropout_count"] > 0
+    rows = {r["test"]: r for r in report["validation"]["results"]}
+    for name in ("course_pass_rate", "course_distinction_rate"):
+        assert rows[name]["status"] == "not_assessed"
+
+
+@pytest.mark.parametrize("seed", [42, 7, 123])
 def test_two_semester_json_reload_matches_direct_config(tmp_path, seed):
     """Saved calendars and custom recovery must reproduce simulation and validation."""
     import json
@@ -205,7 +219,6 @@ class TestPipelineCalibration:
 
     def test_custom_environment_marks_default_curve_as_transfer_estimate(self, tmp_path):
         """A different horizon in weeks must not be presented as a matched curve."""
-        from synthed.simulation.environment import ODLEnvironment
 
         pipeline = SynthEdPipeline(config=PipelineConfig(
             output_dir=str(tmp_path), environment=ODLEnvironment(total_weeks=6),

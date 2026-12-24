@@ -84,6 +84,7 @@ def measure(n_students: int, seeds: list[int], base_rates: list[float],
                 *pipeline._prepare_validation_data(
                     students, result.final_states, result.final_network,
                     engagement_histories=result.engagement_histories,
+                    semester_states=[semester.states for semester in result.semester_results],
                 ), total_weeks=4 * config.environment.total_weeks,
             )
             data["runs"].append({

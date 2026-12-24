@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2052 pytest tests across 78 files
+├── tests/                       # 2055 pytest tests across 78 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -258,7 +258,7 @@ SynthEd/
 | **L4: Privacy** | k-anonymity approximation | Grouping by age, gender and socioeconomic level; an informational check, not a general privacy guarantee |
 | **L5: Backstory** | non-empty rate, attribute relevance | Whole-cohort text coverage and keyword relevance among non-empty texts; N/A when no text is available |
 
-**Validation inputs:** `_prepare_validation_data()` forwards persona `backstory` and the outcomes of each student's course enrollments over all semesters. The optional outcome-rate checks use the enrollment as their unit and all enrollments with an outcome as their denominator; Pass excludes Distinction, while Fail and Withdrawn remain in the denominator. Labels must be exactly `Pass`, `Distinction`, `Fail` or `Withdrawn`. An enrollment without an outcome, because its final lies outside the simulated weeks, is left out and counted in the details. An unknown label, a student without the list, or no enrollment with an outcome makes each configured rate `not_assessed`, with counts and null measurements. Each check passes only when its absolute reference difference is strictly below 15 percentage points; a `None` reference omits that check.
+**Validation inputs:** `_prepare_validation_data()` forwards persona `backstory` and the outcomes of each student's course enrollments over all semesters. The optional outcome-rate checks use the enrollment as their unit and all enrollments as their denominator; Pass excludes Distinction, while Fail and Withdrawn remain in the denominator. Labels must be exactly `Pass`, `Distinction`, `Fail` or `Withdrawn`. Any enrollment without an outcome (its final lies outside the simulated weeks), an unknown label, a student without the list or an empty input makes each configured rate `not_assessed`, with counts and null measurements; only students who stayed can lack an outcome, so dropping those enrollments would bias the rates towards withdrawal. Each check passes only when its absolute reference difference is strictly below 15 percentage points; a `None` reference omits that check.
 
 **Reference proportions:** `employment_rate`, `dropout_rate`, `pass_rate` and `distinction_rate` must be finite real numbers in [0, 1]; strings, booleans and nonscalar values are rejected. Only the optional pass/distinction references accept `None`. Accepted real scalars, including fractions, use floating-point arithmetic and report values without mutating the supplied references. Employment and dropout without a configured `dropout_range` retain the proportion Z-test for interior reference rates. At reference 0 or 1, the exact degenerate binomial null gives p=1 only for complete agreement, otherwise p=0; no Z-statistic is defined. These rows use the metric `Exact binomial boundary` and the existing effective-alpha pass rule. Empty employment/dropout samples are `not_assessed`, with `reason=empty_sample; n=0` and null measurements. A zero or non-finite interior standard error raises `ValueError`. The configured dropout range check and its strict constructor bounds (`0 < lower < upper < 1`) are unchanged.
 
@@ -298,7 +298,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2052 pytest tests across 78 files:
+2055 pytest tests across 78 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -361,7 +361,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_pareto_utils.py` | 19 | Pareto dominance, front extraction, utilities |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_pipeline_config.py` | 40 | PipelineConfig frozen dataclass |
-| `test_pipeline_integration.py` | 58 | SynthEdPipeline |
+| `test_pipeline_integration.py` | 61 | SynthEdPipeline |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 11 | SynthEd report generation module |
 | `test_semester.py` | 26 | MultiSemesterRunner carry-over and multi-semester logic |

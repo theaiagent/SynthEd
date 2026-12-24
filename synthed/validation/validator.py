@@ -483,8 +483,10 @@ class SyntheticDataValidator:
 
         Each row lists the outcomes of that student's enrollments under
         ``course_outcomes``. ``None`` marks a course whose final lies outside the
-        simulated weeks; it enters no rate and is reported in the details. A row
-        without the list, or an unknown label, leaves the checks unassessed.
+        simulated weeks. Only students who stayed have it, because a withdrawal is
+        an outcome of its own, so leaving it out would measure mostly withdrawals.
+        The checks are therefore unassessed when any enrollment has no outcome, a
+        row has no list, or a label is unknown.
         """
         configured = [
             (label, name, metric, reference)
@@ -507,7 +509,7 @@ class SyntheticDataValidator:
         invalid = len(labels) - without - len(valid)
         results: list[ValidationResult] = []
         for label, name, metric, reference in configured:
-            if missing or invalid or not valid:
+            if missing or invalid or without or not valid:
                 results.append(self._not_assessed(
                     name, metric, reference,
                     f"reason=incomplete_course_outcomes; enrollments={len(labels)}; "
@@ -523,8 +525,7 @@ class SyntheticDataValidator:
                 reference_value=reference,
                 passed=abs(observed - reference) < 0.15,
                 details=f"{metric}: {observed:.1%} of {len(valid)} enrollments "
-                        f"(ref: {float(reference):.1%}, tolerance ±15pp; "
-                        f"{without} without an outcome left out)",
+                        f"(ref: {float(reference):.1%}, tolerance ±15pp)",
             ))
         return results
 

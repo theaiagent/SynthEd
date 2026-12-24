@@ -119,14 +119,9 @@ class TestExport:
         students = [StudentPersona(id=sid) for sid in ("s1", "s2", "s3")]
         last = {**semesters[0], **semesters[1]}
 
-        paths = DataExporter(str(tmp_path)).export_all(
-            students, [], {
-                sid: SimulationState(sid, course_outcomes=s.course_outcomes)
-                for sid, s in last.items()
-            },
-            semester_states=[{}],
-        )
-        assert {row["courses_taken"] for row in _rows(paths["outcomes"])} == {"0"}
+        with pytest.raises(ValueError, match="no state of student s1"):
+            DataExporter(str(tmp_path)).export_outcomes(students, last, semester_states=[{}])
+        assert not (tmp_path / "outcomes.csv").exists()
 
         path = DataExporter(str(tmp_path)).export_outcomes(
             students, last, semester_states=semesters,

@@ -88,6 +88,8 @@ class DataExporter:
         without it ``states`` is taken as the only semester.
         """
         self._ensure_output_dir()
+        if semester_states is not None:
+            semester_states = list(semester_states)
         paths = {}
         display_id_map = {s.id: s.display_id for s in students}
         paths["students"] = self.export_students(students)
@@ -227,10 +229,22 @@ class DataExporter:
         enrollments of every semester in ``semester_states``, or of ``states`` when it
         is not given. ``mean_course_grade`` is raw, not rounded and empty without a
         grade; it covers only the ``courses_graded`` enrollments.
+
+        Raises:
+            ValueError: If ``semester_states`` has no state of an exported student.
         """
         self._ensure_output_dir()
         filepath = self.output_dir / "outcomes.csv"
-        all_states = [states] if semester_states is None else semester_states
+        by_semester = [states] if semester_states is None else list(semester_states)
+        # Built before the file is opened, so a rejected call leaves no partial file.
+        course_totals = {}
+        for student in students:
+            if student.id not in states:
+                continue
+            own = [semester[student.id] for semester in by_semester if student.id in semester]
+            if not own:
+                raise ValueError(f"semester_states has no state of student {student.id}")
+            course_totals[student.id] = student_course_totals(own)
         fieldnames = [
             "student_id", "display_id", "has_dropped_out", "dropout_week", "withdrawal_reason", "final_dropout_phase",
             "final_engagement", "final_gpa", "final_academic_integration", "final_social_integration",
@@ -261,9 +275,7 @@ class DataExporter:
                     trend = "positive" if diff > 0.05 else "negative" if diff < -0.05 else "stable"
                 else:
                     trend = "unknown"
-                courses = student_course_totals(
-                    semester[student.id] for semester in all_states if student.id in semester
-                )
+                courses = course_totals[student.id]
                 writer.writerow({
                     "student_id": student.id,
                     "display_id": student.display_id,

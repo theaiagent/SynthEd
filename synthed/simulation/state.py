@@ -37,9 +37,7 @@ class CommunityOfInquiryState:
 class CourseAssessmentRecord:
     """One course's coursework evidence for one student in one term.
 
-    The flat score lists on :class:`SimulationState` pool all courses, so a
-    course's own result cannot be read back from them. Scores are unrounded
-    raw [0-1] values. Finals are kept in ``final_scores_by_course``.
+    Scores are unrounded raw [0-1] values. Finals are kept in ``final_scores_by_course``.
     """
     midterm_expected: bool = False       # the midterm week lies inside the simulated horizon
     midterm_score: float | None = None   # None when the midterm was not taken

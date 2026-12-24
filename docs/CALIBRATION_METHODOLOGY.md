@@ -156,9 +156,8 @@ The shared runner obtains these values from `simulation_summary`:
   `_extract_metrics()` logs a warning and substitutes **0.0**; inspect such runs.
 
 `course_pass_rate` and `course_distinction_rate`, shares of course enrollments, are
-recorded as Optuna trial attributes, but are not objectives or constraints. Studies
-saved before 2.0 hold `pass_rate` and `distinction_rate`, shares of students, instead. Correlation-check results and the overall
-validation grade are also not optimization objectives or feasibility gates.
+recorded as Optuna trial attributes, but are not objectives or constraints.
+Correlation-check results and the overall validation grade are also not optimization objectives or feasibility gates.
 
 Every trial runs a fresh one-semester, default 14-week pipeline with the same
 simulation seed as that optimizer run. This reduces one source of variation

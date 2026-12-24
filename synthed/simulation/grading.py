@@ -99,8 +99,8 @@ class GradingConfig:
     ``component_pass_thresholds`` reads only the keys ``"midterm"`` and ``"final"``;
     other keys are accepted and ignored. Hurdle and eligibility thresholds are compared
     with floor-adjusted scores and are not range-checked: use values in [0, 1]. A
-    threshold at or below ``grade_floor`` is met by any student who has a score for that
-    component; a student without one still fails.
+    threshold at or below ``grade_floor`` is met by any enrollment that has a score for
+    that component; one without a score still fails.
 
     ``pass_threshold`` and ``distinction_threshold`` are floor-adjusted grades in
     [0, 1]. Relative grading compares t-scores (0-100) with ``relative_cutoff_table``

@@ -31,7 +31,8 @@ def student_course_totals(states: Iterable[SimulationState]) -> StudentCourseTot
     """Count one student's course enrollments over the states of their semesters.
 
     An enrollment whose final could not be offered inside the horizon has no
-    outcome and is not counted as taken. The mean gives every graded enrollment
+    outcome and is not counted as taken. In such a run a withdrawn student can
+    have more courses taken than one who stayed. The mean gives every graded enrollment
     the same weight, a design decision (the model has no course credits). An
     enrollment without a grade, such as one whose final was not sat, is left out
     of the mean and is not a zero, so read ``mean_grade`` together with

@@ -622,12 +622,13 @@ def test_course_rates_count_enrollments_not_students():
     assert outcomes == original
 
 
-def test_enrollment_without_an_outcome_enters_no_rate():
-    """A course whose final is outside the weeks is reported, not counted as failed."""
-    rows = _course_rate_rows(_enrolled(["Pass", None], ["Distinction", None, None], []))
+def test_enrollment_without_an_outcome_leaves_the_rates_unassessed():
+    """Only students who stayed lack an outcome; the rest would be mostly withdrawals."""
+    rows = _course_rate_rows(_enrolled(["Withdrawn"], [None], [None, None], []), 0.4, 0.1)
     for name in _COURSE_RATE_CHECKS:
-        assert rows[name].synthetic_value == 0.5
-        assert "3 without an outcome left out" in rows[name].details
+        assert rows[name].status == "not_assessed"
+        assert rows[name].synthetic_value is None
+        assert "without_outcome=3" in rows[name].details
 
 
 @pytest.mark.parametrize("bad_label", ["", " ", "PASS", "unknown", 42, True, [], {}])
