@@ -8,6 +8,7 @@ plus Bäulke et al.'s dropout phase model for outcome tracking.
 from __future__ import annotations
 
 import csv
+from collections.abc import Sequence
 from pathlib import Path
 
 from ..agents.persona import StudentPersona
@@ -20,15 +21,46 @@ from ..simulation.social_network import SocialNetwork
 _SCORED_INTERACTION_TYPES: frozenset[str] = frozenset({"assignment_submit", "exam", "forum_post"})
 
 
+def _blank_if_none(value: object) -> object:
+    return "" if value is None else value
+
+
+def _course_outcome_cells(state: SimulationState, course_id: str) -> dict[str, object]:
+    """Evidence and result cells of one enrollment in course_outcomes.csv."""
+    record = state.course_records[course_id]
+    result = state.course_outcomes[course_id]
+    assignments, posts = record.assignment_scores, record.forum_scores
+    return {
+        "midterm_offered": int(record.midterm_expected),
+        "midterm_score": _blank_if_none(record.midterm_score),
+        "assignments_due": record.assignments_due,
+        "assignments_submitted": len(assignments),
+        # Over all slots due, so a missed assignment counts as 0.
+        "assignment_score": (
+            sum(assignments) / record.assignments_due if record.assignments_due else ""
+        ),
+        "forum_offered": int(record.has_forum),
+        "forum_posts": len(posts),
+        "forum_score": sum(posts) / len(posts) if posts else "",
+        "coursework_score": _blank_if_none(result.coursework),
+        "final_offered": int(course_id in (state.final_courses_expected or ())),
+        "final_score": _blank_if_none(state.final_scores_by_course.get(course_id)),
+        "course_grade": _blank_if_none(result.grade),
+        "outcome": _blank_if_none(result.outcome),
+        "reason": _blank_if_none(result.reason),
+    }
+
+
 class DataExporter:
     """
     Export simulation outputs to research-ready CSV files.
 
-    Generates four datasets:
+    Generates five datasets:
     1. students.csv — Full persona attributes organized by factor cluster
     2. interactions.csv — Timestamped LMS interaction logs
     3. outcomes.csv — Per-student outcome (dropout phase, engagement trend)
     4. weekly_engagement.csv — Week-by-week engagement trajectories
+    5. course_outcomes.csv — Grade, outcome and reason per student, course and semester
     """
 
     def __init__(self, output_dir: str | None = "./output"):
@@ -45,7 +77,15 @@ class DataExporter:
         records: list[InteractionRecord],
         states: dict[str, SimulationState],
         network: SocialNetwork | None = None,
+        *,
+        semester_states: Sequence[dict[str, SimulationState]] | None = None,
     ) -> dict[str, str]:
+        """Write the five standard CSV files and return their paths.
+
+        ``states`` holds each student's last semester. For a multi-semester run
+        pass the states of every semester, in order, as ``semester_states``;
+        without it ``states`` is taken as the only semester.
+        """
         self._ensure_output_dir()
         paths = {}
         display_id_map = {s.id: s.display_id for s in students}
@@ -53,6 +93,9 @@ class DataExporter:
         paths["interactions"] = self.export_interactions(records, display_id_map=display_id_map)
         paths["outcomes"] = self.export_outcomes(students, states, network)
         paths["weekly_engagement"] = self.export_weekly_engagement(students, states)
+        paths["course_outcomes"] = self.export_course_outcomes(
+            students, [states] if semester_states is None else semester_states,
+        )
         return paths
 
     def export_students(self, students: list[StudentPersona]) -> str:
@@ -252,4 +295,42 @@ class DataExporter:
                 for w, eng in enumerate(state.weekly_engagement_history, 1):
                     row[f"week_{w}"] = round(eng, 3)
                 writer.writerow(row)
+        return str(filepath)
+
+    def export_course_outcomes(
+        self, students: list[StudentPersona],
+        semester_states: Sequence[dict[str, SimulationState]],
+    ) -> str:
+        """Export one row per student, course and semester.
+
+        Scores and grades are raw [0-1] values before ``grade_floor`` and are not
+        rounded, because rounding can move a grade across a threshold. An empty
+        cell means that there is no value, never a zero.
+        """
+        self._ensure_output_dir()
+        filepath = self.output_dir / "course_outcomes.csv"
+        fieldnames = [
+            "student_id", "display_id", "semester", "course_id",
+            "midterm_offered", "midterm_score",
+            "assignments_due", "assignments_submitted", "assignment_score",
+            "forum_offered", "forum_posts", "forum_score",
+            "coursework_score", "final_offered", "final_score",
+            "course_grade", "outcome", "reason",
+        ]
+        with open(filepath, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            for semester, states in enumerate(semester_states, start=1):
+                for student in students:
+                    state = states.get(student.id)
+                    if state is None:
+                        continue
+                    for course_id in state.course_outcomes:
+                        writer.writerow({
+                            "student_id": student.id,
+                            "display_id": student.display_id,
+                            "semester": semester,
+                            "course_id": course_id,
+                            **_course_outcome_cells(state, course_id),
+                        })
         return str(filepath)

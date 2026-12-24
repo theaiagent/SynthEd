@@ -24,11 +24,13 @@ from __future__ import annotations
 
 import logging
 import random
+from collections.abc import Iterable
 from typing import Any
 
 import numpy as np
 
 from ..agents.persona import StudentPersona
+from .course_grading import assign_course_outcomes
 from .engine_config import EngineConfig
 from .environment import ODLEnvironment
 from .grading import (
@@ -65,6 +67,7 @@ logger = logging.getLogger(__name__)
 _ENGINE_OWNED_FIELDS = (
     "courses_enrolled", "final_courses_expected", "final_scores_by_course",
     "env_shock_active_week", "env_shock_last_processed_week", "course_records",
+    "course_outcomes",
 )
 
 # Validity limits of interaction records, not model parameters: a duration
@@ -83,6 +86,15 @@ def _bounded_minutes(draw: float) -> float:
     """
     minutes = round(float(draw), 1)
     return _MIN_DURATION_MINUTES if minutes <= _MIN_DURATION_MINUTES else minutes
+
+
+def _reject_repeated_ids(course_ids: Iterable[str], owner: str) -> None:
+    """Raise when a course id occurs twice: results are stored once per id."""
+    seen: set[str] = set()
+    for course_id in course_ids:
+        if course_id in seen:
+            raise ValueError(f"{owner} repeats course id {course_id!r}; course ids must be unique")
+        seen.add(course_id)
 
 
 class SimulationEngine:
@@ -232,15 +244,22 @@ class SimulationEngine:
                 carry forward evolved values from a previous semester.
                 ``courses_enrolled``, ``final_courses_expected``,
                 ``final_scores_by_course``, ``env_shock_active_week``,
-                ``env_shock_last_processed_week`` and ``course_records``
-                are recorded in each run and cannot be overridden;
+                ``env_shock_last_processed_week``, ``course_records`` and
+                ``course_outcomes`` are recorded in each run and cannot be overridden;
                 ``final_score`` always restarts as ``None``.
             initial_network: Pre-existing social network to continue from
                 (e.g., carried over from a previous semester).
 
         Returns:
             Tuple of (interaction records, final states, social network).
+
+        Raises:
+            ValueError: Before the first week, if a course has its midterm in or
+                after the week of its final, if a course id is repeated in the
+                environment or in a student's starting course list, or if an
+                override names a field that the engine records itself.
         """
+        self._validate_courses()
         weeks = weeks or self.env.total_weeks
         all_records: list[InteractionRecord] = []
         states: dict[str, SimulationState] = {}
@@ -282,6 +301,7 @@ class SimulationEngine:
         # starting course list counts. The active list is copied so a caller's
         # list is not shared with the state.
         for state in states.values():
+            _reject_repeated_ids(state.courses_active, f"student {state.student_id!r}")
             state.courses_active = list(state.courses_active)
             state.courses_enrolled = tuple(state.courses_active)
             self._start_final_records(state, weeks)
@@ -348,8 +368,24 @@ class SimulationEngine:
 
         # ── End-of-run: semester grade and outcome assignment ──
         _assign_outcomes(states, self.grading_config)
+        assign_course_outcomes(states, self.grading_config)
 
         return all_records, states, self.network
+
+    def _validate_courses(self) -> None:
+        """Reject course definitions that cannot give one result per exam and course.
+
+        Week 0 or below means that the course has no such exam, so only two
+        scheduled exams are compared. In a shared week one exam draw would stand
+        for both and the course could never have a final.
+        """
+        _reject_repeated_ids((course.id for course in self.env.courses), "environment")
+        for course in self.env.courses:
+            if course.midterm_week >= 1 and 1 <= course.final_week <= course.midterm_week:
+                raise ValueError(
+                    f"course {course.id!r}: the midterm must come before the final, got "
+                    f"midterm_week={course.midterm_week} and final_week={course.final_week}"
+                )
 
     def _start_final_records(self, state: SimulationState, weeks: int) -> None:
         """Clear a carried-over final and record which finals the horizon expects.

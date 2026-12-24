@@ -19,7 +19,7 @@ from synthed.pipeline_config import PipelineConfig
 from synthed.simulation.engine import SimulationEngine
 from synthed.simulation.environment import ODLEnvironment
 from synthed.simulation.semester import MultiSemesterRunner
-from synthed.simulation.state import InteractionRecord, SimulationState
+from synthed.simulation.state import CourseOutcome, InteractionRecord, SimulationState
 
 _TABLE_COLUMNS = {
     "courses": COURSES_COLUMNS,
@@ -218,6 +218,7 @@ class TestExporterScope:
         ]
         state = SimulationState(
             student_id=student.id, outcome="Withdrawn", courses_enrolled=(course_id,),
+            course_outcomes={course_id: CourseOutcome(outcome="Withdrawn")},
         )
         state.has_dropped_out = True
         state.dropout_week = env.total_weeks

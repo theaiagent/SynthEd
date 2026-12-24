@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+from collections import Counter
+from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -11,6 +13,49 @@ if TYPE_CHECKING:
     from .state import SimulationState
 
 logger = logging.getLogger(__name__)
+
+_OUTCOME_LABELS = ("Distinction", "Pass", "Fail", "Withdrawn")
+
+
+def _enrollment_rates(states: Iterable[SimulationState]) -> dict[str, Any]:
+    """Outcome shares over the course enrollments of the given states."""
+    results = [result for state in states for result in state.course_outcomes.values()]
+    outcomes = Counter(result.outcome for result in results if result.outcome is not None)
+    reasons = Counter(result.reason for result in results if result.reason is not None)
+    assessed = outcomes.total()
+    rates = {
+        f"{label.lower()}_rate": outcomes[label] / assessed if assessed else None
+        for label in _OUTCOME_LABELS
+    }
+    return {
+        "enrollments": assessed,
+        "enrollments_without_outcome": len(results) - assessed,
+        **rates,
+        "outcome_distribution": {label: outcomes[label] for label in _OUTCOME_LABELS},
+        "reason_distribution": dict(sorted(reasons.items())),
+    }
+
+
+def course_outcome_summary(
+    semester_states: Sequence[dict[str, SimulationState]],
+) -> dict[str, Any]:
+    """Outcome rates per course enrollment, in total and for each semester.
+
+    The unit is student x course x semester, so a student counts once for every
+    course taken in every term. Enrollments whose final could not be offered
+    inside the horizon have no outcome; they are reported apart and enter no
+    rate. A rate is ``None`` when no enrollment has an outcome. One student's
+    enrollments are not independent observations.
+    """
+    return {
+        "total": _enrollment_rates(
+            state for states in semester_states for state in states.values()
+        ),
+        "by_semester": [
+            {"semester": number, **_enrollment_rates(states.values())}
+            for number, states in enumerate(semester_states, start=1)
+        ],
+    }
 
 
 def summary_statistics(

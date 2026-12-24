@@ -59,9 +59,9 @@ def _state(student_id="s", final_score=0.8, **fields) -> SimulationState:
 
 @pytest.mark.parametrize("policy", ["zero", "redistribute"])
 @pytest.mark.parametrize("method", ["absolute", "relative"])
-def test_engine_grades_a_final_that_precedes_the_midterm(policy, method):
+def test_engine_grades_a_course_that_has_only_a_final(policy, method):
     course = Course(id="FINAL", name="Final only", has_forum=False,
-                    assignment_weeks=[], midterm_week=7, final_week=1)
+                    assignment_weeks=[], midterm_week=0, final_week=1)
     cfg = GradingConfig(assessment_mode="exam_only", midterm_weight=0.0, final_weight=1.0,
                         missing_policy=policy, grading_method=method)
     engine = SimulationEngine(ODLEnvironment(courses=[course]), seed=42, grading_config=cfg)

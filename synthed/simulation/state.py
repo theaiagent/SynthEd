@@ -49,6 +49,19 @@ class CourseAssessmentRecord:
     forum_scores: list[float] = field(default_factory=list)       # one per post, in order
 
 
+@dataclass(frozen=True)
+class CourseOutcome:
+    """Grade and outcome of one course enrollment in one term.
+
+    ``outcome`` is ``None`` only when the course could not be finished inside
+    the simulated horizon (reason ``"final_not_offered"``).
+    """
+    coursework: float | None = None  # raw [0-1] midterm/assignment/forum total
+    grade: float | None = None       # raw [0-1] course grade, NOT floor-adjusted
+    outcome: str | None = None       # Distinction, Pass, Fail or Withdrawn
+    reason: str | None = None        # why there is no pass; None for a passed course
+
+
 @dataclass
 class SimulationState:
     """Tracks evolving state of a student across the simulation."""
@@ -111,9 +124,12 @@ class SimulationState:
     # error. None before the first week of a term.
     env_shock_last_processed_week: int | None = None
     # Midterm, assignment and forum evidence by course id, rebuilt by the
-    # engine at term start. Kept beside the flat lists above, which pool all
-    # courses and remain the input of grading.
+    # engine at term start. Input of the course outcomes; the flat lists above
+    # pool all courses and remain the input of the student-level grade.
     course_records: dict[str, CourseAssessmentRecord] = field(default_factory=dict)
+    # Grade, outcome and reason by course id, written by the engine at the end of
+    # each term. Independent of the student-level outcome above.
+    course_outcomes: dict[str, CourseOutcome] = field(default_factory=dict)
 
     @property
     def perceived_mastery(self) -> float:

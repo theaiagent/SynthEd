@@ -12,7 +12,7 @@ import pytest
 _SCRIPT = Path(__file__).resolve().parents[1] / "run_pipeline.py"
 
 
-@pytest.mark.parametrize(("options", "expected"), [((), 4), (("--oulad",), 11)])
+@pytest.mark.parametrize(("options", "expected"), [((), 5), (("--oulad",), 12)])
 def test_summary_counts_the_exported_csv_files(tmp_path, options, expected):
     output = tmp_path / "out"
     # These two settings of the calling shell would change what the script runs.

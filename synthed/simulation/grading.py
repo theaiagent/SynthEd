@@ -192,11 +192,11 @@ def sample_base_quality(config: GradingConfig, rng: np.random.Generator) -> floa
 _MIN_T_SCORE_N = 30
 
 
-def apply_relative_grading(raw_scores: list[float]) -> list[float]:
+def apply_relative_grading(raw_scores: list[float], *, cohort: str = "all students") -> list[float]:
     """Apply t-score standardization (T = 50 + 10 * (X - mu) / sigma).
 
     Returns 50.0 for single-student, identical-score, or n<2 cases.
-    Warns if n < 30.
+    Warns if n < 30, naming the ``cohort``.
 
     Used by engine when grading_method='relative'.
     """
@@ -209,7 +209,8 @@ def apply_relative_grading(raw_scores: list[float]) -> list[float]:
     if std < 1e-9:
         return [50.0] * len(raw_scores)
     if len(raw_scores) < _MIN_T_SCORE_N:
-        logger.warning("T-score with n=%d < %d: results may be unstable", len(raw_scores), _MIN_T_SCORE_N)
+        logger.warning("T-score with n=%d < %d (%s): results may be unstable",
+                       len(raw_scores), _MIN_T_SCORE_N, cohort)
     mean = float(np.mean(arr))
     t_scores = 50.0 + 10.0 * (arr - mean) / std
     return [float(np.clip(s, 0.0, 100.0)) for s in t_scores]

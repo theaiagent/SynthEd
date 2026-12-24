@@ -28,6 +28,7 @@ from .simulation.engine import SimulationEngine
 from .simulation.engine_config import EngineConfig
 from .simulation.grading import GradingConfig
 from .simulation.institutional import InstitutionalConfig
+from .simulation.statistics import course_outcome_summary
 from .data_output.exporter import DataExporter
 from .data_output.oulad_exporter import OuladExporter
 from .validation import SyntheticDataValidator, ReferenceStatistics
@@ -432,6 +433,7 @@ class SynthEdPipeline:
         engagement_histories = None
         if self.n_semesters <= 1:
             records, states, network = self.engine.run(students)
+            semester_states = [states]
         else:
             from .simulation.semester import MultiSemesterRunner
             runner = MultiSemesterRunner(
@@ -441,6 +443,7 @@ class SynthEdPipeline:
             )
             result = runner.run(students)
             engagement_histories = result.engagement_histories
+            semester_states = [semester.states for semester in result.semester_results]
             records, states, network = (
                 result.all_records, result.final_states, result.final_network,
             )
@@ -468,7 +471,10 @@ class SynthEdPipeline:
                     for ir in result.interim_reports
                 ]
         report["timing"]["simulation_sec"] = round(time.time() - t0, 2)
-        report["simulation_summary"] = self.engine.summary_statistics(states)
+        report["simulation_summary"] = {
+            **self.engine.summary_statistics(states),
+            "course_outcomes": course_outcome_summary(semester_states),
+        }
         if self.target_dropout_range is not None:
             actual = report["simulation_summary"]["dropout_rate"]
             lower, upper = self.target_dropout_range
@@ -490,7 +496,9 @@ class SynthEdPipeline:
         if not self._calibration_mode:
             logger.info("[3/4] Exporting datasets to %s/...", self.output_dir)
             t0 = time.time()
-            file_paths = self.exporter.export_all(students, records, states, network)
+            file_paths = self.exporter.export_all(
+                students, records, states, network, semester_states=semester_states,
+            )
             report["timing"]["export_sec"] = round(time.time() - t0, 2)
             report["exported_files"] = file_paths
             logger.info("      Done. Files: %s", ', '.join(Path(p).name for p in file_paths.values()))
