@@ -4,6 +4,8 @@ Positive environmental events that counter constant negative pressure in ODL.
 Addresses the asymmetry identified in architectural review: Bean & Metzner's
 environmental factors are always negative, but real students experience
 positive events too (financial aid, breaks, institutional support).
+
+This is a simulation mechanism, not a theory.
 """
 
 from __future__ import annotations

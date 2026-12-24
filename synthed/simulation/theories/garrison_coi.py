@@ -45,7 +45,7 @@ class GarrisonCoI:
         Update Community of Inquiry presences based on weekly activity.
 
         Social presence: driven by forum posts, live sessions, extraversion.
-        Cognitive presence: driven by assignment quality, forum depth, openness.
+        Cognitive presence: driven by assignment and exam quality, forum depth.
         Teaching presence: driven by course dialogue, instructor responsiveness.
         """
         coi = state.coi_state

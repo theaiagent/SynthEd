@@ -4,6 +4,10 @@ Models real-world events (serious illness, family emergency, forced relocation,
 etc.) that cause students to withdraw regardless of their academic engagement
 or motivation.  These are independent of the Baulke dropout-phase process.
 
+This is a simulation mechanism, not a theory.  The default rate
+(``PersonaConfig.unavoidable_withdrawal_rate``) and the reason weights below are
+modeling assumptions without a cited source.
+
 The per-semester probability is converted to a weekly probability so that the
 cumulative chance over the full semester matches the configured rate.
 """
@@ -26,6 +30,7 @@ logger = logging.getLogger(__name__)
 class UnavoidableWithdrawal:
     """Life-event withdrawal model with configurable per-semester probability."""
 
+    # Relative frequency of each reason: modeling assumptions without a cited source
     _EVENT_WEIGHTS: dict[str, float] = {
         "serious_illness": 0.30,
         "family_emergency": 0.20,

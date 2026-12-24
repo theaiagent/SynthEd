@@ -1,18 +1,22 @@
 """
 StudentPersona: Theory-grounded persona model for ODL student agents.
 
-Attribute structure is organized around nine established theoretical anchors
-from the ODL dropout literature:
+Persona attributes and the simulation mechanics that use them draw on the ten
+theoretical anchors listed in docs/THEORY.md:
 
 1. Tinto (1975) — Academic & social integration
 2. Bean & Metzner (1985) — Environmental factors for non-traditional students
 3. Kember (1989) — Cost-benefit analysis in distance education
-4. Rovai (2003) — Accessibility & digital skills in online learning
-5. Bäulke et al. — Phase-oriented view of dropout
-6. Economic rationality — Cost-benefit decision-making
-7. Moore (1993) — Transactional distance (structure, dialogue, autonomy)
-8. Garrison et al. (2000) — Community of Inquiry (social, cognitive, teaching presence)
+4. Moore (1993) — Transactional distance (structure, dialogue, autonomy)
+5. Deci & Ryan (1985) — Self-Determination Theory (motivation type)
+6. Garrison et al. (2000) — Community of Inquiry (social, cognitive, teaching presence)
+7. Rovai (2003) — Accessibility & digital skills in online learning
+8. Bäulke et al. (2022) — Phase-oriented view of dropout
 9. Epstein & Axtell (1996) — Agent-based social simulation (peer influence)
+10. Gonzalez et al. (2025) — Academic exhaustion
+
+Economic rationality (cost-benefit decision-making) is an additional modeling
+perspective, not one of the ten anchors.
 
 Factor clusters follow Rovai's (2003) composite persistence model:
 - Internal factors (academic/social integration, course design, accessibility)
@@ -100,7 +104,7 @@ class PersonaConfig:
     self_regulation_mean: float = 0.42
     self_regulation_std: float = 0.20
 
-    # Bäulke et al.: Motivation (SDT)
+    # Deci & Ryan (1985): Motivation types (SDT)
     # Higher amotivation rate in ODL (many enroll without strong intrinsic drive)
     motivation_levels: dict[str, float] = field(
         default_factory=lambda: {"intrinsic": 0.25, "extrinsic": 0.45, "amotivation": 0.30}
@@ -129,7 +133,7 @@ class PersonaConfig:
 
     # Unavoidable withdrawal: probability of a life event forcing withdrawal
     # per semester (e.g., serious illness, family emergency, relocation)
-    unavoidable_withdrawal_rate: float = 0.003  # 0.3% per semester
+    unavoidable_withdrawal_rate: float = 0.003  # 0.3% per semester; assumption without a cited source
 
     # Disability prevalence rate (Rovai, 2003: accessibility factor)
     disability_rate: float = 0.10

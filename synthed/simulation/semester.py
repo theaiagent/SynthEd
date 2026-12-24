@@ -2,7 +2,7 @@
 MultiSemesterRunner: Orchestrates multi-semester simulations with carry-over.
 
 Between semesters, surviving students receive partial recovery of engagement
-and exhaustion while retaining social network connections (with decay).
+and exhaustion, and peer-link strengths are reduced by a fixed amount.
 Dropped-out students (Bäulke phase 5) are permanently removed.
 
 Carry-over mechanics reflect established theoretical anchors:
@@ -10,7 +10,8 @@ Carry-over mechanics reflect established theoretical anchors:
 - Gonzalez et al. (2025): Exhaustion partially recovers during inter-semester gaps
 - Kember (1989): Cost-benefit perception receives small positive adjustment
 - Bäulke et al.: Dropout phase regresses by one step during break reflection
-- Epstein & Axtell (1996): Network links decay but persist across semesters
+- Epstein & Axtell (1996): Peer links weaken over the break by a fixed amount;
+  with default settings this removed every link in measured runs (see network_link_decay)
 """
 
 from __future__ import annotations
@@ -52,7 +53,9 @@ class SemesterCarryOverConfig:
     # Social integration retention factor (Tinto: connections fade without contact)
     social_integration_decay: float = 0.70
 
-    # Network link strength decay factor (Epstein & Axtell: ties weaken over break)
+    # Amount subtracted from each peer-link strength (not a percentage). Links left
+    # below 0.01 are removed; at the break, measured default runs (N=200, seeds 42, 7
+    # and 123) had strengths of at most 0.08
     network_link_decay: float = 0.30
 
     # Bäulke: dropout phase regresses by this many steps during break reflection
@@ -282,7 +285,7 @@ class MultiSemesterRunner:
             overrides[student.id] = _build_state_overrides(state, config)
 
         # Decay network links for the inter-semester gap
-        # (heavier decay than weekly: models the break period)
+        # (absolute subtraction, larger than the weekly one: models the break period)
         carried_network = network  # reuse the same network object
         carried_network.decay_links(decay_rate=config.network_link_decay)
 

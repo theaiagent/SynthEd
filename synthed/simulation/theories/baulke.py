@@ -18,8 +18,9 @@ class BaulkeDropoutPhase:
     """
     Advance the dropout phase based on Baeulke, Grunschel & Dresel (2022).
 
-    Six-phase model integrating Betsch (2005) decision-making and
-    Rubicon action-phase model (Achtziger & Gollwitzer, 2010).
+    The source integrates Betsch (2005) decision-making and the Rubicon
+    action-phase model (Achtziger & Gollwitzer, 2010). SynthEd uses states 0-5:
+    state 0 is its own baseline and states 1-5 represent the five phases.
     """
 
     _PHASE_ORDER: int = 50
@@ -30,10 +31,10 @@ class BaulkeDropoutPhase:
     _NONFIT_COG_THRESHOLD: float = 0.25           # cognitive presence threshold for soft trigger
     _NONFIT_TD_THRESHOLD: float = 0.55            # transactional distance threshold for soft trigger
     _EXHAUSTION_THRESHOLD: float = 0.70           # exhaustion level that accelerates dropout
-    _NONFIT_GPA_THRESHOLD: float = 1.6          # GPA below this contributes to non-fit perception
-    _NONFIT_GPA_MIN_ITEMS: int = 2             # minimum graded items for non-fit GPA signal
-    _TRIGGER_GPA_THRESHOLD: float = 1.2        # GPA below this is an additional phase 4->5 trigger
-    _TRIGGER_GPA_MIN_ITEMS: int = 2            # minimum graded items for phase 4->5 GPA trigger
+    _NONFIT_GPA_THRESHOLD: float = 1.6          # not read by the simulation; _NONFIT_MASTERY_THRESHOLD is used
+    _NONFIT_GPA_MIN_ITEMS: int = 2             # minimum graded items for non-fit mastery signal
+    _TRIGGER_GPA_THRESHOLD: float = 1.2        # not read by the simulation; _TRIGGER_MASTERY_THRESHOLD is used
+    _TRIGGER_GPA_MIN_ITEMS: int = 2            # minimum graded items for phase 4->5 mastery trigger
     _NONFIT_MASTERY_THRESHOLD: float = 0.4    # perceived mastery below this contributes to non-fit
     _TRIGGER_MASTERY_THRESHOLD: float = 0.3   # perceived mastery below this is phase 4->5 trigger
 
@@ -219,7 +220,9 @@ class BaulkeDropoutPhase:
                 if (state.perceived_mastery_count >= self._TRIGGER_GPA_MIN_ITEMS
                         and state.perceived_mastery < self._TRIGGER_MASTERY_THRESHOLD):
                     triggers += 1  # Academic failure: mastery below recoverable threshold
-                # Withdrawal deadline at ~70% of semester (Kember)
+                # Withdrawal deadline in week int(total_weeks * 0.70) at the default fraction
+                # (week 9 of 14): a modeling choice without a cited source, independent of
+                # the event calendar's deadline label
                 withdrawal_week = int(env.total_weeks * self._WITHDRAWAL_WEEK_FRACTION)
                 if week == withdrawal_week:
                     triggers += 1

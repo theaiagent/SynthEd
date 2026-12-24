@@ -35,7 +35,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 ## Key Features
 
 ### Simulation Engine
-- **10 Theory Modules** -- Tinto, Bean & Metzner, Kember, SDT, Garrison CoI, Moore, Rovai, Baulke, Epstein & Axtell, Gonzalez (+ unavoidable withdrawal mechanism)
+- **10 Theory Modules** -- Tinto, Bean & Metzner, Kember, SDT, Garrison CoI, Moore, Rovai, Baulke, Epstein & Axtell, Gonzalez (+ two simulation mechanisms that are not theories: unavoidable withdrawal and positive events)
 - **TheoryModule Protocol** -- 4-phase dispatch (individual, network, post-peer, engagement). Phase-method classes with no-argument constructors are auto-discovered; engagement-only classes require engine instantiation and inclusion in the engagement dispatch list
 - **Continuous Persona Spectrum** -- Employment intensity, family responsibility and internet reliability use [0,1] scales. Employment and family responsibility combine zero-valued groups with Beta-distributed positive levels; the model also retains categorical states and decision thresholds
 - **Multi-Semester Simulation** -- Carry-over mechanics for engagement, GPA, coping, dropout phases
@@ -48,7 +48,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 
 ### Configuration
 - **InstitutionalConfig** -- 5 institution-level quality parameters that modulate theory constants. `support_services_quality` scales 13 Baulke dropout phase thresholds
-- **GradingConfig** -- Beta/Normal/Uniform grade distributions, dual-hurdle pass requirements, exam-only and continuous assessment modes, relative grading with t-score cohort normalization
+- **GradingConfig** -- Dual-hurdle pass requirements, exam-only and continuous assessment modes, relative grading with t-score cohort normalization
 - **EngineConfig** -- 70 frozen engine constants with validation, overridable via `dataclasses.replace()`
 - **PipelineConfig** -- Frozen dataclass grouping 16 pipeline params; JSON reload automatically restores event-week keys and custom carry-over objects for reproducibility ([example](docs/GUIDE.md#pipelineconfig-recommended))
 
@@ -117,7 +117,7 @@ print(f"Dropout: {report['simulation_summary']['dropout_rate']:.1%}")
 - [x] Disability severity (Beta distribution)
 - [x] InstitutionalConfig (5 quality parameters modulating theory constants)
 - [x] NSGA-II multi-objective calibration with Pareto front
-- [x] GradingConfig (configurable grading policy: Beta/Normal/Uniform, dual-hurdle, exam-only)
+- [x] GradingConfig (configurable grading policy: dual-hurdle, exam-only)
 - [x] EngineConfig (70 frozen engine constants with validation)
 - [x] Relative grading (t-score cohort normalization)
 - [x] PipelineConfig (frozen pipeline configuration with JSON serialization)

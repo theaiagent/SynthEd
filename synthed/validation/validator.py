@@ -81,9 +81,11 @@ class SyntheticDataValidator:
 
     Validation Levels:
     1. Marginal Distribution Match — KS-test, chi-squared test
-    2. Correlation Structure — Pearson/Spearman correlation comparison
-    3. Temporal Coherence — Monotonicity and trend consistency checks
+    2. Correlation Structure — sign checks on Pearson and point-biserial
+       correlations, group and rate checks
+    3. Temporal Coherence — engagement divergence, dropout trend and dropout timing
     4. Privacy Assessment — k-anonymity approximation
+    5. Backstory — text coverage and attribute keyword relevance
     """
 
     def __init__(
@@ -475,12 +477,14 @@ class SyntheticDataValidator:
         """
         Level 2: Validate theory-grounded correlations in synthetic data.
 
-        Expected relationships from literature:
-        - Conscientiousness → dropout (negative) [Poropat, 2009]
-        - Self-efficacy → engagement (positive) [Bandura, 1997]
-        - Self-regulation → engagement (positive) [Rovai, 2003]
-        - Financial stress → dropout (positive) [Bean & Metzner, 1985]
-        - Goal commitment → engagement (positive) [Tinto, 1975]
+        Emits, in this order:
+        - the nine trait/state relationships declared in ``_STANDARD_TESTS``
+          (expected sign only)
+        - SDT: engagement of intrinsic vs. amotivated students
+        - GPA and dropout (negative)
+        - Bäulke: share of students in the decided phase
+        - pass and distinction rates, when the reference configures them
+        - engagement and GPA (positive)
         """
         results = []
         outcome_map = {o["student_id"]: o for o in outcomes}
