@@ -90,10 +90,12 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 | 4 | **Moore's Transactional Distance** (1993) | Distance education | Course structure and dialogue interact with learner autonomy. |
 | 5 | **Self-Determination Theory** (Deci & Ryan, 1985) | Psychology | Intrinsic/extrinsic motivation and amotivation predict persistence. |
 | 6 | **Community of Inquiry** (Garrison et al., 2000) | Online learning | Three presences (social, cognitive, teaching) co-evolve with Tinto's integration. |
-| 7 | **Rovai's Persistence Model** (2003) | Online/distance learning | Digital literacy, self-regulation, time management as ODE-specific factors. |
+| 7 | **Rovai's Persistence Model** (2003) | Online/distance learning | Student skills such as computing and time management, and the grouping of attributes into factor clusters. Self-regulation and the engagement floor are SynthEd constructs motivated by this model, which does not list self-regulation as a component. |
 | 8 | **Baulke et al. Phase Model** (2022) | Psychology | SynthEd implements states 0-5: baseline -> non-fit perception -> thoughts -> deliberation -> info search -> decision, with recovery transitions before the final decision. Phase thresholds modulated by `support_services_quality` via `scale_by()`. |
-| 9 | **Epstein & Axtell ABSS** (1996) | Computational social science | Bottom-up emergent behavior: peer networks, engagement contagion, dropout cascades. |
+| 9 | **Epstein & Axtell ABSS** (1996) | Computational social science | Bottom-up agent-based approach. The peer network, engagement contagion and dropout contagion are SynthEd constructs motivated by it, not rules taken from the book. |
 | 10 | **Academic Exhaustion** (Gonzalez et al., 2025) | Psychology | Inspired by the study's mediation model of dropout intention. SynthEd accumulates exhaustion from assignments due in the student's active courses and other stressors, models recovery, and links exhaustion to engagement and Baulke transitions. |
+
+**Scale of transactional distance:** the implemented value lies between 0 and 0.65 and is 0.15 when all inputs are 0.5, while the engagement term, Kember's cost-benefit term and the Baulke condition (`avg_td > 0.55`) treat 0.5 as neutral or 0.55 as a threshold. With the default courses, a single student-course pair can reach at most 0.445 and a student's average at most 0.3725; in default runs (N=200, 500 and 1,000, seeds 42, 7 and 123) the averages lay between 0.11 and 0.31. The engagement and cost-benefit terms are therefore positive for every student, larger values of `engine._TD_EFFECT_FACTOR` or `kember._TD_PENALTY_FACTOR` strengthen that positive term, and the Baulke condition does not fire. This is a known limitation of the current scale.
 
 ---
 
@@ -103,10 +105,10 @@ Organized using Rovai's (2003) composite persistence model:
 
 | Cluster | Attributes | Source |
 |---------|------------|--------|
-| **Student Characteristics** | personality (Big Five), goal_commitment, ode_beliefs, motivation_type | Tinto, Kember, Costa & McCrae, Deci & Ryan |
-| **Student Skills** | self_regulation, digital_literacy, time_management, learner_autonomy | Rovai, Moore, Baulke |
+| **Student Characteristics** | personality (Big Five), goal_commitment, ode_beliefs | Tinto, Kember, Costa & McCrae |
+| **Student Skills** | self_regulation, digital_literacy, time_management, learner_autonomy | Rovai (digital literacy, time management), Moore (autonomy); self_regulation is a SynthEd addition |
 | **External Factors** | employment_intensity, family_responsibility_level, financial_stress | Bean & Metzner, Economic Rationality |
-| **Internal Factors** | academic_integration, social_integration, self_efficacy | Tinto, Bandura |
+| **Internal Factors** | academic_integration, social_integration, self_efficacy, motivation_type | Tinto, Bandura, Deci & Ryan |
 | **Emergent Properties** | `social_presence`, `cognitive_presence`, `teaching_presence` (emergent; stored on `SimulationState.coi_state`, not on `StudentPersona`) | Garrison et al. |
 | **Network Properties** | network_degree, peer influence, dropout contagion | Epstein & Axtell |
 
@@ -119,6 +121,7 @@ Following Bean & Metzner's emphasis on non-traditional students, SynthEd **weigh
 - Social integration is capped at 0.80 in population generation and weekly integration updates. Its coefficient is 0.04 in initial `base_engagement_probability`; the default weekly Tinto engagement coefficient is 0.02.
 - The external-risk block has nominal coefficients totaling 0.30 for work, family, finances **and internet reliability**. Input transformations, scaling and clipping mean this is not a fixed 30% share of an individual's risk or of observed dropouts.
 - These are modeling choices for the ODL context. Actual withdrawal emerges from weekly dynamics, the Baulke decision process and the separate unavoidable-withdrawal process.
+- Unavoidable withdrawal and positive events are simulation mechanisms, not theoretical anchors, although their modules are stored in `synthed/simulation/theories/`. The default withdrawal rate (0.003 per semester) and the weights of the withdrawal reasons are modeling assumptions without a cited source.
 
 ---
 
@@ -183,7 +186,7 @@ SynthEd/
 │   │   ├── social_network.py    # Peer network with link decay
 │   │   ├── semester.py          # Multi-semester with carry-over
 │   │   ├── institutional.py     # InstitutionalConfig (5 quality parameters)
-│   │   └── theories/            # 10 theory modules + positive_events, unavoidable_withdrawal, protocol
+│   │   └── theories/            # 10 theory modules, protocol + 2 mechanisms (positive_events, unavoidable_withdrawal)
 │   ├── data_output/
 │   │   ├── exporter.py          # CSV export (4 standard files)
 │   │   ├── oulad_exporter.py    # OULAD-compatible 7-table export
@@ -196,7 +199,7 @@ SynthEd/
 │   │   ├── sobol_sensitivity.py # Sobol variance decomposition (68 params)
 │   │   ├── trait_calibrator.py  # Optuna Bayesian optimization
 │   │   ├── oulad_targets.py     # OULAD reference data extraction
-│   │   ├── oulad_validator.py   # Held-out module validation
+│   │   ├── oulad_validator.py   # Scalar comparison with selected OULAD modules
 │   │   ├── auto_bounds.py       # Adaptive parameter bounds
 │   │   ├── parameter_constraints.py # Ordered engine constants: range checks and narrowing
 │   │   ├── nsga2_calibrator.py  # NSGA-II multi-objective calibration
@@ -226,7 +229,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1760 pytest tests across 70 files
+├── tests/                       # 1900 pytest tests across 74 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -253,13 +256,23 @@ SynthEd/
 
 **Reference proportions:** `employment_rate`, `dropout_rate`, `pass_rate` and `distinction_rate` must be finite real numbers in [0, 1]; strings, booleans and nonscalar values are rejected. Only the optional pass/distinction references accept `None`. Accepted real scalars, including fractions, use floating-point arithmetic and report values without mutating the supplied references. Employment and dropout without a configured `dropout_range` retain the proportion Z-test for interior reference rates. At reference 0 or 1, the exact degenerate binomial null gives p=1 only for complete agreement, otherwise p=0; no Z-statistic is defined. These rows use the metric `Exact binomial boundary` and the existing effective-alpha pass rule. Empty employment/dropout samples are `not_assessed`, with `reason=empty_sample; n=0` and null measurements. A zero or non-finite interior standard error raises `ValueError`. The configured dropout range check and its strict constructor bounds (`0 < lower < upper < 1`) are unchanged.
 
+A student counts as employed when `employment_intensity > 0.05`. The lowest value the generator gives an employed student is exactly 0.05, so 0.6%, 0.3% and 0.3% of the students (mean 0.4%; populations of 5,000 at seeds 42, 7 and 123) are employed but not counted. Because a reference of 1.0 needs complete agreement, a population generated with `employment_rate=1.0` can fail it for this reason.
+
 Backstory coverage uses all student rows, including missing, whitespace-only and non-text values. Keyword relevance uses only non-empty strings. Existing passing thresholds remain 50% coverage and 30% relevance; the displayed reference values are 80% and 50%, respectively. These checks describe text coverage and keyword matches, not narrative fidelity or enrichment success. Adding visible N/A rows changes total counts without increasing assessed counts; passing text checks can change the assessed grade.
 
 Quality grades: **A** (90%+), **B** (75%+), **C** (60%+), **D** (40%+), **F** (<40%) of assessed checks (`passed + failed`). `not_assessed` is separate from failure and excluded from the pass-rate denominator. With no assessed checks, quality is **N/A (Not assessed)** and `pass_rate` is 0.0. Reports expose `total_tests`, `assessed_tests`, `passed`, `failed`, `not_assessed` and `assessment_complete`; the latter is false whenever an emitted check is unassessed. Tables and radar charts disclose coverage, and radar scores exclude unassessed checks. Historical rows without a status derive it from their boolean `passed`; summary-only historical reports retain their original grade and treat their total as assessed. New pipeline JSON forbids NaN/Infinity.
 
 GPA validation keeps the two-sample KS comparison against an equally sized normal reference clipped to [0, 4]. Each call recreates the reference from the constructor's fixed integer seed, mean, standard deviation and observed count. Repeated calls, intervening sample sizes and input reordering therefore preserve the decision for unchanged inputs; a fresh validator with the same seed produces the same first result. The default validator seed remains 42. The row discloses `reference=clipped_normal`, seed and reference count. This preserves the first-call numeric result, KS method and effective alpha. The benefit is independence from call history; the cost is repeating the same finite-reference sampling error. Different seeds or sample sizes can change results. Clipping creates endpoint masses and ties, so this repair does not establish continuous-distribution KS p-value calibration or empirical model validity.
 
-Correlation checks pass on the expected sign, and the SDT comparison passes on the expected ordering of group means; reported p-values and reference magnitudes are not their pass criteria. A high grade therefore summarizes these implemented checks, not comprehensive empirical or literature validation. Grades from older reports that counted undefined checks as failures are not directly comparable to the new assessed-only grades; compare coverage as well.
+**Default age and prior-GPA references:** the default population draws age from a Beta(2, 5) distribution scaled to 18-55 and prior GPA with mean 2.3 and SD 0.8, while the default references are Normal(28, 8) for age and mean 3.03, SD 0.75 for prior GPA. The two sides differ by construction, so both checks failed at default settings in every measured run (N=200, seeds 42, 7 and 123). These failures reflect the chosen generator and reference values, not a simulation error; supply `ReferenceStatistics` that match the population you model. For prior GPA, matching the mean and SD removes this parameter mismatch. The age check always compares with a normal distribution, so the skewed default ages can still fail it with a matching mean and SD.
+
+- **Age:** ages are whole years from `age_range[0]` to `age_range[1] - 1`, and the Beta(2, 5) shape cannot be configured. Normal(28, 8) places 10.6% of its mass below 18, so the check fails for every cohort of 162 or more students, and from 137 students with the Normal(30, 10) reference of the `default` benchmark profile. Smaller cohorts can pass only because the test has less power.
+- **Prior GPA:** the check compares pre-enrolment prior GPA with a reference mean and SD that were derived from OULAD assessment scores, that is, from in-course results. `ReferenceStatistics.gpa_mean` has a second use: in a benchmark profile it is also the NSGA-II target for mean *final* GPA, so changing it there changes the calibration target. `gpa_std` is used by this check only, and a `ReferenceStatistics` passed through `PipelineConfig.reference_stats` does not reach NSGA-II. Raising `PersonaConfig.prior_gpa_mean` to make the check pass changes the simulated grades, because prior GPA enters assignment and exam quality.
+- **Final GPA:** no check compares the distribution of simulated final GPA with a reference. In default runs its SD was 0.17, 0.16 and 0.17 with 200 students and 0.16, 0.17 and 0.17 with 1,000 students (seeds 42, 7 and 123), against 0.75 in the reference.
+
+In single-semester runs of 14 weeks with the shipped references, `dropout_early_attrition` failed as well in every measured run, with the defaults (N=200, 500 and 1,000) and with the `default` benchmark profile (N=200 and 1,000), at seeds 42, 7 and 123. At most 19 of the 22 assessed checks then pass (86.4%), which is grade B. The early-attrition row reflects the timing of simulated dropout, not a reference mismatch, and it can pass in longer or multi-semester runs.
+
+Correlation checks pass on the expected sign, and the SDT comparison passes on the expected ordering of group means; reported p-values and reference magnitudes are not their pass criteria. The reference coefficients in the report are modeling expectations without a literature source. The author-year labels name the framework that motivates the expected sign; three of them do not study the stated relationship: Poropat (2009) analyzes academic performance, not dropout, Rovai (2003) does not list self-regulation as a component, and Epstein and Axtell (1996) do not study student engagement. A high grade therefore summarizes these implemented checks, not comprehensive empirical or literature validation. Grades from older reports that counted undefined checks as failures are not directly comparable to the new assessed-only grades; compare coverage as well.
 
 **Dropout engagement trend:** `dropout_negative_trend_rate` counts declines only among dropout outcome rows with at least four finite engagement observations; a retained group is not required. A decline means the second half's mean is strictly below the first half's mean, splitting odd-length histories at `len(history) // 2`; ties are not declines. The reported reference and inclusive passing threshold are both 0.50, preserving the existing decision policy and correcting the former displayed 0.60. Four observations and 0.50 are model consistency policies, not empirical population estimates. Details expose `total_dropout`, `with_history`, `assessable`, `short_or_missing`, `invalid_history`, `negative`, `coverage=assessable/total_dropout` and the threshold. Missing histories remain in the total cohort; unmatched history IDs are excluded. Short histories, including short non-finite ones, are unassessable. Any history of at least four observations containing a non-finite value makes the whole trend row `not_assessed` (`reason=non_finite_history`); valid-history counts remain visible but no rate is reported. With no assessable history, the row is `not_assessed` with `reason=no_assessable_history`; zero dropout rows have zero coverage. This conditional rate can pass with low coverage and must not be read as a rate for all dropout students. Compared with older reports, the corrected denominator can change trend decisions and validation grades without changing simulation outcomes; compare coverage and the trend row alongside the grade. Divergence and dropout-timing policies are unchanged.
 
@@ -279,18 +292,19 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1760 pytest tests across 70 files:
+1900 pytest tests across 74 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
 |-----------|-------|----------|
-| `test_auto_bounds.py` | 40 | auto_bounds parameter generation |
+| `test_auto_bounds.py` | 42 | auto_bounds parameter generation |
 | `test_backstory_templates.py` | 17 | backstory template selection and prompt building |
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
+| `test_cli_summary.py` | 2 | The command-line summary reports the number of exported files as files |
 | `test_continuous_grading.py` | 18 | Continuous grading returns the full weighted component aggregate |
-| `test_course_records.py` | 17 | Per-course assessment records: what the engine stores for each enrolled course |
+| `test_course_records.py` | 35 | Per-course assessment records: what the engine stores for each enrolled course |
 | `test_coverage_boost.py` | 37 | boost coverage from 93% to 95%+. |
 | `test_coverage_gaps.py` | 8 | close remaining coverage gaps |
 | `test_dashboard.py` | 50 | SynthEd Dashboard config bridge, distribution normalization, and charts |
@@ -298,6 +312,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dashboard_calibrate.py` | 40 | the Calibrate tab UI components (PR B scorecard) |
 | `test_dashboard_nav.py` | 3 | the two-tab mode-split skeleton (PR A). |
 | `test_dashboard_theme.py` | 7 | dashboard theme & layout fixes (v1.7.0). |
+| `test_doc_facts.py` | 21 | the source-derived test counts in doc_facts |
 | `test_dual_track_gpa.py` | 12 | dual-track GPA: transcript GPA vs perceived mastery |
 | `test_engine.py` | 17 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
@@ -306,17 +321,18 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
 | `test_exam_context_scope.py` | 13 | Exam-week effects are limited to each student's active courses |
 | `test_factory.py` | 26 | StudentFactory population generation |
-| `test_final_aggregation.py` | 38 | Per-course final scores and their equally weighted semester aggregate |
+| `test_final_aggregation.py` | 45 | Per-course final scores and their equally weighted semester aggregate |
 | `test_final_only_grading.py` | 38 | Final-only grading and the evidence a required midterm needs |
 | `test_gpa.py` | 9 | GPA/academic success computation |
 | `test_grading.py` | 53 | GradingConfig and grading utilities |
-| `test_grading_characterization.py` | 1 | Grades and outcomes pinned across the grading configurations and run shapes |
+| `test_grading_characterization.py` | 30 | Grades and outcomes pinned across the grading configurations and run shapes |
 | `test_horizon_diagnostics.py` | 20 | Guard the diagnostic observer against changing the stochastic model |
 | `test_institutional_config.py` | 15 | InstitutionalConfig validation, scale_by, defaults |
 | `test_institutional_integration.py` | 5 | InstitutionalConfig wired into SimulationEngine |
+| `test_interaction_bounds.py` | 28 | Exported durations are never negative and a forum post has a length of at least 1 |
 | `test_interaction_scores.py` | 17 | Standard interactions CSV: a score cell is present for scored event types, including zero |
 | `test_kember_events.py` | 18 | Kember current-week missed events, persistent feedback and engine integration |
-| `test_kember_zero_scores.py` | 13 | Kember cost-benefit feedback counts a graded score of zero as a score |
+| `test_kember_zero_scores.py` | 16 | Kember cost-benefit feedback counts a graded score of zero as a score |
 | `test_llm_cache.py` | 9 | LLM cache TTL expiry and LRU eviction |
 | `test_llm_client.py` | 28 | LLMClient with mocked OpenAI API |
 | `test_llm_cost_warning.py` | 11 | LLM cost estimation and warning system |
@@ -325,12 +341,13 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_name_pools.py` | 11 | name_pools module |
 | `test_network_scaling.py` | 7 | network scaling: sampling, degree caps, backward compatibility |
 | `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |
+| `test_network_summary.py` | 6 | The report's network summary describes the same students as outcomes.csv |
 | `test_nsga2_calibrator.py` | 26 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
-| `test_oulad_enrollments.py` | 27 | Term-start course enrollments: recorded by the engine, exported as registrations |
+| `test_oulad_enrollments.py` | 35 | Term-start course enrollments: recorded by the engine, exported as registrations |
 | `test_oulad_export.py` | 42 | OULAD-compatible export |
 | `test_oulad_export_scope.py` | 35 | OULAD export scope: one term only, and no output when a request is rejected |
-| `test_oulad_identities.py` | 34 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
+| `test_oulad_identities.py` | 36 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
 | `test_oulad_outcomes.py` | 33 | OULAD final_result: the grading engine's outcome is exported unchanged |
 | `test_oulad_target_scope.py` | 35 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_pareto_utils.py` | 19 | Pareto dominance, front extraction, utilities |
@@ -342,12 +359,12 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_sensitivity.py` | 2 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 132 | Sobol sensitivity analysis |
-| `test_social_network.py` | 11 | SocialNetwork |
+| `test_social_network.py` | 25 | SocialNetwork |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 32 | TheoryModule Protocol, TheoryContext, and auto-discovery |
 | `test_trait_calibration.py` | 47 | OULAD target extraction and trait-based calibration |
-| `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal theory module |
+| `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
 | `test_utils.py` | 14 | shared utility modules: validation and log_config |
 | `test_validation_assessment.py` | 11 | Regression checks for undefined validation measurements and coverage |
 | `test_validation_consumers.py` | 16 | Regression tests for assessment coverage in rendered reports and exports |

@@ -1,4 +1,4 @@
-"""Tests for the UnavoidableWithdrawal theory module."""
+"""Tests for the UnavoidableWithdrawal simulation mechanism."""
 
 import numpy as np
 import pytest

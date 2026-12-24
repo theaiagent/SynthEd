@@ -1,20 +1,26 @@
 """
 StudentPersona: Theory-grounded persona model for ODL student agents.
 
-Attribute structure is organized around nine established theoretical anchors
-from the ODL dropout literature:
+Persona attributes and the simulation mechanics that use them draw on the ten
+theoretical anchors listed in docs/THEORY.md:
 
 1. Tinto (1975) — Academic & social integration
 2. Bean & Metzner (1985) — Environmental factors for non-traditional students
 3. Kember (1989) — Cost-benefit analysis in distance education
-4. Rovai (2003) — Accessibility & digital skills in online learning
-5. Bäulke et al. — Phase-oriented view of dropout
-6. Economic rationality — Cost-benefit decision-making
-7. Moore (1993) — Transactional distance (structure, dialogue, autonomy)
-8. Garrison et al. (2000) — Community of Inquiry (social, cognitive, teaching presence)
+4. Moore (1993) — Transactional distance (structure, dialogue, autonomy)
+5. Deci & Ryan (1985) — Self-Determination Theory (motivation type)
+6. Garrison et al. (2000) — Community of Inquiry (social, cognitive, teaching presence)
+7. Rovai (2003) — Student skills and factor clusters in online persistence
+8. Bäulke et al. (2022) — Phase-oriented view of dropout
 9. Epstein & Axtell (1996) — Agent-based social simulation (peer influence)
+10. Gonzalez et al. (2025) — Academic exhaustion
 
-Factor clusters follow Rovai's (2003) composite persistence model:
+Economic rationality (cost-benefit decision-making) is an additional modeling
+perspective, not one of the ten anchors.
+
+The grouping into factor clusters is inspired by Rovai's (2003) composite
+persistence model; the assignment of attributes to clusters is SynthEd's own
+(self-regulation and disability, for example, are not components of that model):
 - Internal factors (academic/social integration, course design, accessibility)
 - External factors (finances, family, employment)
 - Student characteristics (personality, goal commitment, beliefs about ODE)
@@ -77,6 +83,8 @@ _CALIBRATED_DROPOUT_BASE_RATE: float = 0.46
 class PersonaConfig:
     """Configuration for population-level persona generation."""
     # Demographics
+    # (minimum, maximum). Ages are whole years from a fixed Beta(2, 5) shape scaled to
+    # this range, so it also sets their mean and SD; the maximum itself is not reached.
     age_range: tuple[int, int] = (18, 55)
     gender_distribution: dict[str, float] = field(
         default_factory=lambda: {"male": 0.55, "female": 0.45}
@@ -87,20 +95,26 @@ class PersonaConfig:
     # more family responsibilities, greater financial pressure
     employment_rate: float = 0.69
     has_family_rate: float = 0.52
-    financial_stress_mean: float = 0.55  # 0-1 scale
+    # Centre for a middle-SES student without family duties, not the population mean:
+    # low SES adds 0.25, high SES subtracts 0.20, family responsibility adds 0.10 x level;
+    # clipped to [0, 1]. Population mean about 0.60 at the defaults.
+    financial_stress_mean: float = 0.55
 
     # Academic background
     prior_gpa_mean: float = 2.3
     prior_gpa_std: float = 0.8
 
-    # Rovai: Student skills
-    # ODL students tend to have lower self-regulation and digital skills
+    # Student skills. The lower self-regulation and digital-skill levels assumed for ODL
+    # students are modeling assumptions.
+    # self_regulation = 0.5 * conscientiousness + 0.5 * Normal(self_regulation_mean,
+    # self_regulation_std): population mean about 0.25 + 0.5 * self_regulation_mean
+    # (0.46 at the default), SD about 0.125 at the default.
     digital_literacy_mean: float = 0.50
     digital_literacy_std: float = 0.22
     self_regulation_mean: float = 0.42
     self_regulation_std: float = 0.20
 
-    # Bäulke et al.: Motivation (SDT)
+    # Deci & Ryan (1985): Motivation types (SDT)
     # Higher amotivation rate in ODL (many enroll without strong intrinsic drive)
     motivation_levels: dict[str, float] = field(
         default_factory=lambda: {"intrinsic": 0.25, "extrinsic": 0.45, "amotivation": 0.30}
@@ -123,15 +137,16 @@ class PersonaConfig:
         default_factory=lambda: {"visual": 0.35, "auditory": 0.20, "reading": 0.30, "kinesthetic": 0.15}
     )
 
-    # Target outcome — ODL dropout rates range 40-90% in literature
-    # (Bağrıacık Yılmaz & Karataş, 2022; Shaikh & Asif, 2022)
+    # Scales base_dropout_risk; not a literal dropout rate. The default is the value for
+    # which the derived-attribute formulas were set. Reference dropout rate and range:
+    # synthed/validation/types.py and docs/DROPOUT_TARGETING.md
     dropout_base_rate: float = _CALIBRATED_DROPOUT_BASE_RATE
 
     # Unavoidable withdrawal: probability of a life event forcing withdrawal
     # per semester (e.g., serious illness, family emergency, relocation)
-    unavoidable_withdrawal_rate: float = 0.003  # 0.3% per semester
+    unavoidable_withdrawal_rate: float = 0.003  # 0.3% per semester; assumption without a cited source
 
-    # Disability prevalence rate (Rovai, 2003: accessibility factor)
+    # Disability prevalence rate; modeling assumption, not a component of Rovai (2003)
     disability_rate: float = 0.10
 
     # Name generation (default: off for GraphRAG/analytics compatibility)
@@ -166,7 +181,8 @@ class StudentPersona:
     """
     A fully specified ODL student persona grounded in dropout theory.
 
-    Attributes are organized into four factor clusters (Rovai, 2003):
+    Attributes are organized into four factor clusters (inspired by Rovai, 2003; the
+    assignment of attributes is SynthEd's own):
 
     CLUSTER 1 — Student Characteristics (Tinto, Kember)
         personality, age, gender, prior_education_level, prior_gpa,
@@ -201,18 +217,18 @@ class StudentPersona:
     prior_gpa: float = 2.5  # 0.0–4.0
     prior_education_level: str = "high_school"  # high_school, associate, bachelor
     years_since_last_education: int = 3
-    enrolled_courses: int = 4
+    enrolled_courses: int = 4  # requested load (1-6); the engine enrols at most the courses that exist
     goal_commitment: float = 0.6  # 0-1; Tinto: strength of degree completion goal
     ode_beliefs: float = 0.5  # 0-1; belief that ODE can deliver quality education
 
     # ── CLUSTER 2: Student Skills (Rovai, Moore) ──
     digital_literacy: float = 0.6  # 0-1; Rovai: ability to use LMS & digital tools
-    self_regulation: float = 0.5  # 0-1; Rovai/Bäulke: autonomous learning ability
+    self_regulation: float = 0.5  # 0-1; autonomous learning ability (SynthEd construct)
     time_management: float = 0.5  # 0-1; distinct from self-regulation
     academic_reading_writing: float = 0.6  # 0-1; readiness for academic work
     learner_autonomy: float = 0.5  # 0-1; Moore (1993): self-direction in learning
     internet_reliability: float = 0.95  # [0,1]: 0=no access, 0.5=intermittent, 1.0=stable broadband
-    disability_severity: float = 0.0  # 0.0 = none, >0 = severity from Beta(2,5); Rovai accessibility
+    disability_severity: float = 0.0  # 0.0 = none, >0 = severity from Beta(2,5); SynthEd accessibility factor
     device_type: str = "laptop"  # laptop, desktop, mobile, tablet
     preferred_learning_style: str = "visual"
 

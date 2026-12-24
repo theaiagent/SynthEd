@@ -1,4 +1,4 @@
-"""Epstein & Axtell (1996): Agent-based social simulation -- peer influence and contagion."""
+"""Peer influence and contagion, SynthEd constructs motivated by Epstein & Axtell (1996)."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -13,7 +13,12 @@ if TYPE_CHECKING:
 
 
 class EpsteinAxtellPeerInfluence:
-    """Agent-based social simulation with peer influence and contagion."""
+    """Peer network, engagement contagion and dropout contagion.
+
+    SynthEd constructs in the spirit of agent-based social simulation (Epstein &
+    Axtell, 1996), not rules taken from the book. The constants are modeling
+    assumptions without a cited source.
+    """
 
     _PHASE_ORDER: int = 40
 
@@ -65,7 +70,7 @@ class EpsteinAxtellPeerInfluence:
         rng: np.random.Generator | None = None,
     ) -> None:
         """
-        Epstein & Axtell (1996): Form/strengthen links based on co-activity.
+        Form/strengthen links based on co-activity.
         Students who post in the same forum in the same week form weak ties.
         """
         # Group forum posters by course
@@ -96,7 +101,7 @@ class EpsteinAxtellPeerInfluence:
         network: SocialNetwork,
     ) -> None:
         """
-        Epstein & Axtell (1996): Peer contagion effects.
+        Peer contagion effects.
 
         Three influence channels:
         1. Engagement contagion: peers pull engagement toward local mean

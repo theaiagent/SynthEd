@@ -1,4 +1,4 @@
-"""Gonzalez et al. (2025): Academic exhaustion as mediator of dropout."""
+"""Academic exhaustion, inspired by Gonzalez et al. (2025), who model it as a mediator of dropout intention."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 @dataclass
 class ExhaustionState:
-    """Gonzalez et al. (2025): Academic exhaustion as mediator.
+    """Exhaustion state, a SynthEd construct inspired by Gonzalez et al. (2025).
 
     Exhaustion accumulates from workload, environmental stressors,
     and low self-regulation.  It erodes engagement and, above a
@@ -58,6 +58,8 @@ class GonzalezExhaustion:
     _RECOVERY_CAP_DECAY: float = 0.02
     _RECOVERY_CAP_REGEN: float = 0.01
     _ENGAGEMENT_IMPACT: float = 0.04
+    # Read only by a method that the simulation does not call; dropout uses
+    # BaulkeDropoutPhase._EXHAUSTION_THRESHOLD
     _DROPOUT_THRESHOLD: float = 0.70
     _ENGAGEMENT_ORDER: int = 800  # engagement composition order
 

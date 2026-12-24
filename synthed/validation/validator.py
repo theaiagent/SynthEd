@@ -26,6 +26,10 @@ _DROPOUT_NEGATIVE_TREND_THRESHOLD = 0.50
 # ── Standard correlation tests (declarative table) ──
 # Columns: attr_key, outcome_key, test_name, expected_direction,
 #          reference_value, description, continuous
+# The reference values are modeling expectations without a literature source. The
+# author-year labels name the framework behind the expected sign. Poropat (2009; academic
+# performance, not dropout), Rovai (2003) and Epstein & Axtell (1996) do not study the
+# relationship stated next to them.
 _STANDARD_TESTS: list[tuple] = [
     (
         "conscientiousness", "has_dropped_out",
@@ -81,9 +85,11 @@ class SyntheticDataValidator:
 
     Validation Levels:
     1. Marginal Distribution Match — KS-test, chi-squared test
-    2. Correlation Structure — Pearson/Spearman correlation comparison
-    3. Temporal Coherence — Monotonicity and trend consistency checks
+    2. Correlation Structure — sign checks on Pearson and point-biserial
+       correlations, group and rate checks
+    3. Temporal Coherence — engagement divergence, dropout trend and dropout timing
     4. Privacy Assessment — k-anonymity approximation
+    5. Backstory — text coverage and attribute keyword relevance
     """
 
     def __init__(
@@ -211,7 +217,8 @@ class SyntheticDataValidator:
 
         results.append(gender_result)
 
-        # Employment rate (proportion with employment_intensity > 0.05)
+        # Employment rate (proportion with employment_intensity > 0.05). The generator's lowest
+        # employed value is exactly 0.05, so a few employed students are not counted
         emp_rate = sum(1 for s in students if s.get("employment_intensity", 0) > 0.05) / len(students)
         z_stat, z_p = self._proportion_z_test(
             emp_rate, self.reference.employment_rate, len(students)
@@ -324,7 +331,7 @@ class SyntheticDataValidator:
     def _validate_academic(
         self, students: list[dict], outcomes: list[dict]
     ) -> list[ValidationResult]:
-        """Validate academic outcome distributions."""
+        """Validate prior GPA (a pre-enrolment input) and the dropout rate."""
         results = []
 
         # GPA distribution
@@ -475,12 +482,14 @@ class SyntheticDataValidator:
         """
         Level 2: Validate theory-grounded correlations in synthetic data.
 
-        Expected relationships from literature:
-        - Conscientiousness → dropout (negative) [Poropat, 2009]
-        - Self-efficacy → engagement (positive) [Bandura, 1997]
-        - Self-regulation → engagement (positive) [Rovai, 2003]
-        - Financial stress → dropout (positive) [Bean & Metzner, 1985]
-        - Goal commitment → engagement (positive) [Tinto, 1975]
+        Emits, in this order:
+        - the nine trait/state relationships declared in ``_STANDARD_TESTS``
+          (expected sign only)
+        - SDT: engagement of intrinsic vs. amotivated students
+        - GPA and dropout (negative)
+        - Bäulke: share of students in the decided phase
+        - pass and distinction rates, when the reference configures them
+        - engagement and GPA (positive)
         """
         results = []
         outcome_map = {o["student_id"]: o for o in outcomes}

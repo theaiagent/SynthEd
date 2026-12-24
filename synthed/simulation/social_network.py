@@ -1,7 +1,8 @@
 """
 SocialNetwork: Emergent peer network for agent-based social simulation.
 
-Implements Epstein & Axtell (1996) principles:
+Motivated by the bottom-up approach of Epstein & Axtell (1996); the rules and
+constants below are SynthEd's own:
 - Bottom-up network formation through shared activity (forum co-posting)
 - Local averaging rule for peer influence on engagement
 - Dropout contagion through network neighborhoods
@@ -13,23 +14,22 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-import numpy as np
-
 
 @dataclass(frozen=True)
 class PeerLink:
     """A single edge in the peer network: strength + link type."""
     strength: float = 0.1   # 0-1; aggregated influence weight
-    link_types: frozenset[str] = frozenset({"forum"})  # forum, live_session, cohort
+    link_types: frozenset[str] = frozenset({"forum"})  # forum, live_session
 
 
 class SocialNetwork:
     """
-    Epstein & Axtell (1996): Emergent social structure from agent interactions.
+    Emergent social structure from agent interactions.
 
-    Students form connections through shared forum activity, live sessions,
-    and cohort membership. Connections mediate influence on engagement,
-    motivation, and dropout contagion.
+    Students form connections through shared forum activity and live sessions.
+    Connections carry peer influence on engagement and the engagement penalty
+    from neighbors in advanced dropout phases. The number of connections also
+    raises social integration and CoI social presence.
 
     Edges are stored as source → {target → PeerLink}, where each PeerLink
     tracks aggregated strength and the set of link types that formed the bond.
@@ -117,7 +117,7 @@ class SocialNetwork:
         """
         Calculate peer influence on a given attribute.
 
-        Epstein & Axtell: local averaging rule with decay.
+        Local averaging rule weighted by link strength (SynthEd construct).
         Returns influence delta (can be positive or negative).
         """
         neighbors = self._adjacency.get(student_id, {})
@@ -149,10 +149,10 @@ class SocialNetwork:
         self, student_id: str, states: dict[str, Any],
     ) -> float:
         """
-        Epstein & Axtell: Dropout cascade/tipping point effect.
+        Dropout contagion through neighbors (SynthEd construct).
 
         Returns additional engagement penalty based on proportion of
-        neighbors in advanced dropout phases (>= 3).
+        neighbors in advanced dropout phases (4 or 5).
         """
         neighbors = self._adjacency.get(student_id, {})
         if not neighbors:
@@ -169,42 +169,48 @@ class SocialNetwork:
         return proportion * 0.02
 
     def network_statistics(self, states: dict[str, Any]) -> dict[str, Any]:
-        """Compute summary statistics about the social network."""
-        all_ids = set(self._adjacency.keys())
-        degrees = [self.get_degree(sid) for sid in all_ids]
+        """
+        Summarise the network over every student in ``states``.
 
-        if not degrees:
-            return {
-                "total_nodes": 0, "total_edges": 0,
-                "mean_degree": 0.0, "max_degree": 0,
-                "isolates": 0,
-            }
+        The population is every student in ``states`` plus any student that
+        appears in a link. A student's degree is the size of its own link
+        list, the value exported as ``network_degree``; ``mean_degree``,
+        ``max_degree`` and ``isolates`` (degree 0) use it over the whole
+        population, so a student listed only by others is still an isolate.
+        ``unique_edges``, ``link_type_distribution`` and
+        ``dropout_neighbor_overlap`` count a connected pair once, whether
+        the link is stored in one direction or in both.
+        ``total_link_events`` counts ``add_link`` calls since the network
+        was created, one per direction, including calls that strengthened
+        a link and calls refused by the degree cap. An empty network
+        returns the same keys.
+        """
+        population = set(states)
+        pair_types: dict[frozenset[str], set[str]] = {}
+        for source_id, targets in self._adjacency.items():
+            population.add(source_id)
+            for target_id, link in targets.items():
+                population.add(target_id)
+                pair = frozenset((source_id, target_id))
+                pair_types.setdefault(pair, set()).update(link.link_types)
 
-        # Count dropout clustering
+        degrees = [self.get_degree(sid) for sid in population]
         dropout_ids = {
-            sid for sid in all_ids
-            if sid in states and getattr(states[sid], "has_dropped_out", False)
+            sid for sid in population
+            if getattr(states.get(sid), "has_dropped_out", False)
         }
-        dropout_neighbor_overlap = 0
-        for sid in dropout_ids:
-            neighbors = set(self.get_neighbors(sid))
-            dropout_neighbor_overlap += len(neighbors & dropout_ids)
-
-        # Count unique edges and link type distribution
-        unique_edges = sum(len(targets) for targets in self._adjacency.values())
         link_type_counts: dict[str, int] = {}
-        for targets in self._adjacency.values():
-            for link in targets.values():
-                for lt in link.link_types:
-                    link_type_counts[lt] = link_type_counts.get(lt, 0) + 1
+        for link_types in pair_types.values():
+            for link_type in link_types:
+                link_type_counts[link_type] = link_type_counts.get(link_type, 0) + 1
 
         return {
-            "total_nodes": len(all_ids),
+            "total_nodes": len(population),
             "total_link_events": self._link_count,
-            "unique_edges": unique_edges,
-            "mean_degree": float(np.mean(degrees)),
-            "max_degree": max(degrees),
+            "unique_edges": len(pair_types),
+            "mean_degree": sum(degrees) / len(degrees) if degrees else 0.0,
+            "max_degree": max(degrees, default=0),
             "isolates": sum(1 for d in degrees if d == 0),
-            "link_type_distribution": link_type_counts,
-            "dropout_neighbor_overlap": dropout_neighbor_overlap,
+            "link_type_distribution": dict(sorted(link_type_counts.items())),
+            "dropout_neighbor_overlap": sum(1 for pair in pair_types if pair <= dropout_ids),
         }

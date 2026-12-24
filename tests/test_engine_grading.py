@@ -73,7 +73,7 @@ class TestEngineOutcomes:
                     assert state.semester_grade is not None
 
     def test_late_submission_penalized(self):
-        """Geç teslim kaliteyi düşürür."""
+        """A run with a custom late_penalty completes and records graded items."""
         from synthed.agents.factory import StudentFactory
         from synthed.agents.persona import PersonaConfig
         cfg = GradingConfig(late_penalty=0.10)

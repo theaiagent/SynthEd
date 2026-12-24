@@ -41,6 +41,10 @@ def select_nsga2_parameters(
 
     Parameters forced via *force_include* are always present and count
     towards *top_n*; remaining slots are filled from the Sobol ranking.
+
+    Names are looked up in ``SOBOL_PARAMETER_SPACE``: a ranked name outside it is
+    dropped without a message, and the returned bounds are the built-in ones, not
+    the bounds that were screened.
     """
     # Validate force_include
     if force_include:
@@ -162,7 +166,7 @@ class NSGAIICalibrator:
             eng = trial.user_attrs["achieved_engagement"]
             drop = trial.user_attrs["achieved_dropout"]
             return [
-                0.1 - eng,    # engagement >= 0.1 (includes dropped-out students)
+                0.1 - eng,    # engagement >= 0.1 (mean over retained students)
                 lo - drop,    # dropout >= lo
                 drop - hi,    # dropout <= hi
             ]

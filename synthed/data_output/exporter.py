@@ -1,7 +1,7 @@
 """
 DataExporter: Converts simulation records into research-ready datasets.
 
-Exports are structured around four theoretical factor clusters (Rovai, 2003)
+Exports are structured around four theoretical factor clusters (inspired by Rovai, 2003)
 plus Bäulke et al.'s dropout phase model for outcome tracking.
 """
 
@@ -61,6 +61,10 @@ class DataExporter:
         Note: Values like academic_integration, social_integration, and
         perceived_cost_benefit reflect the student's initial state before
         simulation. For evolved/final values, see outcomes.csv.
+
+        ``enrolled_courses`` is the requested load (1-6); the engine enrols a student in
+        at most the courses that exist. ``age``, ``prior_education_level`` and
+        ``years_since_last_education`` are sampled independently of each other.
         """
         self._ensure_output_dir()
         filepath = self.output_dir / "students.csv"

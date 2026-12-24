@@ -37,14 +37,14 @@ class TheoryContext:
     during ``on_network_step`` which operates collectively on all students.
 
     Field usage by theory:
-        student:        Tinto, Garrison, SDT, Gonzalez, Baulke, Epstein(peer), Bean, Rovai, Kember
-        state:          All theories
-        week:           Tinto, Garrison, SDT, Gonzalez, Baulke, Bean(engagement)
+        student:        Tinto, Garrison, SDT, Baulke, Epstein(peer), Bean, Rovai, Kember, PositiveEvents
+        state:          All except Moore and Rovai
+        week:           Tinto, Garrison, SDT, Baulke, Epstein(network), Bean(engagement), Kember(engagement)
         context:        Tinto (week_context dict), PositiveEvents(engagement), Kember(engagement)
-        records:        Tinto, Garrison, SDT, Gonzalez, Kember(engagement)
-        env:            Baulke, Moore
+        records:        Tinto, Garrison, SDT, Kember(engagement)
+        env:            Baulke
         rng:            Baulke, Epstein(network), Bean(engagement shocks)
-        inst:           Baulke, Gonzalez, Kember(engagement)
+        inst:           Baulke, Kember(engagement)
         network:        Epstein (both phases)
         all_states:     Epstein (peer influence)
         week_records_by_student: Epstein (network formation)
@@ -52,6 +52,9 @@ class TheoryContext:
         cfg:            Tinto(engagement), SDT(engagement), Garrison(engagement), Moore(engagement), Kember(engagement)
         total_weeks:    Kember(engagement)
         avg_td:         Kember, Baulke (pre-computed from Moore.average), Moore(engagement)
+
+    Gonzalez reads only ``state`` here; the engine calls its exhaustion update
+    directly, with separate arguments.
     """
 
     # Per-student (None during on_network_step)

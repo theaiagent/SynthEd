@@ -1,4 +1,7 @@
-"""Theory-specific modules extracted from SimulationEngine."""
+"""Theory modules, and two simulation mechanisms that are not theories.
+
+The mechanisms are ``UnavoidableWithdrawal`` and ``PositiveEventHandler``.
+"""
 from __future__ import annotations
 
 from .tinto import TintoIntegration

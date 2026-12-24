@@ -29,6 +29,11 @@ def _cli_confirm(warning: str) -> bool:
     return response.strip().lower() in ("y", "yes")
 
 
+def _count_exported_files(exported: dict) -> int:
+    """Count exported CSV files; the OULAD entry holds one path per table."""
+    return sum(len(entry) if isinstance(entry, dict) else 1 for entry in exported.values())
+
+
 def main():
     parser = argparse.ArgumentParser(description="SynthEd: Synthetic Educational Data Generator")
     parser.add_argument("--n", type=int, default=200, help="Number of students (default: 200)")
@@ -166,7 +171,7 @@ def main():
     sim = report.get("simulation_summary", {})
     val = validation_summary(report.get("validation", {}))
     print(f"  Population: {n_students} students")
-    print(f"  Interactions: {len(report.get('exported_files', {}))} files exported")
+    print(f"  Exported CSV files: {_count_exported_files(report.get('exported_files', {}))}")
     print(f"  Dropout rate: {sim.get('dropout_rate', 0):.1%}")
     if "dropout_targeting" in report:
         dt = report["dropout_targeting"]
