@@ -69,6 +69,7 @@ def student_course_summary(
         "students": n,
         "mean_courses_taken": sum(t.taken for t in totals) / n if n else None,
         "mean_courses_passed": sum(t.passed for t in totals) / n if n else None,
+        "mean_courses_graded": sum(t.graded for t in totals) / n if n else None,
         "students_without_grade": n - len(means),
         "mean_course_grade": math.fsum(means) / len(means) if means else None,
     }

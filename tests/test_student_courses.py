@@ -102,6 +102,7 @@ class TestSummary:
             "students": 3,
             "mean_courses_taken": pytest.approx(5 / 3),
             "mean_courses_passed": pytest.approx(2 / 3),
+            "mean_courses_graded": pytest.approx(1.0),
             "students_without_grade": 2,
             "mean_course_grade": pytest.approx(0.4),
         }
@@ -109,6 +110,7 @@ class TestSummary:
     def test_no_student_gives_no_means(self):
         assert student_course_summary([{}]) == {
             "students": 0, "mean_courses_taken": None, "mean_courses_passed": None,
+            "mean_courses_graded": None,
             "students_without_grade": 0, "mean_course_grade": None,
         }
 

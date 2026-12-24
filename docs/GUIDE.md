@@ -369,14 +369,14 @@ A student has no pass or fail label. `outcomes.csv` reports four columns instead
 
 **Read `mean_course_grade` together with `courses_graded` and `courses_taken`.** A course whose final was not sat has no grade in the modes that need a final. It is left out of the mean and is not a zero, so the mean describes the courses that could be graded, not the whole load, and a student with one good course and three missed finals has a high mean. Comparing the means of students or groups therefore compares selected courses. Equal weighting is a design decision; the model has no course credits. To apply a pass rule of your own, for example a share of courses passed, compute it from these columns or from `course_outcomes.csv`.
 
-`simulation_summary["student_courses"]` averages the columns over all students of the run, withdrawn students included, with the same weight for each student: `students`, `mean_courses_taken`, `mean_courses_passed`, `students_without_grade` and `mean_course_grade`, which covers only the students who have a grade. With 200 students, one semester and default settings:
+`simulation_summary["student_courses"]` averages the columns over all students of the run, withdrawn students included, with the same weight for each student: `students`, `mean_courses_taken`, `mean_courses_passed`, `mean_courses_graded`, `students_without_grade` and `mean_course_grade`, which covers only the students who have a grade. With 200 students, one semester and default settings:
 
-| Seed | Mean courses taken | Mean courses passed | Students without a grade | Mean course grade of the others |
-|---:|---:|---:|---:|---:|
-| 42 | 3.01 | 0.68 | 108 | 0.411 |
-| 7 | 2.77 | 0.55 | 115 | 0.402 |
-| 123 | 2.79 | 0.52 | 124 | 0.413 |
-| Mean | 2.86 | 0.58 | 115.7 | 0.409 |
+| Seed | Mean courses taken | Mean courses passed | Mean courses graded | Students without a grade | Mean course grade of the others |
+|---:|---:|---:|---:|---:|---:|
+| 42 | 3.01 | 0.68 | 0.82 | 108 | 0.411 |
+| 7 | 2.77 | 0.55 | 0.67 | 115 | 0.402 |
+| 123 | 2.79 | 0.52 | 0.64 | 124 | 0.413 |
+| Mean | 2.86 | 0.58 | 0.71 | 115.7 | 0.409 |
 
 In Python, `student_course_totals()` in `synthed.simulation.statistics` returns the four values for the states of one student.
 
