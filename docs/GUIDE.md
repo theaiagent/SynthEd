@@ -302,8 +302,9 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 | `distribution`, `dist_alpha`, `dist_beta`, `noise_std` | `"beta"`, `5.0`, `3.0`, `0.05` | Used only by the standalone helpers `sample_base_quality()` and `compute_grade()`, which the simulation does not call; changing them has no effect on results |
 | `midterm_weight` | `0.4` | Midterm contribution to semester grade (`"mixed"` mode only) |
 | `final_weight` | `0.6` | Final exam contribution to semester grade (`"mixed"` mode only) |
-| `pass_threshold` | `0.64` | Minimum transcript score to pass; with `grading_method="relative"` it is compared with the t-score divided by 100, not with a transcript score |
-| `distinction_threshold` | `0.73` | Minimum transcript score for distinction; with `grading_method="relative"` it is compared with the t-score divided by 100 |
+| `pass_threshold` | `0.64` | Minimum floor-adjusted grade (0-1) to pass in absolute grading; relative grading uses `relative_cutoff_table` |
+| `distinction_threshold` | `0.73` | Minimum floor-adjusted grade (0-1) for distinction in absolute grading; relative grading uses `relative_cutoff_table` |
+| `relative_cutoff_table` | 8 rows | T-scores (0-100) for a pass and a distinction by class mean, used only with `grading_method="relative"`; see [Relative grading](#relative-grading-curve-based) |
 | `grade_floor` | `0.45` | Floor applied to transcript GPA (not perceived mastery) |
 | `assessment_mode` | `"mixed"` | `"mixed"` (midterm + final), `"continuous"` (complete weighted component aggregate; the final is not part of the grade), or `"exam_only"` (final only) |
 
@@ -328,7 +329,7 @@ After each semester the engine also grades every course a student enrolled in, o
 - **Not offered or not done:** a component that the course does not offer (no forum, no assignment due or no midterm within the simulated weeks) is left out and its weight goes to the others, under every `missing_policy`. A component that was offered but has no score counts as 0 with `"zero"` and is left out with `"redistribute"`. A missed assignment counts as 0 whenever another one was submitted. The forum score is the mean of the posts written.
 - **Final:** in the modes that need a final, a final that was offered and not sat gives `Fail` for that course, unlike the student-level grade, which averages only the finals sat. If the final lies outside the simulated weeks the course has no outcome (`None`, an empty cell) and enters no rate.
 - **Withdrawal:** a student who withdraws gets `Withdrawn` in every course and no course grade.
-- **Relative grading:** each course is a cohort of its own, made up of the enrollments that have a grade, including those that miss a hurdle. A cohort with fewer than two grades or without spread is graded absolutely, and a warning names a course with fewer than 30 grades.
+- **Relative grading:** each course is a cohort of its own, made up of the enrollments that have a grade, including those that miss a hurdle. The cohort's own mean selects the cut-offs. A cohort with fewer than two grades or without spread is graded absolutely, and a warning names a course with fewer than 30 grades.
 
 `reason` says why a course was not passed and is empty for a passed course. If several apply, the first in this order is stored:
 
@@ -340,7 +341,7 @@ After each semester the engine also grades every course a student enrolled in, o
 | `no_coursework` | `Fail` | The mode needs coursework and no component is left to grade; this includes an empty `midterm_components` |
 | `not_eligible` | `Fail` | Coursework is missing or below `exam_eligibility_threshold`; no course grade |
 | `hurdle_not_met` | `Fail` | A `component_pass_thresholds` requirement is missing or not reached |
-| `below_pass_threshold` | `Fail` | The grade is below the pass threshold |
+| `below_pass_threshold` | `Fail` | The grade is below `pass_threshold`, or its t-score is below the pass cut-off in relative grading |
 
 `simulation_summary["course_outcomes"]` reports the rates in `total` and `by_semester`. Their unit is the enrollment (student x course x semester), so a student counts once per course and semester, and the enrollments of one student are not independent observations. `enrollments` counts those with an outcome and is the denominator of the rates; `enrollments_without_outcome` counts the rest.
 
@@ -365,7 +366,36 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 ))
 ```
 
-Relative mode applies t-score standardization across the eligible students, those who have a semester grade and have not withdrawn. The t-scores (mean 50 and SD 10, then clipped to 0-100) are divided by 100 and compared with the same `pass_threshold` and `distinction_threshold`, so a student's result depends on their standing in that group while the cut-offs stay fixed. With the defaults, a pass needs a raw semester grade at least 1.4 SD above the group mean and a distinction at least 2.3 SD above it, so most students fail unless the thresholds are lowered for this mode. Falls back to absolute grading for fewer than 2 eligible students or with zero or near-zero variance (std < 1e-9). Midterm and final requirements apply in the same way as in absolute mode, on floor-adjusted component scores, not on t-scores.
+Relative mode turns raw grades into t-scores (mean 50 and SD 10, clipped to 0-100) within a cohort and compares them with cut-offs that depend on the class mean. For the student-level outcome the cohort is every student who has a semester grade and has not withdrawn; for [course outcomes](#course-outcomes) it is the graded enrollments of one course. The class mean is the mean floor-adjusted grade of the cohort times 100. The first row of `relative_cutoff_table` whose lower limit it reaches gives the t-scores for a pass and a distinction; all limits are inclusive:
+
+| Class mean from | Pass: t-score from | Distinction: t-score from |
+|---:|---:|---:|
+| 80 | 37 | 57 |
+| 70 | 39 | 59 |
+| 62.5 | 41 | 61 |
+| 57.5 | 43 | 63 |
+| 52.5 | 45 | 65 |
+| 47.5 | 47 | 67 |
+| 42.5 | 49 | 69 |
+| 0 | 51 | 71 |
+
+- **Source:** the numbers are the limits for the letter grades CC and AA in the relative-grading rules of the [Ataturk University Open Education Faculty](https://ataaof.edu.tr/file/bagil_degerlendirme_sistemi_uygulama_esaslari.pdf) (Table 1) and of [Yozgat Bozok University](https://bozok.edu.tr/Dosya/1f7fafa1-3.pdf) (Tables 1-2), which agree on every row.
+- **Assumptions of this model:** CC stands for `Pass` and AA for `Distinction`, and the class mean is read on the floor-adjusted scale, so a higher `grade_floor` moves a cohort towards the upper rows. The sources apply their rules only from 30 and 16 students per course; SynthEd applies the table from two grades and logs a warning below 30.
+- **Scales:** `pass_threshold` and `distinction_threshold` are floor-adjusted grades from 0 to 1 and do not decide relative results. They apply only when relative grading falls back to absolute grading, which happens with fewer than 2 graded students or with zero or near-zero variance (std < 1e-9).
+- **Own cut-offs:** pass rows of (class mean, pass, distinction) from the highest class mean down to 0. A single row uses the same cut-offs for every class: `GradingConfig(grading_method="relative", relative_cutoff_table=((0, 47, 67),))`. Versions before 2.0 compared t-score/100 with `pass_threshold` and `distinction_threshold`; `((0, 64, 73),)` reproduces their default.
+
+Midterm and final requirements apply in the same way as in absolute mode, on floor-adjusted component scores, not on t-scores.
+
+Students with `Pass` or `Distinction` among those who did not withdraw, with 200 students, one semester and default settings:
+
+| Seed | Absolute | Relative, `((0, 64, 73),)` | Relative, default table |
+|---:|---:|---:|---:|
+| 42 | 79/130 (60.8%) | 6/130 (4.6%) | 75/130 (57.7%) |
+| 7 | 72/135 (53.3%) | 6/135 (4.4%) | 70/135 (51.9%) |
+| 123 | 64/125 (51.2%) | 6/125 (4.8%) | 61/125 (48.8%) |
+| Mean | 55.1% | 4.6% | 52.8% |
+
+The table was taken over as published and was not tuned to these results.
 
 ---
 

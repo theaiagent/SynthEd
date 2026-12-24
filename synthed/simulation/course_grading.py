@@ -10,6 +10,7 @@ These rules are design decisions of the model, not empirical coefficients.
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -18,7 +19,8 @@ from .grading import (
     apply_relative_grading,
     check_dual_hurdle_pass,
     classify_outcome,
-    normalize_t_scores,
+    classify_t_score,
+    relative_cutoffs,
 )
 from .state import CourseOutcome
 
@@ -154,29 +156,28 @@ def _evaluate(state: SimulationState, course_id: str, cfg: GradingConfig) -> Cou
     return graded
 
 
-def _threshold_scores(
+def _classify_cohort(
     course_id: str, grades: dict[str, float], cfg: GradingConfig,
-) -> dict[str, float]:
-    """Scores compared with the pass thresholds, for one course's cohort.
+) -> dict[str, str]:
+    """Outcome of every grade in one course's cohort, before any hurdle.
 
-    Absolute grading, and relative grading without a usable spread, use the
-    floor-adjusted grade; relative grading uses the t-score divided by 100.
+    Relative grading compares t-scores with the cut-offs for the cohort's mean
+    grade. Absolute grading, and relative grading without a usable spread,
+    compares floor-adjusted grades with the fixed thresholds.
     """
-    if cfg.grading_method == "relative" and grades:
+    adjusted = {sid: _apply_floor(grade, cfg) for sid, grade in grades.items()}
+    if cfg.grading_method == "relative":
         t_scores = apply_relative_grading(list(grades.values()), cohort=f"course {course_id!r}")
         if any(abs(t - _MEAN_T_SCORE) >= _T_SCORE_TOLERANCE for t in t_scores):
-            return dict(zip(grades, normalize_t_scores(t_scores), strict=True))
+            cutoffs = relative_cutoffs(cfg, math.fsum(adjusted.values()) / len(adjusted))
+            return {
+                sid: classify_t_score(t, cutoffs) for sid, t in zip(grades, t_scores, strict=True)
+            }
         logger.warning(
             "Relative grading: course %r has %d graded enrollment(s) without a usable "
             "spread, falling back to absolute", course_id, len(grades),
         )
-    return {sid: _apply_floor(grade, cfg) for sid, grade in grades.items()}
-
-
-def _classify(evaluated: CourseOutcome, score: float, cfg: GradingConfig) -> CourseOutcome:
-    outcome = classify_outcome(score, cfg)
-    reason = REASON_BELOW_PASS_THRESHOLD if outcome == "Fail" else None
-    return replace(evaluated, outcome=outcome, reason=reason)
+    return {sid: classify_outcome(score, cfg) for sid, score in adjusted.items()}
 
 
 def assign_course_outcomes(states: dict[str, SimulationState], cfg: GradingConfig) -> None:
@@ -194,7 +195,10 @@ def assign_course_outcomes(states: dict[str, SimulationState], cfg: GradingConfi
             if evaluated.grade is not None:
                 cohorts.setdefault(course_id, {})[sid] = evaluated.grade
     for course_id, grades in cohorts.items():
-        for sid, score in _threshold_scores(course_id, grades, cfg).items():
+        for sid, outcome in _classify_cohort(course_id, grades, cfg).items():
             evaluated = states[sid].course_outcomes[course_id]
             if evaluated.outcome is None:
-                states[sid].course_outcomes[course_id] = _classify(evaluated, score, cfg)
+                reason = REASON_BELOW_PASS_THRESHOLD if outcome == "Fail" else None
+                states[sid].course_outcomes[course_id] = replace(
+                    evaluated, outcome=outcome, reason=reason,
+                )

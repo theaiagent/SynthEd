@@ -157,7 +157,7 @@ Each parameter ranges 0-1 with 0.5 as neutral. The `scale_by()` function multipl
 SynthEd supports two grading methods via `GradingConfig`:
 
 - **Absolute grading** (default): Eligible students are classified against fixed thresholds (`pass_threshold`, `distinction_threshold`) after applying `grade_floor + (1 - grade_floor) * raw_semester_grade`.
-- **Relative grading** (`grading_method="relative"`): Applies t-score standardization to raw semester grades of eligible students, divides the resulting scores by 100, and classifies them using the same thresholds. Automatically falls back to absolute grading with fewer than 2 eligible students or zero or near-zero raw-score variance (std < 1e-9). Optional dual-hurdle checks still use floor-adjusted component scores.
+- **Relative grading** (`grading_method="relative"`): Applies t-score standardization to raw semester grades of eligible students and classifies the t-scores with cut-offs that depend on the mean floor-adjusted grade of the cohort (`relative_cutoff_table`). The default cut-offs are taken from two published university rules; mapping their letter grades CC and AA to `Pass` and `Distinction` is a modeling assumption (see the [guide](GUIDE.md#relative-grading-curve-based)). Automatically falls back to absolute grading with fewer than 2 eligible students or zero or near-zero raw-score variance (std < 1e-9). Optional dual-hurdle checks still use floor-adjusted component scores.
 
 Under both methods a midterm requirement is checked only when an eligibility threshold or a midterm hurdle is configured, so without either rule final-only (`exam_only`) grading needs no midterm work; mixed and continuous grades still use the midterm components. When it is required, a student who has not withdrawn and has no score in any positively weighted midterm component gets `Fail` under every `missing_policy`; a real score of 0 counts as evidence and is floor-adjusted.
 
@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1974 pytest tests across 76 files
+├── tests/                       # 2007 pytest tests across 77 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -298,7 +298,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1974 pytest tests across 76 files:
+2007 pytest tests across 77 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -362,6 +362,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_pipeline_config.py` | 40 | PipelineConfig frozen dataclass |
 | `test_pipeline_integration.py` | 55 | SynthEdPipeline |
+| `test_relative_cutoffs.py` | 33 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 11 | SynthEd report generation module |
 | `test_semester.py` | 26 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 2 | sensitivity analysis module |

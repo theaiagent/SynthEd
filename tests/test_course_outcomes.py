@@ -217,7 +217,7 @@ class TestRequirements:
 class TestRelativeCohorts:
     _CONFIG = {
         "assessment_mode": "exam_only", "grading_method": "relative",
-        "pass_threshold": 0.5, "distinction_threshold": 0.62,
+        "relative_cutoff_table": ((0, 50, 62),),
     }
 
     def _cohort(self, finals_by_course):
