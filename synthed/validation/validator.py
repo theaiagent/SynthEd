@@ -23,6 +23,8 @@ from .report_contract import quality_grade, summarize_results
 _DROPOUT_TREND_MIN_OBSERVATIONS = 4
 _DROPOUT_NEGATIVE_TREND_THRESHOLD = 0.50
 
+_COURSE_OUTCOME_LABELS = frozenset({"Pass", "Distinction", "Fail", "Withdrawn"})
+
 # ── Standard correlation tests (declarative table) ──
 # Columns: attr_key, outcome_key, test_name, expected_direction,
 #          reference_value, description, continuous
@@ -476,6 +478,56 @@ class SyntheticDataValidator:
                                           "undefined_statistic; " + values.get("details", ""))
         return ValidationResult(**values)
 
+    def _course_rate_checks(self, outcomes: list[dict]) -> list[ValidationResult]:
+        """Compare configured pass and distinction rates with the course enrollments.
+
+        Each row lists the outcomes of that student's enrollments under
+        ``course_outcomes``. ``None`` marks a course whose final lies outside the
+        simulated weeks; it enters no rate and is reported in the details. A row
+        without the list, or an unknown label, leaves the checks unassessed.
+        """
+        configured = [
+            (label, name, metric, reference)
+            for label, name, metric, reference in (
+                ("Pass", "course_pass_rate", "Course pass rate", self.reference.pass_rate),
+                ("Distinction", "course_distinction_rate", "Course distinction rate",
+                 self.reference.distinction_rate),
+            )
+            if reference is not None
+        ]
+        if not configured:
+            return []
+        lists = [row.get("course_outcomes") for row in outcomes]
+        missing = sum(not isinstance(labels, (list, tuple)) for labels in lists)
+        labels = [
+            label for entry in lists if isinstance(entry, (list, tuple)) for label in entry
+        ]
+        without = sum(label is None for label in labels)
+        valid = [x for x in labels if isinstance(x, str) and x in _COURSE_OUTCOME_LABELS]
+        invalid = len(labels) - without - len(valid)
+        results: list[ValidationResult] = []
+        for label, name, metric, reference in configured:
+            if missing or invalid or not valid:
+                results.append(self._not_assessed(
+                    name, metric, reference,
+                    f"reason=incomplete_course_outcomes; enrollments={len(labels)}; "
+                    f"valid={len(valid)}; invalid={invalid}; without_outcome={without}; "
+                    f"students_without_data={missing}",
+                ))
+                continue
+            observed = valid.count(label) / len(valid)
+            results.append(ValidationResult(
+                test_name=name,
+                metric=metric,
+                synthetic_value=observed,
+                reference_value=reference,
+                passed=abs(observed - reference) < 0.15,
+                details=f"{metric}: {observed:.1%} of {len(valid)} enrollments "
+                        f"(ref: {float(reference):.1%}, tolerance ±15pp; "
+                        f"{without} without an outcome left out)",
+            ))
+        return results
+
     def _validate_correlations(
         self, students: list[dict], outcomes: list[dict]
     ) -> list[ValidationResult]:
@@ -488,7 +540,8 @@ class SyntheticDataValidator:
         - SDT: engagement of intrinsic vs. amotivated students
         - GPA and dropout (negative)
         - Bäulke: share of students in the decided phase
-        - pass and distinction rates, when the reference configures them
+        - pass and distinction rates per course enrollment, when the reference
+          configures them
         - engagement and GPA (positive)
         """
         results = []
@@ -584,37 +637,7 @@ class SyntheticDataValidator:
             results.append(self._not_assessed("baulke_phase_distribution", "Decided phase proportion",
                                              self.reference.dropout_rate, "missing_phase_observations; n=0"))
 
-        # ── Outcome distribution: pass_rate / distinction_rate ──
-        if self.reference.pass_rate is not None or self.reference.distinction_rate is not None:
-            valid_labels = {"Pass", "Distinction", "Fail", "Withdrawn"}
-            labels = [o.get("outcome") for o in outcomes]
-            n_total = len(labels)
-            n_valid = sum(isinstance(label, str) and label in valid_labels for label in labels)
-            outcome_counts: dict[str, int] = {}
-            if n_total and n_valid == n_total:
-                for label in labels:
-                    outcome_counts[label] = outcome_counts.get(label, 0) + 1
-            for label, name, metric, reference in (
-                ("Pass", "outcome_pass_rate", "Pass rate", self.reference.pass_rate),
-                ("Distinction", "outcome_distinction_rate", "Distinction rate", self.reference.distinction_rate),
-            ):
-                if reference is None:
-                    continue
-                if not n_total or n_valid != n_total:
-                    results.append(self._not_assessed(
-                        name, metric, reference,
-                        f"reason=incomplete_outcome_labels; total={n_total}; valid={n_valid}; invalid={n_total - n_valid}",
-                    ))
-                    continue
-                observed = outcome_counts.get(label, 0) / n_total
-                results.append(ValidationResult(
-                    test_name=name,
-                    metric=metric,
-                    synthetic_value=observed,
-                    reference_value=reference,
-                    passed=abs(observed - reference) < 0.15,
-                    details=f"{metric}: {observed:.1%} (ref: {float(reference):.1%}, tolerance ±15pp)",
-                ))
+        results.extend(self._course_rate_checks(outcomes))
 
         # ── Engagement-GPA positive correlation ──
         eng_xs: list[float] = []

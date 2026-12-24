@@ -180,9 +180,8 @@ class OuladExporter:
         """Require a finalized outcome for every recorded course enrollment.
 
         Checked for all students before anything is written, so an unfinished
-        last student cannot leave the earlier students' rows on disk. There is
-        no fallback to the student-level outcome: that would give every course
-        of a student the same result.
+        last student cannot leave the earlier students' rows on disk. Each
+        course needs its own result; nothing stands in for a missing one.
         """
         for student in students:
             state = states[student.id]

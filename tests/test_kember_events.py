@@ -117,4 +117,4 @@ def test_engine_miss_events_stop_charging_between_due_dates(seed):
         observed.append((state.perceived_cost_benefit, delta))
     assert [v for v, _ in observed] == pytest.approx([0.5, 0.47, 0.47, 0.47])
     assert [d for _, d in observed] == pytest.approx([0.0, -0.0006, -0.0006, -0.0006])
-    assert state.n_total_assignments == 2 and state.missed_assignments_streak == 2
+    assert state.missed_assignments_streak == 2

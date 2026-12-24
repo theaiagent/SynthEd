@@ -26,9 +26,9 @@ VALID_METRICS = {
     "mean_engagement": 0.50,
     "mean_gpa": 2.50,
     "std_engagement": 0.10,
-    "pass_rate": 0.50,
-    "distinction_rate": 0.10,
-    "fail_rate": 0.20,
+    "course_pass_rate": 0.50,
+    "course_distinction_rate": 0.10,
+    "course_fail_rate": 0.20,
 }
 
 

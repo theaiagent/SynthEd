@@ -508,7 +508,7 @@ def test_fraction_references_reach_callers_and_strict_json_without_mutation(prop
                  "employment_intensity": float(i < 10)} for i in range(20)]
     outcomes = [{"student_id": str(i), "has_dropped_out": i < 10,
                  "final_dropout_phase": 5 if i < 10 else 0,
-                 "outcome": "Withdrawn" if i < 10 else "Pass"} for i in range(20)]
+                 "course_outcomes": ["Withdrawn" if i < 10 else "Pass"]} for i in range(20)]
     validator = SyntheticDataValidator(reference)
     direct_rows = {r.test_name: r for r in validator._validate_demographics(students)
                    + validator._validate_academic([], outcomes)}
@@ -596,72 +596,91 @@ def test_proportion_helper_rechecks_mutated_reference(field, bad_value):
             validator._validate_academic([], [{"has_dropped_out": True}])
 
 
-def test_outcome_rates_use_all_four_authoritative_labels():
+_COURSE_RATE_CHECKS = ("course_pass_rate", "course_distinction_rate")
+
+
+def _course_rate_rows(outcomes, pass_rate=0.25, distinction_rate=0.25):
+    validator = SyntheticDataValidator(ReferenceStatistics(
+        pass_rate=pass_rate, distinction_rate=distinction_rate))
+    return {r.test_name: r for r in validator._validate_correlations([], outcomes)
+            if r.test_name in _COURSE_RATE_CHECKS}
+
+
+def _enrolled(*labels_per_student):
+    return [{"student_id": str(i), "course_outcomes": labels}
+            for i, labels in enumerate(labels_per_student)]
+
+
+def test_course_rates_count_enrollments_not_students():
     """Pass excludes Distinction; Fail and Withdrawn remain in the denominator."""
-    outcomes = [{"student_id": str(i), "outcome": label}
-                for i, label in enumerate(("Pass", "Distinction", "Fail", "Withdrawn"))]
+    outcomes = _enrolled(["Pass", "Distinction", "Fail", "Fail"], ["Withdrawn"])
     original = copy.deepcopy(outcomes)
-    validator = SyntheticDataValidator(ReferenceStatistics(pass_rate=0.25, distinction_rate=0.25))
-    rows = {r.test_name: r for r in validator._validate_correlations([], outcomes)}
-    for name in ("outcome_pass_rate", "outcome_distinction_rate"):
-        assert rows[name].synthetic_value == 0.25
+    rows = _course_rate_rows(outcomes)
+    for name in _COURSE_RATE_CHECKS:
+        assert rows[name].synthetic_value == 0.2
         assert rows[name].status == "passed"
     assert outcomes == original
 
 
-@pytest.mark.parametrize("bad_label", [None, "", " ", "PASS", "unknown", 42, True, [], {}])
-def test_outcome_rates_require_every_label(bad_label):
+def test_enrollment_without_an_outcome_enters_no_rate():
+    """A course whose final is outside the weeks is reported, not counted as failed."""
+    rows = _course_rate_rows(_enrolled(["Pass", None], ["Distinction", None, None], []))
+    for name in _COURSE_RATE_CHECKS:
+        assert rows[name].synthetic_value == 0.5
+        assert "3 without an outcome left out" in rows[name].details
+
+
+@pytest.mark.parametrize("bad_label", ["", " ", "PASS", "unknown", 42, True, [], {}])
+def test_course_rates_require_known_labels(bad_label):
     """One unknown label invalidates both configured rates instead of shrinking N."""
-    outcomes = [{"student_id": str(i), "outcome": label}
-                for i, label in enumerate(("Pass", "Distinction", "Fail", bad_label))]
-    validator = SyntheticDataValidator(ReferenceStatistics(pass_rate=0.25, distinction_rate=0.25))
-    rows = {r.test_name: r for r in validator._validate_correlations([], outcomes)}
-    for name in ("outcome_pass_rate", "outcome_distinction_rate"):
+    rows = _course_rate_rows(_enrolled(["Pass", "Distinction"], ["Fail", bad_label]))
+    for name in _COURSE_RATE_CHECKS:
         row = rows[name]
         assert row.status == "not_assessed"
         assert row.passed is False
         assert row.synthetic_value is row.statistic is row.p_value is None
-        assert row.details == "reason=incomplete_outcome_labels; total=4; valid=3; invalid=1"
+        assert row.details == (
+            "reason=incomplete_course_outcomes; enrollments=4; valid=3; invalid=1; "
+            "without_outcome=0; students_without_data=0")
         json.dumps(vars(row), allow_nan=False)
 
 
-@pytest.mark.parametrize("outcomes,total,valid,invalid", [
+@pytest.mark.parametrize("outcomes,valid,without,missing", [
     ([], 0, 0, 0),
-    ([{"student_id": "a", "outcome": "Pass"}, {"student_id": "b"}], 2, 1, 1),
+    (_enrolled([None]), 0, 1, 0),
+    ([*_enrolled(["Pass"]), {"student_id": "b"}], 1, 0, 1),
+    # A student-level label, as supplied before, is not course evidence.
+    ([{"student_id": "a", "outcome": "Pass"}], 0, 0, 1),
+    (_enrolled("Pass"), 0, 0, 1),
 ])
-def test_empty_or_missing_outcome_labels_are_not_zero_rates(outcomes, total, valid, invalid):
-    """Empty data and omitted labels must expose missing evidence, not a measured zero."""
-    validator = SyntheticDataValidator(ReferenceStatistics(pass_rate=0.4, distinction_rate=0.1))
-    rows = {r.test_name: r for r in validator._validate_correlations([], outcomes)}
-    for name in ("outcome_pass_rate", "outcome_distinction_rate"):
+def test_missing_course_outcomes_are_not_zero_rates(outcomes, valid, without, missing):
+    """Missing evidence must be visible, not a measured zero."""
+    rows = _course_rate_rows(outcomes)
+    for name in _COURSE_RATE_CHECKS:
         assert rows[name].status == "not_assessed"
         assert rows[name].details == (
-            f"reason=incomplete_outcome_labels; total={total}; valid={valid}; invalid={invalid}")
+            f"reason=incomplete_course_outcomes; enrollments={valid + without}; valid={valid}; "
+            f"invalid=0; without_outcome={without}; students_without_data={missing}")
 
 
 @pytest.mark.parametrize("pass_ref,distinction_ref,expected", [
     (None, None, set()),
-    (0.0, None, {"outcome_pass_rate"}),
-    (None, 0.0, {"outcome_distinction_rate"}),
+    (0.0, None, {"course_pass_rate"}),
+    (None, 0.0, {"course_distinction_rate"}),
 ])
-def test_outcome_rates_only_emit_configured_checks(pass_ref, distinction_ref, expected):
-    """A missing reference omits that optional check even with incomplete labels."""
-    validator = SyntheticDataValidator(ReferenceStatistics(
-        pass_rate=pass_ref, distinction_rate=distinction_ref))
-    rows = {r.test_name: r for r in validator._validate_correlations([], [])}
-    assert {name for name in rows if name.startswith("outcome_")} == expected
-    for name in expected:
-        assert rows[name].status == "not_assessed"
+def test_course_rates_only_emit_configured_checks(pass_ref, distinction_ref, expected):
+    """A missing reference omits that optional check even without course data."""
+    rows = _course_rate_rows([], pass_ref, distinction_ref)
+    assert set(rows) == expected
+    assert all(row.status == "not_assessed" for row in rows.values())
 
 
-def test_observed_zero_outcome_rate_retains_strict_tolerance_boundary():
+def test_observed_zero_course_rate_retains_strict_tolerance_boundary():
     """A valid zero is assessed; a difference of exactly 15pp still fails."""
-    validator = SyntheticDataValidator(ReferenceStatistics(pass_rate=0.15, distinction_rate=0.0))
-    rows = {r.test_name: r for r in validator._validate_correlations(
-        [], [{"student_id": "a", "outcome": "Fail"}])}
-    assert rows["outcome_pass_rate"].synthetic_value == 0.0
-    assert rows["outcome_pass_rate"].status == "failed"
-    assert rows["outcome_distinction_rate"].status == "passed"
+    rows = _course_rate_rows(_enrolled(["Fail"]), 0.15, 0.0)
+    assert rows["course_pass_rate"].synthetic_value == 0.0
+    assert rows["course_pass_rate"].status == "failed"
+    assert rows["course_distinction_rate"].status == "passed"
 
 
 @pytest.mark.parametrize("students", [[], [{}], [{"backstory": None}], [{"backstory": ""}],

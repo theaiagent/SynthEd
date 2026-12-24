@@ -1,4 +1,4 @@
-"""Per-course final scores and their equally weighted semester aggregate."""
+"""Per-course final scores and the finals each course is expected to have."""
 
 from __future__ import annotations
 
@@ -9,14 +9,13 @@ import pytest
 
 from synthed.agents.factory import StudentFactory
 from synthed.agents.persona import StudentPersona
+from synthed.simulation.course_grading import assign_course_outcomes
 from synthed.simulation.engine import SimulationEngine
 from synthed.simulation.engine_config import EngineConfig
 from synthed.simulation.environment import Course, ODLEnvironment
-from synthed.simulation.grading import (
-    GradingConfig, aggregate_final_score, assign_outcomes, calculate_semester_grade,
-)
+from synthed.simulation.grading import GradingConfig
 from synthed.simulation.semester import SemesterCarryOverConfig, _build_state_overrides
-from synthed.simulation.state import SimulationState
+from synthed.simulation.state import CourseAssessmentRecord, SimulationState
 
 _SEEDS = (42, 7, 123)
 _POLICIES = ("zero", "redistribute")
@@ -64,111 +63,45 @@ def test_both_finals_survive(mode, order):
     state = SimulationState(student_id="s", courses_active=list(order),
                             courses_enrolled=tuple(order),
                             final_courses_expected=tuple(order),
-                            midterm_exam_scores=[0.5])
+                            course_records={cid: CourseAssessmentRecord(
+                                midterm_expected=True, midterm_score=0.5) for cid in order})
     for cid in order:
         engine.rng = Mock(random=Mock(return_value=0.0),
                           normal=Mock(return_value={"A": 0.1, "B": 0.9}[cid]))
         engine._sim_exam(student, state, courses[cid], 0.5, 14)
-    assign_outcomes({"s": state}, cfg)
-    assert state.final_scores_by_course == pytest.approx({"A": 0.44, "B": 0.56})
-    assert state.final_score == pytest.approx(0.5)
-    assert state.semester_grade == pytest.approx(0.5)
-    assert state.outcome == "Pass"
+    assign_course_outcomes({"s": state}, cfg)
+    finals = {"A": 0.44, "B": 0.56}
+    assert state.final_scores_by_course == pytest.approx(finals)
+    assert {cid: r.grade for cid, r in state.course_outcomes.items()} == pytest.approx(
+        finals if mode == "exam_only" else {"A": 0.464, "B": 0.536})
     assert state.gpa_count == state.perceived_mastery_count == 2
     assert state.perceived_mastery == pytest.approx(0.5)
     assert state.cumulative_gpa == pytest.approx(2.9)
 
 
-class TestAggregateFinalScore:
-    @pytest.mark.parametrize("policy,expected,scores,result", [
-        ("zero", ("A", "B"), {"A": 0.8}, 0.8),
-        ("redistribute", ("A", "B"), {"A": 0.8}, 0.8),
-        ("zero", ("A", "B", "C"), {"A": 0.2, "C": 0.8}, 0.5),
-        ("zero", ("A", "B"), {"A": 0.0, "B": 0.8}, 0.4),
-        ("redistribute", ("A", "B"), {"A": 0.0, "B": 0.8}, 0.4),
-    ])
-    def test_missed_finals_are_left_out_under_every_policy(
-        self, policy, expected, scores, result,
-    ):
-        cfg = GradingConfig(missing_policy=policy, midterm_components={"exam": 1.0})
-        state = _state(expected, scores, midterm_exam_scores=[0.5])
-        assert aggregate_final_score(state) == pytest.approx(result)
-
-        assign_outcomes({"s": state}, cfg)
-
-        assert state.final_score == pytest.approx(result)
-
-    @pytest.mark.parametrize("expected", [(), ("A", "B")])
-    def test_no_final_taken_has_no_aggregate(self, expected):
-        # The stale scalar must not stand in for finals known to be missing.
-        assert aggregate_final_score(_state(expected, final_score=0.9)) is None
-
-    def test_scalar_without_provenance_is_kept(self):
-        assert aggregate_final_score(SimulationState(student_id="s", final_score=0.7)) == 0.7
-
-    def test_result_does_not_depend_on_order(self):
-        scores = {"A": 0.1, "B": 0.2, "C": 0.3}
-        ids = tuple(scores)
-        forward = _state(ids, scores)
-        backward = _state(ids[::-1], dict(reversed(scores.items())))
-        assert aggregate_final_score(forward) == aggregate_final_score(backward)
-
+class TestInvalidFinals:
+    @pytest.mark.parametrize("dropped", [False, True])
     @pytest.mark.parametrize("expected,scores,message", [
-        (None, {"A": 0.5}, "require expected-course provenance"),
-        (("A", "A"), {"A": 0.5}, "invalid expected final course IDs"),
-        (("A",), {"B": 0.5}, "invalid expected final course IDs"),
-        ((), {"A": 0.5}, "invalid expected final course IDs"),
+        (None, {"A": 0.5}, "need expected-final provenance"),
+        (("A", "A"), {"A": 0.5}, "invalid expected final course ids"),
+        (("A",), {"B": 0.5}, "invalid expected final course ids"),
+        ((), {"A": 0.5}, "invalid expected final course ids"),
         (("A",), {"A": math.nan}, "must be finite values"),
         (("A",), {"A": math.inf}, "must be finite values"),
         (("A",), {"A": -0.1}, "must be finite values"),
         (("A",), {"A": 1.1}, "must be finite values"),
     ])
-    def test_invalid_input_is_rejected(self, expected, scores, message):
+    def test_invalid_input_is_rejected(self, expected, scores, message, dropped):
+        state = _state(expected, scores, has_dropped_out=dropped)
         with pytest.raises(ValueError, match=message):
-            aggregate_final_score(_state(expected, scores))
+            assign_course_outcomes({"s": state}, GradingConfig())
+        assert state.course_outcomes == {}
 
-
-class TestOutcomes:
-    @pytest.mark.parametrize("mode", ["mixed", "exam_only"])
-    @pytest.mark.parametrize("policy", _POLICIES)
-    def test_all_finals_missed_is_a_fail(self, mode, policy):
-        cfg = GradingConfig(
-            assessment_mode=mode, missing_policy=policy, midterm_components={"exam": 1.0},
-        )
-        state = _state(("A", "B"), midterm_exam_scores=[1.0], final_score=1.0)
-
-        assign_outcomes({"s": state}, cfg)
-
-        assert state.final_score is None
-        assert state.semester_grade is None
-        assert state.outcome == "Fail"
-
-    def test_one_of_two_finals_is_the_whole_final_component(self):
-        cfg = GradingConfig(missing_policy="zero", midterm_components={"exam": 1.0})
-        state = _state(("A", "B"), {"A": 0.8}, midterm_exam_scores=[0.5])
-
-        assign_outcomes({"s": state}, cfg)
-
-        assert state.final_score == pytest.approx(0.8)
-        assert state.semester_grade == calculate_semester_grade(cfg, [0.5], [], [], 0.8)
-        assert state.semester_grade == pytest.approx(0.68)
-
-    @pytest.mark.parametrize("method", ["absolute", "relative"])
-    def test_final_hurdle_uses_the_aggregate(self, method):
-        # Floor-adjusted: aggregate .55 -> .7525 clears .70, the scalar .2 -> .56 does not.
-        cfg = GradingConfig(
-            grading_method=method, midterm_components={"exam": 1.0},
-            pass_threshold=0.55, distinction_threshold=0.9,
-            dual_hurdle=True, component_pass_thresholds={"final": 0.70},
-        )
-        higher = _state(("A", "B"), {"A": 0.2, "B": 0.9}, midterm_exam_scores=[0.5],
-                        final_score=0.2)
-        lower = _state(("A", "B"), {"A": 0.1, "B": 0.1}, midterm_exam_scores=[0.5],
-                       final_score=0.1)
-
-        assign_outcomes({"higher": higher, "lower": lower}, cfg)
-
-        assert (higher.outcome, lower.outcome) == ("Pass", "Fail")
+    def test_limits_of_the_score_range_are_valid(self):
+        state = _state(("A", "B"), {"A": 0.0, "B": 1.0}, course_records={
+            cid: CourseAssessmentRecord() for cid in "AB"})
+        assign_course_outcomes({"s": state}, GradingConfig(assessment_mode="exam_only"))
+        assert [r.grade for r in state.course_outcomes.values()] == [0.0, 1.0]
 
 
 class TestEngineStart:
@@ -189,8 +122,8 @@ class TestEngineStart:
         state = _run_one([_course("A"), _course("B")], weeks=_SHORT_TERM_WEEKS - 1)
 
         assert state.final_courses_expected == ()
-        assert state.final_score is None
-        assert state.outcome == "Fail"
+        assert state.final_scores_by_course == {}
+        assert {r.reason for r in state.course_outcomes.values()} == {"final_not_offered"}
 
     @pytest.mark.parametrize("name,value", [
         ("final_courses_expected", ("A",)), ("final_scores_by_course", {"A": 0.5}),
@@ -199,23 +132,18 @@ class TestEngineStart:
         with pytest.raises(ValueError, match=f"{name} is engine-owned"):
             _run_one([_course("A")], overrides={name: value})
 
-    def test_supplied_scalar_final_does_not_reach_the_new_run(self):
-        state = _run_one(
-            [_course("A")], engine_config=_NEVER_SIT, overrides={"final_score": 0.9},
-        )
+    def test_missed_final_is_expected_and_has_no_score(self):
+        state = _run_one([_course("A")], engine_config=_NEVER_SIT)
 
         assert state.final_courses_expected == ("A",)
         assert state.final_scores_by_course == {}
-        assert state.final_score is None
 
     def test_carry_over_does_not_pass_finals_on(self):
-        state = _state(("A",), {"A": 0.5}, final_score=0.5)
+        state = _state(("A",), {"A": 0.5})
 
         overrides = _build_state_overrides(state, SemesterCarryOverConfig())
 
-        assert not {
-            "final_score", "final_scores_by_course", "final_courses_expected",
-        } & set(overrides)
+        assert not {"final_scores_by_course", "final_courses_expected"} & set(overrides)
 
     def test_course_dropped_mid_run_stays_expected(self):
         student = StudentPersona(id="s", enrolled_courses=2)
@@ -235,11 +163,12 @@ class TestEngineStart:
 
         assert states["s"].final_courses_expected == ("A", "B")
         assert set(states["s"].final_scores_by_course) == {"B"}
-        assert states["s"].final_score == states["s"].final_scores_by_course["B"]
+        assert states["s"].course_outcomes["A"].reason == "final_not_sat"
+        assert states["s"].course_outcomes["B"].grade is not None
 
     @pytest.mark.parametrize("policy", _POLICIES)
     @pytest.mark.parametrize("seed", _SEEDS)
-    def test_full_run_keeps_scores_and_aggregate_consistent(self, seed, policy):
+    def test_full_run_keeps_scores_and_grades_consistent(self, seed, policy):
         cfg = GradingConfig(missing_policy=policy)
         students = StudentFactory(seed=seed).generate_population(n=40)
 
@@ -252,7 +181,11 @@ class TestEngineStart:
         for state in completed:
             assert state.final_courses_expected == state.courses_enrolled
             assert set(state.final_scores_by_course) <= set(state.final_courses_expected)
-            assert state.final_score == aggregate_final_score(state)
+            graded = {cid for cid, r in state.course_outcomes.items() if r.grade is not None}
+            without_coursework = {
+                cid for cid, r in state.course_outcomes.items() if r.reason == "no_coursework"
+            }
+            assert graded == set(state.final_scores_by_course) - without_coursework
 
 
 @pytest.mark.parametrize("n_finals", [1, 2, 3])
@@ -267,7 +200,6 @@ def test_each_final_is_one_graded_item(n_finals):
         engine._sim_exam(StudentPersona(id="s"), state, course, 0.5, _SHORT_TERM_WEEKS)
 
     assert len(state.final_scores_by_course) == n_finals
-    assert state.final_score == aggregate_final_score(state)
     assert state.gpa_count == state.perceived_mastery_count == n_finals
     assert state.perceived_mastery_sum == pytest.approx(
         sum(state.final_scores_by_course.values())

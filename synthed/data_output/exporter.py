@@ -13,6 +13,7 @@ from pathlib import Path
 
 from ..agents.persona import StudentPersona
 from ..simulation.state import InteractionRecord, SimulationState
+from ..simulation.statistics import student_course_totals
 from ..simulation.social_network import SocialNetwork
 
 
@@ -58,7 +59,7 @@ class DataExporter:
     Generates five datasets:
     1. students.csv — Full persona attributes organized by factor cluster
     2. interactions.csv — Timestamped LMS interaction logs
-    3. outcomes.csv — Per-student outcome (dropout phase, engagement trend)
+    3. outcomes.csv — Per-student final state (dropout phase, engagement trend) and course totals
     4. weekly_engagement.csv — Week-by-week engagement trajectories
     5. course_outcomes.csv — Grade, outcome and reason per student, course and semester
     """
@@ -91,7 +92,9 @@ class DataExporter:
         display_id_map = {s.id: s.display_id for s in students}
         paths["students"] = self.export_students(students)
         paths["interactions"] = self.export_interactions(records, display_id_map=display_id_map)
-        paths["outcomes"] = self.export_outcomes(students, states, network)
+        paths["outcomes"] = self.export_outcomes(
+            students, states, network, semester_states=semester_states,
+        )
         paths["weekly_engagement"] = self.export_weekly_engagement(students, states)
         paths["course_outcomes"] = self.export_course_outcomes(
             students, [states] if semester_states is None else semester_states,
@@ -215,9 +218,19 @@ class DataExporter:
     def export_outcomes(
         self, students: list[StudentPersona], states: dict[str, SimulationState],
         network: SocialNetwork | None = None,
+        *,
+        semester_states: Sequence[dict[str, SimulationState]] | None = None,
     ) -> str:
+        """Export one row per student with their final state and course totals.
+
+        ``states`` holds each student's last semester. The course columns count the
+        enrollments of every semester in ``semester_states``, or of ``states`` when it
+        is not given. ``mean_course_grade`` is raw, not rounded and empty without a
+        grade; it covers only the ``courses_graded`` enrollments.
+        """
         self._ensure_output_dir()
         filepath = self.output_dir / "outcomes.csv"
+        all_states = [states] if semester_states is None else semester_states
         fieldnames = [
             "student_id", "display_id", "has_dropped_out", "dropout_week", "withdrawal_reason", "final_dropout_phase",
             "final_engagement", "final_gpa", "final_academic_integration", "final_social_integration",
@@ -232,6 +245,7 @@ class DataExporter:
             "final_exhaustion_level",
             # Epstein & Axtell (1996): Network properties
             "network_degree",
+            "courses_taken", "courses_passed", "courses_graded", "mean_course_grade",
         ]
         with open(filepath, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -247,6 +261,9 @@ class DataExporter:
                     trend = "positive" if diff > 0.05 else "negative" if diff < -0.05 else "stable"
                 else:
                     trend = "unknown"
+                courses = student_course_totals(
+                    semester[student.id] for semester in all_states if student.id in semester
+                )
                 writer.writerow({
                     "student_id": student.id,
                     "display_id": student.display_id,
@@ -274,6 +291,10 @@ class DataExporter:
                     "final_exhaustion_level": round(state.exhaustion.exhaustion_level, 3),
                     # Network (Epstein & Axtell, 1996)
                     "network_degree": network.get_degree(student.id) if network else 0,
+                    "courses_taken": courses.taken,
+                    "courses_passed": courses.passed,
+                    "courses_graded": courses.graded,
+                    "mean_course_grade": _blank_if_none(courses.mean_grade),
                 })
         return str(filepath)
 

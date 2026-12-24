@@ -54,7 +54,7 @@ _ASSIGN_SUBMIT_WEIGHTS = (
 )
 
 
-def _extract_metrics(summary: dict) -> dict[str, float]:
+def _extract_metrics(summary: dict) -> dict[str, float | None]:
     """Extract standard metrics from a pipeline simulation_summary dict."""
     engagement = summary.get("mean_final_engagement")
     gpa = summary.get("mean_final_gpa")
@@ -65,14 +65,16 @@ def _extract_metrics(summary: dict) -> dict[str, float]:
     if gpa is None:
         logger.warning("mean_final_gpa missing from summary; defaulting to 0.0")
         gpa = 0.0
+    enrollments = summary["course_outcomes"]["total"]
     return {
         "dropout_rate": summary["dropout_rate"],
         "mean_engagement": float(engagement),
         "mean_gpa": float(gpa),
         "std_engagement": float(engagement_std) if engagement_std is not None else 0.0,
-        "pass_rate": float(summary.get("pass_rate", 0.0)),
-        "distinction_rate": float(summary.get("distinction_rate", 0.0)),
-        "fail_rate": float(summary.get("fail_rate", 0.0)),
+        # Per course enrollment; None when no enrollment has an outcome.
+        "course_pass_rate": enrollments["pass_rate"],
+        "course_distinction_rate": enrollments["distinction_rate"],
+        "course_fail_rate": enrollments["fail_rate"],
     }
 
 
@@ -82,7 +84,7 @@ def run_simulation_with_overrides(
     seed: int,
     default_config: PersonaConfig,
     calibration_mode: bool = False,
-) -> dict[str, float]:
+) -> dict[str, float | None]:
     """
     Run a single SynthEd simulation with parameter overrides.
 
@@ -97,7 +99,8 @@ def run_simulation_with_overrides(
 
     Returns:
         Dict with keys: dropout_rate, mean_engagement, mean_gpa, std_engagement,
-        pass_rate, distinction_rate, fail_rate.
+        course_pass_rate, course_distinction_rate, course_fail_rate. The three rates
+        are shares of course enrollments, or None when no enrollment has an outcome.
     """
     config_overrides: dict[str, float] = {}
     engine_overrides: dict[str, float] = {}

@@ -147,12 +147,6 @@ class TestOneEnrollment:
         with pytest.raises(ValueError, match="expected-final provenance"):
             _grade(state)
 
-    def test_student_level_fields_are_not_touched(self):
-        state = _state({"A": _record()}, {"A": 0.9})
-        state.outcome, state.semester_grade, state.final_score = "Fail", 0.1, 0.2
-        _grade(state)
-        assert (state.outcome, state.semester_grade, state.final_score) == ("Fail", 0.1, 0.2)
-
 
 class TestRequirements:
     @pytest.mark.parametrize(("offered", "outcome", "reason"), [

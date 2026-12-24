@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable
@@ -28,7 +29,7 @@ from .simulation.engine import SimulationEngine
 from .simulation.engine_config import EngineConfig
 from .simulation.grading import GradingConfig
 from .simulation.institutional import InstitutionalConfig
-from .simulation.statistics import course_outcome_summary
+from .simulation.statistics import course_outcome_summary, student_course_summary
 from .data_output.exporter import DataExporter
 from .data_output.oulad_exporter import OuladExporter
 from .validation import SyntheticDataValidator, ReferenceStatistics
@@ -474,6 +475,7 @@ class SynthEdPipeline:
         report["simulation_summary"] = {
             **self.engine.summary_statistics(states),
             "course_outcomes": course_outcome_summary(semester_states),
+            "student_courses": student_course_summary(semester_states),
         }
         if self.target_dropout_range is not None:
             actual = report["simulation_summary"]["dropout_rate"]
@@ -525,6 +527,7 @@ class SynthEdPipeline:
 
         students_data, outcomes_data, weekly_eng = self._prepare_validation_data(
             students, states, network, engagement_histories=engagement_histories,
+            semester_states=semester_states,
         )
 
         validation_report = self.validator.validate_all(
@@ -559,13 +562,15 @@ class SynthEdPipeline:
         network: Any,
         *,
         engagement_histories: dict[str, list[float]] | None = None,
+        semester_states: Sequence[dict] | None = None,
     ) -> tuple[list, list, dict]:
         """Build students_data, outcomes_data, and weekly_eng dicts for validation.
 
         Prepares all four factor clusters (student characteristics, skills,
         external factors, internal factors) plus Garrison CoI and Epstein-Axtell
         network degree fields required by SyntheticDataValidator. Multi-semester
-        callers supply full histories separately from semester-local theory state.
+        callers supply full histories and the states of every semester separately
+        from semester-local theory state.
         """
         students_data = []
         for s in students:
@@ -601,6 +606,7 @@ class SynthEdPipeline:
             }
             students_data.append(d)
 
+        all_states = [states] if semester_states is None else semester_states
         outcomes_data = []
         for s in students:
             state = states.get(s.id)
@@ -613,7 +619,12 @@ class SynthEdPipeline:
                     "student_id": s.id,
                     "display_id": s.display_id,
                     "has_dropped_out": state.has_dropped_out,
-                    "outcome": state.outcome,
+                    # One label per course enrollment of every semester; None marks a
+                    # course whose final lies outside the simulated weeks.
+                    "course_outcomes": [
+                        result.outcome for semester in all_states if s.id in semester
+                        for result in semester[s.id].course_outcomes.values()
+                    ],
                     "dropout_week": state.dropout_week,
                     "withdrawal_reason": state.withdrawal_reason or "",
                     "final_dropout_phase": state.dropout_phase,

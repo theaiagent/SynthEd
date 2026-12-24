@@ -240,7 +240,8 @@ is observed in these N=500 measurements, not a fixed promise for every run.
 
 Current default runs emit 24 rows when temporal assessment is requested,
 including two unassessed backstory rows when no text is supplied. Configured
-pass/distinction checks now use actual complete outcome labels. These reporting
+pass/distinction checks now use the outcomes of all course enrollments. The
+archived files hold rates per student, which are no longer computed. These reporting
 repairs do not change the stored targeting curves or regrade archived evidence;
 see [Validation Suite](THEORY.md#-validation-suite).
 

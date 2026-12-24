@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import logging
+import math
 from collections import Counter
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -12,9 +13,64 @@ import numpy as np
 if TYPE_CHECKING:
     from .state import SimulationState
 
-logger = logging.getLogger(__name__)
-
 _OUTCOME_LABELS = ("Distinction", "Pass", "Fail", "Withdrawn")
+_PASSING_OUTCOMES = frozenset({"Distinction", "Pass"})
+
+
+@dataclass(frozen=True)
+class StudentCourseTotals:
+    """What one student took, passed and was graded in."""
+
+    taken: int                 # enrollments with an outcome, withdrawn ones included
+    passed: int                # enrollments with Pass or Distinction
+    graded: int                # enrollments with a grade
+    mean_grade: float | None   # raw [0-1] mean over the graded ones, None without any
+
+
+def student_course_totals(states: Iterable[SimulationState]) -> StudentCourseTotals:
+    """Count one student's course enrollments over the states of their semesters.
+
+    An enrollment whose final could not be offered inside the horizon has no
+    outcome and is not counted as taken. The mean gives every graded enrollment
+    the same weight, a design decision (the model has no course credits). An
+    enrollment without a grade, such as one whose final was not sat, is left out
+    of the mean and is not a zero, so read ``mean_grade`` together with
+    ``graded`` and ``taken``.
+    """
+    results = [result for state in states for result in state.course_outcomes.values()]
+    # Sums are exact, so the mean does not depend on the order of the courses.
+    grades = [result.grade for result in results if result.grade is not None]
+    return StudentCourseTotals(
+        taken=sum(result.outcome is not None for result in results),
+        passed=sum(result.outcome in _PASSING_OUTCOMES for result in results),
+        graded=len(grades),
+        mean_grade=math.fsum(grades) / len(grades) if grades else None,
+    )
+
+
+def student_course_summary(
+    semester_states: Sequence[dict[str, SimulationState]],
+) -> dict[str, Any]:
+    """Average the course totals over the students of all semesters.
+
+    Every student has the same weight, whatever the number of their courses, and
+    withdrawn students are included. ``mean_course_grade`` averages the students
+    who have a grade; ``students_without_grade`` counts the others.
+    """
+    by_student: dict[str, list[SimulationState]] = {}
+    for states in semester_states:
+        for sid, state in states.items():
+            by_student.setdefault(sid, []).append(state)
+    totals = [student_course_totals(states) for states in by_student.values()]
+    means = [t.mean_grade for t in totals if t.mean_grade is not None]
+    n = len(totals)
+    return {
+        "students": n,
+        "mean_courses_taken": sum(t.taken for t in totals) / n if n else None,
+        "mean_courses_passed": sum(t.passed for t in totals) / n if n else None,
+        "students_without_grade": n - len(means),
+        "mean_course_grade": math.fsum(means) / len(means) if means else None,
+    }
 
 
 def _enrollment_rates(states: Iterable[SimulationState]) -> dict[str, Any]:
@@ -64,12 +120,8 @@ def summary_statistics(
 ) -> dict[str, Any]:
     """Compute aggregate statistics from simulation states.
 
-    Pass, distinction, fail and withdrawn rates count each student's last outcome
-    label and divide by the number of students in ``states`` that have one; states
-    without an outcome are excluded with a warning. After a multi-semester run every
-    student has a label: those who left in an earlier semester keep ``"Withdrawn"``, and
-    the other labels come from the last semester. The rates then refer to the original
-    cohort; they are not pass rates per semester.
+    Course results are not part of it: see :func:`course_outcome_summary` and
+    :func:`student_course_summary`.
 
     Parameters
     ----------
@@ -108,15 +160,6 @@ def summary_statistics(
     gpa_values = [s.cumulative_gpa for s in states.values() if s.gpa_count > 0]
     mean_final_gpa = float(np.mean(gpa_values)) if gpa_values else None
 
-    # Outcome distribution
-    outcomes = [s.outcome for s in states.values() if s.outcome is not None]
-    n_outcomes = max(len(outcomes) if outcomes else total, 1)
-    if n_outcomes < total:
-        logger.warning("Only %d/%d students have an assigned outcome", n_outcomes, total)
-    outcome_counts: dict[str, int] = {}
-    for o in outcomes:
-        outcome_counts[o] = outcome_counts.get(o, 0) + 1
-
     return {
         "total_students": total,
         "dropout_count": dropouts,
@@ -133,10 +176,5 @@ def summary_statistics(
         },
         "unavoidable_withdrawal_count": withdrawal_count,
         "unavoidable_withdrawal_reasons": withdrawal_reasons,
-        "pass_rate": outcome_counts.get("Pass", 0) / n_outcomes,
-        "distinction_rate": outcome_counts.get("Distinction", 0) / n_outcomes,
-        "fail_rate": outcome_counts.get("Fail", 0) / n_outcomes,
-        "withdrawn_rate": outcome_counts.get("Withdrawn", 0) / n_outcomes,
-        "outcome_distribution": outcome_counts,
         "grading_scale": grading_scale_value,
     }

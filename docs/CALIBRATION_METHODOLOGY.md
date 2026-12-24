@@ -148,15 +148,16 @@ The shared runner obtains these values from `simulation_summary`:
 - Mean GPA is mean `cumulative_gpa` among students with at least one graded item,
   including students who later withdrew. Transcript GPA applies
   `grade_floor + (1 - grade_floor) × raw_quality`, then the GPA scale. It differs
-  from raw `perceived_mastery`, which theory modules use, and from raw
-  `semester_grade`. Default grade floor is **0.45**; absolute classification
-  applies the floor to semester grade separately.
+  from raw `perceived_mastery`, which theory modules use, and from the raw
+  course grade. Default grade floor is **0.45**; absolute classification
+  applies the floor to the course grade separately.
 - Mean final engagement is computed over **retained students** using their last
   observed engagement; this aggregate excludes dropouts. If no GPA or engagement aggregate is available,
   `_extract_metrics()` logs a warning and substitutes **0.0**; inspect such runs.
 
-`pass_rate` and `distinction_rate` are recorded as Optuna trial attributes, but
-are not objectives or constraints. Correlation-check results and the overall
+`course_pass_rate` and `course_distinction_rate`, shares of course enrollments, are
+recorded as Optuna trial attributes, but are not objectives or constraints. Studies
+saved before 2.0 hold `pass_rate` and `distinction_rate`, shares of students, instead. Correlation-check results and the overall
 validation grade are also not optimization objectives or feasibility gates.
 
 Every trial runs a fresh one-semester, default 14-week pipeline with the same

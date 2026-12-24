@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import fields
 
 import pytest
@@ -31,8 +30,6 @@ _EARLIER_FIELDS = (
     "has_dropped_out", "dropout_week", "withdrawal_reason", "weekly_engagement_history",
     "missed_assignments_streak", "coi_state", "sdt_needs", "current_motivation_type",
     "exhaustion", "coping_factor", "env_shock_remaining", "env_shock_magnitude", "memory",
-    "midterm_exam_scores", "assignment_scores", "forum_scores", "final_score",
-    "semester_grade", "outcome", "n_total_assignments", "n_total_forums",
     "courses_enrolled", "final_scores_by_course", "final_courses_expected",
     "env_shock_active_week", "env_shock_last_processed_week",
 )
@@ -104,17 +101,14 @@ def _assert_matches_events(events, states) -> None:
     assert rounded == published
 
 
-def _assert_matches_flat_data(state: SimulationState) -> None:
-    """The records split the student's flat lists and counters by course."""
+def _assert_matches_graded_items(state: SimulationState) -> None:
+    """The records and finals hold every item that the grade averages counted."""
     records = state.course_records.values()
-    assignments = Counter(s for r in records for s in r.assignment_scores)
-    forums = Counter(s for r in records for s in r.forum_scores)
-    midterms = Counter(r.midterm_score for r in records if r.midterm_score is not None)
-    assert assignments == Counter(state.assignment_scores)
-    assert forums == Counter(state.forum_scores)
-    assert midterms == Counter(state.midterm_exam_scores)
-    assert sum(r.assignments_due for r in records) == state.n_total_assignments
-    assert sum(len(r.forum_scores) for r in records) == state.n_total_forums
+    scores = [s for r in records for s in r.assignment_scores]
+    scores += [r.midterm_score for r in records if r.midterm_score is not None]
+    scores += state.final_scores_by_course.values()
+    assert len(scores) == state.gpa_count == state.perceived_mastery_count
+    assert sum(scores) == pytest.approx(state.perceived_mastery_sum)
 
 
 class TestRecordSetup:
@@ -176,11 +170,25 @@ class TestRecordSetup:
 class TestRecordedScores:
     @pytest.mark.parametrize("weeks", [None, _SHORT_RUN_WEEKS])
     @pytest.mark.parametrize("seed", _SEEDS)
-    def test_records_add_up_to_the_flat_data(self, seed, weeks):
+    def test_records_add_up_to_the_graded_items(self, seed, weeks):
         _, states = _run(seed, weeks)
 
         for state in states.values():
-            _assert_matches_flat_data(state)
+            _assert_matches_graded_items(state)
+
+    @pytest.mark.parametrize("weeks", [None, _SHORT_RUN_WEEKS])
+    @pytest.mark.parametrize("seed", _SEEDS)
+    def test_every_assignment_slot_is_counted_as_due(self, seed, weeks):
+        _, states = _run(seed, weeks)
+        env = ODLEnvironment()
+        staying = [s for s in states.values() if not s.has_dropped_out]
+
+        assert staying
+        for state in staying:
+            for course_id, record in state.course_records.items():
+                slots = env.get_course_by_id(course_id).assignment_weeks
+                assert record.assignments_due == sum(
+                    week <= (weeks or env.total_weeks) for week in slots)
 
     @pytest.mark.parametrize("seed", _SEEDS)
     def test_scores_belong_to_the_course_of_their_event(self, seed):
@@ -231,7 +239,9 @@ class TestRecordedScores:
 
         engine._simulate_student_week(StudentPersona(id="s"), state, 1, {})
 
-        assert len(state.midterm_exam_scores) == state.n_total_assignments == 1
+        # The midterm and the assignment were simulated, submitted or not.
+        assert {item["event_type"] for item in state.memory} & {"assignment", "missed_assignment"}
+        assert "exam" in {item["event_type"] for item in state.memory}
         assert state.course_records == {}
 
 
@@ -246,5 +256,3 @@ def test_each_semester_has_its_own_records(seed):
     assert set(first.states) & set(second.states)
     for semester in (first, second):
         _assert_matches_events(semester.records, semester.states)
-        for state in semester.states.values():
-            _assert_matches_flat_data(state)
