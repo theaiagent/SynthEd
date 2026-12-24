@@ -116,7 +116,7 @@ def test_unknown_theory_fails_before_patching_engine():
 def test_entry_includes_students_withdrawing_before_behavior():
     """Term entry describes all entrants, including immediate external withdrawals."""
     from scripts.diagnose_dropout_horizons import trace_engagement
-    from synthed.simulation.theories import UnavoidableWithdrawal
+    from synthed.simulation.unavoidable_withdrawal import UnavoidableWithdrawal
 
     config = PipelineConfig(output_dir=None)
     config = replace(config, environment=replace(config.environment, total_weeks=1))

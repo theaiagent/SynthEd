@@ -8,8 +8,8 @@ from synthed.simulation.state import SimulationState, CommunityOfInquiryState
 from synthed.simulation.theories import (
     SDTNeedSatisfaction,
     ExhaustionState,
-    UnavoidableWithdrawal,
 )
+from synthed.simulation.unavoidable_withdrawal import UnavoidableWithdrawal
 
 
 def _make_state(**kwargs):

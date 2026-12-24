@@ -81,10 +81,12 @@ component_management:
         - synthed/simulation/environment.py
         - synthed/simulation/grading.py
         - synthed/simulation/institutional.py
+        - synthed/simulation/positive_events.py
         - synthed/simulation/semester.py
         - synthed/simulation/social_network.py
         - synthed/simulation/state.py
         - synthed/simulation/statistics.py
+        - synthed/simulation/unavoidable_withdrawal.py
       statuses:
         - type: project
           target: 90%

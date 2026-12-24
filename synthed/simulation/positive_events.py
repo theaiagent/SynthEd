@@ -13,9 +13,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ..state import SimulationState
-    from ...agents.persona import StudentPersona
-    from .protocol import TheoryContext
+    from .state import SimulationState
+    from ..agents.persona import StudentPersona
+    from .theories.protocol import TheoryContext
 
 
 # Event name -> {effect_key: magnitude}

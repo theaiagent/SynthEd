@@ -37,8 +37,10 @@ from .grading import (
     assign_outcomes as _assign_outcomes,
 )
 from .institutional import InstitutionalConfig, scale_by
+from .positive_events import PositiveEventHandler
 from .social_network import SocialNetwork
 from .statistics import summary_statistics as _summary_statistics
+from .unavoidable_withdrawal import UnavoidableWithdrawal
 from ..utils.llm import LLMClient
 from .theories import (
     BeanMetznerPressure,
@@ -46,9 +48,7 @@ from .theories import (
     MooreTransactionalDistance,
     RovaiPersistence,
     SDTNeedSatisfaction,
-    PositiveEventHandler,
     GonzalezExhaustion,
-    UnavoidableWithdrawal,
     discover_theories,
 )
 from .theories.protocol import TheoryContext

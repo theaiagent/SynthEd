@@ -1,9 +1,13 @@
 """Tests for TheoryModule Protocol, TheoryContext, and auto-discovery."""
 from __future__ import annotations
 
+import importlib
+import pkgutil
+
 import numpy as np
 import pytest
 
+from synthed.simulation import theories as theories_package
 from synthed.simulation.theories import discover_theories
 from synthed.simulation.theories.protocol import TheoryContext
 
@@ -16,12 +20,23 @@ class TestDiscovery:
         assert isinstance(theories, list)
         assert len(theories) >= 5
 
-    def test_excludes_special_modules(self):
-        """UnavoidableWithdrawal and PositiveEventHandler excluded."""
-        theories = discover_theories()
-        names = {t.__name__ for t in theories}
-        assert "UnavoidableWithdrawal" not in names
-        assert "PositiveEventHandler" not in names
+    @pytest.mark.parametrize("module_name, class_name", [
+        ("positive_events", "PositiveEventHandler"),
+        ("unavoidable_withdrawal", "UnavoidableWithdrawal"),
+    ])
+    def test_mechanisms_are_not_in_theories_package(self, module_name, class_name):
+        """Simulation mechanisms live in synthed.simulation, not next to the theories."""
+        modules = {m.name for m in pkgutil.iter_modules(theories_package.__path__)}
+        assert module_name not in modules
+        assert not hasattr(theories_package, class_name)
+        assert class_name not in theories_package.__all__
+        assert class_name not in theories_package._EXCLUDED
+
+        with pytest.raises(ModuleNotFoundError):
+            importlib.import_module(f"synthed.simulation.theories.{module_name}")
+
+        mechanism = importlib.import_module(f"synthed.simulation.{module_name}")
+        assert getattr(mechanism, class_name).__module__ == mechanism.__name__
 
     def test_excludes_data_classes(self):
         """SDTNeedSatisfaction and ExhaustionState excluded."""
@@ -205,14 +220,14 @@ class TestEngagementDelta:
         assert isinstance(delta, float)
 
     def test_positive_events_engagement_delta(self):
-        from synthed.simulation.theories import PositiveEventHandler
+        from synthed.simulation.positive_events import PositiveEventHandler
         ctx = self._make_engagement_ctx(context={"positive_event": "financial_aid_disbursement"})
         t = PositiveEventHandler()
         delta = t.contribute_engagement_delta(ctx)
         assert delta > 0.0
 
     def test_positive_events_no_event_returns_zero(self):
-        from synthed.simulation.theories import PositiveEventHandler
+        from synthed.simulation.positive_events import PositiveEventHandler
         ctx = self._make_engagement_ctx()
         t = PositiveEventHandler()
         assert t.contribute_engagement_delta(ctx) == 0.0
@@ -292,10 +307,11 @@ class TestEngagementDelta:
     def test_engagement_order_canonical(self):
         """Verify exact _ENGAGEMENT_ORDER values match plan."""
         from synthed.simulation.theories import (
-            TintoIntegration, BeanMetznerPressure, PositiveEventHandler,
+            TintoIntegration, BeanMetznerPressure,
             RovaiPersistence, SDTMotivationDynamics, MooreTransactionalDistance,
             GarrisonCoI, GonzalezExhaustion, KemberCostBenefit,
         )
+        from synthed.simulation.positive_events import PositiveEventHandler
         expected = [
             (TintoIntegration, 100),
             (BeanMetznerPressure, 200),

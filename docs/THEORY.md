@@ -121,7 +121,7 @@ Following Bean & Metzner's emphasis on non-traditional students, SynthEd **weigh
 - Social integration is capped at 0.80 in population generation and weekly integration updates. Its coefficient is 0.04 in initial `base_engagement_probability`; the default weekly Tinto engagement coefficient is 0.02.
 - The external-risk block has nominal coefficients totaling 0.30 for work, family, finances **and internet reliability**. Input transformations, scaling and clipping mean this is not a fixed 30% share of an individual's risk or of observed dropouts.
 - These are modeling choices for the ODL context. Actual withdrawal emerges from weekly dynamics, the Baulke decision process and the separate unavoidable-withdrawal process.
-- Unavoidable withdrawal and positive events are simulation mechanisms, not theoretical anchors, although their modules are stored in `synthed/simulation/theories/`. The default withdrawal rate (0.003 per semester) and the weights of the withdrawal reasons are modeling assumptions without a cited source.
+- Unavoidable withdrawal and positive events are simulation mechanisms, not theoretical anchors, so their modules are in `synthed/simulation/`, outside `theories/`. The default withdrawal rate (0.003 per semester) and the weights of the withdrawal reasons are modeling assumptions without a cited source.
 
 ---
 
@@ -183,10 +183,12 @@ SynthEd/
 │   │   ├── state.py             # SimulationState + state management (extracted from engine)
 │   │   ├── statistics.py        # summary_statistics (extracted from engine)
 │   │   ├── environment.py       # ODL course structure + positive events
+│   │   ├── positive_events.py   # Positive-event effects (mechanism, not a theory)
+│   │   ├── unavoidable_withdrawal.py # Life-event withdrawal (mechanism, not a theory)
 │   │   ├── social_network.py    # Peer network with link decay
 │   │   ├── semester.py          # Multi-semester with carry-over
 │   │   ├── institutional.py     # InstitutionalConfig (5 quality parameters)
-│   │   └── theories/            # 10 theory modules, protocol + 2 mechanisms (positive_events, unavoidable_withdrawal)
+│   │   └── theories/            # 10 theory modules + protocol
 │   ├── data_output/
 │   │   ├── exporter.py          # CSV export (4 standard files)
 │   │   ├── oulad_exporter.py    # OULAD-compatible 7-table export
@@ -229,7 +231,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1900 pytest tests across 74 files
+├── tests/                       # 1901 pytest tests across 74 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -292,7 +294,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1900 pytest tests across 74 files:
+1901 pytest tests across 74 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -362,7 +364,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_social_network.py` | 25 | SocialNetwork |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
-| `test_theory_protocol.py` | 32 | TheoryModule Protocol, TheoryContext, and auto-discovery |
+| `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |
 | `test_trait_calibration.py` | 47 | OULAD target extraction and trait-based calibration |
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
 | `test_utils.py` | 14 | shared utility modules: validation and log_config |
