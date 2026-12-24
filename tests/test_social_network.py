@@ -1,5 +1,7 @@
 """Tests for SocialNetwork."""
 
+import pytest
+
 from synthed.simulation.social_network import SocialNetwork
 from synthed.simulation.state import SimulationState
 
@@ -101,3 +103,177 @@ class TestSocialNetwork:
         # Dropout clustering should be computed
         assert "dropout_neighbor_overlap" in stats
         assert stats["dropout_neighbor_overlap"] >= 1
+
+
+_SUMMARY_KEYS = {
+    "total_nodes", "total_link_events", "unique_edges", "mean_degree",
+    "max_degree", "isolates", "link_type_distribution", "dropout_neighbor_overlap",
+}
+
+
+def _cohort(*student_ids, withdrawn=()):
+    return {
+        sid: SimulationState(student_id=sid, has_dropped_out=sid in withdrawn)
+        for sid in student_ids
+    }
+
+
+def _tie(net, first, second, link_type="forum", strength=0.1):
+    """Add a link in both directions, as the co-activity rule does."""
+    net.add_link(first, second, strength, link_type)
+    net.add_link(second, first, strength, link_type)
+
+
+class TestNetworkStatistics:
+    def test_students_without_links_are_counted_as_isolates(self):
+        net = SocialNetwork()
+        _tie(net, "a", "b")
+
+        stats = net.network_statistics(_cohort("a", "b", "c", "d"))
+
+        assert stats["total_nodes"] == 4
+        assert stats["isolates"] == 2
+        assert stats["mean_degree"] == 0.5
+        assert stats["max_degree"] == 1
+
+    def test_empty_network_counts_every_student_with_the_same_keys(self):
+        linked = SocialNetwork()
+        _tie(linked, "a", "b")
+        cohort = _cohort("a", "b", "c")
+
+        stats = SocialNetwork().network_statistics(cohort)
+
+        assert set(stats) == set(linked.network_statistics(cohort)) == _SUMMARY_KEYS
+        assert stats == {
+            "total_nodes": 3, "total_link_events": 0, "unique_edges": 0,
+            "mean_degree": 0.0, "max_degree": 0, "isolates": 3,
+            "link_type_distribution": {}, "dropout_neighbor_overlap": 0,
+        }
+
+    def test_no_students_and_no_links_give_zeros_with_the_same_keys(self):
+        stats = SocialNetwork().network_statistics({})
+
+        assert stats == {
+            "total_nodes": 0, "total_link_events": 0, "unique_edges": 0,
+            "mean_degree": 0.0, "max_degree": 0, "isolates": 0,
+            "link_type_distribution": {}, "dropout_neighbor_overlap": 0,
+        }
+        assert isinstance(stats["mean_degree"], float)
+
+    def test_students_whose_links_decayed_become_isolates(self):
+        net = SocialNetwork()
+        _tie(net, "a", "b", strength=0.03)
+        assert net.decay_links(decay_rate=0.02, min_strength=0.02) == 2
+
+        stats = net.network_statistics(_cohort("a", "b"))
+
+        assert stats == {
+            "total_nodes": 2, "total_link_events": 2, "unique_edges": 0,
+            "mean_degree": 0.0, "max_degree": 0, "isolates": 2,
+            "link_type_distribution": {}, "dropout_neighbor_overlap": 0,
+        }
+
+    def test_a_tie_stored_in_both_directions_is_one_edge(self):
+        net = SocialNetwork()
+        _tie(net, "b", "c", link_type="live_session")
+        _tie(net, "a", "b")
+        _tie(net, "a", "b", link_type="live_session")
+
+        stats = net.network_statistics(_cohort("a", "b", "c"))
+
+        assert stats["unique_edges"] == 2
+        assert stats["link_type_distribution"] == {"forum": 1, "live_session": 2}
+        assert list(stats["link_type_distribution"]) == ["forum", "live_session"]
+        assert stats["total_link_events"] == 6
+        assert stats["mean_degree"] == pytest.approx(4 / 3)
+        assert stats["max_degree"] == 2
+
+    def test_a_link_stored_in_one_direction_is_one_edge(self):
+        net = SocialNetwork()
+        net.add_link("a", "b")
+
+        stats = net.network_statistics(_cohort("a", "b"))
+
+        assert stats["unique_edges"] == 1
+        assert stats["total_nodes"] == 2
+        # Degree is the size of a student's own link list, as in outcomes.csv.
+        assert net.get_degree("b") == 0
+        assert stats["isolates"] == 1
+        assert stats["mean_degree"] == 0.5
+
+    def test_degree_counts_only_a_student_own_link_list(self):
+        net = SocialNetwork()
+        net.add_link("a", "c")
+        net.add_link("b", "c")
+
+        stats = net.network_statistics(_cohort("a", "b", "c"))
+
+        # "c" is in two pairs but holds no link: degree 0, as in outcomes.csv.
+        assert (stats["total_nodes"], stats["isolates"], stats["max_degree"]) == (3, 1, 1)
+        assert stats["unique_edges"] == 2
+
+    def test_link_types_of_both_directions_are_merged(self):
+        net = SocialNetwork()
+        net.add_link("a", "b", link_type="forum")
+        net.add_link("b", "a", link_type="live_session")
+
+        stats = net.network_statistics(_cohort("a", "b"))
+
+        assert stats["unique_edges"] == 1
+        assert stats["link_type_distribution"] == {"forum": 1, "live_session": 1}
+
+    def test_calls_refused_by_the_degree_cap_stay_in_link_events(self):
+        """Unchanged behaviour: the event count is a count of calls."""
+        net = SocialNetwork()
+        for i in range(SocialNetwork._MAX_DEGREE + 1):
+            net.add_link("a", f"peer_{i}")
+
+        stats = net.network_statistics({})
+
+        assert stats["total_link_events"] == SocialNetwork._MAX_DEGREE + 1
+        assert stats["max_degree"] == stats["unique_edges"] == SocialNetwork._MAX_DEGREE
+
+    def test_a_one_way_link_makes_both_ids_nodes_without_states(self):
+        net = SocialNetwork()
+        net.add_link("a", "b")
+
+        stats = net.network_statistics({})
+
+        assert stats["total_nodes"] == 2
+        assert stats["isolates"] == 1
+        assert stats["dropout_neighbor_overlap"] == 0
+
+    def test_linked_ids_without_a_state_are_still_nodes(self):
+        net = SocialNetwork()
+        _tie(net, "a", "b")
+
+        stats = net.network_statistics(_cohort("c"))
+
+        assert stats["total_nodes"] == 3
+        assert stats["isolates"] == 1
+        assert stats["unique_edges"] == 1
+
+    def test_dropout_overlap_counts_each_withdrawn_pair_once(self):
+        net = SocialNetwork()
+        _tie(net, "a", "b")
+        _tie(net, "b", "c")
+        cohort = _cohort("a", "b", "c", "d", withdrawn=("a", "b", "d"))
+
+        assert net.network_statistics(cohort)["dropout_neighbor_overlap"] == 1
+
+    def test_dropout_overlap_includes_a_withdrawn_student_without_own_links(self):
+        net = SocialNetwork()
+        net.add_link("a", "b")
+        cohort = _cohort("a", "b", withdrawn=("a", "b"))
+
+        assert net.network_statistics(cohort)["dropout_neighbor_overlap"] == 1
+
+    def test_statistics_do_not_change_the_network(self):
+        net = SocialNetwork()
+        _tie(net, "a", "b")
+        before = net.snapshot()
+
+        net.network_statistics(_cohort("a", "b", "c"))
+
+        assert net._adjacency == before._adjacency
+        assert net._link_count == before._link_count

@@ -227,7 +227,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 1850 pytest tests across 71 files
+├── tests/                       # 1900 pytest tests across 74 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -282,7 +282,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-1850 pytest tests across 71 files:
+1900 pytest tests across 74 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -292,6 +292,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
+| `test_cli_summary.py` | 2 | The command-line summary reports the number of exported files as files |
 | `test_continuous_grading.py` | 18 | Continuous grading returns the full weighted component aggregate |
 | `test_course_records.py` | 35 | Per-course assessment records: what the engine stores for each enrolled course |
 | `test_coverage_boost.py` | 37 | boost coverage from 93% to 95%+. |
@@ -318,6 +319,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_horizon_diagnostics.py` | 20 | Guard the diagnostic observer against changing the stochastic model |
 | `test_institutional_config.py` | 15 | InstitutionalConfig validation, scale_by, defaults |
 | `test_institutional_integration.py` | 5 | InstitutionalConfig wired into SimulationEngine |
+| `test_interaction_bounds.py` | 28 | Exported durations are never negative and a forum post has a length of at least 1 |
 | `test_interaction_scores.py` | 17 | Standard interactions CSV: a score cell is present for scored event types, including zero |
 | `test_kember_events.py` | 18 | Kember current-week missed events, persistent feedback and engine integration |
 | `test_kember_zero_scores.py` | 16 | Kember cost-benefit feedback counts a graded score of zero as a score |
@@ -329,6 +331,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_name_pools.py` | 11 | name_pools module |
 | `test_network_scaling.py` | 7 | network scaling: sampling, degree caps, backward compatibility |
 | `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |
+| `test_network_summary.py` | 6 | The report's network summary describes the same students as outcomes.csv |
 | `test_nsga2_calibrator.py` | 26 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
 | `test_oulad_enrollments.py` | 35 | Term-start course enrollments: recorded by the engine, exported as registrations |
@@ -346,7 +349,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_sensitivity.py` | 2 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 132 | Sobol sensitivity analysis |
-| `test_social_network.py` | 11 | SocialNetwork |
+| `test_social_network.py` | 25 | SocialNetwork |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 32 | TheoryModule Protocol, TheoryContext, and auto-discovery |
