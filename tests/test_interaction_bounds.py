@@ -59,7 +59,12 @@ def test_default_run_exports_no_impossible_duration_or_post_length(tmp_path, see
     posts = [row for row in rows if row["interaction_type"] == "forum_post"]
 
     assert posts
-    assert [row["duration_minutes"] for row in rows if float(row["duration_minutes"]) < 0] == []
+    # Blank where no duration is simulated: submissions and exams.
+    durations = [row["duration_minutes"] for row in rows if row["duration_minutes"] != ""]
+    assert len(durations) == sum(
+        row["interaction_type"] not in ("assignment_submit", "exam") for row in rows
+    )
+    assert [value for value in durations if float(value) < 0] == []
     assert [row["post_length"] for row in posts if int(row["post_length"]) < 1] == []
 
 

@@ -502,7 +502,9 @@ class SynthEdPipeline:
             # leave them beside the tables and report of an earlier run.
             oulad_exporter = None
             if self.export_oulad:
-                oulad_exporter = OuladExporter(str(self.output_dir), seed=self.seed)
+                oulad_exporter = OuladExporter(
+                    str(self.output_dir), seed=self.seed, grading_config=self.grading_config,
+                )
                 oulad_exporter.validate(students, records, states, self.environment)
             file_paths = self.exporter.export_all(
                 students, records, states, network, semester_states=semester_states,
