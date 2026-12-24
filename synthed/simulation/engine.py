@@ -93,7 +93,7 @@ class SimulationEngine:
     - Academic integration changes (Tinto) — driven by assignment/exam outcomes
     - Social integration changes (Tinto) — driven by forum activity
     - Environmental pressure (Bean & Metzner) — work/family stress
-    - Self-regulation effects (Rovai/Bäulke) — consistency of study behavior
+    - Self-regulation effects (SynthEd construct) — consistency of study behavior
     - Cost-benefit recalculation (Kember) — updated after significant events
 
     Dropout follows Bäulke et al.'s phase model:
@@ -508,7 +508,7 @@ class SimulationEngine:
         self, student: StudentPersona, state: SimulationState,
         course: Any, engagement: float, week: int,
     ) -> list[InteractionRecord]:
-        """Assignment Submission (Rovai: self-regulation + time management)."""
+        """Assignment Submission (self-regulation + time management)."""
         records: list[InteractionRecord] = []
         if week not in course.assignment_weeks:
             return records
@@ -644,7 +644,7 @@ class SimulationEngine:
         if ctx.context.get("is_exam_week"):
             engagement -= ctx.student.personality.neuroticism * self.cfg._NEUROTICISM_EXAM_FACTOR
 
-        # Persona-based engagement floor (Rovai)
+        # Persona-based engagement floor (SynthEd construct)
         engagement = max(engagement, self.rovai.engagement_floor(ctx.student))
         ctx.state.current_engagement = float(
             np.clip(engagement, self.cfg._ENGAGEMENT_CLIP_LO, self.cfg._ENGAGEMENT_CLIP_HI))

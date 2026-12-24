@@ -117,7 +117,7 @@ def validate_against_oulad(
     """
     val_modules = VALIDATION_MODULES if validation_modules is None else validation_modules
 
-    # Extract held-out OULAD targets
+    # Extract targets of the selected OULAD modules
     oulad_targets = extract_targets(
         oulad_dir, modules=val_modules, presentations=validation_presentations,
     )

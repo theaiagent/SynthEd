@@ -54,7 +54,7 @@ class GradingConfig:
     component; a student without one still fails.
     """
 
-    scale: GradingScale = GradingScale.SCALE_100  # Label reported as grading_scale; changes no grade
+    scale: GradingScale = GradingScale.SCALE_100  # Reported label; only compute_grade() converts to it, simulated grades do not
     assessment_mode: str = "mixed"
     midterm_weight: float = 0.40  # Applied in "mixed" mode only
     final_weight: float = 0.60    # Applied in "mixed" mode only

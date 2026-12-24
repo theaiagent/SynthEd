@@ -181,7 +181,8 @@ class StudentPersona:
     """
     A fully specified ODL student persona grounded in dropout theory.
 
-    Attributes are organized into four factor clusters (Rovai, 2003):
+    Attributes are organized into four factor clusters (inspired by Rovai, 2003; the
+    assignment of attributes is SynthEd's own):
 
     CLUSTER 1 — Student Characteristics (Tinto, Kember)
         personality, age, gender, prior_education_level, prior_gpa,

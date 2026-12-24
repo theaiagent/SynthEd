@@ -191,7 +191,7 @@ Entries in `scheduled_events` are descriptive labels: they fill the week context
 - With more than 14 weeks the additional weeks contain no assignment or exam.
 - With 7 weeks or fewer at most three of the four default positive events remain, because the orientation event shares week 1 with the next event and is replaced by it.
 
-If you change `total_weeks`, supply `courses` whose weeks fit the term. Course weeks and ids are not validated. A `midterm_week`, `final_week` or `assignment_weeks` entry that is not an integer inside the simulated term silently removes that assessment, and a midterm in the same week as the final leaves the course without a final. Course ids must be unique; a repeated id is accepted at construction and stops the run with a `ValueError` only when a final is graded.
+If you change `total_weeks`, supply `courses` whose weeks fit the term. Course weeks and ids are not validated. A numeric `midterm_week`, `final_week` or `assignment_weeks` value that matches no week of the simulated term silently removes that assessment, while a string or `None` as `midterm_week` or `final_week` stops the run with a `TypeError`; a midterm in the same week as the final leaves the course without a final. Course ids must be unique; a repeated id is accepted at construction and stops the run with a `ValueError` only when a final is graded.
 
 `Course.weekly_workload_hours`, `Course.num_assignments` and `Course.difficulty` are descriptive and do not change results; assignment slots come from `assignment_weeks`. An empty `courses` list and an empty dictionary for `positive_events` or `scheduled_events` mean "use the defaults", not "none". For a run without positive events, pass a single entry in a week beyond the simulated term. The `ODLEnvironment` constructor also accepts event weeks of zero or below, but `PipelineConfig.from_dict()` rejects them, so such a configuration can be saved and not reloaded.
 
@@ -298,7 +298,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `scale` | `GradingScale.SCALE_100` | Label reported as `grading_scale` in the summary; grades, thresholds and outcomes do not change with it |
+| `scale` | `GradingScale.SCALE_100` | Label reported as `grading_scale` in the summary; simulated grades, thresholds and outcomes do not change with it (only the standalone `compute_grade()` converts to it) |
 | `distribution`, `dist_alpha`, `dist_beta`, `noise_std` | `"beta"`, `5.0`, `3.0`, `0.05` | Used only by the standalone helpers `sample_base_quality()` and `compute_grade()`, which the simulation does not call; changing them has no effect on results |
 | `midterm_weight` | `0.4` | Midterm contribution to semester grade (`"mixed"` mode only) |
 | `final_weight` | `0.6` | Final exam contribution to semester grade (`"mixed"` mode only) |
@@ -780,7 +780,7 @@ Chromium is used for chart images as well as PDF rendering. The `detailed` optio
 Read the figures of the report with these limits in mind. The first three also apply to the dashboard:
 
 - **Mean Engagement** is the final-week engagement averaged over students who did not drop out. Their mean over the whole term is about twice as high in default runs.
-- **Distribution charts:** the engagement and GPA histograms, the report's age histogram and the dropout timeline are drawn from a mean and an SD with a fixed seed, not from the simulated students. The GPA histogram uses a fixed SD of 0.6, about 3.5 times the simulated SD (0.16 to 0.17 in default runs). Use `students.csv`, `outcomes.csv` and `weekly_engagement.csv` for real distributions.
+- **Distribution charts:** the engagement and GPA histograms and the report's age histogram are random draws from a normal distribution with a mean and an SD, using a fixed seed. The dropout timeline is a normal curve computed from the mean and SD of the dropout week. None of them shows the simulated students. The GPA histogram uses a fixed SD of 0.6, about 3.5 times the simulated SD (0.16 to 0.18 in default runs). Use `students.csv`, `outcomes.csv` and `weekly_engagement.csv` for real distributions.
 - **Validation radar:** checks are grouped by fragments of their names, not by the levels in the [Validation Suite](THEORY.md#-validation-suite). The fragment `age` also matches `engagement`, so with the default checks the "Demographics" axis contains ten correlation and trajectory checks and no "Correlations" axis is drawn. "Temporal" holds only the early-attrition check, k-anonymity is under "Other", and a "Privacy" axis appears only with backstories and then holds the backstory checks. Use the results table for the individual checks.
 - **Semesters:** the header is derived from the length of one term divided by 14 weeks, so it shows 1 for every run with 14-week terms, whatever `n_semesters` is. The dropout timeline is likewise compressed into the weeks of one term. For multi-semester timing use `dropout_week` in `outcomes.csv`, which counts weeks over the whole run.
 - **Gender chart:** only the keys `male` and `female` are shown. A missing key is replaced by 55% or 45%.
@@ -844,7 +844,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 ))
 ```
 
-`EngineConfig` checks only the order of three pairs of constants, the sums of the assignment and exam weights, and the sign of some constants. It does not reject NaN, infinite or out-of-range values, such as a probability above 1. `_ENGAGEMENT_CLIP_LO` and `_ENGAGEMENT_CLIP_HI` bound the individual weekly engagement update only: the peer step that follows uses fixed bounds of 0.01 and 0.99, so recorded engagement can lie outside a narrower range set here. The same two constants are also applied to Community of Inquiry social presence after the peer step.
+`EngineConfig` checks only the order of three pairs of constants, the sums of the assignment-quality and exam-quality weights, the upper limit of 1 for the sum of the submission weights, and the sign of some constants. Most other NaN, infinite or out-of-range values are accepted, for example `_EXAM_TAKE_HIGH_ENG_PROB` above 1. `_ENGAGEMENT_CLIP_LO` and `_ENGAGEMENT_CLIP_HI` bound the individual weekly engagement update only: the peer step that follows uses fixed bounds of 0.01 and 0.99, so recorded engagement can lie outside a narrower range set here. The same two constants are also applied to Community of Inquiry social presence after the peer step.
 
 ### Parameter Naming Convention
 

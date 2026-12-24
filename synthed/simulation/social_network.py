@@ -149,7 +149,7 @@ class SocialNetwork:
         self, student_id: str, states: dict[str, Any],
     ) -> float:
         """
-        Epstein & Axtell: Dropout cascade/tipping point effect.
+        Dropout contagion through neighbors (SynthEd construct).
 
         Returns additional engagement penalty based on proportion of
         neighbors in advanced dropout phases (4 or 5).
