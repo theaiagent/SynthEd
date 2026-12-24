@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2012 pytest tests across 77 files
+├── tests/                       # 2013 pytest tests across 77 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -298,7 +298,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2012 pytest tests across 77 files:
+2013 pytest tests across 77 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -356,7 +356,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_oulad_export.py` | 42 | OULAD-compatible export |
 | `test_oulad_export_scope.py` | 35 | OULAD export scope: one term only, and no output when a request is rejected |
 | `test_oulad_identities.py` | 36 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
-| `test_oulad_outcomes.py` | 38 | OULAD final_result: each course row carries the outcome of that course |
+| `test_oulad_outcomes.py` | 39 | OULAD final_result: each course row carries the outcome of that course |
 | `test_oulad_target_scope.py` | 35 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_pareto_utils.py` | 19 | Pareto dominance, front extraction, utilities |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |

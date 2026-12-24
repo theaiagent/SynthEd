@@ -187,6 +187,20 @@ class TestUnfinishedOutcomeIsRejected:
         assert "'CS101'" in str(raised.value)
         assert not output.exists()
 
+    def test_pipeline_leaves_the_output_directory_untouched(self, tmp_path):
+        """A refused OULAD export must not put new CSVs beside an older data set."""
+        (tmp_path / "students.csv").write_text("earlier run", encoding="utf-8")
+        config = PipelineConfig(
+            seed=42, output_dir=str(tmp_path), export_oulad=True,
+            environment=ODLEnvironment(total_weeks=7),
+        )
+
+        with pytest.raises(ValueError, match="final_not_offered"):
+            SynthEdPipeline(config=config).run(n_students=10)
+
+        assert [p.name for p in tmp_path.iterdir()] == ["students.csv"]
+        assert (tmp_path / "students.csv").read_text(encoding="utf-8") == "earlier run"
+
     def test_run_that_ends_before_the_finals_cannot_be_exported(self, tmp_path):
         env = ODLEnvironment(total_weeks=7)
         students = StudentFactory(seed=42).generate_population(n=10)

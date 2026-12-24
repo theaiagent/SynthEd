@@ -496,6 +496,12 @@ class SynthEdPipeline:
         if not self._calibration_mode:
             logger.info("[3/4] Exporting datasets to %s/...", self.output_dir)
             t0 = time.time()
+            # Checked before the standard files, so a refused OULAD export cannot
+            # leave them beside the tables and report of an earlier run.
+            oulad_exporter = None
+            if self.export_oulad:
+                oulad_exporter = OuladExporter(str(self.output_dir), seed=self.seed)
+                oulad_exporter.validate(students, records, states, self.environment)
             file_paths = self.exporter.export_all(
                 students, records, states, network, semester_states=semester_states,
             )
@@ -504,8 +510,7 @@ class SynthEdPipeline:
             logger.info("      Done. Files: %s", ', '.join(Path(p).name for p in file_paths.values()))
 
             # Stage 4: OULAD export (optional)
-            if self.export_oulad:
-                oulad_exporter = OuladExporter(str(self.output_dir), seed=self.seed)
+            if oulad_exporter is not None:
                 oulad_paths = oulad_exporter.export_all(
                     students, records, states, self.environment,
                 )

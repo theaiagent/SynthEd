@@ -236,6 +236,24 @@ class OuladExporter:
                     f"{record.course_id!r}, which is not in the recorded enrollment",
                 ))
 
+    def validate(
+        self,
+        students: list[StudentPersona],
+        records: list[InteractionRecord],
+        states: dict[str, SimulationState],
+        environment: ODLEnvironment,
+    ) -> dict[str, int]:
+        """Raise ``ValueError`` if :meth:`export_all` would refuse this data.
+
+        Writes nothing. Returns the OULAD integer id of every student id.
+        """
+        self._validate_single_term(records, states, environment)
+        id_map = _build_student_id_map(students)
+        self._validate_student_references(students, records, states, id_map)
+        self._validate_enrollments(students, records, states, environment)
+        self._validate_outcomes(students, states)
+        return id_map
+
     def export_all(
         self,
         students: list[StudentPersona],
@@ -254,11 +272,7 @@ class OuladExporter:
                 example because its final lies outside the simulated weeks.
                 Nothing is written.
         """
-        self._validate_single_term(records, states, environment)
-        id_map = _build_student_id_map(students)
-        self._validate_student_references(students, records, states, id_map)
-        self._validate_enrollments(students, records, states, environment)
-        self._validate_outcomes(students, states)
+        id_map = self.validate(students, records, states, environment)
 
         presentation = semester_to_presentation(environment.semester_name)
 
