@@ -155,6 +155,17 @@ class TestOneEnrollment:
 
 
 class TestRequirements:
+    @pytest.mark.parametrize(("offered", "outcome", "reason"), [
+        ((), None, "final_not_offered"), (("A",), "Fail", "hurdle_not_met"),
+    ], ids=["not-offered", "not-sat"])
+    def test_final_hurdle_in_continuous_mode(self, offered, outcome, reason):
+        """The hurdle cannot be judged when the course never offered its final."""
+        [outcomes] = _grade(
+            _state({"A": _record()}, {}, offered=offered), assessment_mode="continuous",
+            dual_hurdle=True, component_pass_thresholds={"final": 0.6},
+        )
+        assert (outcomes["A"].outcome, outcomes["A"].reason) == (outcome, reason)
+
     def test_eligibility_is_checked_per_course(self):
         records = {"A": _record(), "B": _record(midterm=0.1, assignments=(0.1,), forum=(0.1,))}
         [outcomes] = _grade(

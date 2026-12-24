@@ -45,7 +45,7 @@ _GPA_BREAKPOINTS: tuple[tuple[float, float], ...] = (
 
 # Relative grading: (lowest class mean, t-score to pass, t-score for distinction),
 # all on a 0-100 scale. The numbers are the limits for the letter grades CC and AA
-# in two published relative-grading rules, which agree on every row:
+# in two published relative-grading rules, which agree on these numbers:
 # - Ataturk University Open Education Faculty, implementation principles of the
 #   relative grading system, Table 1:
 #   https://ataaof.edu.tr/file/bagil_degerlendirme_sistemi_uygulama_esaslari.pdf
@@ -53,6 +53,7 @@ _GPA_BREAKPOINTS: tuple[tuple[float, float], ...] = (
 #   https://bozok.edu.tr/Dosya/1f7fafa1-3.pdf
 # Modelling assumptions of this package, not of the sources: CC stands for Pass, AA
 # for Distinction, and the class mean is read on the floor-adjusted grade scale.
+# The raw-score limits in the same rules (such as a minimum final) are not applied.
 _DEFAULT_RELATIVE_CUTOFFS: tuple[tuple[float, float, float], ...] = (
     (80.0, 37.0, 57.0),
     (70.0, 39.0, 59.0),
@@ -63,12 +64,15 @@ _DEFAULT_RELATIVE_CUTOFFS: tuple[tuple[float, float, float], ...] = (
     (42.5, 49.0, 69.0),
     (0.0, 51.0, 71.0),
 )
-# 0.575 * 100 is 57.49999999999999 in float; the row limits are inclusive.
-_CLASS_MEAN_TOLERANCE = 1e-9
+# Both comparisons are inclusive, and float rounding must not miss an exact tie:
+# 0.575 * 100 is 57.49999999999999, and a t-score of 45 can come out just below it.
+_CUTOFF_TOLERANCE = 1e-9
 
 
 def _checked_cutoff_table(table: object) -> tuple[tuple[float, float, float], ...]:
     """Return the relative cut-off table as nested tuples, or raise ValueError."""
+    if not isinstance(table, (list, tuple)) or not all(isinstance(r, (list, tuple)) for r in table):
+        raise ValueError(f"relative_cutoff_table must be a sequence of rows, got {table!r}")
     rows = tuple(tuple(row) for row in table)
     if not rows:
         raise ValueError("relative_cutoff_table needs at least one row")
@@ -218,19 +222,21 @@ def relative_cutoffs(config: GradingConfig, class_mean: float) -> tuple[float, f
 
     ``class_mean`` is the mean floor-adjusted grade of the cohort in [0, 1].
     """
-    mean_100 = class_mean * 100.0 + _CLASS_MEAN_TOLERANCE
+    if not math.isfinite(class_mean):
+        raise ValueError(f"class mean must be finite, got {class_mean!r}")
+    mean_100 = class_mean * 100.0 + _CUTOFF_TOLERANCE
     for lowest_mean, pass_t, distinction_t in config.relative_cutoff_table:
         if mean_100 >= lowest_mean:
-            return pass_t, distinction_t
-    raise ValueError(f"class mean must be a value in [0, 1], got {class_mean!r}")
+            break
+    return pass_t, distinction_t
 
 
 def classify_t_score(t_score: float, cutoffs: tuple[float, float]) -> str:
     """Classify a t-score (0-100) against (pass, distinction) cut-offs, both inclusive."""
     pass_t, distinction_t = cutoffs
-    if t_score >= distinction_t:
+    if t_score >= distinction_t - _CUTOFF_TOLERANCE:
         return "Distinction"
-    return "Pass" if t_score >= pass_t else "Fail"
+    return "Pass" if t_score >= pass_t - _CUTOFF_TOLERANCE else "Fail"
 
 
 def compute_grade(

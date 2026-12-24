@@ -39,6 +39,8 @@ class TestTable:
 
     @pytest.mark.parametrize(("table", "message"), [
         ((), "at least one row"),
+        ((0, 47, 67), "sequence of rows"),
+        (None, "sequence of rows"),
         (((0, 40),), "three numbers"),
         (((0, 60, 40),), "0 <= pass < distinction <= 100"),
         (((0, 40, 40),), "0 <= pass < distinction <= 100"),
@@ -98,6 +100,13 @@ class TestClassification:
     def test_same_spread_is_judged_by_the_class_mean(self, level, expected):
         finals = [level + step for step in self._SPREAD]
         assert _outcomes(finals, _RELATIVE) == expected
+
+    def test_tie_with_a_cutoff_passes_despite_float_rounding(self):
+        # Transcript mean 56.55: limits 45 and 65. The four equal grades have an
+        # exact t-score of 45, which floating point puts just below it.
+        assert _outcomes((0.2, 0.2, 0.25, 0.2, 0.2), _RELATIVE) == [
+            "Pass", "Pass", "Distinction", "Pass", "Pass",
+        ]
 
     def test_weak_class_needs_more_than_the_mean(self):
         # Without a floor the class mean is 0.1: limits 51 and 71.

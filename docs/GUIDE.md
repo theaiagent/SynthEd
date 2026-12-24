@@ -336,9 +336,9 @@ After each semester the engine also grades every course a student enrolled in, o
 | `reason` | Outcome | Meaning |
 |----------|---------|---------|
 | `withdrawn` | `Withdrawn` | The student left during the term |
-| `final_not_offered` | none | The mode needs a final and it lies outside the simulated weeks |
+| `final_not_offered` | none | The mode or a `"final"` hurdle needs a final and it lies outside the simulated weeks |
 | `final_not_sat` | `Fail` | The mode needs a final and the student did not sit it |
-| `no_coursework` | `Fail` | The mode needs coursework and no component is left to grade; this includes an empty `midterm_components` |
+| `no_coursework` | `Fail` | The mode needs coursework and no component is left to grade; this includes an empty `midterm_components` and, in `"mixed"` mode, a course that offers only a final |
 | `not_eligible` | `Fail` | Coursework is missing or below `exam_eligibility_threshold`; no course grade |
 | `hurdle_not_met` | `Fail` | A `component_pass_thresholds` requirement is missing or not reached |
 | `below_pass_threshold` | `Fail` | The grade is below `pass_threshold`, or its t-score is below the pass cut-off in relative grading |
@@ -379,8 +379,9 @@ Relative mode turns raw grades into t-scores (mean 50 and SD 10, clipped to 0-10
 | 42.5 | 49 | 69 |
 | 0 | 51 | 71 |
 
-- **Source:** the numbers are the limits for the letter grades CC and AA in the relative-grading rules of the [Ataturk University Open Education Faculty](https://ataaof.edu.tr/file/bagil_degerlendirme_sistemi_uygulama_esaslari.pdf) (Table 1) and of [Yozgat Bozok University](https://bozok.edu.tr/Dosya/1f7fafa1-3.pdf) (Tables 1-2), which agree on every row.
-- **Assumptions of this model:** CC stands for `Pass` and AA for `Distinction`, and the class mean is read on the floor-adjusted scale, so a higher `grade_floor` moves a cohort towards the upper rows. The sources apply their rules only from 30 and 16 students per course; SynthEd applies the table from two grades and logs a warning below 30.
+- **Source:** the numbers are the limits for the letter grades CC and AA in the relative-grading rules of the [Ataturk University Open Education Faculty](https://ataaof.edu.tr/file/bagil_degerlendirme_sistemi_uygulama_esaslari.pdf) (Table 1) and of [Yozgat Bozok University](https://bozok.edu.tr/Dosya/1f7fafa1-3.pdf) (Tables 1-2), which agree on these numbers. The limits of the class mean are inclusive in the first and strict in the second; SynthEd uses inclusive limits.
+- **Assumptions of this model:** CC stands for `Pass` and AA for `Distinction`, and the class mean is read on the floor-adjusted scale, so a higher `grade_floor` moves a cohort towards the upper rows; with the default floor of 0.45 the class mean is never below 45 and the last row is not used. The sources apply their rules only from 30 and 16 students per course; SynthEd applies the table from two grades and logs a warning below 30.
+- **Not taken over:** raw-score limits that override the curve in the sources. In the Yozgat Bozok rules a raw grade below 35 or a final below 50 fails, a raw grade above 86 gets AA, grades outside 35-86 do not enter the class statistics, and a class mean of 86 or more is graded absolutely. SynthEd therefore can pass weak work in a weak cohort. Use `dual_hurdle` and `component_pass_thresholds` for minimum scores.
 - **Scales:** `pass_threshold` and `distinction_threshold` are floor-adjusted grades from 0 to 1 and do not decide relative results. They apply only when relative grading falls back to absolute grading, which happens with fewer than 2 graded students or with zero or near-zero variance (std < 1e-9).
 - **Own cut-offs:** pass rows of (class mean, pass, distinction) from the highest class mean down to 0. A single row uses the same cut-offs for every class: `GradingConfig(grading_method="relative", relative_cutoff_table=((0, 47, 67),))`. Versions before 2.0 compared t-score/100 with `pass_threshold` and `distinction_threshold`; `((0, 64, 73),)` reproduces their default.
 

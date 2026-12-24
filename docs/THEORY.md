@@ -165,7 +165,7 @@ The engine keeps two performance tracks: `cumulative_gpa` is the mean floor-adju
 
 The standard `outcomes.csv` exports transcript GPA as `final_gpa` (blank when no items were graded). It does not currently export `semester_grade`, `perceived_mastery` or the categorical `outcome`; the pipeline report includes aggregate outcome counts, and the optional OULAD export writes the course outcomes, not the student-level outcome, as `final_result`.
 
-The engine also assigns a grade, an outcome and a reason to every enrollment, defined as student x course x semester (`SimulationState.course_outcomes`, `course_outcomes.csv`). The same grading policy is applied to one course's evidence at a time. A component the course does not offer is left out under both missing policies, while a missed one follows `missing_policy`. In the modes that require a final, a course whose final was offered and not sat is failed, and a course whose final lies outside the simulated weeks has no outcome. Relative grading forms one cohort per course. The student-level outcome is calculated separately and is not derived from the course outcomes. These are modeling decisions without an empirical source. See the [guide](GUIDE.md#course-outcomes) for the reasons, their order and the default results.
+The engine also assigns a grade, an outcome and a reason to every enrollment, defined as student x course x semester (`SimulationState.course_outcomes`, `course_outcomes.csv`). The same grading policy is applied to one course's evidence at a time. A component the course does not offer is left out under both missing policies, while a missed one follows `missing_policy`. In the modes that require a final, a course whose final was offered and not sat is failed. A course that needs a final, through the mode or a final hurdle, has no outcome if that final lies outside the simulated weeks. Relative grading forms one cohort per course. The student-level outcome is calculated separately and is not derived from the course outcomes. These are modeling decisions without an empirical source. See the [guide](GUIDE.md#course-outcomes) for the reasons, their order and the default results.
 
 ---
 
@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2007 pytest tests across 77 files
+├── tests/                       # 2012 pytest tests across 77 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -298,7 +298,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2007 pytest tests across 77 files:
+2012 pytest tests across 77 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -311,7 +311,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_cli_summary.py` | 2 | The command-line summary reports the number of exported files as files |
 | `test_continuous_grading.py` | 18 | Continuous grading returns the full weighted component aggregate |
 | `test_course_calendar.py` | 17 | Course definitions the engine refuses to run: exam order and repeated ids |
-| `test_course_outcomes.py` | 53 | Grade, outcome and reason of every student x course x semester enrollment |
+| `test_course_outcomes.py` | 55 | Grade, outcome and reason of every student x course x semester enrollment |
 | `test_course_records.py` | 34 | Per-course assessment records: what the engine stores for each enrolled course |
 | `test_coverage_boost.py` | 37 | boost coverage from 93% to 95%+. |
 | `test_coverage_gaps.py` | 8 | close remaining coverage gaps |
@@ -362,7 +362,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_pipeline_config.py` | 40 | PipelineConfig frozen dataclass |
 | `test_pipeline_integration.py` | 55 | SynthEdPipeline |
-| `test_relative_cutoffs.py` | 33 | Relative grading compares t-scores with cut-offs chosen by the class mean |
+| `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 11 | SynthEd report generation module |
 | `test_semester.py` | 26 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 2 | sensitivity analysis module |

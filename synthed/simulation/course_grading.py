@@ -134,9 +134,11 @@ def _evaluate(state: SimulationState, course_id: str, cfg: GradingConfig) -> Cou
     record = state.course_records[course_id]
     final_score = state.final_scores_by_course.get(course_id)
     coursework = coursework_total(record, cfg)
-    if cfg.assessment_mode in _MODES_REQUIRING_FINAL and final_score is None:
-        if course_id not in state.final_courses_expected:
-            return CourseOutcome(coursework=coursework, reason=REASON_FINAL_NOT_OFFERED)
+    mode_requires_final = cfg.assessment_mode in _MODES_REQUIRING_FINAL
+    final_hurdle = cfg.dual_hurdle and "final" in cfg.component_pass_thresholds
+    if course_id not in state.final_courses_expected and (mode_requires_final or final_hurdle):
+        return CourseOutcome(coursework=coursework, reason=REASON_FINAL_NOT_OFFERED)
+    if mode_requires_final and final_score is None:
         return CourseOutcome(coursework=coursework, outcome="Fail", reason=REASON_FINAL_NOT_SAT)
     if cfg.assessment_mode in _MODES_REQUIRING_COURSEWORK and coursework is None:
         return CourseOutcome(outcome="Fail", reason=REASON_NO_COURSEWORK)
