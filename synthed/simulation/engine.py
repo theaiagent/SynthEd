@@ -65,6 +65,23 @@ _ENGINE_OWNED_FIELDS = (
     "env_shock_active_week", "env_shock_last_processed_week", "course_records",
 )
 
+# Validity limits of interaction records, not model parameters: a duration
+# cannot be negative and a post length is at least 1. The CoI deep-post rule
+# also reads the post length; a limited value stays below its threshold.
+_MIN_DURATION_MINUTES = 0.0
+_MIN_POST_LENGTH = 1
+
+
+def _bounded_minutes(draw: float) -> float:
+    """
+    Round a drawn duration to 0.1 minute; a value below the limit becomes the limit.
+
+    Minus infinity is below the limit. NaN and plus infinity are returned
+    unchanged, so such a draw stays visible.
+    """
+    minutes = round(float(draw), 1)
+    return _MIN_DURATION_MINUTES if minutes <= _MIN_DURATION_MINUTES else minutes
+
 
 class SimulationEngine:
     """
@@ -453,9 +470,9 @@ class SimulationEngine:
             records.append(InteractionRecord(
                 student_id=student.id, week=week, course_id=course.id,
                 interaction_type="forum_post",
-                duration_minutes=round(float(self.rng.normal(self.cfg._FORUM_POST_DURATION_MEAN, self.cfg._FORUM_POST_DURATION_STD)), 1),
+                duration_minutes=_bounded_minutes(self.rng.normal(self.cfg._FORUM_POST_DURATION_MEAN, self.cfg._FORUM_POST_DURATION_STD)),
                 quality_score=round(forum_quality, 2),
-                metadata={"post_length": int(self.rng.normal(self.cfg._FORUM_POST_LENGTH_MEAN, self.cfg._FORUM_POST_LENGTH_STD))},
+                metadata={"post_length": max(_MIN_POST_LENGTH, int(self.rng.normal(self.cfg._FORUM_POST_LENGTH_MEAN, self.cfg._FORUM_POST_LENGTH_STD)))},
             ))
         return records
 
@@ -532,7 +549,7 @@ class SimulationEngine:
             records.append(InteractionRecord(
                 student_id=student.id, week=week, course_id=course.id,
                 interaction_type="live_session",
-                duration_minutes=round(float(self.rng.normal(self.cfg._LIVE_DURATION_MEAN, self.cfg._LIVE_DURATION_STD)), 1),
+                duration_minutes=_bounded_minutes(self.rng.normal(self.cfg._LIVE_DURATION_MEAN, self.cfg._LIVE_DURATION_STD)),
             ))
         return records
 
