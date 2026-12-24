@@ -22,7 +22,7 @@ jobs:
           python-version: "3.14"
 
       - name: Install build tools
-        run: pip install build "setuptools-scm>=8.0"
+        run: pip install build "setuptools-scm>=10.3"
 
       - name: Build package
         run: python -m build

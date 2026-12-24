@@ -202,7 +202,7 @@ class SyntheticDataValidator:
                                              f"non_finite_input; n={len(ages)}"))
         else:
             ks_stat, ks_p = stats.kstest(
-                ages, "norm", args=(self.reference.age_mean, self.reference.age_std),
+                ages, stats.norm(self.reference.age_mean, self.reference.age_std).cdf,
             )
             results.append(self._measured_result(
                 test_name="age_distribution",
