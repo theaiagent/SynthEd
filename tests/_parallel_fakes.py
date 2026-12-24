@@ -37,7 +37,8 @@ def always_failing_worker(overrides, n_students, seed, default_config, calibrati
     raise RuntimeError("deterministic worker failure")
 
 
-def hang_first_then_succeed_worker(overrides, n_students, seed, default_config, calibration_mode=True):
+def hang_first_then_succeed_worker(overrides, n_students, seed, default_config, calibration_mode=True,
+                                   *, marker_dir):
     """Hang past the timeout the first time a sample is seen, then succeed.
 
     The first execution per sample creates an ``O_EXCL`` marker and sleeps long
@@ -47,7 +48,7 @@ def hang_first_then_succeed_worker(overrides, n_students, seed, default_config, 
     unfinished samples to isolated retry and recovers them.
     """
     key = hashlib.md5(repr(sorted(overrides.items())).encode()).hexdigest()
-    marker = os.path.join(os.environ["SOBOL_FLAKY_DIR"], key)
+    marker = os.path.join(marker_dir, key)
     try:
         fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
@@ -69,7 +70,8 @@ def echo_first_param_worker(overrides, n_students, seed, default_config, calibra
     return metrics
 
 
-def die_on_first_sighting_worker(overrides, n_students, seed, default_config, calibration_mode=True):
+def die_on_first_sighting_worker(overrides, n_students, seed, default_config, calibration_mode=True,
+                                 *, marker_dir):
     """Kill this worker process the first time a given sample is seen, then succeed.
 
     The first execution per sample atomically creates an ``O_EXCL`` marker and
@@ -78,11 +80,12 @@ def die_on_first_sighting_worker(overrides, n_students, seed, default_config, ca
     valid metrics. This forces retries to recover from a *broken pool*, which is
     only possible if each retry runs on a fresh executor.
 
-    The marker directory is passed via the ``SOBOL_FLAKY_DIR`` env var so it is
-    visible to spawned worker processes.
+    The marker directory is an argument, not an environment variable: with the
+    ``forkserver`` start method, workers get the environment the server process
+    started with, so a variable set later in the test process never reaches them.
     """
     key = hashlib.md5(repr(sorted(overrides.items())).encode()).hexdigest()
-    marker = os.path.join(os.environ["SOBOL_FLAKY_DIR"], key)
+    marker = os.path.join(marker_dir, key)
     try:
         fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:

@@ -373,4 +373,4 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_validator.py` | 156 | SyntheticDataValidator |
 <!-- END:test_inventory -->
 
-CI runs tests across **Python 3.10, 3.11, and 3.12** via [GitHub Actions](https://github.com/theaiagent/SynthEd/actions/workflows/ci.yml).
+CI runs the tests on **Python 3.14** via [GitHub Actions](https://github.com/theaiagent/SynthEd/actions/workflows/ci.yml).

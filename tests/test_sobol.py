@@ -953,10 +953,9 @@ class TestParallelRetryWiring:
         worker death does not doom the run: every sample is re-run in isolation
         and no slot is left ``None`` or zero-filled.
         """
-        monkeypatch.setenv("SOBOL_FLAKY_DIR", str(tmp_path))
         monkeypatch.setattr(
             "synthed.analysis.sobol_sensitivity.run_simulation_with_overrides",
-            die_on_first_sighting_worker,
+            partial(die_on_first_sighting_worker, marker_dir=str(tmp_path)),
         )
         subset = (SobolParameter("config.dropout_base_rate", 0.50, 0.90, "Dropout scaling"),)
         analyzer = SobolAnalyzer(n_students=10, seed=42, parameters=subset, n_workers=2)
@@ -1027,10 +1026,9 @@ class TestParallelRetryWiring:
             SobolAnalyzer, "_run_sample_isolated",
             staticmethod(isolated_run_with_production_timeout),
         )
-        monkeypatch.setenv("SOBOL_FLAKY_DIR", str(tmp_path))
         monkeypatch.setattr(
             "synthed.analysis.sobol_sensitivity.run_simulation_with_overrides",
-            hang_first_then_succeed_worker,
+            partial(hang_first_then_succeed_worker, marker_dir=str(tmp_path)),
         )
         subset = (SobolParameter("config.dropout_base_rate", 0.50, 0.90, "Dropout scaling"),)
         analyzer = SobolAnalyzer(n_students=10, seed=42, parameters=subset, n_workers=2)

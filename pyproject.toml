@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Agent-Based Synthetic Educational Data Generation for ODL Research"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 authors = [
     { name = "Halis Aykut Cosgun", email = "h.aykut.cosgun@gmail.com" },
 ]
@@ -16,27 +16,30 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
     # Upper bounds pin out the scipy 1.18.0 + numpy 2.5.0 combo: scipy 1.18.0's
     # array-API ks_1samp passes `where` positionally to ndtr, which numpy 2.5.0
     # rejects ("ndtr() takes from 1 to 2 positional arguments but 3 were given"),
     # breaking stats.kstest/pearsonr across the validation suite. scipy 1.17.x +
-    # numpy 2.4.x verified green; lift the caps once fixed upstream.
-    "numpy>=1.24.0,<2.5",
-    "scipy>=1.10.0,<1.18",
-    "uuid_utils>=0.9.0,<2.0.0",
-    "SALib>=1.4.0",
-    "optuna>=3.0.0",
+    # numpy 2.4.x verified green; lift the caps once fixed upstream
+    # (scipy 1.18.1 + numpy 2.5.5 still fails).
+    # The numpy, scipy and uuid_utils lower bounds are the first releases with wheels
+    # for CPython 3.14.
+    "numpy>=2.3.2,<2.5",
+    "scipy>=1.16.1,<1.18",
+    "uuid_utils>=0.10.0,<2.0.0",
+    "SALib>=1.5.1",  # older releases call ndarray.ptp, which numpy 2 removed
+    "optuna>=4.0.0",  # older releases report infeasible trials in study.best_trials
 ]
 
 [project.optional-dependencies]
 llm = ["openai>=1.0.0"]
 dashboard = ["shiny>=1.0", "plotly>=5.0", "htmltools"]
-dev = ["pytest>=7.0.0", "pytest-cov>=4.0.0", "pytest-xdist>=3.8.0", "ruff"]
+dev = ["pytest>=8.0.0", "pytest-cov>=4.0.0", "pytest-xdist>=3.8.0", "ruff"]
 
 [project.urls]
 Homepage = "https://github.com/theaiagent/SynthEd"
@@ -51,7 +54,7 @@ version_scheme = "guess-next-dev"
 local_scheme = "node-and-date"
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py314"
 line-length = 120
 
 [tool.ruff.lint]
