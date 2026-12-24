@@ -67,7 +67,7 @@ _ENGINE_OWNED_FIELDS = (
 
 # Validity limits of interaction records, not model parameters: a duration
 # cannot be negative and a post length is at least 1. The CoI deep-post rule
-# also reads the post length; a limited value stays below its threshold.
+# also reads the post length; a limited value stays below its default threshold.
 _MIN_DURATION_MINUTES = 0.0
 _MIN_POST_LENGTH = 1
 

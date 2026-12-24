@@ -63,13 +63,14 @@ def test_default_run_exports_no_impossible_duration_or_post_length(tmp_path, see
     assert [row["post_length"] for row in posts if int(row["post_length"]) < 1] == []
 
 
-def test_wide_draws_stay_inside_the_valid_limits(tmp_path):
+@pytest.mark.parametrize("seed", [42, 7, 123])
+def test_wide_draws_stay_inside_the_valid_limits(tmp_path, seed):
     wide = replace(
         EngineConfig(), _FORUM_POST_DURATION_STD=500.0, _FORUM_POST_LENGTH_STD=5000.0,
         _LIVE_DURATION_STD=500.0,
     )
 
-    rows = _exported_rows(tmp_path, 100, seed=42, engine_config=wide)
+    rows = _exported_rows(tmp_path, 100, seed=seed, engine_config=wide)
 
     for kind in ("forum_post", "live_session"):
         durations = [float(r["duration_minutes"]) for r in rows if r["interaction_type"] == kind]
@@ -134,7 +135,7 @@ def test_a_draw_that_is_not_a_number_is_not_turned_into_a_valid_duration():
 
 
 def test_a_post_at_the_length_limit_is_not_a_deep_post():
-    """The simulation reads the post length too; a limited post earns no deep-post credit."""
+    """With the default threshold a post at the length limit earns no deep-post credit."""
     record = _forum_post(duration_draw=15.0, length_draw=-16.4)
     student = StudentPersona()
     state = SimulationState(student.id)
