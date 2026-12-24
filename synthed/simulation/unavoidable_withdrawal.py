@@ -21,8 +21,8 @@ import numpy as np
 if TYPE_CHECKING:
     from numpy.random import Generator
 
-    from ..state import SimulationState
-    from ...agents.persona import StudentPersona
+    from .state import SimulationState
+    from ..agents.persona import StudentPersona
 
 logger = logging.getLogger(__name__)
 

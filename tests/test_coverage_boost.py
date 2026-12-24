@@ -22,7 +22,7 @@ from synthed.pipeline import SynthEdPipeline
 from synthed.simulation.state import SimulationState, CommunityOfInquiryState
 from synthed.simulation.environment import ODLEnvironment, _default_semester_name
 from synthed.simulation.theories.baulke import BaulkeDropoutPhase
-from synthed.simulation.theories.positive_events import PositiveEventHandler
+from synthed.simulation.positive_events import PositiveEventHandler
 from synthed.simulation.theories.academic_exhaustion import ExhaustionState
 from synthed.validation.validator import (
     ReferenceStatistics,
@@ -600,7 +600,7 @@ class TestUnavoidableWithdrawalEdgeCases:
     def test_event_weights_validation_error(self):
         """_EVENT_WEIGHTS sum != 1.0 would raise (line 57)."""
         import pytest
-        from synthed.simulation.theories.unavoidable_withdrawal import (
+        from synthed.simulation.unavoidable_withdrawal import (
             UnavoidableWithdrawal,
         )
 
@@ -615,7 +615,7 @@ class TestUnavoidableWithdrawalEdgeCases:
 
     def test_already_dropped_out_returns_false(self):
         """check_withdrawal returns False if student already dropped out (line 92)."""
-        from synthed.simulation.theories.unavoidable_withdrawal import (
+        from synthed.simulation.unavoidable_withdrawal import (
             UnavoidableWithdrawal,
         )
 

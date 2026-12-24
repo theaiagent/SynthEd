@@ -130,7 +130,7 @@ class TestMultiSemesterRunner:
         """Students with withdrawal_reason (unavoidable) are filtered (line 256+)."""
         engine, students = _make_engine_and_students(n=20, seed=42)
         # Use a high unavoidable withdrawal rate to force some withdrawals
-        from synthed.simulation.theories import UnavoidableWithdrawal
+        from synthed.simulation.unavoidable_withdrawal import UnavoidableWithdrawal
         engine.unavoidable_withdrawal = UnavoidableWithdrawal(
             per_semester_probability=0.50, total_weeks=6,
         )
