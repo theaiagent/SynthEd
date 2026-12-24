@@ -37,9 +37,7 @@ class CommunityOfInquiryState:
 class CourseAssessmentRecord:
     """One course's coursework evidence for one student in one term.
 
-    The flat score lists on :class:`SimulationState` pool all courses, so a
-    course's own result cannot be read back from them. Scores are unrounded
-    raw [0-1] values. Finals are kept in ``final_scores_by_course``.
+    Scores are unrounded raw [0-1] values. Finals are kept in ``final_scores_by_course``.
     """
     midterm_expected: bool = False       # the midterm week lies inside the simulated horizon
     midterm_score: float | None = None   # None when the midterm was not taken
@@ -97,21 +95,12 @@ class SimulationState:
     # Temporal memory (moved from StudentPersona to avoid mutating input)
     memory: list[dict[str, Any]] = field(default_factory=list)
     # ── Grading state ──
-    midterm_exam_scores: list[float] = field(default_factory=list)
-    assignment_scores: list[float] = field(default_factory=list)
-    forum_scores: list[float] = field(default_factory=list)
-    final_score: float | None = None
-    semester_grade: float | None = None  # raw quality [0-1], NOT floor-adjusted
-    outcome: str | None = None
-    n_total_assignments: int = 0
-    n_total_forums: int = 0
     # Courses selected at term start, recorded once by the engine. None means
     # the history is unknown; () means known and empty. courses_active may
     # change later; this record does not.
     courses_enrolled: tuple[str, ...] | None = None
     # Unrounded raw [0-1] score of each final actually taken, by course id.
-    # Kept per course so that one final cannot overwrite another; final_score
-    # holds their aggregate.
+    # Kept per course so that one final cannot overwrite another.
     final_scores_by_course: dict[str, float] = field(default_factory=dict)
     # Courses whose final falls inside the simulated horizon, recorded once at
     # term start so that a final missed later still counts as missed. None
@@ -124,11 +113,10 @@ class SimulationState:
     # error. None before the first week of a term.
     env_shock_last_processed_week: int | None = None
     # Midterm, assignment and forum evidence by course id, rebuilt by the
-    # engine at term start. Input of the course outcomes; the flat lists above
-    # pool all courses and remain the input of the student-level grade.
+    # engine at term start. Input of the course outcomes.
     course_records: dict[str, CourseAssessmentRecord] = field(default_factory=dict)
     # Grade, outcome and reason by course id, written by the engine at the end of
-    # each term. Independent of the student-level outcome above.
+    # each term. A student has no outcome of their own.
     course_outcomes: dict[str, CourseOutcome] = field(default_factory=dict)
 
     @property

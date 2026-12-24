@@ -8,7 +8,6 @@ from synthed.simulation.grading import (
     GradingConfig,
     GradingScale,
     apply_relative_grading,
-    calculate_semester_grade,
     check_dual_hurdle_pass,
     classify_outcome,
     compute_grade,
@@ -224,61 +223,7 @@ class TestNormalizeTScores:
         assert normalize_t_scores([]) == []
 
 
-class TestCalculateSemesterGrade:
-    def test_basic_40_60(self):
-        cfg = GradingConfig()
-        grade = calculate_semester_grade(
-            cfg, midterm_exam_scores=[0.70],
-            assignment_scores=[0.80, 0.60], forum_scores=[0.90],
-            final_score=0.75, n_total_assignments=2, n_total_forums=1,
-        )
-        # midterm = exam*0.5 + assign*0.3 + forum*0.2
-        #         = 0.70*0.5 + 0.70*0.3 + 0.90*0.2 = 0.74
-        # semester = 0.74*0.4 + 0.75*0.6 = 0.746
-        assert abs(grade - 0.746) < 0.01
-
-    def test_exam_only(self):
-        cfg = GradingConfig(
-            assessment_mode="exam_only", midterm_weight=0.0,
-            final_weight=1.0, midterm_components={},
-        )
-        assert calculate_semester_grade(cfg, [], [], [], 0.85) == 0.85
-
-    def test_continuous_no_final(self):
-        cfg = GradingConfig(
-            assessment_mode="continuous", midterm_weight=1.0,
-            final_weight=0.0, midterm_components={"assignment": 1.0},
-        )
-        grade = calculate_semester_grade(
-            cfg, [], [0.70, 0.80], [], None, n_total_assignments=2,
-        )
-        assert abs(grade - 0.75) < 0.01
-
-    def test_partial_submission_uses_total_denominator(self):
-        cfg = GradingConfig(midterm_components={"assignment": 1.0})
-        # 2 submitted out of 4 assignments, both scored 0.80
-        grade = calculate_semester_grade(
-            cfg, [], [0.80, 0.80], [], 0.70,
-            n_total_assignments=4, n_total_forums=0,
-        )
-        # assign mean = (0.80+0.80)/4 = 0.40
-        # semester = 0.40*0.4 + 0.70*0.6 = 0.58
-        assert abs(grade - 0.58) < 0.01
-
-    def test_missing_policy_redistribute(self):
-        cfg = GradingConfig(missing_policy="redistribute")
-        # no forum scores: its weight is redistributed to exam and assignment
-        grade = calculate_semester_grade(
-            cfg, [0.70], [0.80], [], 0.75,
-            n_total_assignments=1, n_total_forums=0,
-        )
-        assert grade is not None
-        assert 0.0 <= grade <= 1.0
-
-    def test_no_final_returns_none(self):
-        cfg = GradingConfig()
-        assert calculate_semester_grade(cfg, [0.7], [0.6], [0.5], None) is None
-
+class TestDualHurdle:
     def test_dual_hurdle_check(self):
         cfg = GradingConfig(
             dual_hurdle=True,

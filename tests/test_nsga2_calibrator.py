@@ -1,6 +1,7 @@
 """NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures."""
 from __future__ import annotations
 
+import optuna
 import pytest
 
 from synthed.analysis.nsga2_calibrator import (
@@ -10,6 +11,11 @@ from synthed.analysis.nsga2_calibrator import (
 )
 from synthed.analysis.pareto_utils import ParetoResult, ParetoSolution
 from synthed.analysis.sobol_sensitivity import SobolRanking
+
+# The course rates that every simulation result carries.
+_COURSE_RATES = {
+    "course_pass_rate": 0.4, "course_distinction_rate": 0.1, "course_fail_rate": 0.2,
+}
 
 
 class TestSelectNsga2Parameters:
@@ -139,6 +145,7 @@ class TestHVTracking:
 
         def _mock_sim(**kwargs):
             return {
+                **_COURSE_RATES,
                 "dropout_rate": 0.20 + rng.random() * 0.25,
                 "mean_gpa": 2.0 + rng.random() * 1.5,
                 "mean_engagement": 0.3 + rng.random() * 0.4,
@@ -155,6 +162,14 @@ class TestHVTracking:
             SobolRanking(parameter="gonzalez._RECOVERY_BASE", s1=0.1, st=0.2, interaction=0.1, rank=3),
         ]
 
+        recorded = set()
+        set_user_attr = optuna.trial.Trial.set_user_attr
+
+        def observe(trial, key, value):
+            recorded.add((key, value))
+            set_user_attr(trial, key, value)
+
+        monkeypatch.setattr(optuna.trial.Trial, "set_user_attr", observe)
         cal = NSGAIICalibrator(n_students=30, seed=42)
         result = cal.run(
             profile="default",
@@ -165,6 +180,9 @@ class TestHVTracking:
         )
 
         assert len(result.hv_history) > 0
+        assert {item for item in recorded if item[0].endswith("_rate")} == {
+            ("course_pass_rate", 0.4), ("course_distinction_rate", 0.1),
+        }
         assert all(hv >= 0 for hv in result.hv_history)
 
 
@@ -186,6 +204,7 @@ class TestNSGAIIIntegration:
 
         def _mock_sim(**kwargs):
             return {
+                **_COURSE_RATES,
                 "dropout_rate": 0.20 + rng.random() * 0.25,  # 0.20-0.45
                 "mean_gpa": 2.0 + rng.random() * 1.5,        # 2.0-3.5
                 "mean_engagement": 0.3 + rng.random() * 0.4,  # 0.3-0.7
@@ -268,6 +287,7 @@ class TestNSGAIIBranches:
 
         def _mock_sim(**kwargs):
             return {
+                **_COURSE_RATES,
                 "dropout_rate": 0.20 + rng.random() * 0.25,
                 "mean_gpa": 2.0 + rng.random() * 1.5,
                 "mean_engagement": 0.3 + rng.random() * 0.4,
@@ -295,6 +315,7 @@ class TestNSGAIIBranches:
         # Engagement = 0.0 always violates the `0.1 - eng <= 0` constraint.
         def _infeasible_sim(**kwargs):
             return {
+                **_COURSE_RATES,
                 "dropout_rate": 0.30,
                 "mean_gpa": 2.5,
                 "mean_engagement": 0.0,
@@ -328,6 +349,7 @@ class TestNSGAIIBranches:
             if call_count["n"] == 2:
                 raise RuntimeError("Synthetic worker failure")
             return {
+                **_COURSE_RATES,
                 "dropout_rate": 0.25 + rng.random() * 0.15,
                 "mean_gpa": 2.4 + rng.random() * 0.6,
                 "mean_engagement": 0.4 + rng.random() * 0.3,
@@ -371,6 +393,7 @@ class TestNSGAIIBranches:
 
         def _mock_sim(**kwargs):
             return {
+                **_COURSE_RATES,
                 "dropout_rate": 0.25 + rng.random() * 0.15,
                 "mean_gpa": 2.4 + rng.random() * 0.6,
                 "mean_engagement": 0.4 + rng.random() * 0.3,

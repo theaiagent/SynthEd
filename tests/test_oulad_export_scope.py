@@ -217,7 +217,7 @@ class TestExporterScope:
             for week in (1, env.total_weeks)
         ]
         state = SimulationState(
-            student_id=student.id, outcome="Withdrawn", courses_enrolled=(course_id,),
+            student_id=student.id, courses_enrolled=(course_id,),
             course_outcomes={course_id: CourseOutcome(outcome="Withdrawn")},
         )
         state.has_dropped_out = True

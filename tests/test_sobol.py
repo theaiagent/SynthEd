@@ -856,7 +856,7 @@ class TestSimRunnerCalibrationMode:
         )
         expected_keys = {
             "dropout_rate", "mean_engagement", "mean_gpa",
-            "std_engagement", "pass_rate", "distinction_rate", "fail_rate",
+            "std_engagement", "course_pass_rate", "course_distinction_rate", "course_fail_rate",
         }
         assert expected_keys == set(result.keys())
 

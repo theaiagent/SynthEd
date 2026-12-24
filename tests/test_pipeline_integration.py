@@ -9,6 +9,7 @@ import pytest
 
 from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
+from synthed.simulation.environment import ODLEnvironment
 from synthed.validation import ReferenceStatistics
 
 
@@ -98,19 +99,48 @@ def test_real_pipeline_preserves_outcomes_and_backstories(tmp_path, monkeypatch,
         """Compare the validation input with the actual factory and engine outputs."""
         data = prepare(students, states, network, **kwargs)
         assert [r["backstory"] for r in data[0]] == [s.backstory for s in students]
-        assert {r["student_id"]: r["outcome"] for r in data[1]} == {
-            s.id: states[s.id].outcome for s in students}
-        counts.update(states[s.id].outcome for s in students)
+        expected = {s.id: [r.outcome for r in states[s.id].course_outcomes.values()]
+                    for s in students}
+        assert {r["student_id"]: r["course_outcomes"] for r in data[1]} == expected
+        counts.update(label for labels in expected.values() for label in labels)
         return data
 
     monkeypatch.setattr(pipeline, "_prepare_validation_data", observe)
     report = pipeline.run(n_students=30)
     rows = {r["test"]: r for r in report["validation"]["results"]}
-    assert sum(counts.values()) == 30
-    assert rows["outcome_pass_rate"]["synthetic"] == round(counts["Pass"] / 30, 4)
-    assert rows["outcome_distinction_rate"]["synthetic"] == round(counts["Distinction"] / 30, 4)
+    enrollments = counts.total()
+    assert enrollments == report["simulation_summary"]["course_outcomes"]["total"]["enrollments"]
+    assert enrollments > 30
+    assert rows["course_pass_rate"]["synthetic"] == round(counts["Pass"] / enrollments, 4)
+    assert rows["course_distinction_rate"]["synthetic"] == round(
+        counts["Distinction"] / enrollments, 4)
     assert rows["backstory_non_empty_rate"]["synthetic"] == 1.0
     assert rows["backstory_attribute_relevance"]["status"] != "not_assessed"
+
+
+@pytest.mark.parametrize("seed", [42, 7, 123])
+def test_course_rate_check_covers_every_semester(tmp_path, seed):
+    """The check and the reported rate use the enrollments of both semesters."""
+    report = SynthEdPipeline(config=PipelineConfig(
+        seed=seed, output_dir=str(tmp_path), n_semesters=2,
+        reference_stats=ReferenceStatistics(pass_rate=0.4))).run(n_students=30)
+    rows = {r["test"]: r for r in report["validation"]["results"]}
+    summary = report["simulation_summary"]["course_outcomes"]
+    assert rows["course_pass_rate"]["synthetic"] == round(summary["total"]["pass_rate"], 4)
+    assert summary["total"]["enrollments"] > summary["by_semester"][0]["enrollments"]
+
+
+@pytest.mark.parametrize("seed", [42, 7, 123])
+def test_run_that_ends_before_the_finals_does_not_assess_course_rates(tmp_path, seed):
+    """The few withdrawals must not stand in for the courses that were not finished."""
+    report = SynthEdPipeline(config=PipelineConfig(
+        seed=seed, output_dir=str(tmp_path), environment=ODLEnvironment(total_weeks=7),
+        reference_stats=ReferenceStatistics(pass_rate=0.4, distinction_rate=0.1),
+    )).run(n_students=60)
+    assert report["simulation_summary"]["dropout_count"] > 0
+    rows = {r["test"]: r for r in report["validation"]["results"]}
+    for name in ("course_pass_rate", "course_distinction_rate"):
+        assert rows[name]["status"] == "not_assessed"
 
 
 @pytest.mark.parametrize("seed", [42, 7, 123])
@@ -189,7 +219,6 @@ class TestPipelineCalibration:
 
     def test_custom_environment_marks_default_curve_as_transfer_estimate(self, tmp_path):
         """A different horizon in weeks must not be presented as a matched curve."""
-        from synthed.simulation.environment import ODLEnvironment
 
         pipeline = SynthEdPipeline(config=PipelineConfig(
             output_dir=str(tmp_path), environment=ODLEnvironment(total_weeks=6),

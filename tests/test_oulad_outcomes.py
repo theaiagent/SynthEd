@@ -110,7 +110,7 @@ class TestGradedOutcomeSurvivesExport:
         expected = dict(zip((c.id for c in env.courses), _OUTCOMES, strict=True))
         student = _student()
         state = SimulationState(
-            student.id, outcome="Distinction", courses_enrolled=tuple(expected),
+            student.id, courses_enrolled=tuple(expected),
             course_outcomes={cid: CourseOutcome(outcome=o) for cid, o in expected.items()},
         )
 
@@ -165,17 +165,17 @@ class TestGradedOutcomeSurvivesExport:
 
 
 def _enrolled(student: StudentPersona, outcome) -> SimulationState:
-    """A student with a Pass at student level and ``outcome`` in the one course."""
+    """A student with ``outcome`` in the one course."""
     return SimulationState(
-        student.id, outcome="Pass", courses_enrolled=("CS101",),
+        student.id, courses_enrolled=("CS101",),
         course_outcomes={"CS101": CourseOutcome(outcome=outcome)},
     )
 
 
 class TestUnfinishedOutcomeIsRejected:
-    def test_student_outcome_does_not_replace_a_missing_course_outcome(self, tmp_path):
+    def test_missing_course_outcome_is_rejected(self, tmp_path):
         student = _student()
-        state = SimulationState(student.id, outcome="Pass", courses_enrolled=("CS101",))
+        state = SimulationState(student.id, courses_enrolled=("CS101",))
         output = tmp_path / "absent"
 
         with pytest.raises(ValueError, match="Missing OULAD course outcome") as raised:
@@ -258,7 +258,7 @@ class TestUnfinishedOutcomeIsRejected:
     def test_last_student_without_state_writes_nothing(self, tmp_path):
         output = tmp_path / "absent"
         students = [_student(1), _student(2)]
-        states = {students[0].id: SimulationState(students[0].id, outcome="Pass")}
+        states = {students[0].id: SimulationState(students[0].id)}
 
         with pytest.raises(ValueError, match="Invalid OULAD state owner") as raised:
             OuladExporter(str(output)).export_all(
@@ -270,7 +270,7 @@ class TestUnfinishedOutcomeIsRejected:
 
     def test_term_scope_is_checked_before_outcomes(self, tmp_path):
         student = _student()
-        state = SimulationState(student.id, outcome=None)
+        state = SimulationState(student.id)
         late = InteractionRecord(student.id, 17, "CS101", "forum_read")
 
         with pytest.raises(ValueError, match="OULAD single-term"):

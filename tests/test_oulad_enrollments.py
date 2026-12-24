@@ -36,7 +36,7 @@ def _student(number: int = 1, enrolled_courses: int = 1) -> StudentPersona:
 
 def _state(student: StudentPersona, courses_enrolled, outcome: str = "Pass") -> SimulationState:
     state = SimulationState(
-        student.id, outcome=outcome, courses_enrolled=courses_enrolled,
+        student.id, courses_enrolled=courses_enrolled,
     )
     if type(courses_enrolled) is tuple:
         state.course_outcomes = {
@@ -244,7 +244,7 @@ class TestInvalidEnrollmentIsRejected:
 
     def test_unknown_history_is_not_all_courses(self, tmp_path):
         student = _student()
-        state = SimulationState(student.id, outcome="Fail")
+        state = SimulationState(student.id)
 
         message = self._assert_rejected(
             tmp_path, [student], [], {student.id: state}, ODLEnvironment(),
@@ -316,7 +316,7 @@ class TestInvalidEnrollmentIsRejected:
 
     def test_enrollment_is_checked_before_outcomes(self, tmp_path):
         student = _student()
-        state = SimulationState(student.id, outcome=None)
+        state = SimulationState(student.id)
 
         self._assert_rejected(
             tmp_path, [student], [], {student.id: state}, ODLEnvironment(),

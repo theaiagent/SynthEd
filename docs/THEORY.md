@@ -45,7 +45,7 @@ flowchart TD
     SN["Social Network\nEpstein & Axtell\nLink formation, decay, contagion"]
     P2 <--> SN
 
-    engine --> GR["End-of-run semester grade and outcome,\nthen grade and outcome of each course"]
+    engine --> GR["End-of-run grade and outcome\nof each course enrollment"]
     GR --> EX
 
     subgraph EX ["Data Export"]
@@ -156,16 +156,16 @@ Each parameter ranges 0-1 with 0.5 as neutral. The `scale_by()` function multipl
 
 SynthEd supports two grading methods via `GradingConfig`:
 
-- **Absolute grading** (default): Eligible students are classified against fixed thresholds (`pass_threshold`, `distinction_threshold`) after applying `grade_floor + (1 - grade_floor) * raw_semester_grade`.
-- **Relative grading** (`grading_method="relative"`): Applies t-score standardization to raw semester grades of eligible students and classifies the t-scores with cut-offs that depend on the mean floor-adjusted grade of the cohort (`relative_cutoff_table`). The default cut-offs are taken from two published university rules; mapping their letter grades CC and AA to `Pass` and `Distinction` is a modeling assumption (see the [guide](GUIDE.md#relative-grading-curve-based)). Automatically falls back to absolute grading with fewer than 2 eligible students or zero or near-zero raw-score variance (std < 1e-9). Optional dual-hurdle checks still use floor-adjusted component scores.
+- **Absolute grading** (default): Eligible enrollments are classified against fixed thresholds (`pass_threshold`, `distinction_threshold`) after applying `grade_floor + (1 - grade_floor) * raw_course_grade`.
+- **Relative grading** (`grading_method="relative"`): Applies t-score standardization to the raw grades of one course's eligible enrollments and classifies the t-scores with cut-offs that depend on the mean floor-adjusted grade of the cohort (`relative_cutoff_table`). The default cut-offs are taken from two published university rules; mapping their letter grades CC and AA to `Pass` and `Distinction` is a modeling assumption (see the [guide](GUIDE.md#relative-grading-curve-based)). Automatically falls back to absolute grading with fewer than 2 graded enrollments or zero or near-zero raw-score variance (std < 1e-9). Optional dual-hurdle checks still use floor-adjusted component scores.
 
-Under both methods a midterm requirement is checked only when an eligibility threshold or a midterm hurdle is configured, so without either rule final-only (`exam_only`) grading needs no midterm work; mixed and continuous grades still use the midterm components. When it is required, a student who has not withdrawn and has no score in any positively weighted midterm component gets `Fail` under every `missing_policy`; a real score of 0 counts as evidence and is floor-adjusted.
+Under both methods a midterm requirement is checked only when an eligibility threshold or a midterm hurdle is configured, so without either rule final-only (`exam_only`) grading needs no midterm work; mixed and continuous grades still use the midterm components. When it is required, an enrollment that is not withdrawn and has no score in any positively weighted midterm component gets `Fail` under every `missing_policy`; a real score of 0 counts as evidence and is floor-adjusted.
 
-The engine keeps two performance tracks: `cumulative_gpa` is the mean floor-adjusted assignment/exam quality on a 4.0 scale, while `perceived_mastery` is the raw mean quality on [0, 1] (0.5 before any graded items). Kember, SDT competence and Baulke's mastery conditions use the raw track. `SimulationState.semester_grade` is a separate raw [0, 1] value or `None`, calculated from the configured assessment mode and components. Continuous grading returns the complete weighted component aggregate. Outer midterm/final weights and `final_score` are ignored in this calculation; explicit eligibility and hurdle requirements still apply. In the modes that use a final, the final component is the equally weighted aggregate of the per-course finals taken within the simulated horizon: a missed final is recorded as missing, is left out of the average under every `missing_policy`, and with none taken there is no final. Equal weighting is a design decision, not an empirical coefficient. The engine also keeps each enrolled course's unrounded midterm, assignment and forum scores in `SimulationState.course_records`, rebuilt at every term start and not accepted as a starting override; the student-level grade does not read them and still uses the scores pooled over all courses. Outcomes are `Withdrawn`, `Fail`, `Pass` or `Distinction`; withdrawal takes precedence, and missing required grading inputs or unmet eligibility requirements produce `Fail`.
+The engine keeps two performance tracks: `cumulative_gpa` is the mean floor-adjusted assignment/exam quality on a 4.0 scale, while `perceived_mastery` is the raw mean quality on [0, 1] (0.5 before any graded items). Kember, SDT competence and Baulke's mastery conditions use the raw track. Neither is a course grade, and none is computed from the other. The course grade is a separate raw [0, 1] value or `None`, calculated per enrollment from the configured assessment mode and components. Continuous grading returns the complete weighted component aggregate; outer midterm/final weights and the final score are ignored in this calculation, while explicit eligibility and hurdle requirements still apply. The engine keeps each enrolled course's unrounded midterm, assignment and forum scores in `SimulationState.course_records` and its final in `final_scores_by_course`, rebuilt at every term start and not accepted as starting overrides. Outcomes are `Withdrawn`, `Fail`, `Pass` or `Distinction`; withdrawal takes precedence, and missing required grading inputs or unmet eligibility requirements produce `Fail`.
 
-The standard `outcomes.csv` exports transcript GPA as `final_gpa` (blank when no items were graded). It does not currently export `semester_grade`, `perceived_mastery` or the categorical `outcome`; the pipeline report includes aggregate outcome counts, and the optional OULAD export writes the course outcomes, not the student-level outcome, as `final_result`.
+The standard `outcomes.csv` exports transcript GPA as `final_gpa` (blank when no items were graded) and the student's course totals. It does not export `perceived_mastery`. The pipeline report and the optional OULAD export use the course outcomes.
 
-The engine also assigns a grade, an outcome and a reason to every enrollment, defined as student x course x semester (`SimulationState.course_outcomes`, `course_outcomes.csv`). The same grading policy is applied to one course's evidence at a time. A component the course does not offer is left out under both missing policies, while a missed one follows `missing_policy`. In the modes that require a final, a course whose final was offered and not sat is failed. A course that needs a final, through the mode or a final hurdle, has no outcome if that final lies outside the simulated weeks. Relative grading forms one cohort per course. The student-level outcome is calculated separately and is not derived from the course outcomes. These are modeling decisions without an empirical source. See the [guide](GUIDE.md#course-outcomes) for the reasons, their order and the default results.
+The engine assigns a grade, an outcome and a reason to every enrollment, defined as student x course x semester (`SimulationState.course_outcomes`, `course_outcomes.csv`). The same grading policy is applied to one course's evidence at a time. A component the course does not offer is left out under both missing policies, while a missed one follows `missing_policy`. In the modes that require a final, a course whose final was offered and not sat is failed. A course that needs a final, through the mode or a final hurdle, has no outcome if that final lies outside the simulated weeks. Relative grading forms one cohort per course. A student as a whole has no outcome: the courses taken, passed and graded and the mean course grade are reported instead, and the mean leaves out courses without a grade. These are modeling decisions without an empirical source. See the [guide](GUIDE.md#course-outcomes) for the reasons, their order and the default results.
 
 ---
 
@@ -194,7 +194,7 @@ SynthEd/
 │   │   ├── institutional.py     # InstitutionalConfig (5 quality parameters)
 │   │   └── theories/            # 10 theory modules + protocol
 │   ├── data_output/
-│   │   ├── exporter.py          # CSV export (4 standard files)
+│   │   ├── exporter.py          # CSV export (5 standard files)
 │   │   ├── oulad_exporter.py    # OULAD-compatible 7-table export
 │   │   └── oulad_mappings.py    # OULAD schema mappings
 │   ├── validation/
@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2013 pytest tests across 77 files
+├── tests/                       # 2055 pytest tests across 78 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -253,12 +253,12 @@ SynthEd/
 | Level | Tests | Method |
 |-------|-------|--------|
 | **L1: Distributions** | age, gender, employment, prior GPA, dropout | KS-test, chi-squared, proportion Z-test, exact binomial boundary, range check |
-| **L2: Correlations and outcomes** | conscientiousness-dropout, self-efficacy-engagement, self-regulation-engagement, financial-stress-dropout, goal-commitment-engagement, autonomy-engagement, CoI-engagement, network-engagement, cost-benefit-engagement, final GPA-dropout, engagement-final GPA, SDT motivation, Baulke phases; optional pass/distinction rates | Point-biserial r, Pearson r, t-test, phase-proportion and outcome-rate checks |
+| **L2: Correlations and outcomes** | conscientiousness-dropout, self-efficacy-engagement, self-regulation-engagement, financial-stress-dropout, goal-commitment-engagement, autonomy-engagement, CoI-engagement, network-engagement, cost-benefit-engagement, final GPA-dropout, engagement-final GPA, SDT motivation, Baulke phases; optional pass/distinction rates per course enrollment | Point-biserial r, Pearson r, t-test, phase-proportion and outcome-rate checks |
 | **L3: Temporal** | engagement divergence, negative trend, early attrition | Mean difference, proportion, timing |
 | **L4: Privacy** | k-anonymity approximation | Grouping by age, gender and socioeconomic level; an informational check, not a general privacy guarantee |
 | **L5: Backstory** | non-empty rate, attribute relevance | Whole-cohort text coverage and keyword relevance among non-empty texts; N/A when no text is available |
 
-**Validation inputs:** `_prepare_validation_data()` forwards persona `backstory` and the engine's authoritative `outcome`. Outcome-rate checks require every supplied row to contain exactly `Pass`, `Distinction`, `Fail` or `Withdrawn`. An empty list or any missing/invalid label makes each configured rate `not_assessed`, with total/valid/invalid counts and null measurements. For complete labels, both rates use the entire outcome list as their denominator; Pass excludes Distinction, while Fail and Withdrawn remain in the denominator. Each check passes only when its absolute reference difference is strictly below 15 percentage points; a `None` reference omits that check.
+**Validation inputs:** `_prepare_validation_data()` forwards persona `backstory` and the outcomes of each student's course enrollments over all semesters. The optional outcome-rate checks use the enrollment as their unit and all enrollments as their denominator; Pass excludes Distinction, while Fail and Withdrawn remain in the denominator. Labels must be exactly `Pass`, `Distinction`, `Fail` or `Withdrawn`. Any enrollment without an outcome (its final lies outside the simulated weeks), an unknown label, a student without the list or an empty input makes each configured rate `not_assessed`, with counts and null measurements; only students who stayed can lack an outcome, so dropping those enrollments would bias the rates towards withdrawal. Each check passes only when its absolute reference difference is strictly below 15 percentage points; a `None` reference omits that check.
 
 **Reference proportions:** `employment_rate`, `dropout_rate`, `pass_rate` and `distinction_rate` must be finite real numbers in [0, 1]; strings, booleans and nonscalar values are rejected. Only the optional pass/distinction references accept `None`. Accepted real scalars, including fractions, use floating-point arithmetic and report values without mutating the supplied references. Employment and dropout without a configured `dropout_range` retain the proportion Z-test for interior reference rates. At reference 0 or 1, the exact degenerate binomial null gives p=1 only for complete agreement, otherwise p=0; no Z-statistic is defined. These rows use the metric `Exact binomial boundary` and the existing effective-alpha pass rule. Empty employment/dropout samples are `not_assessed`, with `reason=empty_sample; n=0` and null measurements. A zero or non-finite interior standard error raises `ValueError`. The configured dropout range check and its strict constructor bounds (`0 < lower < upper < 1`) are unchanged.
 
@@ -298,7 +298,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2013 pytest tests across 77 files:
+2055 pytest tests across 78 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -309,10 +309,10 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
 | `test_cli_summary.py` | 2 | The command-line summary reports the number of exported files as files |
-| `test_continuous_grading.py` | 18 | Continuous grading returns the full weighted component aggregate |
+| `test_continuous_grading.py` | 28 | Continuous grading gives each course its full weighted component aggregate |
 | `test_course_calendar.py` | 17 | Course definitions the engine refuses to run: exam order and repeated ids |
-| `test_course_outcomes.py` | 55 | Grade, outcome and reason of every student x course x semester enrollment |
-| `test_course_records.py` | 34 | Per-course assessment records: what the engine stores for each enrolled course |
+| `test_course_outcomes.py` | 54 | Grade, outcome and reason of every student x course x semester enrollment |
+| `test_course_records.py` | 40 | Per-course assessment records: what the engine stores for each enrolled course |
 | `test_coverage_boost.py` | 37 | boost coverage from 93% to 95%+. |
 | `test_coverage_gaps.py` | 8 | close remaining coverage gaps |
 | `test_dashboard.py` | 50 | SynthEd Dashboard config bridge, distribution normalization, and charts |
@@ -324,16 +324,16 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dual_track_gpa.py` | 12 | dual-track GPA: transcript GPA vs perceived mastery |
 | `test_engine.py` | 17 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
-| `test_engine_grading.py` | 20 | GradingConfig |
+| `test_engine_grading.py` | 17 | GradingConfig |
 | `test_environment.py` | 7 | ODLEnvironment |
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
 | `test_exam_context_scope.py` | 13 | Exam-week effects are limited to each student's active courses |
 | `test_factory.py` | 26 | StudentFactory population generation |
-| `test_final_aggregation.py` | 44 | Per-course final scores and their equally weighted semester aggregate |
-| `test_final_only_grading.py` | 38 | Final-only grading and the evidence a required midterm needs |
+| `test_final_aggregation.py` | 37 | Per-course final scores and the finals each course is expected to have |
+| `test_final_only_grading.py` | 37 | Final-only grading and the evidence a required midterm needs |
 | `test_gpa.py` | 9 | GPA/academic success computation |
-| `test_grading.py` | 53 | GradingConfig and grading utilities |
-| `test_grading_characterization.py` | 30 | Grades and outcomes pinned across the grading configurations and run shapes |
+| `test_grading.py` | 47 | GradingConfig and grading utilities |
+| `test_grading_characterization.py` | 30 | Course grades and outcomes pinned across the grading configurations and run shapes |
 | `test_horizon_diagnostics.py` | 20 | Guard the diagnostic observer against changing the stochastic model |
 | `test_institutional_config.py` | 15 | InstitutionalConfig validation, scale_by, defaults |
 | `test_institutional_integration.py` | 5 | InstitutionalConfig wired into SimulationEngine |
@@ -361,7 +361,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_pareto_utils.py` | 19 | Pareto dominance, front extraction, utilities |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_pipeline_config.py` | 40 | PipelineConfig frozen dataclass |
-| `test_pipeline_integration.py` | 55 | SynthEdPipeline |
+| `test_pipeline_integration.py` | 61 | SynthEdPipeline |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 11 | SynthEd report generation module |
 | `test_semester.py` | 26 | MultiSemesterRunner carry-over and multi-semester logic |
@@ -369,6 +369,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 132 | Sobol sensitivity analysis |
 | `test_social_network.py` | 25 | SocialNetwork |
+| `test_student_courses.py` | 35 | Courses taken, passed and graded per student, which replace a student-level label |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |
@@ -379,7 +380,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_validation_consumers.py` | 16 | Regression tests for assessment coverage in rendered reports and exports |
 | `test_validation_report_contract.py` | 7 | Coverage and legacy compatibility for the shared validation report contract |
 | `test_validation_types.py` | 94 | synthed.validation.types dataclasses |
-| `test_validator.py` | 156 | SyntheticDataValidator |
+| `test_validator.py` | 159 | SyntheticDataValidator |
 <!-- END:test_inventory -->
 
 CI runs the tests on **Python 3.14** via [GitHub Actions](https://github.com/theaiagent/SynthEd/actions/workflows/ci.yml).

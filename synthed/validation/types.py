@@ -50,7 +50,8 @@ class ReferenceStatistics:
     dropout_rate: float = 0.312
     dropout_range: tuple[float, float] | None = (0.20, 0.45)
 
-    # Grading outcomes
+    # Shares of course enrollments (student x course x semester) with that outcome;
+    # Fail and Withdrawn stay in the denominator
     pass_rate: float | None = None
     distinction_rate: float | None = None
 

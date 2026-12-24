@@ -12,7 +12,6 @@ from synthed.pipeline_config import PipelineConfig
 from synthed.simulation.course_grading import assign_course_outcomes
 from synthed.simulation.grading import (
     GradingConfig,
-    assign_outcomes,
     classify_t_score,
     relative_cutoffs,
 )
@@ -71,20 +70,17 @@ class TestTable:
 
 def _state(sid, final):
     return SimulationState(
-        sid, final_score=final, gpa_count=1, courses_enrolled=("A",),
+        sid, courses_enrolled=("A",),
         final_courses_expected=("A",), final_scores_by_course={"A": final},
         course_records={"A": CourseAssessmentRecord(midterm_expected=True, midterm_score=0.5)},
     )
 
 
 def _outcomes(finals, config):
-    """Outcomes of one group, graded as a student cohort and as a course cohort."""
+    """Outcomes of one course cohort."""
     states = {f"s{i}": _state(f"s{i}", final) for i, final in enumerate(finals)}
-    assign_outcomes(states, config)
     assign_course_outcomes(states, config)
-    student = [s.outcome for s in states.values()]
-    assert student == [s.course_outcomes["A"].outcome for s in states.values()]
-    return student
+    return [s.course_outcomes["A"].outcome for s in states.values()]
 
 
 class TestClassification:

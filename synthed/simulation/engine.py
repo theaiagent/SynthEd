@@ -33,11 +33,7 @@ from ..agents.persona import StudentPersona
 from .course_grading import assign_course_outcomes
 from .engine_config import EngineConfig
 from .environment import ODLEnvironment
-from .grading import (
-    GradingConfig,
-    aggregate_final_score,
-    assign_outcomes as _assign_outcomes,
-)
+from .grading import GradingConfig
 from .institutional import InstitutionalConfig, scale_by
 from .positive_events import PositiveEventHandler
 from .social_network import SocialNetwork
@@ -68,6 +64,13 @@ _ENGINE_OWNED_FIELDS = (
     "courses_enrolled", "final_courses_expected", "final_scores_by_course",
     "env_shock_active_week", "env_shock_last_processed_week", "course_records",
     "course_outcomes",
+)
+
+# Student-level fields removed in favour of the course records and outcomes.
+# As an override they would only add an attribute that nothing reads.
+_REMOVED_STATE_FIELDS = (
+    "outcome", "semester_grade", "final_score", "midterm_exam_scores",
+    "assignment_scores", "forum_scores", "n_total_assignments", "n_total_forums",
 )
 
 # Validity limits of interaction records, not model parameters: a duration
@@ -245,8 +248,7 @@ class SimulationEngine:
                 ``courses_enrolled``, ``final_courses_expected``,
                 ``final_scores_by_course``, ``env_shock_active_week``,
                 ``env_shock_last_processed_week``, ``course_records`` and
-                ``course_outcomes`` are recorded in each run and cannot be overridden;
-                ``final_score`` always restarts as ``None``.
+                ``course_outcomes`` are recorded in each run and cannot be overridden.
             initial_network: Pre-existing social network to continue from
                 (e.g., carried over from a previous semester).
 
@@ -257,7 +259,8 @@ class SimulationEngine:
             ValueError: Before the first week, if a course has its midterm in or
                 after the week of its final, if a course id is repeated in the
                 environment or in a student's starting course list, or if an
-                override names a field that the engine records itself.
+                override names a field that the engine records itself or a
+                field that was removed from the state.
         """
         self._validate_courses()
         weeks = weeks or self.env.total_weeks
@@ -292,6 +295,9 @@ class SimulationEngine:
             for name in _ENGINE_OWNED_FIELDS:
                 if any(name in o for o in initial_state_overrides.values()):
                     raise ValueError(f"{name} is engine-owned")
+            for name in _REMOVED_STATE_FIELDS:
+                if any(name in o for o in initial_state_overrides.values()):
+                    raise ValueError(f"{name} is no longer a state field")
             for sid, overrides in initial_state_overrides.items():
                 if sid in states:
                     for key, value in overrides.items():
@@ -366,8 +372,7 @@ class SimulationEngine:
                     state.has_dropped_out = True
                     state.dropout_week = week
 
-        # ── End-of-run: semester grade and outcome assignment ──
-        _assign_outcomes(states, self.grading_config)
+        # ── End-of-run: grade and outcome of every course enrollment ──
         assign_course_outcomes(states, self.grading_config)
 
         return all_records, states, self.network
@@ -388,14 +393,12 @@ class SimulationEngine:
                 )
 
     def _start_final_records(self, state: SimulationState, weeks: int) -> None:
-        """Clear a carried-over final and record which finals the horizon expects.
+        """Record which finals the horizon expects.
 
-        Runs after the starting overrides, so no final from an earlier term
-        reaches this one; the per-course scores start empty because callers
-        cannot supply them. Enrolled ids unknown to the environment have no
+        The per-course scores start empty because callers cannot supply them,
+        so no final from an earlier term reaches this one. Enrolled ids unknown to the environment have no
         final and are not expected.
         """
-        state.final_score = None
         state.final_courses_expected = tuple(
             course.id for course in self.env.courses
             if course.id in state.courses_enrolled and 1 <= course.final_week <= weeks
@@ -433,7 +436,7 @@ class SimulationEngine:
         and easy initial portions — this floor captures that effect.
 
         Note: In exam_only mode, cumulative_gpa includes all graded items
-        (midterm exams + assignments) while semester_grade uses only final_score.
+        (midterm exams + assignments) while a course grade uses only its final.
         """
         floor = self.grading_config.grade_floor
         graded = floor + (1.0 - floor) * quality
@@ -512,8 +515,6 @@ class SimulationEngine:
                 0.4 * engagement + 0.3 * student.social_integration + 0.3 * self.rng.normal(0.5, 0.15),
                 0.0, 1.0
             ))
-            state.forum_scores.append(forum_quality)
-            state.n_total_forums += 1
             if (course_record := self._course_record(state, course.id)) is not None:
                 course_record.forum_scores.append(forum_quality)
             records.append(InteractionRecord(
@@ -568,8 +569,6 @@ class SimulationEngine:
                 metadata={"is_late": is_late, "assignment_week": week},
             ))
             self._record_graded_item(state, quality)
-            state.assignment_scores.append(quality)
-            state.n_total_assignments += 1
             if course_record is not None:
                 course_record.assignment_scores.append(quality)
             state.missed_assignments_streak = 0
@@ -577,7 +576,6 @@ class SimulationEngine:
                                  "details": f"Submitted {'late ' if is_late else ''}assignment for {course.id} ({quality:.0%})",
                                  "impact": quality - 0.5})
         else:
-            state.n_total_assignments += 1
             state.missed_assignments_streak += 1
             state.memory.append({"week": week, "event_type": "missed_assignment",
                                  "details": f"Missed assignment for {course.id} (streak: {state.missed_assignments_streak})",
@@ -634,12 +632,10 @@ class SimulationEngine:
             ))
             self._record_graded_item(state, exam_quality)
             if exam_type == "midterm":
-                state.midterm_exam_scores.append(exam_quality)
                 if (course_record := self._course_record(state, course.id)) is not None:
                     course_record.midterm_score = exam_quality
             elif exam_type == "final":
                 state.final_scores_by_course[course.id] = exam_quality
-                state.final_score = aggregate_final_score(state)
             state.memory.append({"week": week, "event_type": "exam",
                                  "details": f"{exam_type.title()} for {course.id} ({exam_quality:.0%})",
                                  "impact": exam_quality - 0.5})

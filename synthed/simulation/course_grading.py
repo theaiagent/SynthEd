@@ -1,8 +1,8 @@
 """Grade every course enrollment (student x course x term) on its own evidence.
 
-The rules mirror the student-level grading in :mod:`.grading`, applied to one
-:class:`~.state.CourseAssessmentRecord` at a time. The student-level outcome is
-computed separately and is not derived from the results stored here.
+The rules of :class:`~.grading.GradingConfig` are applied to one
+:class:`~.state.CourseAssessmentRecord` at a time. There is no outcome per
+student; see :func:`~.statistics.student_course_totals` for the counts.
 
 These rules are design decisions of the model, not empirical coefficients.
 """
@@ -119,6 +119,28 @@ def _course_grade(
     return cfg.midterm_weight * coursework + cfg.final_weight * final_score
 
 
+def _check_finals(state: SimulationState) -> None:
+    """Reject final scores that do not fit the finals recorded at term start.
+
+    Raises:
+        ValueError: If scores exist without provenance, an expected course id
+            is repeated, a score belongs to an unexpected course, or a score
+            is not a finite value in [0, 1].
+    """
+    expected = state.final_courses_expected
+    scores = state.final_scores_by_course
+    if expected is None:
+        if scores:
+            raise ValueError(
+                f"final scores need expected-final provenance: {state.student_id}"
+            )
+        return
+    if len(set(expected)) != len(expected) or set(scores) - set(expected):
+        raise ValueError(f"invalid expected final course ids: {state.student_id}")
+    if any(not math.isfinite(value) or not 0.0 <= value <= 1.0 for value in scores.values()):
+        raise ValueError(f"final scores must be finite values in [0, 1]: {state.student_id}")
+
+
 def _evaluate(state: SimulationState, course_id: str, cfg: GradingConfig) -> CourseOutcome:
     """Grade one enrollment up to the comparison with the pass thresholds.
 
@@ -187,7 +209,12 @@ def assign_course_outcomes(states: dict[str, SimulationState], cfg: GradingConfi
 
     Relative grading forms one cohort per course from the enrollments of this
     term that have a grade. Only ``course_outcomes`` is written.
+
+    Raises:
+        ValueError: If a student's final scores do not fit the recorded finals.
     """
+    for state in states.values():
+        _check_finals(state)
     cohorts: dict[str, dict[str, float]] = {}
     for sid, state in states.items():
         state.course_outcomes = {

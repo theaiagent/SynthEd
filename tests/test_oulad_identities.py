@@ -31,7 +31,7 @@ def _persona(number: int, display_id: str) -> StudentPersona:
 
 def _state(student_id: str, outcome: str | None = "Fail") -> SimulationState:
     return SimulationState(
-        student_id, outcome=outcome, courses_enrolled=("CS101",),
+        student_id, courses_enrolled=("CS101",),
         course_outcomes={"CS101": CourseOutcome(outcome=outcome)},
     )
 

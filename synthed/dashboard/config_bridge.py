@@ -47,8 +47,8 @@ FIELD_DESCRIPTIONS: dict[str, str] = {
     # GradingConfig
     "scale": "Grading scale: SCALE_100 or SCALE_4",
     "assessment_mode": "Assessment mode: mixed, exam_only, or continuous",
-    "midterm_weight": "Weight of midterm in semester grade [0-1]",
-    "final_weight": "Weight of final in semester grade [0-1]",
+    "midterm_weight": "Weight of midterm in the course grade [0-1]",
+    "final_weight": "Weight of final in the course grade [0-1]",
     "distribution": "Grade distribution shape: beta, normal, or uniform",
     "dist_alpha": "Alpha parameter for grade distribution",
     "dist_beta": "Beta parameter for grade distribution",
