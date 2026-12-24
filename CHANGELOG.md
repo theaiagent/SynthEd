@@ -12,7 +12,8 @@ This is the last planned feature release for Python 3.10, 3.11 and 3.12. The nex
 
 - Every run can be affected: seeded peer sampling (#104), exhaustion workload (#106), Kember missed-assignment penalty (#107), shock duration (#129) and, for students with several finals, the semester final (#125).
 - Affected only with the matching setup: multi-semester runs and dropout targeting (#104), continuous assessment (#127), courses with different exam weeks (#128), final-only grading or exam eligibility (#126), scores of exactly zero (#163), reloaded JSON configurations (#117) and benchmark profiles (#118).
-- Validation reports count and label checks differently (#110-#115), so quality grades are not directly comparable. OULAD exports and targets should be regenerated (#120-#124).
+- Validation reports count and label checks differently (#110-#115), so quality grades are not directly comparable. OULAD exports and targets should be regenerated (#120-#122, #124). Scores of exactly zero are now written to `interactions.csv` (#123).
+- Existing code may need changes: `target_dropout_range` with more than four semesters raises `ValueError` instead of using the one-semester curve (#104), validation results can contain `not_assessed` rows with null measurements (#110), and `ReferenceStatistics` rejects gender proportions that do not sum to 1 and rates outside 0-1 (#112, #114).
 - The `network_summary` block of `pipeline_report.json` (#188) and a few impossible cells in `interactions.csv` (#238) are corrected; the simulation itself does not change with them.
 - Known limitations are listed below under Fixed, with links to the open issues.
 
