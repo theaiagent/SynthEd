@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2642 pytest tests across 88 files
+├── tests/                       # 2655 pytest tests across 88 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -278,7 +278,9 @@ GPA validation keeps the two-sample KS comparison against an equally sized norma
 
 In single-semester runs of 14 weeks with the shipped references, `dropout_early_attrition` failed as well in every measured run, with the defaults (N=200, 500 and 1,000) and with the `default` benchmark profile (N=200 and 1,000), at seeds 42, 7 and 123. At most 19 of the 22 assessed checks then pass. The early-attrition row reflects the timing of simulated dropout, not a reference mismatch, and it can pass in longer or multi-semester runs.
 
-The twelve relationship rows (the nine trait correlations, final GPA and dropout, engagement and final GPA, and the SDT group comparison) pass when the correlation or the difference of group means has the expected sign **and** the one-sided test in that direction gives p below the validator's `significance_level` (0.05 by default, not scaled with N). Their `p_value` is that one-sided p, and the row's details say so; the point-biserial rows are computed as the Pearson correlation of the 0/1 outcome, which is the same statistic. Before 2.0 the sign alone decided, which independent data meet about half the time. Reference magnitudes are still not pass criteria. In two controls built from default runs (personas permuted across students; real personas with outcomes drawn independently of them), 300 replicates per seed at N=200 and 100 at N=1,000, the default model passed 19, 17 and 18 of 22 rows at N=200 and 19, 18 and 19 at N=1,000 (seeds 42, 7 and 123), the permuted-persona control 9.44, 9.54 and 9.49 on average at N=200 and 9.59, 8.47 and 9.32 at N=1,000, and the independent-outcome control 7.74, 7.65 and 7.52, and 7.63, 6.93 and 7.61; no control replicate reached the default model's count (largest 14). Of the twelve relationship rows the controls passed 2.3 to 2.6 and 0.5 to 0.7 on average: two of the twelve relate one outcome to another and are untouched by permuting personas. A relationship that exists can fail in a small cohort for lack of power: the default model passed 12, 10 and 11 of the twelve rows at N=200 and all twelve at N=1,000. The reference coefficients in the report are modeling expectations without a literature source. The author-year labels name the framework that motivates the expected sign; three of them do not study the stated relationship: Poropat (2009) analyzes academic performance, not dropout, Rovai (2003) does not list self-regulation as a component, and Epstein and Axtell (1996) do not study student engagement. A high count therefore summarizes these implemented checks, not comprehensive empirical or literature validation. Counts from older reports are not directly comparable: reports before 2.0 passed the relationship rows on sign alone, and still older ones counted undefined checks as failures; compare coverage as well.
+The twelve relationship rows (seven correlations of a persona trait with dropout or engagement, two correlations of an end-of-run state, CoI composite and network degree, with engagement, final GPA and dropout, engagement and final GPA, and the SDT group comparison) pass when the correlation or the difference of group means has the expected sign **and** the one-sided test in that direction gives p below the validator's `significance_level` (0.05 by default, not scaled with N). Their `p_value` is that one-sided p, and the row's details say so; the point-biserial rows are computed as the Pearson correlation of the 0/1 outcome, which is the same statistic. Before 2.0 the sign alone decided, which independent data meet about half the time. Reference magnitudes are still not pass criteria. In two controls built from default runs (personas permuted across students; real personas with outcomes drawn independently of them), 300 replicates per seed at N=200 and 100 at N=1,000, the default model passed 19, 17 and 18 of 22 rows at N=200 and 19, 18 and 19 at N=1,000 (seeds 42, 7 and 123), the permuted-persona control 9.44, 9.54 and 9.49 on average at N=200 and 9.59, 8.47 and 9.32 at N=1,000, and the independent-outcome control 7.74, 7.65 and 7.52, and 7.63, 6.93 and 7.61; no control replicate reached the default model's count (largest 14). Of the twelve relationship rows the controls passed 2.3 to 2.6 and 0.5 to 0.7 on average: two of the twelve use only variables of the outcome rows and are untouched by the permutation. About 7 of the 22 rows pass in the default model and in both controls alike, so the whole difference lies in the twelve relationship rows. The second control also changes the marginal distributions (dropout near 35%, uniform engagement, final GPA from a narrow normal distribution), so it is not a pure no-relationship contrast. A relationship that exists can fail in a small cohort for lack of power: the default model passed 12, 10 and 11 of the twelve rows at N=200 and all twelve at N=1,000.
+
+Read these rows with four limits. (1) Significant is not large: with a fixed level the smallest passing correlation shrinks with the cohort, so compare the coefficient with the reference magnitude. (2) The twelve rows share outcomes and no correction for multiple tests is applied; the count of passed rows makes no family-wise claim, and false passes can cluster (one permuted-persona replicate passed 7 of the twelve). (3) `final_engagement` is the last observed week, which for a student who withdrew is the week before leaving, so the engagement rows also reflect who withdrew. Among retained students only, at N=1,000 and seeds 42, 7 and 123, goal commitment correlated with final engagement at 0.02, 0.02 and 0.04 (0.12, 0.12 and 0.16 over all students) and cost-benefit at 0.07, 0.06 and 0.08 (0.20, 0.19 and 0.22), and the SDT group means were 0.172 and 0.161, 0.170 and 0.162, and 0.167 and 0.168; the other engagement rows kept their size. (4) The GPA and dropout row covers only students with a graded item, and the SDT comparison uses a pooled-variance t-test on right-skewed engagement values. The reference coefficients in the report are modeling expectations without a literature source. The author-year labels name the framework that motivates the expected sign; three of them do not study the stated relationship: Poropat (2009) analyzes academic performance, not dropout, Rovai (2003) does not list self-regulation as a component, and Epstein and Axtell (1996) do not study student engagement. A high count therefore summarizes these implemented checks, not comprehensive empirical or literature validation. Counts from older reports are not directly comparable: reports before 2.0 passed the relationship rows on sign alone, and still older ones counted undefined checks as failures; compare coverage as well.
 
 **Dropout engagement trend:** `dropout_negative_trend_rate` counts declines only among dropout outcome rows with at least four finite engagement observations; a retained group is not required. A decline means the second half's mean is strictly below the first half's mean, splitting odd-length histories at `len(history) // 2`; ties are not declines. The reported reference and inclusive passing threshold are both 0.50, preserving the existing decision policy and correcting the former displayed 0.60. Four observations and 0.50 are model consistency policies, not empirical population estimates. Details expose `total_dropout`, `with_history`, `assessable`, `short_or_missing`, `invalid_history`, `negative`, `coverage=assessable/total_dropout` and the threshold. Missing histories remain in the total cohort; unmatched history IDs are excluded. Short histories, including short non-finite ones, are unassessable. Any history of at least four observations containing a non-finite value makes the whole trend row `not_assessed` (`reason=non_finite_history`); valid-history counts remain visible but no rate is reported. With no assessable history, the row is `not_assessed` with `reason=no_assessable_history`; zero dropout rows have zero coverage. This conditional rate can pass with low coverage and must not be read as a rate for all dropout students. Compared with older reports, the corrected denominator can change trend decisions and validation grades without changing simulation outcomes; compare coverage and the trend row alongside the grade. Divergence and dropout-timing policies are unchanged.
 
@@ -298,7 +300,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2642 pytest tests across 88 files:
+2655 pytest tests across 88 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -308,7 +310,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
-| `test_cli_summary.py` | 18 | The command-line summary reports the number of exported files as files |
+| `test_cli_summary.py` | 21 | The command-line summary reports the number of exported files as files |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |
 | `test_continuous_grading.py` | 28 | Continuous grading gives each course its full weighted component aggregate |
 | `test_course_calendar.py` | 16 | Course definitions the engine refuses to run: exam order and repeated ids |
@@ -344,7 +346,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_interaction_scores.py` | 17 | Standard interactions CSV: a score cell is present for scored event types, including zero |
 | `test_kember_events.py` | 18 | Kember current-week missed events, persistent feedback and engine integration |
 | `test_kember_zero_scores.py` | 16 | Kember cost-benefit feedback counts a graded score of zero as a score |
-| `test_llm_cache.py` | 50 | LLM cache TTL expiry and LRU eviction |
+| `test_llm_cache.py` | 54 | LLM cache TTL expiry and LRU eviction |
 | `test_llm_client.py` | 28 | LLMClient with mocked OpenAI API |
 | `test_llm_cost_warning.py` | 11 | LLM cost estimation and warning system |
 | `test_llm_enrichment.py` | 12 | LLM enrichment feature: backstory generation, export, and error handling |
@@ -370,7 +372,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_pipeline_integration.py` | 64 | SynthEdPipeline |
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
-| `test_report.py` | 32 | SynthEd report generation module |
+| `test_report.py` | 36 | SynthEd report generation module |
 | `test_semester.py` | 26 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 2 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
@@ -383,7 +385,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |
 | `test_trait_calibration.py` | 61 | OULAD target extraction and trait-based calibration |
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
-| `test_undefined_metrics.py` | 37 | A mean over no observations is undefined: no analysis may read it as 0 |
+| `test_undefined_metrics.py` | 39 | A mean over no observations is undefined: no analysis may read it as 0 |
 | `test_utils.py` | 17 | shared utility modules: validation and log_config |
 | `test_validation_assessment.py` | 11 | Regression checks for undefined validation measurements and coverage |
 | `test_validation_consumers.py` | 21 | Regression tests for assessment coverage in rendered reports and exports |

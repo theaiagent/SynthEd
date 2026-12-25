@@ -136,6 +136,8 @@ def main():
         persona_config = PersonaConfig(**config_kwargs)
         reference_stats = ReferenceStatistics(**config_data.get("reference_statistics", {}))
         sim_config = config_data.get("simulation", {})
+        if not isinstance(sim_config, dict):
+            parser.error(f"--config: 'simulation' must be an object, got {type(sim_config).__name__}")
         if "semester_weeks" in sim_config:
             print(
                 f"WARNING: {args.config}: simulation.semester_weeks is not read and has no "

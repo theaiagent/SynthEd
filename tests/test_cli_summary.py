@@ -107,6 +107,16 @@ class TestCommandLineOverridesConfigFile:
         assert _load_script()._resolve_setting(given, in_file, key, "default") == expected
 
 
+    @pytest.mark.parametrize("value", [None, [], "fast"])
+    def test_simulation_section_that_is_not_an_object_is_a_usage_error(self, tmp_path, value):
+        path = tmp_path / "profile.json"
+        path.write_text(json.dumps({"simulation": value}), encoding="utf-8")
+        result = _run_cli(tmp_path, "--config", str(path))
+        assert result.returncode == 2
+        assert "'simulation' must be an object" in result.stderr
+        assert "Traceback" not in result.stderr
+
+
 class TestSemesterWeeksKey:
     def test_default_profile_does_not_carry_the_unused_key(self):
         default = json.loads((_SCRIPT.parent / "configs" / "default.json").read_text())

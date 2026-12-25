@@ -163,9 +163,16 @@ class LLMClient:
                     f"base_url must use http or https scheme, got: {parsed.scheme!r}"
                 )
             if not parsed.netloc:
-                raise ValueError(f"base_url must include a host: {base_url!r}")
+                # The URL is not repeated: it can hold a credential.
+                raise ValueError("base_url must include a host")
             if parsed.scheme == "http" and (api_key or os.getenv("OPENAI_API_KEY")):
                 logger.warning("base_url uses plain HTTP — API key will be transmitted unencrypted")
+
+        # Reject an unusable endpoint here, with a message that never repeats
+        # the URL, before the SDK parses it and reports it in its own words.
+        configured_url = base_url if base_url is not None else os.getenv("OPENAI_BASE_URL")
+        if configured_url:
+            _cache_endpoint_identity(configured_url)
 
         try:
             from openai import OpenAI
@@ -205,7 +212,7 @@ class LLMClient:
         # Cache identity: the endpoint the SDK client really uses, which may
         # come from the environment rather than from ``base_url``.
         self.cache_namespace = cache_namespace
-        self._cache_endpoint = _cache_endpoint_identity(str(self.client.base_url))
+        _cache_endpoint_identity(str(self.client.base_url))
 
     def estimate_cost(
         self,
@@ -240,7 +247,9 @@ class LLMClient:
             # Payload layout number; entries keyed under an earlier layout
             # are never looked up again.
             "schema": 2,
-            "endpoint": self._cache_endpoint,
+            # Read from the client at call time, so that an endpoint changed
+            # on the client after construction is not served the old entries.
+            "endpoint": _cache_endpoint_identity(str(self.client.base_url)),
             "namespace": self.cache_namespace,
         }
         content = json.dumps(payload, sort_keys=True)

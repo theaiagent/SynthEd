@@ -503,8 +503,8 @@ withdrew enter only the semesters they started, so `withdrawn_rate` is a share o
 enrollments and not the dropout rate. The reference `pass_rate` and `distinction_rate`
 are compared with the `total` rates.
 
-**Validation grades:** A/B grades summarize the fraction of executed checks that
-pass. They do not establish external validity or realistic multi-year retention.
+**Validation counts:** the number of assessed checks that pass does not establish
+external validity or realistic multi-year retention.
 With targeting enabled, the dropout check uses the requested range as its reference.
 
 ---
@@ -1126,7 +1126,7 @@ config = PersonaConfig(
 
 With the shipped references, single-semester runs of 14 weeks fail three rows for reasons that neither step 1 nor your cohort size changes: `age_distribution`, `gpa_distribution` and `dropout_early_attrition`. They failed in all nine default runs (N=200, 500 and 1,000, seeds 42, 7 and 123) and in all six runs of the `default` benchmark profile (N=200 and 1,000, same seeds). At most 19 of the 22 assessed checks then pass. Default runs passed 19, 17 and 18 checks with 200 students, 19, 19 and 19 with 500 and 19, 18 and 19 with 1,000 (seeds 42, 7 and 123; mean 18.0, 19.0 and 18.7). Setting the prior-GPA reference to the generator's values (`gpa_mean=2.3`, `gpa_std=0.8`) gave 20, 18 and 19 of 22 at N=200 (mean 19.0).
 
-The twelve relationship rows of level 2 (the nine trait rows, the SDT group comparison, GPA and dropout, engagement and GPA) pass only when the relationship has the expected sign and a one-sided test at the validator's `significance_level` (0.05 by default) rejects "no relationship". The expected sign alone is met about half the time by chance. With 200 students the default model passed 12, 10 and 11 of these rows and with 1,000 students all 12 at each seed, so a weak relationship can fail in a small cohort for lack of power; the reported `p_value` of these rows is one-sided.
+The twelve relationship rows of level 2 (seven persona traits, CoI composite and network degree against dropout or engagement, the SDT group comparison, GPA and dropout, engagement and GPA) pass only when the relationship has the expected sign and a one-sided test at the validator's `significance_level` (0.05 by default) rejects "no relationship". The expected sign alone is met about half the time by chance. With 200 students the default model passed 12, 10 and 11 of these rows and with 1,000 students all 12 at each seed, so a weak relationship can fail in a small cohort for lack of power; the reported `p_value` of these rows is one-sided.
 
 Step 2 does not solve the age row: it compares whole-year, right-skewed ages with a normal distribution. A reference with the generator's own mean and SD (28.07 and 5.9) was still rejected at all three seeds with 500 and with 1,000 students; with 200 students it passed at seed 42 only. See [Validation Suite](THEORY.md#-validation-suite).
 

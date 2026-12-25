@@ -472,27 +472,45 @@ def _atomic_write(path: str | os.PathLike[str], content: str | bytes) -> None:
 
     The content goes to a temporary file in the target's directory, which
     then replaces the target in a single step. Text is written as UTF-8. A
-    symbolic link is followed, and the permission bits of an existing target
-    are kept. On any failure the temporary file is removed and the target is
-    left as it was.
+    symbolic link is followed, and the read, write and execute bits of an
+    existing target are kept; the temporary file is never more permissive
+    than the target. On any failure the temporary file is removed and the
+    target is left as it was.
+
+    The directory of the target must be writable, the replacement breaks
+    hard links to the old file, and the name of the temporary file is 38
+    bytes longer than the target's.
+
+    Raises
+    ------
+    ValueError
+        If the target exists and is not a regular file (a directory, FIFO or
+        device), which a replacement would destroy.
     """
     target = Path(os.path.realpath(path))
-    tmp = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
     try:
-        if isinstance(content, str):
-            with open(tmp, "x", encoding="utf-8") as handle:
-                handle.write(content)
-        else:
-            with open(tmp, "xb") as handle:
-                handle.write(content)
-        try:
-            os.chmod(tmp, stat.S_IMODE(target.stat().st_mode))
-        except OSError:
-            logger.debug("Keeping default permissions for %s", target)
+        target_mode = target.stat().st_mode
+    except FileNotFoundError:
+        target_mode = None
+    if target_mode is not None and not stat.S_ISREG(target_mode):
+        raise ValueError(f"report target is not a regular file: {target}")
+    tmp = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
+    # A new file gets the usual default permissions; a replacement starts
+    # private and then takes the permission bits of the file it replaces.
+    create_mode = 0o666 if target_mode is None else 0o600
+    try:
+        descriptor = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, create_mode)
+        data = content.encode("utf-8") if isinstance(content, str) else content
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(data)
         os.replace(tmp, target)
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
+    if target_mode is not None:
+        # After the replacement, so that a read-only target does not leave a
+        # read-only temporary file behind where that cannot be removed.
+        os.chmod(target, stat.S_IMODE(target_mode) & 0o777)
 
 
 def _format_dict(d: dict, t: dict[str, str] | None = None) -> str:

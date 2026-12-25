@@ -363,3 +363,23 @@ class TestDashboardCards:
     def test_report_without_the_key_shows_a_dash(self, dashboard):
         assert dashboard._summary_mean({"simulation_summary": {}}, "mean_final_gpa") is None
         assert dashboard._summary_mean({}, "mean_final_gpa") is None
+
+
+class TestResumedTraitStudy:
+    def test_failures_of_an_earlier_call_are_not_counted_again(self, monkeypatch):
+        study = optuna.create_study(direction="minimize")
+        calibrator = TraitCalibrator(_TARGETS, n_students=5, parameters=_PARAMETERS)
+        monkeypatch.setattr(
+            trait_calibrator, "run_simulation_with_overrides", _sequence([_NO_GPA, _DEFINED]),
+        )
+        assert calibrator.run(n_trials=2, study=study).n_failed_trials == 1
+        monkeypatch.setattr(
+            trait_calibrator, "run_simulation_with_overrides", _sequence([_DEFINED]),
+        )
+        assert calibrator.run(n_trials=1, study=study).n_failed_trials == 0
+
+    def test_no_trial_is_not_reported_as_an_undefined_mean(self):
+        calibrator = TraitCalibrator(_TARGETS, n_students=5, parameters=_PARAMETERS)
+        with pytest.raises(ValueError, match="ran no trial") as error:
+            calibrator.run(n_trials=0)
+        assert not isinstance(error.value, UndefinedMetricError)

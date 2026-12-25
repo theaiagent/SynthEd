@@ -8,6 +8,8 @@ pytest.importorskip("jinja2", reason="Report tests require jinja2")
 pytest.importorskip("plotly", reason="Report tests require plotly")
 
 import base64
+import os
+import stat
 import sys
 from unittest.mock import patch
 
@@ -376,6 +378,45 @@ class TestRenderFailure:
                 _atomic_write(target, "new")
         assert target.read_text(encoding="utf-8") == "previous"
         assert [p.name for p in tmp_path.iterdir()] == ["report.html"]
+
+    @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs FIFOs")
+    def test_target_that_is_not_a_regular_file_is_not_replaced(self, tmp_path):
+        target = tmp_path / "pipe"
+        os.mkfifo(target)
+        with pytest.raises(ValueError, match="not a regular file"):
+            _atomic_write(target, "new")
+        assert stat.S_ISFIFO(target.stat().st_mode)
+        assert [p.name for p in tmp_path.iterdir()] == ["pipe"]
+
+    def test_directory_target_is_rejected(self, tmp_path):
+        with pytest.raises(ValueError, match="not a regular file"):
+            _atomic_write(tmp_path, "new")
+
+    @pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
+    def test_replacement_is_never_more_permissive_than_the_target(self, tmp_path):
+        target = tmp_path / "report.html"
+        target.write_text("previous", encoding="utf-8")
+        target.chmod(0o600)
+        seen = []
+        replace = os.replace
+
+        def observe(source, destination):
+            seen.append(stat.S_IMODE(os.stat(source).st_mode))
+            replace(source, destination)
+
+        with patch("synthed.report.generator.os.chmod", side_effect=lambda *a: seen.append("chmod")):
+            with patch("synthed.report.generator.os.replace", side_effect=observe):
+                _atomic_write(target, "new")
+        assert seen == [0o600, "chmod"]
+        assert target.read_text(encoding="utf-8") == "new"
+
+    @pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
+    def test_special_permission_bits_are_not_copied(self, tmp_path):
+        target = tmp_path / "report.html"
+        target.write_text("previous", encoding="utf-8")
+        target.chmod(0o4750)
+        _atomic_write(target, "new")
+        assert stat.S_IMODE(target.stat().st_mode) == 0o750
 
 
 class TestPackageExports:

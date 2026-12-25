@@ -307,6 +307,36 @@ class TestCacheEndpointSeparation:
             _client_for(provider, tmp_path)
 
 
+    @pytest.mark.parametrize("url", [
+        "https:///user:PASSWD1@host.invalid/v1",
+        "https:user:PASSWD2@host.invalid/v1",
+        "https://user:PASSWD3/x@host.invalid/v1",
+    ])
+    def test_malformed_url_with_a_credential_is_rejected_before_the_sdk_sees_it(
+        self, tmp_path, monkeypatch, url,
+    ):
+        """Neither the argument nor the environment variable is echoed or handed on."""
+        for kwargs, env in (({"base_url": url}, None), ({}, url)):
+            monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+            if env is not None:
+                monkeypatch.setenv("OPENAI_BASE_URL", env)
+            with patch("openai.OpenAI") as sdk:
+                with pytest.raises(ValueError) as excinfo:
+                    LLMClient(cache_dir=str(tmp_path), api_key="test-key", **kwargs)
+            assert "PASSWD" not in str(excinfo.value)
+            assert "host.invalid" not in str(excinfo.value)
+            sdk.assert_not_called()
+
+    def test_endpoint_changed_on_the_client_gets_its_own_entries(self, tmp_path):
+        provider = _provider("https://a.invalid/v1/", "answer from A")
+        client = _client_for(provider, tmp_path)
+        assert client.chat(_MESSAGES) == "answer from A"
+        provider.base_url = "https://b.invalid/v1/"
+        provider.chat.completions.create.return_value.choices[0].message.content = "answer from B"
+        assert client.chat(_MESSAGES) == "answer from B"
+        assert provider.chat.completions.create.call_count == 2
+
+
 class TestCacheNamespace:
     def test_namespaces_separate_callers_on_one_endpoint(self, tmp_path):
         url = "https://a.invalid/v1/"

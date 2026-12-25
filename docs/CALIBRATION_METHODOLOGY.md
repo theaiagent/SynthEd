@@ -158,14 +158,15 @@ The shared runner obtains these values from `simulation_summary`:
   mean engagement and a run with no graded item has no mean GPA: the runner returns `None`,
   never 0.0. Sobol analysis then stops with `InvalidSobolMetricError`; `TraitCalibrator` and
   NSGA-II record that trial as failed, log it and leave it out of the search (the result's
-  `n_failed_trials` counts them for `TraitCalibrator`); a search without one completed trial,
-  `validate_solution()`, `reevaluate_pareto_front()` and `validate_against_oulad()` raise
-  `UndefinedMetricError` (a `ValueError`) naming the metric and the seed, because a mean over
-  the remaining seeds would describe another design.
+  `n_failed_trials` counts them for `TraitCalibrator`). A failed trial still uses one of `n_trials`, and the sampler is no longer steered away from that region as it was by the former 0.0, so many failed trials mean that the bounds or the cohort are unsuitable. A `TraitCalibrator` search without one completed trial raises
+  `UndefinedMetricError` (a `ValueError`) and an NSGA-II search without one raises
+  `NSGAIICalibrationError` with the number of failed trials. `validate_solution()`,
+  `reevaluate_pareto_front()` and `validate_against_oulad()` raise `UndefinedMetricError`
+  naming the metric and the seed, because a mean over the remaining seeds would describe another design.
 
 `course_pass_rate` and `course_distinction_rate`, shares of course enrollments, are
 recorded as Optuna trial attributes, but are not objectives or constraints.
-Correlation-check results and the overall validation grade are also not optimization objectives or feasibility gates.
+Correlation-check results and the validation counts are also not optimization objectives or feasibility gates.
 
 Every trial runs a fresh one-semester, default 14-week pipeline with the same
 simulation seed as that optimizer run. This reduces one source of variation

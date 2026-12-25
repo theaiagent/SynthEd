@@ -140,6 +140,7 @@ class TraitCalibrator:
 
         # A trial whose simulation has no retained student or no graded item has
         # no loss. It is recorded as failed and takes no part in the search.
+        n_before = len(study.trials)
         study.optimize(
             self._objective,
             n_trials=n_trials,
@@ -147,16 +148,20 @@ class TraitCalibrator:
             catch=(UndefinedMetricError,),
         )
 
-        failed = sum(t.state == optuna.trial.TrialState.FAIL for t in study.trials)
+        # Only the trials of this call: a resumed study can hold older ones.
+        new_trials = study.trials[n_before:]
+        failed = sum(t.state == optuna.trial.TrialState.FAIL for t in new_trials)
         if failed:
             logger.warning(
                 "%d of %d trials had an undefined mean and were recorded as failed",
-                failed, len(study.trials),
+                failed, len(new_trials),
             )
         if not any(t.state == optuna.trial.TrialState.COMPLETE for t in study.trials):
+            if not new_trials:
+                raise ValueError("trait calibration ran no trial; n_trials must be at least 1")
             raise UndefinedMetricError(
                 f"trait calibration has no completed trial: {failed} of "
-                f"{len(study.trials)} trials had an undefined mean. Use more "
+                f"{len(new_trials)} trials had an undefined mean. Use more "
                 f"students per trial or narrower bounds."
             )
         best = study.best_trial
