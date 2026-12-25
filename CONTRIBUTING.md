@@ -34,6 +34,8 @@ optional integrations, including the HTML/PDF report tests. Locally these tests
 need `jinja2`, `plotly`, `playwright` and a Playwright Chromium installation; see the
 [report setup](docs/GUIDE.md#optional-htmlpdf-reports). Missing optional packages
 or browsers can skip tests, so report the passed and skipped counts separately.
+CI sets `SYNTHED_REQUIRE_CHROMIUM=1`, which makes the browser tests fail instead
+of being skipped when Chromium does not start.
 The CI badge is computed by `scripts/test_badge.py` and does not count skipped
 tests as passed.
 

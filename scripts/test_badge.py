@@ -48,7 +48,9 @@ def parse_junit_counts(path: str | Path) -> dict[str, int]:
 
     Returns:
         ``total``, ``passed``, ``failed``, ``errors`` and ``skipped``; ``total``
-        is the number of collected tests and the other four add up to it.
+        is the ``tests`` count of the report and the other four add up to it.
+        pytest counts an expected failure (xfail) as skipped, and a test that
+        passes and then fails in teardown as two tests, one of them an error.
 
     Raises:
         ValueError: If the root is neither element, if no testsuite is found, if a

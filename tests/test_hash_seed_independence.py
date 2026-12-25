@@ -7,10 +7,12 @@ import logging
 import os
 import subprocess
 import sys
+from dataclasses import replace
 
 import pytest
 
 from synthed.agents.factory import StudentFactory
+from synthed.agents.persona import StudentPersona
 from synthed.analysis.oulad_targets import _select_enrollments
 from synthed.pipeline import SynthEdPipeline
 from synthed.simulation import engine as engine_module
@@ -153,3 +155,27 @@ def test_enrollment_filter_log_lists_the_selection_in_sorted_order(caplog):
         "Filtered to modules ['AAA', 'CCC'], presentations ['2013J', '2014J']: 4 enrollments",
         "Filtered to modules None, presentations ['2014B']: 3 enrollments",
     ]
+
+
+def test_population_summary_accepts_labels_that_do_not_compare():
+    """Labels are ordered by their text form, so ``None`` next to a string does not stop the run."""
+    students = [
+        replace(StudentPersona(), gender=gender, motivation_type=motivation)
+        for gender, motivation in ((None, "intrinsic"), ("x", 3), ("x", "intrinsic"), (None, 3))
+    ]
+
+    summary = StudentFactory(seed=42).population_summary(students)
+
+    assert summary["gender_distribution"] == {None: 0.5, "x": 0.5}
+    assert list(summary["gender_distribution"]) == ["x", None]
+    assert summary["motivation_distribution"] == {"intrinsic": 0.5, 3: 0.5}
+    assert list(summary["motivation_distribution"]) == ["intrinsic", 3]
+
+
+def test_enrollment_filter_log_accepts_members_that_do_not_compare(caplog):
+    rows = [{"code_module": "AAA", "code_presentation": "2013J"}]
+
+    with caplog.at_level(logging.INFO, logger="synthed.analysis.oulad_targets"):
+        assert _select_enrollments(rows, {"AAA", None}, None) == rows
+
+    assert caplog.messages == ["Filtered to modules ['AAA', None], presentations None: 1 enrollments"]

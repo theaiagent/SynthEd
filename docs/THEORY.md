@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2800 pytest tests across 91 files
+├── tests/                       # 2802 pytest tests across 91 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -300,7 +300,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2800 pytest tests across 91 files:
+2802 pytest tests across 91 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -340,7 +340,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_gpa.py` | 9 | GPA/academic success computation |
 | `test_grading.py` | 43 | GradingConfig and grading utilities |
 | `test_grading_characterization.py` | 30 | Course grades and outcomes pinned across the grading configurations and run shapes |
-| `test_hash_seed_independence.py` | 13 | Key order of the population summary and set members in messages do not depend on the hash seed |
+| `test_hash_seed_independence.py` | 15 | Key order of the population summary and set members in messages do not depend on the hash seed |
 | `test_horizon_diagnostics.py` | 20 | Guard the diagnostic observer against changing the stochastic model |
 | `test_institutional_config.py` | 15 | InstitutionalConfig validation, scale_by, defaults |
 | `test_institutional_integration.py` | 5 | InstitutionalConfig wired into SimulationEngine |

@@ -162,7 +162,7 @@ def sorted_selection(values: set[str] | frozenset[str] | None) -> list[str] | No
     A set of strings is iterated in an order that changes with the hash seed of
     the process. ``None`` (no filter) stays ``None``.
     """
-    return None if values is None else sorted(values)
+    return None if values is None else sorted(values, key=repr)
 
 
 def _summarize(

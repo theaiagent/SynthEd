@@ -14,6 +14,8 @@ jobs:
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
+      # The PNG and PDF report tests fail instead of being skipped when the browser is missing.
+      SYNTHED_REQUIRE_CHROMIUM: "1"
 
     steps:
       - uses: actions/checkout@v7

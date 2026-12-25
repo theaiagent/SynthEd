@@ -29,13 +29,19 @@ _EMPTY_PNG_SRC = 'src="data:image/png;base64,"'
 
 @pytest.fixture(scope="session")
 def chromium_available():
-    """Check that Playwright Chromium binary is installed."""
+    """Check that Playwright Chromium binary is installed.
+
+    Without a browser the tests that need one are skipped, unless
+    ``SYNTHED_REQUIRE_CHROMIUM=1`` says that it must be there (as in CI): then they fail.
+    """
     try:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
             browser = p.chromium.launch()
             browser.close()
-    except Exception:
+    except Exception as exc:
+        if os.environ.get("SYNTHED_REQUIRE_CHROMIUM") == "1":
+            pytest.fail(f"SYNTHED_REQUIRE_CHROMIUM=1 but Chromium did not start: {exc}")
         pytest.skip("Chromium browser not available (run: playwright install chromium)")
 
 

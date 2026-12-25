@@ -192,6 +192,7 @@ def run_simulation_with_overrides(
         grading_config = None
 
     def pipeline_config(output_dir: str | None) -> PipelineConfig:
+        """Configuration of this run; an override block that was not given keeps its defaults."""
         return PipelineConfig(
             persona_config=config,
             institutional_config=inst_config or InstitutionalConfig(),
