@@ -16,6 +16,11 @@ if TYPE_CHECKING:
 # strongest negative signal, not the absence of one.
 _GRADED_INTERACTION_TYPES: frozenset[str] = frozenset({"assignment_submit", "exam"})
 
+# Fixed multipliers for the tuneable opportunity cost factor.
+_OC_INITIAL_MULTIPLIER = 0.5
+_OC_PROGRESS_MULTIPLIER = 0.5
+_OC_FAMILY_MULTIPLIER = 0.3
+
 
 class KemberCostBenefit:
     """Students perform ongoing cost-benefit analysis (Kember, 1989)."""
@@ -98,9 +103,11 @@ class KemberCostBenefit:
         if student is not None and week is not None and total_weeks is not None:
             oc_pressure = student.employment_intensity * student.financial_stress * self._OC_FACTOR
             semester_progress = week / total_weeks
-            oc_pressure *= (0.5 + 0.5 * semester_progress)
+            oc_pressure *= _OC_INITIAL_MULTIPLIER + _OC_PROGRESS_MULTIPLIER * semester_progress
             state.perceived_cost_benefit -= oc_pressure
-            state.perceived_cost_benefit -= student.family_responsibility_level * self._OC_FACTOR * 0.3
+            state.perceived_cost_benefit -= (
+                student.family_responsibility_level * self._OC_FACTOR * _OC_FAMILY_MULTIPLIER
+            )
 
         state.perceived_cost_benefit = float(np.clip(state.perceived_cost_benefit, self._CLIP_LO, self._CLIP_HI))
 

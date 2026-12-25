@@ -759,8 +759,15 @@ params = auto_bounds(config=my_config, margin=0.3)
 | `margin` | 0.5 | Variation range (0.5 = +/-50%) |
 | `include_config` | True | Include PersonaConfig fields |
 | `include_engine` | True | Include engine constants |
-| `include_theories` | True | Include theory module constants |
+| `include_theories` | True | Include eligible float attributes of theory classes |
 | `exclude` | `frozenset()` | Specific parameters to skip |
+
+`auto_bounds()` scans theory instances. Module-level constants stay fixed.
+These include the stress multipliers, positive event recovery bonus and
+recovery capacity thresholds in `academic_exhaustion.py`,
+the opportunity cost multipliers in `kember.py`, the peer pull and contagion
+factors in `social_network.py` and the caps on boosts in `positive_events.py`.
+The default Sobol screen also leaves these values fixed.
 
 Some engine constants must stay in order: `_ENGAGEMENT_CLIP_LO` < `_ENGAGEMENT_CLIP_HI`, `_LOW_QUALITY_THRESHOLD` < `_HIGH_QUALITY_THRESHOLD` and `_INST_QUALITY_SCALE_LOW` < `_INST_QUALITY_SCALE_HIGH`. Samples are drawn independently, so `auto_bounds()` cuts a range at the midpoint of the two defaults whenever the range crosses that midpoint, even if the two ranges do not overlap, and logs a warning with the old and new range. If one member is excluded, the other is limited by its default. The narrowing is one-sided, so the default is no longer the centre of an affected range. Sensitivity indices then describe the narrowed ranges, not the full margin.
 

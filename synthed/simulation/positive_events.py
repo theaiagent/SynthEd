@@ -17,6 +17,10 @@ if TYPE_CHECKING:
     from ..agents.persona import StudentPersona
     from .theories.protocol import TheoryContext
 
+_SOCIAL_INTEGRATION_CAP = 0.80
+_COST_BENEFIT_CAP = 0.95
+_TEACHING_PRESENCE_CAP = 0.95
+
 
 # Event name -> {effect_key: magnitude}
 EVENT_EFFECTS: dict[str, dict[str, float]] = {
@@ -72,18 +76,18 @@ class PositiveEventHandler:
 
         if "social_integration_boost" in effects:
             boost = effects["social_integration_boost"]
-            state.social_integration = min(state.social_integration + boost, 0.80)
+            state.social_integration = min(state.social_integration + boost, _SOCIAL_INTEGRATION_CAP)
 
         if "cost_benefit_boost" in effects:
             boost = effects["cost_benefit_boost"]
             state.perceived_cost_benefit = min(
-                state.perceived_cost_benefit + boost, 0.95
+                state.perceived_cost_benefit + boost, _COST_BENEFIT_CAP
             )
 
         if "teaching_presence_boost" in effects:
             boost = effects["teaching_presence_boost"]
             state.coi_state.teaching_presence = min(
-                state.coi_state.teaching_presence + boost, 0.95
+                state.coi_state.teaching_presence + boost, _TEACHING_PRESENCE_CAP
             )
 
         return engagement_boost
