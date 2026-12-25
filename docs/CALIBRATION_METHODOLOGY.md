@@ -440,12 +440,11 @@ replaced by a new invocation.
 
 Parallel NSGA-II asks for the whole batch before returning results in trial
 order; sequential mode asks/evaluates/tells one trial at a time. The same seed
-need not produce identical searches across worker modes. In sequential mode, trial
-simulation failures are recorded as failed trials and the search continues, with no
-Sobol-style retry. With `--workers` above 1, a single failed trial currently stops
-that seed's search: it is reported to Optuna twice, and the second report raises
-`ValueError('Cannot tell a FAIL trial.')` (observed with Optuna 5.1.0). Outer
-failures can abort the profile. The CLI catches profile failures and writes `error` entries
+need not produce identical searches across worker modes. In both modes, if a
+simulation raises an exception, NSGA-II records the trial as failed and continues
+without retrying it. The failed trial counts against the trial budget. A process
+pool failure or a timeout while collecting the batch can still abort the profile.
+The CLI catches profile failures and writes `error` entries
 to the combined JSON. Inspect these entries because old per-seed success files
 can remain after a failure.
 
