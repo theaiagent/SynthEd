@@ -363,6 +363,9 @@ class SynthEdPipeline:
         result of the first one. LLM text, identifiers and timing are outside
         that guarantee.
 
+        With ``output_dir=None`` no file or directory is written: the report
+        is returned with an empty ``exported_files`` and without ``report_path``.
+
         Returns:
             Comprehensive pipeline report including file paths and validation.
         """
@@ -510,8 +513,8 @@ class SynthEdPipeline:
         logger.info("      Done. %d interaction records generated. Dropout rate: %.2f%%",
                     len(records), report['simulation_summary']['dropout_rate'] * 100)
 
-        # Stage 3: Export Data
-        if not self._calibration_mode:
+        # Stage 3: Export Data (no output directory means no files)
+        if not self._calibration_mode and self.output_dir is not None:
             logger.info("[3/4] Exporting datasets to %s/...", self.output_dir)
             t0 = time.time()
             # Checked before the standard files, so a refused OULAD export cannot
@@ -558,14 +561,14 @@ class SynthEdPipeline:
                     coverage['passed'], coverage['assessed_tests'],
                     coverage['not_assessed'], coverage['total_tests'])
 
-        # Save full report (skipped in calibration mode when no output dir)
+        # Save full report (not without an output directory)
         if self.output_dir is not None:
             report_path = self.output_dir / "pipeline_report.json"
             report_path.write_text(json.dumps(report, indent=2, default=str, allow_nan=False))
             report["report_path"] = str(report_path)
             logger.info("Pipeline complete. Report saved to %s", report_path)
         else:
-            logger.info("Pipeline complete (calibration mode — no report written to disk)")
+            logger.info("Pipeline complete (no output directory: no file written)")
 
         # LLM cost report
         if self.llm:

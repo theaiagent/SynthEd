@@ -16,11 +16,12 @@ import dataclasses
 import enum
 import logging
 import types
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from typing import Any, Union
 
 from .agents.persona import PersonaConfig
-from .data_output.oulad_mappings import OULAD_GENDERS
+from .data_output.oulad_mappings import OULAD_GENDERS, semester_to_presentation
 from .simulation.engine_config import EngineConfig
 from .simulation.environment import Course, ODLEnvironment
 from .simulation.grading import REMOVED_SETTINGS as _REMOVED_GRADING_SETTINGS
@@ -140,6 +141,12 @@ def _reconstruct_nested(cls: type, raw: dict) -> Any:
     return cls(**coerced)
 
 
+def _not_a_block(key: str, block: type, value: Any, *, optional: bool = False) -> str:
+    """Message for a nested block that is neither a mapping nor its own class."""
+    accepted = f"a mapping or a {block.__name__}" + (", or null" if optional else "")
+    return f"{key} must be {accepted}, got {type(value).__name__}"
+
+
 @dataclass(frozen=True)
 class PipelineConfig:
     """Frozen configuration for :class:`SynthEdPipeline`.
@@ -208,7 +215,17 @@ class PipelineConfig:
                 raise ValueError(
                     f"target_dropout_range must have lo <= hi, got {self.target_dropout_range}",
                 )
+            # The rule of CalibrationMap.estimate_from_range, which reads the range
+            if not 0.0 < lo < hi < 1.0:
+                raise ValueError(
+                    f"target_dropout_range must satisfy 0 < lower < upper < 1, got {self.target_dropout_range}",
+                )
         if self.export_oulad:
+            if self.output_dir is None:
+                raise ValueError(
+                    "export_oulad needs an output directory; set output_dir or turn off export_oulad"
+                )
+            semester_to_presentation(self.environment.semester_name)
             shares = self.persona_config.gender_distribution
             unmapped = [label for label, share in shares.items() if share > 0 and label not in OULAD_GENDERS]
             if unmapped:
@@ -251,17 +268,33 @@ class PipelineConfig:
         Nested dataclass fields are reconstructed using the
         ``_NESTED_FIELDS`` registry. Environment calendar keys and custom
         semester carry-over settings are restored without modifying ``data``.
+
+        Raises:
+            TypeError: If a nested block is neither a mapping nor an object of
+                its class, or ``carry_over_config`` is none of mapping,
+                ``SemesterCarryOverConfig`` and ``None``. The message names the key.
         """
+        from .simulation.semester import SemesterCarryOverConfig
+
         kwargs: dict[str, Any] = {}
         for key, val in data.items():
-            if key in _NESTED_FIELDS and isinstance(val, dict):
-                kwargs[key] = _reconstruct_nested(_NESTED_FIELDS[key], val)
+            if key in _NESTED_FIELDS:
+                block = _NESTED_FIELDS[key]
+                if isinstance(val, Mapping):
+                    kwargs[key] = _reconstruct_nested(block, dict(val))
+                elif isinstance(val, block):
+                    kwargs[key] = val
+                else:
+                    raise TypeError(_not_a_block(key, block, val))
             elif key == "target_dropout_range" and isinstance(val, list):
                 kwargs[key] = tuple(val)
-            elif key == "carry_over_config" and isinstance(val, dict):
-                from .simulation.semester import SemesterCarryOverConfig
-
-                kwargs[key] = SemesterCarryOverConfig(**val)
+            elif key == "carry_over_config":
+                if isinstance(val, Mapping):
+                    kwargs[key] = SemesterCarryOverConfig(**val)
+                elif val is None or isinstance(val, SemesterCarryOverConfig):
+                    kwargs[key] = val
+                else:
+                    raise TypeError(_not_a_block(key, SemesterCarryOverConfig, val, optional=True))
             else:
                 kwargs[key] = val
         return cls(**kwargs)

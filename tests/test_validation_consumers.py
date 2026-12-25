@@ -2,6 +2,7 @@
 
 import ast
 import inspect
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -9,6 +10,7 @@ import pytest
 from synthed.benchmarks.generator import BenchmarkGenerator
 from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
+from synthed.validation.report_contract import summarize_results
 
 
 def test_privacy_limitations_reach_report_json_and_scorecard():
@@ -221,3 +223,18 @@ def test_benchmark_report_lists_counts_per_level_and_no_letter():
     assert "  - Level 1 (Marginal distributions): 1/2 passed; 0 not assessed; 2 total" in text
     assert "  - Level 5 (Backstory): 0/0 passed; 1 not assessed; 1 total" in text
     assert "N/A (" not in text
+
+
+def test_report_file_of_a_run_without_assessed_checks_has_no_share(tmp_path, monkeypatch, seed=42):
+    """The saved report carries null for the share, as strict JSON."""
+    rows = [{"test": "a", "passed": False, "status": "not_assessed", "details": "empty sample"}]
+    pipeline = SynthEdPipeline(config=PipelineConfig(output_dir=str(tmp_path), seed=seed))
+    monkeypatch.setattr(
+        pipeline.validator, "validate_all",
+        lambda *args, **kwargs: {"summary": summarize_results(rows), "results": rows},
+    )
+    report = pipeline.run(n_students=20)
+    saved = json.loads((tmp_path / "pipeline_report.json").read_text())
+    assert report["validation"]["summary"]["pass_rate"] is None
+    assert saved["validation"]["summary"]["pass_rate"] is None
+    assert saved["validation"]["summary"]["not_assessed"] == 1

@@ -505,3 +505,26 @@ class TestPropertyDelegation:
         default_rate = PipelineConfig().persona_config.dropout_base_rate
         pipeline = SynthEdPipeline(config=config)
         assert pipeline.config.persona_config.dropout_base_rate != default_rate
+
+
+class TestRunWithoutOutputDirectory:
+    """``output_dir=None`` runs the whole pipeline and writes nothing."""
+
+    @pytest.mark.parametrize("seed", [42, 7, 123])
+    @pytest.mark.parametrize("n_semesters", [1, 2])
+    def test_report_is_returned_and_no_file_is_written(self, tmp_path, monkeypatch, seed, n_semesters):
+        monkeypatch.chdir(tmp_path)
+        with_files = SynthEdPipeline(config=PipelineConfig(
+            output_dir=str(tmp_path / "out"), seed=seed, n_semesters=n_semesters,
+        )).run(n_students=30)
+        before = sorted(path.relative_to(tmp_path) for path in tmp_path.rglob("*"))
+
+        report = SynthEdPipeline(config=PipelineConfig(
+            output_dir=None, seed=seed, n_semesters=n_semesters,
+        )).run(n_students=30)
+
+        assert sorted(path.relative_to(tmp_path) for path in tmp_path.rglob("*")) == before
+        assert report["exported_files"] == {}
+        assert "report_path" not in report
+        for key in ("population_summary", "simulation_summary", "network_summary", "validation"):
+            assert report[key] == with_files[key]

@@ -73,7 +73,7 @@ flowchart TD
 
 The environment produces one institution-wide context per week. The `TheoryContext` built for each student holds a copy whose `is_exam_week` flag is true only when a course in that student's current `courses_active` list has its midterm or final that week, whether or not the student sits the exam. Exam-week stress and Kember's cost-benefit recalculation both read this flag. The collective network step keeps the institution-wide context, and events such as `positive_event` still apply to every student.
 
-In a normal run, the pipeline exports the five standard CSV files, validates dictionaries prepared from the in-memory personas and states, and returns a report dictionary (also saved as `pipeline_report.json` when an output directory is configured). Validation does not read the exported CSVs. `students.csv` contains initial persona values; evolved values are in `outcomes.csv`.
+In a normal run, the pipeline exports the five standard CSV files, validates dictionaries prepared from the in-memory personas and states, and returns a report dictionary (also saved as `pipeline_report.json` when an output directory is configured). With `output_dir=None` neither the CSV files nor the report file are written, and the report dictionary is returned all the same. Validation does not read the exported CSVs. `students.csv` contains initial persona values; evolved values are in `outcomes.csv`.
 
 `CalibrationMap` estimates `dropout_base_rate` from the requested cumulative dropout range and simulation horizon. Its built-in curves describe the default model; changing the institution, grading, population configuration, or environment can invalidate that transfer. The pipeline reports whether observed dropout falls within the requested range. Targeting is an estimate, and checking that same target range is not independent empirical validation of the model.
 
@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2661 pytest tests across 88 files
+├── tests/                       # 2757 pytest tests across 88 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -266,7 +266,7 @@ A student counts as employed when `employment_intensity > 0.05`. The lowest valu
 
 Backstory coverage uses all student rows, including missing, whitespace-only and non-text values. Keyword relevance uses only non-empty strings. Existing passing thresholds remain 50% coverage and 30% relevance; the displayed reference values are 80% and 50%, respectively. These checks describe text coverage and keyword matches, not narrative fidelity or enrichment success. Adding visible N/A rows changes total counts without increasing assessed counts; passing text checks change the assessed counts.
 
-**Summary:** the report states counts and no letter grade. `summary` exposes `total_tests`, `assessed_tests`, `passed`, `failed`, `not_assessed`, `pass_rate` (passed over assessed, 0.0 with no assessed check), `assessment_complete` (false whenever an emitted check is unassessed) and `by_level`, one entry per level with the same five counts; every row carries its `level`. `not_assessed` is separate from failure. The checks are of different kinds: four rows pass when a null hypothesis is not rejected, twelve pass when a relationship is significant in the expected direction, and the rest meet a fixed heuristic. An unweighted share of such rows has no sourced cut-off, so the A to F grade of earlier versions (cut-offs 90, 75, 60 and 40%) was removed in 2.0 together with `overall_quality` and `quality_grade()`. Tables and radar charts disclose coverage, and radar scores exclude unassessed checks. Historical rows without a status derive it from their boolean `passed` and have no level; summary-only historical reports keep their counts, treat their total as assessed, and their stored letter is not shown. New pipeline JSON forbids NaN/Infinity.
+**Summary:** the report states counts and no letter grade. `summary` exposes `total_tests`, `assessed_tests`, `passed`, `failed`, `not_assessed`, `pass_rate` (passed over assessed, `null` with no assessed check; a summary-only report of an earlier version keeps the value it stored), `assessment_complete` (false whenever an emitted check is unassessed) and `by_level`, one entry per level with the same five counts; every row carries its `level`. `not_assessed` is separate from failure. The checks are of different kinds: four rows pass when a null hypothesis is not rejected, twelve pass when a relationship is significant in the expected direction, and the rest meet a fixed heuristic. An unweighted share of such rows has no sourced cut-off, so the A to F grade of earlier versions (cut-offs 90, 75, 60 and 40%) was removed in 2.0 together with `overall_quality` and `quality_grade()`. Tables and radar charts disclose coverage, and radar scores exclude unassessed checks. Historical rows without a status derive it from their boolean `passed` and have no level; summary-only historical reports keep their counts, treat their total as assessed, and their stored letter is not shown. New pipeline JSON forbids NaN/Infinity.
 
 GPA validation keeps the two-sample KS comparison against an equally sized normal reference clipped to [0, 4]. Each call recreates the reference from the constructor's fixed integer seed, mean, standard deviation and observed count. Repeated calls, intervening sample sizes and input reordering therefore preserve the decision for unchanged inputs; a fresh validator with the same seed produces the same first result. The default validator seed remains 42. The row discloses `reference=clipped_normal`, seed and reference count. This preserves the first-call numeric result, KS method and effective alpha. The benefit is independence from call history; the cost is repeating the same finite-reference sampling error. Different seeds or sample sizes can change results. Clipping creates endpoint masses and ties, so this repair does not establish continuous-distribution KS p-value calibration or empirical model validity.
 
@@ -300,7 +300,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2661 pytest tests across 88 files:
+2757 pytest tests across 88 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -358,7 +358,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_nsga2_calibrator.py` | 30 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
 | `test_oulad_enrollments.py` | 35 | Term-start course enrollments: recorded by the engine, exported as registrations |
-| `test_oulad_export.py` | 42 | OULAD-compatible export |
+| `test_oulad_export.py` | 65 | OULAD-compatible export |
 | `test_oulad_export_scope.py` | 35 | OULAD export scope: one term only, and no output when a request is rejected |
 | `test_oulad_identities.py` | 36 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
 | `test_oulad_outcomes.py` | 39 | OULAD final_result: each course row carries the outcome of that course |
@@ -368,8 +368,8 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_parameter_space_reads.py` | 11 | Every constant offered for sensitivity analysis is read by the simulation |
 | `test_pareto_utils.py` | 20 | Pareto dominance, front extraction, utilities |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
-| `test_pipeline_config.py` | 47 | PipelineConfig frozen dataclass |
-| `test_pipeline_integration.py` | 64 | SynthEdPipeline |
+| `test_pipeline_config.py` | 98 | PipelineConfig frozen dataclass |
+| `test_pipeline_integration.py` | 70 | SynthEdPipeline |
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 38 | SynthEd report generation module |
@@ -383,13 +383,13 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |
-| `test_trait_calibration.py` | 61 | OULAD target extraction and trait-based calibration |
+| `test_trait_calibration.py` | 73 | OULAD target extraction and trait-based calibration |
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
 | `test_undefined_metrics.py` | 41 | A mean over no observations is undefined: no analysis may read it as 0 |
 | `test_utils.py` | 17 | shared utility modules: validation and log_config |
 | `test_validation_assessment.py` | 11 | Regression checks for undefined validation measurements and coverage |
-| `test_validation_consumers.py` | 21 | Regression tests for assessment coverage in rendered reports and exports |
-| `test_validation_report_contract.py` | 15 | Coverage and legacy compatibility for the shared validation report contract |
+| `test_validation_consumers.py` | 22 | Regression tests for assessment coverage in rendered reports and exports |
+| `test_validation_report_contract.py` | 18 | Coverage and legacy compatibility for the shared validation report contract |
 | `test_validation_sign_rows.py` | 25 | Sign rows need a significant relationship, and the summary carries no letter |
 | `test_validation_types.py` | 94 | synthed.validation.types dataclasses |
 | `test_validator.py` | 159 | SyntheticDataValidator |

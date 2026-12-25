@@ -287,6 +287,7 @@ class OuladExporter:
 
         Writes nothing. Returns the OULAD integer id of every student id.
         """
+        semester_to_presentation(environment.semester_name)
         self._validate_single_term(records, states, environment)
         id_map = _build_student_id_map(students)
         for student in students:
@@ -306,7 +307,8 @@ class OuladExporter:
         """Export all 7 OULAD tables. Returns dict of table_name -> filepath.
 
         Raises:
-            ValueError: If the data does not fit one term, a student id is
+            ValueError: If the semester name has no presentation code, the
+                data does not fit one term, a student id is
                 repeated, a student's gender has no OULAD value, a state does not belong to an exported student, a
                 record belongs to a student who is not exported, a student's
                 recorded enrollment is missing, malformed or contradicted by a
@@ -369,8 +371,8 @@ class OuladExporter:
                     "_type": "assignment_submit",
                 })
                 assessment_id += 1
-            # Midterm as TMA (if distinct from final)
-            if course.midterm_week != course.final_week:
+            # Midterm as TMA; midterm_week 0 means the course has none
+            if course.midterm_week >= 1:
                 catalog.append({
                     "code_module": course.id,
                     "code_presentation": presentation,

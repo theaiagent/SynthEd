@@ -289,3 +289,92 @@ class TestPipelineConfigEquality:
     def test_unequal_configs(self):
         from synthed.pipeline_config import PipelineConfig
         assert PipelineConfig(seed=1) != PipelineConfig(seed=2)
+
+
+class TestNestedBlockTypes:
+    """A saved configuration holds a mapping for every nested block."""
+
+    @pytest.mark.parametrize("key", [
+        "persona_config", "environment", "institutional_config", "grading_config",
+        "engine_config", "reference_stats", "carry_over_config",
+    ])
+    @pytest.mark.parametrize("value", [[1], "x", 3, 0.5, True])
+    def test_value_that_is_not_a_mapping_is_rejected_by_name(self, key, value):
+        from synthed.pipeline_config import PipelineConfig
+
+        with pytest.raises(TypeError, match=key):
+            PipelineConfig.from_dict({key: value})
+
+    @pytest.mark.parametrize("key", [
+        "persona_config", "environment", "institutional_config", "grading_config",
+        "engine_config", "reference_stats",
+    ])
+    def test_missing_block_is_rejected_by_name(self, key):
+        from synthed.pipeline_config import PipelineConfig
+
+        with pytest.raises(TypeError, match=key):
+            PipelineConfig.from_dict({key: None})
+
+    def test_instances_and_absent_carry_over_are_kept(self):
+        from synthed.pipeline_config import PipelineConfig
+        from synthed.simulation.grading import GradingConfig
+        from synthed.simulation.semester import SemesterCarryOverConfig
+
+        grading, carry_over = GradingConfig(grade_floor=0.4), SemesterCarryOverConfig()
+        config = PipelineConfig.from_dict({
+            "grading_config": grading, "carry_over_config": carry_over,
+        })
+        assert config.grading_config is grading
+        assert config.carry_over_config is carry_over
+        assert PipelineConfig.from_dict({"carry_over_config": None}).carry_over_config is None
+
+    def test_read_only_mapping_is_a_mapping(self):
+        from types import MappingProxyType
+
+        from synthed.pipeline_config import PipelineConfig
+
+        config = PipelineConfig.from_dict({
+            "grading_config": MappingProxyType({"grade_floor": 0.4}),
+            "carry_over_config": MappingProxyType({"engagement_recovery": 0.12}),
+        })
+        assert config.grading_config.grade_floor == 0.4
+        assert config.carry_over_config.engagement_recovery == 0.12
+
+    def test_saved_configuration_loads_to_an_equal_one(self):
+        from synthed.pipeline_config import PipelineConfig
+        from synthed.simulation.semester import SemesterCarryOverConfig
+
+        original = PipelineConfig(
+            seed=7, n_semesters=2, target_dropout_range=(0.3, 0.45),
+            carry_over_config=SemesterCarryOverConfig(engagement_recovery=0.12),
+        )
+        assert PipelineConfig.from_dict(json.loads(json.dumps(original.to_dict()))) == original
+
+
+class TestTargetRangeRule:
+    """The range has to be one the calibration map can use."""
+
+    @pytest.mark.parametrize("target", [(0.3, 0.3), (0.0, 0.4), (0.4, 1.0), (0.0, 1.0)])
+    def test_range_the_calibration_map_refuses_is_rejected(self, target):
+        from synthed.pipeline_config import PipelineConfig
+
+        with pytest.raises(ValueError, match="0 < lower < upper < 1"):
+            PipelineConfig(target_dropout_range=target)
+        with pytest.raises(ValueError, match="0 < lower < upper < 1"):
+            PipelineConfig.from_dict({"target_dropout_range": list(target)})
+
+    @pytest.mark.parametrize("target", [(0.01, 0.99), (0.3, 0.45)])
+    def test_accepted_range_is_usable_by_the_calibration_map(self, target):
+        from synthed.calibration import CalibrationMap
+        from synthed.pipeline_config import PipelineConfig
+
+        config = PipelineConfig(target_dropout_range=target)
+        CalibrationMap().estimate_from_range(config.target_dropout_range, config.n_semesters)
+
+
+class TestOutputDirectory:
+    def test_oulad_export_needs_an_output_directory(self):
+        from synthed.pipeline_config import PipelineConfig
+
+        with pytest.raises(ValueError, match="output_dir"):
+            PipelineConfig(output_dir=None, export_oulad=True)

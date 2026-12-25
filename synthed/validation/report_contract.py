@@ -64,7 +64,8 @@ def summarize_results(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
     ``by_level`` has one entry per level that has rows, in level order. Rows
     without a level (reports written before levels were recorded) are in the
-    totals only, so ``by_level`` is empty for such a report.
+    totals only, so ``by_level`` is empty for such a report. ``pass_rate`` is
+    passed over assessed, and ``None`` when no row was assessed.
     """
     statuses = [result_status(row) for row in rows]
     counts = _count_statuses(statuses)
@@ -76,7 +77,7 @@ def summarize_results(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         for level in LEVEL_NAMES if level in levels
     ]
     return {**counts,
-            "pass_rate": counts["passed"] / assessed if assessed else 0.0,
+            "pass_rate": counts["passed"] / assessed if assessed else None,
             "by_level": by_level,
             "assessment_complete": counts["not_assessed"] == 0}
 

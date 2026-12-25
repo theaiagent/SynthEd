@@ -163,6 +163,16 @@ The shared runner obtains these values from `simulation_summary`:
   `NSGAIICalibrationError` with the number of failed trials. `validate_solution()`,
   `reevaluate_pareto_front()` and `validate_against_oulad()` raise `UndefinedMetricError`
   naming the metric and the seed, because a mean over the remaining seeds would describe another design.
+- `TraitCalibrator.run(study=...)` continues a study of an earlier `run()` with the same
+  parameters. Before any trial runs, the supplied study must minimize a single value, and every
+  completed trial of it must have exactly the calibrator's parameter names and a finite number
+  for each of the five recorded results (`dropout_loss`, `gpa_loss`, `engagement_loss`,
+  `achieved_dropout`, `achieved_gpa`); otherwise `run()` raises `ValueError` naming what is
+  wrong. A trial that another objective wrote has no measured dropout rate or GPA, and none is
+  reported in its place. Targets, loss weights, bounds, seed and the number of students are not
+  stored in a study and are not compared: resuming with other values ranks old and new trials
+  on different losses, and the result then states the new targets next to losses computed
+  against the old ones. Resume only with the same calibrator settings.
 
 `course_pass_rate` and `course_distinction_rate`, shares of course enrollments, are
 recorded as Optuna trial attributes, but are not objectives or constraints.

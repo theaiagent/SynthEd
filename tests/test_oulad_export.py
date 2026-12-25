@@ -1,11 +1,14 @@
 """Tests for OULAD-compatible export."""
 
 import csv
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from synthed.agents.factory import StudentFactory
+from synthed.pipeline import SynthEdPipeline
+from synthed.pipeline_config import PipelineConfig
 from synthed.simulation.engine import SimulationEngine
 from synthed.simulation.environment import ODLEnvironment
 from synthed.data_output.oulad_exporter import OuladExporter
@@ -235,3 +238,90 @@ class TestOuladExportIntegration:
             content1 = (dir1 / "oulad" / fname).read_text()
             content2 = (dir2 / "oulad" / fname).read_text()
             assert content1 == content2, f"{fname} differs between runs"
+
+
+class TestCourseWithoutMidterm:
+    """``midterm_week=0`` means the course has no midterm."""
+
+    @staticmethod
+    def _catalog(tmp_path, environment):
+        return OuladExporter(str(tmp_path))._build_assessment_catalog(environment, "2026J")
+
+    @staticmethod
+    def _environment(**first_course):
+        environment = ODLEnvironment(semester_name="Fall 2026")
+        environment.courses[0] = replace(environment.courses[0], **first_course)
+        return environment
+
+    def test_no_midterm_row_and_no_negative_date(self, tmp_path):
+        environment = self._environment(midterm_week=0)
+        course = environment.courses[0]
+        rows = [row for row in self._catalog(tmp_path, environment) if row["code_module"] == course.id]
+        assert [row["assessment_type"] for row in rows] == ["TMA"] * len(course.assignment_weeks) + ["Exam"]
+        assert all(row["date"] == "" or row["date"] >= 0 for row in rows)
+
+    def test_ids_stay_unique_and_consecutive(self, tmp_path):
+        catalog = self._catalog(tmp_path, self._environment(midterm_week=0))
+        assert [row["id_assessment"] for row in catalog] == list(range(1, len(catalog) + 1))
+
+    def test_default_catalogue_is_unchanged(self, tmp_path):
+        """The default courses keep their midterm row: day 42 opens week 7."""
+        catalog = self._catalog(tmp_path, ODLEnvironment(semester_name="Fall 2026"))
+        midterms = [
+            (row["code_module"], row["id_assessment"], row["date"], row["weight"])
+            for row in catalog if row["_type"] == "exam" and row["assessment_type"] == "TMA"
+        ]
+        assert midterms == [
+            ("CS101", 5, 42, 0), ("MATH201", 12, 42, 0), ("EDU301", 17, 42, 0), ("PSY202", 23, 42, 0),
+        ]
+        assert len(catalog) == 24
+
+    @pytest.mark.parametrize("seed", [42, 7, 123])
+    def test_exported_file_has_no_row_before_the_start(self, tmp_path, seed):
+        environment = self._environment(midterm_week=0)
+        SynthEdPipeline(config=PipelineConfig(
+            environment=environment, output_dir=str(tmp_path), export_oulad=True, seed=seed,
+        )).run(n_students=40)
+        with open(tmp_path / "oulad" / "assessments.csv", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        assert not [row for row in rows if row["date"].startswith("-")]
+        assert [int(row["id_assessment"]) for row in rows] == list(range(1, len(rows) + 1))
+        first = [row for row in rows if row["code_module"] == environment.courses[0].id]
+        assert len(first) == len(environment.courses[0].assignment_weeks) + 1
+
+
+class TestSemesterNameThatCannotBeRead:
+    @pytest.mark.parametrize("name", [
+        "2026 Fall", "Fall", "", "Fall 26", "Autumn 2026", "Fall 2026 B", "Fall-2026", "Fall 20x6",
+    ])
+    def test_name_is_rejected_instead_of_mapped(self, name):
+        with pytest.raises(ValueError, match="semester_name"):
+            semester_to_presentation(name)
+
+    @pytest.mark.parametrize("name", ["x" * 5000, None, 2026, b"Fall 2026"])
+    def test_message_does_not_repeat_a_long_or_foreign_value(self, name):
+        with pytest.raises(ValueError, match="semester_name") as error:
+            semester_to_presentation(name)
+        assert len(str(error.value)) < 250
+
+    @pytest.mark.parametrize("name,code", [
+        ("fall 2026", "2026J"), ("SPRING 2027", "2027B"), ("Summer  2026", "2026B"),
+    ])
+    def test_case_and_spacing_do_not_matter(self, name, code):
+        assert semester_to_presentation(name) == code
+
+    def test_configuration_with_oulad_export_is_rejected_at_once(self):
+        with pytest.raises(ValueError, match="semester_name"):
+            PipelineConfig(environment=ODLEnvironment(semester_name="2026 Fall"), export_oulad=True)
+        assert PipelineConfig(environment=ODLEnvironment(semester_name="2026 Fall")).export_oulad is False
+
+    def test_direct_export_writes_nothing(self, tmp_path):
+        environment = ODLEnvironment(semester_name="2026 Fall")
+        students = StudentFactory(seed=42).generate_population(n=10)
+        records, states, _ = SimulationEngine(environment=environment, seed=42).run(students)
+        exporter = OuladExporter(str(tmp_path))
+        with pytest.raises(ValueError, match="semester_name"):
+            exporter.validate(students, records, states, environment)
+        with pytest.raises(ValueError, match="semester_name"):
+            exporter.export_all(students, records, states, environment)
+        assert list(tmp_path.iterdir()) == []

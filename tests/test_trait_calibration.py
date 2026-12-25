@@ -622,3 +622,98 @@ class TestValidationIntegration:
         assert isinstance(report, ValidationReport)
         assert report.total_count >= 3
         assert 0.0 <= report.pass_rate <= 1.0
+
+
+# ─────────────────────────────────────────────
+# A supplied study must hold this calibrator's own trials
+# ─────────────────────────────────────────────
+
+_STUDY_TARGETS = OuladTargets(
+    overall_dropout_rate=0.31, module_dropout_rates={},
+    score_mean=75.8, score_std=18.8, score_median=80.0,
+    gpa_mean=3.03, gpa_std=0.75,
+    engagement_mean=19.7, engagement_std=11.8, engagement_median=17.0, engagement_cv=0.5990,
+    disability_rate=0.097, gender_male_rate=0.55, n_students=32593,
+)
+_STUDY_PARAMETERS = (SobolParameter("config.dropout_base_rate", 0.5, 0.9, "test"),)
+_STUDY_METRICS = {
+    "dropout_rate": 0.3, "mean_engagement": 0.5, "std_engagement": 0.1, "mean_gpa": 2.5,
+}
+
+
+class TestSuppliedStudy:
+    @pytest.fixture
+    def calibrator(self, monkeypatch):
+        calls = []
+
+        def simulate(overrides, *args, **kwargs):
+            calls.append(overrides)
+            return dict(_STUDY_METRICS)
+
+        monkeypatch.setattr(trait_calibrator, "run_simulation_with_overrides", simulate)
+        calibrator = TraitCalibrator(_STUDY_TARGETS, n_students=5, parameters=_STUDY_PARAMETERS)
+        calibrator.simulations = calls
+        return calibrator
+
+    @staticmethod
+    def _study_with(params, user_attrs):
+        import optuna
+
+        study = optuna.create_study(direction="minimize")
+        study.add_trial(optuna.trial.create_trial(
+            params=params,
+            distributions={name: optuna.distributions.FloatDistribution(0.0, 1.0) for name in params},
+            value=0.0, user_attrs=user_attrs,
+        ))
+        return study
+
+    @pytest.mark.parametrize("n_trials", [0, 2])
+    def test_trial_of_another_objective_is_not_reported_as_a_result(self, calibrator, n_trials):
+        """No simulation measured that trial: it has no dropout rate and no GPA."""
+        study = self._study_with({"x": 0.5}, {})
+        with pytest.raises(ValueError, match="config.dropout_base_rate"):
+            calibrator.run(n_trials=n_trials, study=study)
+        assert calibrator.simulations == []
+
+    def test_missing_result_is_named(self, calibrator):
+        attrs = {"dropout_loss": 0.1, "gpa_loss": 0.1, "engagement_loss": 0.1, "achieved_dropout": 0.3}
+        study = self._study_with({"config.dropout_base_rate": 0.7}, attrs)
+        with pytest.raises(ValueError, match="achieved_gpa"):
+            calibrator.run(n_trials=0, study=study)
+
+    @pytest.mark.parametrize("value", [None, float("nan"), float("inf"), "0.3", True])
+    def test_result_that_is_not_a_finite_number_is_named(self, calibrator, value):
+        attrs = {"dropout_loss": 0.1, "gpa_loss": 0.1, "engagement_loss": 0.1,
+                 "achieved_dropout": value, "achieved_gpa": 2.5}
+        study = self._study_with({"config.dropout_base_rate": 0.7}, attrs)
+        with pytest.raises(ValueError, match="achieved_dropout"):
+            calibrator.run(n_trials=0, study=study)
+
+    @pytest.mark.parametrize("directions", [["maximize"], ["minimize", "minimize"]])
+    def test_study_with_another_goal_is_rejected_before_any_trial(self, calibrator, directions):
+        """The best trial of a maximizing study is this objective's worst one."""
+        import optuna
+
+        study = optuna.create_study(directions=directions)
+        with pytest.raises(ValueError, match="minimize a single loss"):
+            calibrator.run(n_trials=2, study=study)
+        assert calibrator.simulations == []
+
+    def test_message_quotes_and_bounds_foreign_names(self, calibrator):
+        names = {f"x{i}\nforged line {'y' * 500}": 0.5 for i in range(8)}
+        with pytest.raises(ValueError) as error:
+            calibrator.run(n_trials=0, study=self._study_with(names, {}))
+        message = str(error.value)
+        assert "\n" not in message and "and 3 more" in message
+        assert len(message) < 1000
+
+    def test_study_of_an_earlier_run_is_resumed(self, calibrator):
+        import optuna
+
+        study = optuna.create_study(direction="minimize", sampler=optuna.samplers.TPESampler(seed=42))
+        first = calibrator.run(n_trials=2, study=study)
+        second = calibrator.run(n_trials=1, study=study)
+        assert (first.n_trials, second.n_trials) == (2, 3)
+        assert second.achieved_dropout == 0.3
+        assert second.achieved_gpa == 2.5
+        assert set(second.best_params) == {"config.dropout_base_rate"}

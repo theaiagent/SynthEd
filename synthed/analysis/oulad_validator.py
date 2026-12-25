@@ -180,7 +180,7 @@ def validate_against_oulad(
         metrics=metrics_tuple,
         passed_count=passed,
         total_count=len(metrics_tuple),
-        pass_rate=passed / len(metrics_tuple) if metrics_tuple else 0.0,
+        pass_rate=passed / len(metrics_tuple),
         calibrated_params=calibrated_params,
         calibration_modules=CALIBRATION_MODULES,
         validation_modules=val_modules,
