@@ -41,11 +41,10 @@ class RovaiPersistence:
         Persona-based engagement floor.
 
         Students with strong self-regulation, goal commitment, and self-efficacy
-        have a personal floor for the individual weekly engagement update.
+        have a personal floor after individual and peer updates.
         This models resilience: some students persist despite adversity.
-        The peer step that follows does not apply the floor and can move the recorded
-        value slightly below it: in default pipeline runs (N=200, 500 and 1,000, seeds
-        42, 7 and 123) for 0.4% to 1.0% of the student-weeks, by at most 0.027.
+        The engine's configured upper bound takes precedence if it is lower
+        than the student's floor.
         """
         personal_floor = (
             student.self_regulation * self._FLOOR_REGULATION_WEIGHT

@@ -8,6 +8,7 @@ import numpy as np
 
 if TYPE_CHECKING:
     from ...agents.persona import StudentPersona
+    from ..engine_config import EngineConfig
     from ..state import InteractionRecord, SimulationState
     from ..social_network import SocialNetwork
     from .protocol import TheoryContext
@@ -108,6 +109,8 @@ class EpsteinAxtellPeerInfluence:
         state: SimulationState,
         states: dict[str, SimulationState],
         network: SocialNetwork,
+        *,
+        cfg: EngineConfig | None = None,
     ) -> None:
         """
         Peer contagion effects.
@@ -117,18 +120,21 @@ class EpsteinAxtellPeerInfluence:
         2. Dropout contagion: peers in dropout phases increase risk
         3. Social integration reinforcement via peer connection
         """
+        # The calibration runner sets explicit overrides on the instance.
+        # Keep that validated pair together, including for a one-sided override.
+        if cfg is None or "_ENGAGEMENT_CLIP_LO" in vars(self) or "_ENGAGEMENT_CLIP_HI" in vars(self):
+            lo, hi = self._ENGAGEMENT_CLIP_LO, self._ENGAGEMENT_CLIP_HI
+        else:
+            lo, hi = cfg._ENGAGEMENT_CLIP_LO, cfg._ENGAGEMENT_CLIP_HI
+
         # Engagement contagion
         eng_influence = network.peer_influence(student.id, states, "current_engagement")
-        state.current_engagement = float(np.clip(
-            state.current_engagement + eng_influence, self._ENGAGEMENT_CLIP_LO, self._ENGAGEMENT_CLIP_HI
-        ))
+        state.current_engagement = float(np.clip(state.current_engagement + eng_influence, lo, hi))
 
         # Dropout contagion
         contagion_penalty = network.dropout_contagion(student.id, states)
         if contagion_penalty > 0:
-            state.current_engagement = float(np.clip(
-                state.current_engagement - contagion_penalty, self._ENGAGEMENT_CLIP_LO, self._ENGAGEMENT_CLIP_HI
-            ))
+            state.current_engagement = float(np.clip(state.current_engagement - contagion_penalty, lo, hi))
 
         # Peer connection reinforces social integration (Tinto via ABSS)
         degree = network.get_degree(student.id)
@@ -144,4 +150,4 @@ class EpsteinAxtellPeerInfluence:
 
     def on_post_peer_step(self, ctx: TheoryContext) -> None:
         """Protocol dispatch: Phase 2 per-student peer influence."""
-        self.apply_peer_influence(ctx.student, ctx.state, ctx.all_states, ctx.network)
+        self.apply_peer_influence(ctx.student, ctx.state, ctx.all_states, ctx.network, cfg=ctx.cfg)

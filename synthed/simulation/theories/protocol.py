@@ -49,7 +49,7 @@ class TheoryContext:
         all_states:     Epstein (peer influence)
         week_records_by_student: Epstein (network formation)
         active_courses: Garrison
-        cfg:            Tinto(engagement), SDT(engagement), Garrison(engagement), Moore(engagement), Kember(engagement)
+        cfg:            Tinto(engagement), SDT(engagement), Garrison(engagement), Moore(engagement), Kember(engagement), Epstein(peer)
         total_weeks:    Kember(engagement)
         avg_td:         Kember, Baulke (pre-computed from Moore.average), Moore(engagement)
 

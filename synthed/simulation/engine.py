@@ -365,13 +365,18 @@ class SimulationEngine:
                                           week, week_context, states, week_records_by_student)
                 for theory in self.theories:
                     if hasattr(theory, "on_post_peer_step"):
+                        previous_engagement = state.current_engagement
                         theory.on_post_peer_step(peer_ctx)
+                        # Later hooks (including Bäulke) must see the same bounds as the history.
+                        if state.current_engagement != previous_engagement:
+                            state.current_engagement = self._bounded_engagement(student, state.current_engagement)
                 # CoI social_presence boosted by network degree (inline engine logic)
                 degree = self.network.get_degree(student.id)
                 state.coi_state.social_presence += min(degree * self.cfg._COI_DEGREE_FACTOR, self.cfg._COI_DEGREE_CAP)
-                state.coi_state.social_presence = float(
-                    np.clip(state.coi_state.social_presence, self.cfg._ENGAGEMENT_CLIP_LO, self.cfg._ENGAGEMENT_CLIP_HI)
-                )
+                state.coi_state.social_presence = float(np.clip(
+                    state.coi_state.social_presence,
+                    self.garrison._PRESENCE_CLIP_LO, self.garrison._PRESENCE_CLIP_HI,
+                ))
                 # Record engagement AFTER peer influence (data integrity)
                 state.weekly_engagement_history.append(state.current_engagement)
 
@@ -665,10 +670,12 @@ class SimulationEngine:
         if ctx.context.get("is_exam_week"):
             engagement -= ctx.student.personality.neuroticism * self.cfg._NEUROTICISM_EXAM_FACTOR
 
-        # Persona-based engagement floor (SynthEd construct)
-        engagement = max(engagement, self.rovai.engagement_floor(ctx.student))
-        ctx.state.current_engagement = float(
-            np.clip(engagement, self.cfg._ENGAGEMENT_CLIP_LO, self.cfg._ENGAGEMENT_CLIP_HI))
+        ctx.state.current_engagement = self._bounded_engagement(ctx.student, engagement)
+
+    def _bounded_engagement(self, student: StudentPersona, engagement: float) -> float:
+        """Apply the personal floor, then the engine bounds, after each weekly phase."""
+        engagement = max(engagement, self.rovai.engagement_floor(student))
+        return float(np.clip(engagement, self.cfg._ENGAGEMENT_CLIP_LO, self.cfg._ENGAGEMENT_CLIP_HI))
 
     def summary_statistics(self, states: dict[str, SimulationState]) -> dict[str, Any]:
         """Compute aggregate statistics from simulation states."""
