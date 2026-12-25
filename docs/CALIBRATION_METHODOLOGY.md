@@ -172,16 +172,22 @@ The shared runner obtains these values from `simulation_summary`:
   `mean_engagement` and the NSGA-II engagement constraint use the retained-student mean, so
   they include this selection effect.
 - `TraitCalibrator.run(study=...)` continues a study of an earlier `run()` with the same
-  parameters. Before any trial runs, the supplied study must minimize a single value, and every
+  settings. Before any trial runs, the supplied study must minimize a single value, and every
   completed trial of it must have exactly the calibrator's parameter names, each drawn from a
   float distribution on the same scale (linear or log) as the calibrator's, and a finite number
   for each of the five recorded results (`dropout_loss`, `gpa_loss`, `engagement_loss`,
   `achieved_dropout`, `achieved_gpa`); otherwise `run()` raises `ValueError` naming what is
   wrong. A trial that another objective wrote has no measured dropout rate or GPA, and none is
-  reported in its place. Targets, loss weights, bounds, steps, seed and the number of students are not
-  stored in a study and are not compared: resuming with other values ranks old and new trials
-  on different losses, and the result then states the new targets next to losses computed
-  against the old ones. Resume only with the same calibrator settings.
+  reported in its place.
+- On first use, `run()` records the three loss targets (`overall_dropout_rate`, `gpa_mean`,
+  `engagement_cv`), their weights, each parameter's name, bounds, step and log scale,
+  the simulation seed and the number of students in the Optuna study's
+  `synthed.trait_calibrator.settings` user attribute. Each subsequent call checks those
+  settings before optimizing or returning an earlier result, even for `n_trials=0`.
+  A mismatch raises `ValueError` naming the changed settings. This keeps losses comparable
+  across calls. Trial budgets and timeouts can change. If a study has already started any
+  trial and lacks the record, start a new study. This includes studies saved by older
+  releases. Queued trials still waiting for their first evaluation are allowed.
 
 `course_pass_rate` and `course_distinction_rate`, shares of course enrollments, are
 recorded as Optuna trial attributes, but are not objectives or constraints.

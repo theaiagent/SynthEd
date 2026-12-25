@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import csv
+import json
+from dataclasses import replace
 
 import pytest
 
@@ -744,6 +746,74 @@ class TestSuppliedStudy:
         study = self._study_with({"config.dropout_base_rate": 0.7}, attrs)
         with pytest.raises(ValueError, match="distribution"):
             calibrator.run(n_trials=0, study=study)
+
+    @pytest.mark.parametrize("n_trials", [0, 1])
+    def test_changed_target_cannot_relabel_an_earlier_loss(self, calibrator, n_trials):
+        import optuna
+
+        study = optuna.create_study(direction="minimize")
+        first = calibrator.run(n_trials=1, study=study)
+        other = TraitCalibrator(
+            replace(_STUDY_TARGETS, overall_dropout_rate=0.8),
+            n_students=5, parameters=_STUDY_PARAMETERS,
+        )
+        with pytest.raises(ValueError, match="overall_dropout_rate"):
+            other.run(n_trials=n_trials, study=study)
+        assert len(calibrator.simulations) == len(study.trials) == 1
+        assert calibrator.run(n_trials=0, study=study) == first
+
+    @pytest.mark.parametrize(("setting", "value"), [
+        ("gpa_mean", 1.0),
+        ("engagement_cv", 0.4),
+        ("dropout_weight", 1.0),
+        ("gpa_weight", 0.0),
+        ("engagement_weight", 0.0),
+        ("seed", 7),
+        ("n_students", 999),
+        ("lower", 0.6),
+        ("upper", 0.51),
+        ("log_scale", True),
+        ("step", 0.1),
+    ])
+    def test_changed_setting_is_named_before_optimization(self, calibrator, setting, value):
+        import optuna
+
+        study = optuna.create_study(direction="minimize")
+        calibrator.run(n_trials=1, study=study)
+        change = {setting: value}
+        if setting in {"gpa_mean", "engagement_cv"}:
+            calibrator.targets = replace(calibrator.targets, **change)
+        elif setting in {"lower", "upper", "log_scale", "step"}:
+            calibrator.parameters = (replace(_STUDY_PARAMETERS[0], **change),)
+        else:
+            setattr(calibrator, setting, value)
+
+        with pytest.raises(ValueError, match=setting):
+            calibrator.run(n_trials=1, study=study)
+        assert len(calibrator.simulations) == len(study.trials) == 1
+
+    def test_previous_trials_without_settings_cannot_be_adopted(self, calibrator):
+        import optuna
+
+        study = optuna.create_study(direction="minimize")
+        calibrator.run(n_trials=1, study=study)
+        legacy = optuna.create_study(direction="minimize")
+        legacy.add_trial(study.best_trial)
+        with pytest.raises(ValueError, match="no recorded TraitCalibrator settings"):
+            calibrator.run(n_trials=0, study=legacy)
+        assert legacy.user_attrs == {}
+
+    def test_settings_survive_json_storage(self, calibrator):
+        import optuna
+
+        study = optuna.create_study(direction="minimize")
+        first = calibrator.run(n_trials=1, study=study)
+        restored = optuna.create_study(direction="minimize")
+        for name, value in json.loads(json.dumps(study.user_attrs, allow_nan=False)).items():
+            restored.set_user_attr(name, value)
+        restored.add_trial(study.best_trial)
+        same = TraitCalibrator(_STUDY_TARGETS, n_students=5, parameters=_STUDY_PARAMETERS)
+        assert same.run(n_trials=0, study=restored) == first
 
     def test_study_of_an_earlier_run_is_resumed(self, calibrator):
         import optuna

@@ -696,9 +696,9 @@ print(f"Dropout: {result.target_dropout:.1%} -> {result.achieved_dropout:.1%}")
 print(f"GPA: {result.target_gpa:.3f} -> {result.achieved_gpa:.3f}")
 ```
 
-`run(study=...)` continues an Optuna study of an earlier `run()` with the same parameters. A study that does not minimize a single value, or has a completed trial with other parameters, with a parameter drawn from another kind of distribution (not a float, or on the other of the linear and log scales) or without a finite number for each result this calibrator records, raises `ValueError` before any trial runs. Targets, weights, bounds, seed and number of students are not compared, so keep them the same.
+`run(study=...)` accepts a fresh Optuna study or resumes an earlier `run()`. The study must minimize a single value. Completed trials must contain the same parameters, use float distributions on the same linear or log scales and have a finite value for each recorded result.
 
-Do not resume an Optuna study from an earlier version through `run(study=...)`. Its best trial may hold values that are now rejected, such as a `pass_threshold` at or below `grade_floor`. The calibrator still returns that trial, and `validate_against_oulad()` then raises `ValueError`.
+Keep the loss targets and weights, parameter bounds and steps, simulation seed and number of students the same. The first call saves these settings on the study. A change raises `ValueError` before any new trial or even a read of the best result with `n_trials=0`. Start a fresh study if an earlier version already ran trials without recording these settings. You can change the trial budget and timeout when resuming.
 
 #### validate_against_oulad — reference comparison
 
