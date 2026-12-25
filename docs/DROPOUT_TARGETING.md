@@ -120,10 +120,11 @@ engagement term, of the semester break and of the weekly decay, and after `base_
 its first-semester value (Python 3.14.6, numpy 2.5.5, scipy 1.18.1). The recorded
 revisions are commits of the branch on which the change was developed and are not
 part of the repository history after the merge; only the source hashes identify the files.
-The generating hash for `calibration.py` records the preceding lookup
-table: this untargeted sweep does not consume it. The 60 current lookup values
-are then derived from the saved counts; the holdout artifact fingerprints that
-updated table. Historical pre-fix measurements remain in Git and the
+The curve was written once more after a correction of the carry-over limits; all 75
+runs were unchanged. The generating hash for `calibration.py` therefore records the
+current lookup table, which this untargeted sweep does not consume. The 60 lookup
+values equal the means of the saved counts; the holdout artifact fingerprints the
+same table. Historical pre-fix measurements remain in Git and the
 [workload](LONG_HORIZON_DIAGNOSIS.md#enrolled-assignment-workload-correction) and
 [Kember event](LONG_HORIZON_DIAGNOSIS.md#kember-missed-assignment-event-correction)
 comparisons.
