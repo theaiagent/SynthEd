@@ -63,6 +63,38 @@ class TestSelectNsga2Parameters:
         result = select_nsga2_parameters([], top_n=5)
         assert result == ()
 
+    def test_cli_leaves_a_slot_for_the_next_ranked_parameter(self):
+        from run_calibration import GPA_FORCE_INCLUDE
+
+        selected = select_nsga2_parameters(
+            self._make_rankings(), top_n=4, force_include=GPA_FORCE_INCLUDE,
+        )
+        assert {p.name for p in selected} == {
+            "grading.grade_floor", "engine._ASSIGN_GPA_WEIGHT", "engine._EXAM_GPA_WEIGHT",
+            "kember._QUALITY_FACTOR",
+        }
+
+    def test_cli_forced_parameters_each_change_the_gpa_objective(self):
+        from run_calibration import GPA_FORCE_INCLUDE
+        from synthed.analysis._sim_runner import run_simulation_with_overrides
+        from synthed.benchmarks.profiles import PROFILES
+
+        profile = PROFILES["default"]
+        fixed = NSGAIICalibrator()._build_fixed_overrides(profile)
+        forced = select_nsga2_parameters([], force_include=GPA_FORCE_INCLUDE)
+        assert forced
+        for param in forced:
+            # Compare the ends of the search interval on the same quick-mode cohort.
+            errors = []
+            for value in (param.lower, param.upper):
+                result = run_simulation_with_overrides(
+                    overrides={**fixed, param.name: value},
+                    n_students=100, seed=42, default_config=profile.persona_config,
+                    calibration_mode=True,
+                )
+                errors.append(abs(result["mean_gpa"] - profile.reference_stats.gpa_mean))
+            assert errors[0] != pytest.approx(errors[1]), param.name
+
     def test_force_include_adds_params(self):
         """force_include surfaces a param that would NOT appear via ranking alone."""
         rankings = self._make_rankings()
