@@ -239,7 +239,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3037 pytest tests across 93 files
+├── tests/                       # 3054 pytest tests across 93 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -312,7 +312,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3037 pytest tests across 93 files:
+3054 pytest tests across 93 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -393,7 +393,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_sensitivity.py` | 2 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 132 | Sobol sensitivity analysis |
-| `test_social_network.py` | 25 | SocialNetwork |
+| `test_social_network.py` | 42 | SocialNetwork |
 | `test_student_courses.py` | 38 | Courses taken, passed and graded per student, which replace a student-level label |
 | `test_summary_engagement.py` | 10 | A retained student without a simulated week has no final engagement, not 0 |
 | `test_test_badge.py` | 20 | The CI badge counts a test as passed only when it ran and did not fail |

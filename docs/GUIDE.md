@@ -883,6 +883,10 @@ For multi-semester runs, validation uses concatenated observed engagement histor
 
 `network_summary` in `pipeline_report.json` describes the peer network at the end of the run over every student of the run, including students who withdrew and students without a link. In multi-semester runs it is the network at the end of the last semester.
 
+Link strength decays before each week's new links form. A link that reaches the minimum survives until another decay takes it below the minimum. With the default weekly decay of 0.02 and minimum of 0.01, a live-session link (0.03) lasts for two peer steps and a forum link (0.05) for three, including the week of formation, unless strengthened or interrupted by a semester break.
+
+The comparison scales the numerical allowance from [#229](https://github.com/theaiagent/SynthEd/issues/229) (`1e-12`) to the minimum strength, or to the decay amount for a zero minimum. It allows at least one floating-point step of the input strength to account for rounding when two nearly equal values are subtracted. A cap of half a decay step keeps consecutive steps distinct. A zero or negative result never counts as a positive minimum.
+
 | Key | Meaning |
 |-----|---------|
 | `total_nodes` | Students of the run |
@@ -893,7 +897,7 @@ For multi-semester runs, validation uses concatenated observed engagement histor
 | `dropout_neighbor_overlap` | Linked pairs in which both students withdrew |
 | `total_link_events` | Link-formation calls over the whole run, all semesters included; calls that strengthened an existing link and calls refused by the limit of 25 peers are counted. Each call is for one direction of a pair, so this is not a number of pairs |
 
-`network_degree` in `outcomes.csv` is the number of peers in a student's own link list. A link can be held by both students of a pair or by one of them only, for example when the other already has 25 peers. It is one pair either way, and only a student who holds it has it in `network_degree`. A student counted in `isolates` can therefore still be in another student's list, `max_degree` cannot exceed 25 although a student can belong to more pairs, and the sum of `network_degree` lies between `unique_edges` and twice `unique_edges`. In default runs with 200 students every link was held by both students at seeds 42, 7 and 123; with 1,000 students 43.0%, 42.0% and 40.9% of the linked pairs (mean 42.0%) were held by one student only.
+`network_degree` in `outcomes.csv` is the number of peers in a student's own link list. A link can be held by both students of a pair or by one of them only, for example when the other already has 25 peers. It is one pair either way, and only a student who holds it has it in `network_degree`. A student counted in `isolates` can therefore still be in another student's list, `max_degree` cannot exceed 25 although a student can belong to more pairs, and the sum of `network_degree` lies between `unique_edges` and twice `unique_edges`. In default runs measured before the link decay correction, with 200 students every link was held by both students at seeds 42, 7 and 123; with 1,000 students 43.0%, 42.0% and 40.9% of the linked pairs (mean 42.0%) were held by one student only.
 
 Earlier versions summarised only the students who held a link: `isolates` was always 0, `total_nodes` and `mean_degree` left out the students without links, `unique_edges`, `link_type_distribution` and `dropout_neighbor_overlap` counted a pair once per direction, and an empty network returned other keys (`total_edges`). To read an earlier report, take `isolates`, `mean_degree` and `max_degree` from the `network_degree` column of the same run's `outcomes.csv`. An earlier `unique_edges` is the sum of that column; the number of pairs is between half of it and all of it, and the exact value needs a new run.
 
