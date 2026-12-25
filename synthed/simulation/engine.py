@@ -140,16 +140,16 @@ class SimulationEngine:
 
         # Named theory attributes (backward compat for auto_bounds + _sim_runner)
         _by_type = {type(t).__name__: t for t in self.theories}
-        self.tinto = _by_type.get("TintoIntegration")
-        self.garrison = _by_type.get("GarrisonCoI")
-        self.sdt = _by_type.get("SDTMotivationDynamics")
-        self.baulke = _by_type.get("BaulkeDropoutPhase")
-        self.epstein_axtell = _by_type.get("EpsteinAxtellPeerInfluence")
         _required = {"TintoIntegration", "GarrisonCoI", "SDTMotivationDynamics",
                       "BaulkeDropoutPhase", "EpsteinAxtellPeerInfluence"}
         _missing = sorted(_required - _by_type.keys())
         if _missing:
             raise RuntimeError(f"discover_theories() missed required theories: {_missing}")
+        self.tinto = _by_type["TintoIntegration"]
+        self.garrison = _by_type["GarrisonCoI"]
+        self.sdt = _by_type["SDTMotivationDynamics"]
+        self.baulke = _by_type["BaulkeDropoutPhase"]
+        self.epstein_axtell = _by_type["EpsteinAxtellPeerInfluence"]
 
         # Engagement-composition theories (not auto-discovered; lack _PHASE_METHODS)
         self.bean_metzner = BeanMetznerPressure()
@@ -282,7 +282,6 @@ class SimulationEngine:
                     competence=student.self_efficacy,
                     relatedness=student.social_integration,
                 ),
-                current_motivation_type=student.motivation_type,
             )
 
         # Apply per-student state overrides (multi-semester carry-over)
@@ -301,10 +300,16 @@ class SimulationEngine:
                         setattr(states[sid], key, value)
 
         known_courses = {course.id for course in self.env.courses}
-        # Record the term-start selection once, after overrides so an explicit
-        # starting course list counts. The active list is copied so a caller's
-        # list is not shared with the state.
-        for state in states.values():
+        for sid, state in states.items():
+            # Withdrawal can precede the first weekly SDT update. Classify
+            # the starting needs unless the caller supplied a starting label.
+            starting_overrides = initial_state_overrides.get(sid) if initial_state_overrides else None
+            if not starting_overrides or "current_motivation_type" not in starting_overrides:
+                state.current_motivation_type = self.sdt.evaluate_motivation_shift(state)
+
+            # Record the term-start selection once, after overrides so an explicit
+            # starting course list counts. The active list is copied so a caller's
+            # list is not shared with the state.
             owner = f"student {state.student_id!r}"
             reject_repeated_ids(state.courses_active, owner)
             unknown = [cid for cid in state.courses_active if cid not in known_courses]
