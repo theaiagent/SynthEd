@@ -530,7 +530,7 @@ report = pipeline.run(n_students=300)
 |-------------|--------|
 | Academic integration | Theory-facing weekly engagement history |
 | Social integration (70% retained) | Memory/event log |
-| Engagement (+0.05, capped at 0.80; values above 0.80 are reduced to 0.80) | Missed assignments streak |
+| Engagement (gains up to 0.05 until it reaches 0.80, unchanged at or above 0.80) | Missed assignments streak |
 | Dropout phase (regressed by 1, minimum 0) | |
 | Cost-benefit (+0.03, clipped to [0.01, 0.95]) | |
 | Prior GPA (60% earned transcript GPA + 40% prior GPA) | |

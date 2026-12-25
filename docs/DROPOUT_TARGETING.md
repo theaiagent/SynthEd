@@ -2,6 +2,11 @@
 
 ## What the calibration estimates
 
+The published curves and holdout measurements predate the change that preserves
+engagement above the recovery cap at semester breaks ([#231](https://github.com/theaiagent/SynthEd/issues/231)).
+Multi-semester results can therefore differ from the figures below. The lookup
+table stays in use pending [remeasurement](https://github.com/theaiagent/SynthEd/issues/142).
+
 `target_dropout_range` describes cumulative dropout at the end of the configured
 run. The mapper estimates a `dropout_base_rate` from simulator measurements for
 that horizon. It does not estimate a real institution's dropout risk.
@@ -206,7 +211,7 @@ divided by the number who entered it. Cumulative dropout counts all departures
 against the original cohort. With permanent dropout, cumulative dropout cannot
 decrease. Conditional rates need not decline.
 
-At default base rate 0.46, seeds 42–46 give:
+In the published measurements at default base rate 0.46, seeds 42–46 gave:
 
 | Semester | Mean cumulative dropout | Cumulative seed SD (percentage points) | Conditional dropout, pooled risk sets |
 |----------|-------------------------|---------------------------------------|--------------------------------------|
