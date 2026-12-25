@@ -33,6 +33,7 @@ dependencies = [
 [project.optional-dependencies]
 llm = ["openai>=3.0.0"]
 dashboard = ["shiny>=1.11.0", "plotly>=7.3.0", "htmltools>=0.7.0"]
+report = ["jinja2>=3.1.6", "plotly>=7.3.0", "playwright>=1.66.0"]
 dev = ["pytest>=9.2.0", "pytest-cov>=7.1.0", "pytest-xdist>=3.9.0", "ruff>=0.17.0"]
 
 [project.urls]

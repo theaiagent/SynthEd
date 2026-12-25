@@ -47,9 +47,10 @@ def _mixed_validation():
 def test_html_reports_assessed_denominator_and_visible_escaped_reason(monkeypatch, lang, label):
     """N/A is separate from failure and its reason remains escaped HTML."""
     pytest.importorskip("jinja2")
+    from synthed.report import generator
     from synthed.report.generator import ReportGenerator
 
-    monkeypatch.setattr(ReportGenerator, "_render_charts", lambda *args: {})
+    monkeypatch.setattr(generator, "_fig_to_b64", lambda fig: "image")
     html = ReportGenerator({"validation": _mixed_validation()}, lang=lang).render_html()
     assert "1 / 2" in html
     assert label in html
