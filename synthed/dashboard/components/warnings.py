@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ...utils.validation import sums_to_one
 from ..config_bridge import check_warning
 
 _OULAD_SUPPORTED_SEMESTERS = 1
@@ -53,6 +54,15 @@ def validate_config(values: dict[str, Any]) -> list[dict[str, str]]:
             "level": "error",
         })
 
+    # Cross-field: pass > grade floor
+    floor_val = values.get("grading_grade_floor", 0.45)
+    if pass_val <= floor_val:
+        issues.append({
+            "field": "pass/grade floor",
+            "message": f"pass_threshold ({pass_val}) must be > grade_floor ({floor_val})",
+            "level": "error",
+        })
+
     # Cross-field: midterm + final = 1.0
     mw = values.get("grading_midterm_weight", 0.4)
     fw = values.get("grading_final_weight", 0.6)
@@ -80,11 +90,10 @@ def validate_config(values: dict[str, Any]) -> list[dict[str, str]]:
     for field_name, label in DISTRIBUTION_FIELDS.items():
         dist = values.get(f"persona_{field_name}")
         if isinstance(dist, dict) and dist:
-            total = sum(dist.values())
-            if abs(total - 1.0) > 0.01:
+            if not sums_to_one(dist.values()):
                 issues.append({
                     "field": label,
-                    "message": f"{label} distribution sums to {total:.2f} (must be 1.0)",
+                    "message": f"{label} distribution sums to {sum(dist.values()):.6g} (must be 1.0)",
                     "level": "error",
                 })
 

@@ -123,16 +123,18 @@ def gender_distribution_chart(
     population_summary: dict,
     lang: str = "en",
 ) -> go.Figure:
-    """Bar chart of gender distribution."""
+    """Bar chart with one bar per gender category of the population."""
     t = TRANSLATIONS.get(lang, TRANSLATIONS["en"])
-    gender_dist = population_summary.get("gender_distribution", {"male": 0.55, "female": 0.45})
-    male_pct = gender_dist.get("male", 0.55)
-    female_pct = gender_dist.get("female", 0.45)
+    shares = population_summary.get("gender_distribution", {})
     n = population_summary.get("total_students", 200)
 
-    labels = [t["male"], t["female"]]
-    counts = [int(round(male_pct * n)), int(round(female_pct * n))]
-    colors = [_INFO, _ERROR]
+    # Fixed order, because the order of the summary's categories varies between runs.
+    known = [label for label in ("male", "female") if label in shares]
+    others = sorted(label for label in shares if label not in known)
+    labels = [t[label] for label in known] + others
+    percentages = [shares[label] for label in known + others]
+    counts = [int(round(share * n)) for share in percentages]
+    colors = [{"male": _INFO, "female": _ERROR}.get(label, _ACCENT) for label in known + others]
 
     fig = go.Figure()
     fig.add_trace(go.Bar(
@@ -140,7 +142,7 @@ def gender_distribution_chart(
         y=counts,
         marker_color=colors,
         opacity=0.85,
-        text=[f"{c} ({p:.0%})" for c, p in zip(counts, [male_pct, female_pct])],
+        text=[f"{c} ({p:.0%})" for c, p in zip(counts, percentages)],
         textposition="auto",
     ))
     fig.update_layout(**_print_layout(

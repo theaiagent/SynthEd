@@ -34,26 +34,26 @@ class TestExamOrder:
         (4, 4), (3, 2), (1, 1), (9, 8),
     ])
     def test_midterm_that_does_not_precede_the_final_is_rejected(self, midterm_week, final_week):
-        engine = _engine(_course("BAD", midterm_week=midterm_week, final_week=final_week))
-        before = engine.rng.bit_generator.state
-
         with pytest.raises(ValueError, match="midterm must come before the final") as raised:
-            _run(engine)
+            _engine(_course("BAD", midterm_week=midterm_week, final_week=final_week))
 
         message = str(raised.value)
         assert "'BAD'" in message
         assert f"midterm_week={midterm_week}" in message
         assert f"final_week={final_week}" in message
-        assert engine.rng.bit_generator.state == before
 
-    def test_course_nobody_takes_is_checked_too(self):
-        engine = _engine(_course("GOOD"), _course("BAD", midterm_week=4))
+    def test_course_nobody_takes_is_checked_again_at_the_run(self):
+        engine = _engine(_course("GOOD"), _course("BAD"))
+        engine.env.courses[1].midterm_week = _TERM_WEEKS
+        before = engine.rng.bit_generator.state
 
         with pytest.raises(ValueError, match="'BAD'"):
             _run(engine, enrolled=1)
 
+        assert engine.rng.bit_generator.state == before
+
     @pytest.mark.parametrize("midterm_week,final_week", [
-        (1, 2), (0, 4), (0, 1), (2, 0), (0, 0), (2, 9), (-1, -3),
+        (1, 2), (0, 4), (0, 1), (2, 0), (0, 0), (2, 9),
     ])
     def test_ordered_exams_and_absent_exams_are_accepted(self, midterm_week, final_week):
         _, states, _ = _run(_engine(
@@ -63,8 +63,9 @@ class TestExamOrder:
         assert states["s"].courses_enrolled == ("A",)
 
     def test_reloaded_configuration_is_checked(self, tmp_path):
-        environment = ODLEnvironment(total_weeks=_TERM_WEEKS, courses=[_course("BAD", midterm_week=4)])
+        environment = ODLEnvironment(total_weeks=_TERM_WEEKS, courses=[_course("BAD")])
         saved = PipelineConfig(environment=environment, output_dir=str(tmp_path / "out")).to_dict()
+        saved["environment"]["courses"][0]["midterm_week"] = _TERM_WEEKS
 
         with pytest.raises(ValueError, match="midterm must come before the final"):
             SynthEdPipeline(config=PipelineConfig.from_dict(saved)).run(n_students=5)
@@ -91,7 +92,9 @@ class TestRepeatedCourseIds:
         assert engine.rng.bit_generator.state == before
 
     def test_multi_semester_run_is_checked(self):
-        runner = MultiSemesterRunner(_engine(_course("A"), _course("A")), n_semesters=2)
+        engine = _engine(_course("A"), _course("B"))
+        engine.env.courses[1].id = "A"
+        runner = MultiSemesterRunner(engine, n_semesters=2)
 
         with pytest.raises(ValueError, match="repeats course id 'A'"):
             runner.run([StudentPersona(id="s")])

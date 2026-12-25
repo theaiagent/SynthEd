@@ -274,7 +274,8 @@ class TestInvalidEnrollmentIsRejected:
         assert detail in message
 
     def test_duplicate_course_id_in_the_environment(self, tmp_path):
-        env = ODLEnvironment(courses=[Course("CS101", "First"), Course("CS101", "Second")])
+        env = ODLEnvironment(courses=[Course("CS101", "First"), Course("CS102", "Second")])
+        env.courses[1].id = "CS101"  # a repeated id is refused at the build
         student = _student()
 
         message = self._assert_rejected(

@@ -112,7 +112,7 @@ class TestEngineStart:
         ]
 
         state = _run_one(courses, overrides={
-            "courses_active": ["LATE", "B", "UNKNOWN", "NO_FINAL", "A"],
+            "courses_active": ["LATE", "B", "NO_FINAL", "A"],
         })
 
         assert state.final_courses_expected == ("A", "B")

@@ -79,7 +79,8 @@ class TestCoursework:
 
     def test_no_component_left_is_none(self):
         assert coursework_total(CourseAssessmentRecord(), GradingConfig()) is None
-        assert coursework_total(_record(), GradingConfig(midterm_components={})) is None
+        assert coursework_total(_record(), GradingConfig(
+            assessment_mode="exam_only", midterm_components={})) is None
 
 
 class TestOneEnrollment:

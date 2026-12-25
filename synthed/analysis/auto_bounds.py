@@ -27,7 +27,7 @@ from dataclasses import fields
 from ..agents.persona import PersonaConfig
 from ..simulation.engine import SimulationEngine
 from ..simulation.environment import ODLEnvironment
-from .parameter_constraints import clip_to_ordered_pairs
+from .parameter_constraints import clip_to_engine_ranges, clip_to_ordered_pairs
 from .sobol_sensitivity import SobolParameter
 from ._sim_runner import MODULE_ALIASES
 
@@ -104,7 +104,9 @@ def auto_bounds(
     constants change. For two engine constants that must stay in order, a range
     that crosses the midpoint of their defaults is cut there, even if the two
     ranges do not overlap. If one of them is excluded, the other is limited by
-    its default. Each change is logged as a warning.
+    its default. The two shock magnitudes are cut only where their ranges overlap,
+    which starts at a margin of 0.54. A range is also cut at the values EngineConfig
+    accepts, so a probability ends at 1. Each change is logged as a warning.
 
     Args:
         config: PersonaConfig to use as center. None = default config.
@@ -134,7 +136,7 @@ def auto_bounds(
             params.extend(_bounds_from_constants(module, alias, margin))
 
     # Exclude first: an excluded pair member is fixed, which changes the limits.
-    return clip_to_ordered_pairs(p for p in params if p.name not in exclude)
+    return clip_to_ordered_pairs(clip_to_engine_ranges(p for p in params if p.name not in exclude))
 
 
 # ─────────────────────────────────────────────

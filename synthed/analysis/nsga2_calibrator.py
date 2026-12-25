@@ -28,7 +28,7 @@ _WORKER_TIMEOUT_S: int = 300
 
 
 class NSGAIICalibrationError(RuntimeError):
-    """Raised when NSGA-II finds no feasible solutions or profile is unknown."""
+    """Raised when NSGA-II has no parameter to vary, finds no feasible solution or gets an unknown profile."""
 
 
 def select_nsga2_parameters(
@@ -147,6 +147,11 @@ class NSGAIICalibrator:
             sobol_rankings = analyzer.rank(dropout_result)
 
         params = select_nsga2_parameters(sobol_rankings, top_n=sobol_top_n, force_include=force_include)
+        if not params:
+            raise NSGAIICalibrationError(
+                "The selection contains no parameter of SOBOL_PARAMETER_SPACE; "
+                "check sobol_rankings, sobol_top_n and force_include"
+            )
         param_names = tuple(p.name for p in params)
         logger.info(
             "Selected %d parameters for NSGA-II: %s",

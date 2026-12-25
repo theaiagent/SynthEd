@@ -7,7 +7,40 @@ Mirrors the class-level ``_UPPERCASE`` constants formerly defined in
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
+from numbers import Integral
+
+from ..utils.validation import is_finite_number
+
+# A probability, a retained fraction and the weekly loss of a tie strength in [0, 1]
+_UNIT_INTERVAL_FIELDS = frozenset({
+    "_EXAM_TAKE_HIGH_ENG_PROB", "_LIVE_EMPLOYED_PENALTY", "_NETWORK_DECAY_RATE",
+})
+# Scale of prior_gpa, which _GPA_SCALE also divides
+_PRIOR_GPA_SCALE = 4.0
+
+
+def engine_field_range(name: str) -> tuple[float, float]:
+    """Smallest and largest value that ``EngineConfig`` accepts for one field."""
+    if name == "_MISSED_IMPACT":  # emotional weight of an event, negative by default
+        return -math.inf, math.inf
+    if name == "_GPA_SCALE":
+        return _PRIOR_GPA_SCALE, _PRIOR_GPA_SCALE
+    return 0.0, 1.0 if name in _UNIT_INTERVAL_FIELDS else math.inf
+
+
+def _check_engine_field(name: str, value: object) -> None:
+    """Raise ValueError unless value is a finite number in the range of the field."""
+    if not is_finite_number(value):
+        raise ValueError(f"{name} must be a finite number, got {value!r}")
+    lowest, highest = engine_field_range(name)
+    if lowest <= value <= highest:
+        return
+    if name == "_GPA_SCALE":
+        raise ValueError(f"{name} must be {_PRIOR_GPA_SCALE}, the scale of prior_gpa, got {value}")
+    if highest == math.inf:
+        raise ValueError(f"{name} must be non-negative, got {value}")
+    raise ValueError(f"{name} must be between {lowest} and {highest}, got {value}")
 
 
 @dataclass(frozen=True)
@@ -47,7 +80,7 @@ class EngineConfig:
     _ASSIGN_READING_WEIGHT: float = 0.15
     _ASSIGN_NOISE_WEIGHT: float = 0.15
     _ASSIGN_NOISE_STD: float = 0.15
-    # Also divides prior_gpa, which is always on 0-4: values other than 4.0 distort that term
+    # Also divides prior_gpa, which is always on 0-4, so no other value is accepted
     _GPA_SCALE: float = 4.0
     _MISSED_IMPACT: float = -0.3
 
@@ -104,6 +137,8 @@ class EngineConfig:
     _COI_DEGREE_CAP: float = 0.03
 
     def __post_init__(self) -> None:
+        for f in fields(self):
+            _check_engine_field(f.name, getattr(self, f.name))
         # Ordering constraints
         if self._ENGAGEMENT_CLIP_LO >= self._ENGAGEMENT_CLIP_HI:
             raise ValueError(
@@ -120,13 +155,8 @@ class EngineConfig:
                 f"_INST_QUALITY_SCALE_LOW ({self._INST_QUALITY_SCALE_LOW}) must be < "
                 f"_INST_QUALITY_SCALE_HIGH ({self._INST_QUALITY_SCALE_HIGH})"
             )
-        # Positive constraints
-        if self._MISSED_STREAK_CAP <= 0:
-            raise ValueError(f"_MISSED_STREAK_CAP must be > 0, got {self._MISSED_STREAK_CAP}")
-        if self._GPA_SCALE <= 0:
-            raise ValueError(f"_GPA_SCALE must be > 0, got {self._GPA_SCALE}")
-        if self._LOGIN_DURATION_MIN < 0:
-            raise ValueError(f"_LOGIN_DURATION_MIN must be positive, got {self._LOGIN_DURATION_MIN}")
+        if not isinstance(self._MISSED_STREAK_CAP, Integral) or self._MISSED_STREAK_CAP < 1:
+            raise ValueError(f"_MISSED_STREAK_CAP must be a positive integer, got {self._MISSED_STREAK_CAP}")
         # Weight sum constraints (assignment quality)
         _assign_sum = (self._ASSIGN_GPA_WEIGHT + self._ASSIGN_ENG_WEIGHT
                        + self._ASSIGN_EFFICACY_WEIGHT + self._ASSIGN_READING_WEIGHT
@@ -148,16 +178,3 @@ class EngineConfig:
             raise ValueError(f"_ASSIGN_NOISE_STD must be > 0, got {self._ASSIGN_NOISE_STD}")
         if self._EXAM_NOISE_STD <= 0:
             raise ValueError(f"_EXAM_NOISE_STD must be > 0, got {self._EXAM_NOISE_STD}")
-        # Non-negative weights
-        _weight_fields = [
-            "_TINTO_ACADEMIC_WEIGHT", "_TINTO_SOCIAL_WEIGHT", "_TINTO_DECAY_BASE",
-            "_MOTIVATION_INTRINSIC_BOOST", "_MOTIVATION_AMOTIVATION_PENALTY",
-            "_TD_EFFECT_FACTOR", "_COI_SOCIAL_WEIGHT", "_COI_COGNITIVE_WEIGHT",
-            "_COI_TEACHING_WEIGHT", "_COI_BASELINE_OFFSET",
-            "_HIGH_QUALITY_BOOST", "_LOW_QUALITY_PENALTY",
-            "_MISSED_STREAK_PENALTY", "_NEUROTICISM_EXAM_FACTOR", "_CB_FEEDBACK_FACTOR",
-        ]
-        for name in _weight_fields:
-            val = getattr(self, name)
-            if val < 0:
-                raise ValueError(f"{name} must be non-negative, got {val}")

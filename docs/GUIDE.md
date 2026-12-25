@@ -185,15 +185,24 @@ Event calendars accept positive integer keys and canonical decimal strings such 
 
 Entries in `scheduled_events` are descriptive labels: they fill the week context's `event` key, which no model component reads, so changing them does not change results. Assignment and exam timing comes from the course definitions. `positive_events` entries do affect students: any non-empty entry slightly raises that week's recovery from academic exhaustion, and entries with a known event name also change engagement, social integration, cost-benefit or teaching presence. The withdrawal-deadline trigger of the Baulke process is computed as `int(total_weeks * 0.70)` (week 9 of 14) and does not follow the `registration_withdrawal_deadline` label, which is in week 10 of the default calendar.
 
-**Term length and courses:** the default course catalogue is a fixed 14-week calendar (midterm in week 7, final in week 14, assignments in weeks 2-13). It is not rescaled when you change `total_weeks`, and no warning is given:
+**Term length and courses:** the default course catalogue is a fixed 14-week calendar (midterm in week 7, final in week 14, assignments in weeks 2-13). It is not rescaled when you change `total_weeks`; exams and assignments after the last week do not take place, and a warning names each such course and week:
 
 - With fewer than 14 weeks no final lies inside the run, so in the `"mixed"` and `"exam_only"` modes the course outcomes of students who do not withdraw stay empty (`final_not_offered`) and the OULAD export stops with a `ValueError`.
 - With more than 14 weeks the additional weeks contain no assignment or exam.
 - With 7 weeks or fewer at most three of the four default positive events remain, because the orientation event shares week 1 with the next event and is replaced by it.
 
-If you change `total_weeks`, supply `courses` whose weeks fit the term. A run stops with a `ValueError` before the first week if a course has its midterm in or after the week of its final, or if a course id occurs twice in `courses` or in a student's starting `courses_active` list. Week `0` means that the course has no such exam. Other week values are not checked: a numeric `midterm_week`, `final_week` or `assignment_weeks` value that matches no week of the simulated term silently removes that assessment, while a string or `None` as `midterm_week` or `final_week` stops the run with a `TypeError`.
+If you change `total_weeks`, supply `courses` whose weeks fit the term. `ODLEnvironment` raises `ValueError` when it is built, also by `PipelineConfig.from_dict()`, if:
 
-`Course.weekly_workload_hours`, `Course.num_assignments` and `Course.difficulty` are descriptive and do not change results; assignment slots come from `assignment_weeks`. An empty `courses` list and an empty dictionary for `positive_events` or `scheduled_events` mean "use the defaults", not "none". For a run without positive events, pass a single entry in a week beyond the simulated term. The `ODLEnvironment` constructor also accepts event weeks of zero or below, but `PipelineConfig.from_dict()` rejects them, so such a configuration can be saved and not reloaded.
+- `total_weeks` is not an integer of at least 1;
+- `midterm_week` or `final_week` is not an integer of at least 0, where week `0` means that the course has no such exam;
+- an entry of `assignment_weeks` is not an integer of at least 1;
+- a course has its midterm in or after the week of its final;
+- a course id occurs twice in `courses`;
+- a week in `scheduled_events` or `positive_events` is not an integer of at least 1.
+
+The same checks run again before the first week, because the fields can be changed after the build. A run also stops there if a student's starting `courses_active` list repeats a course id or names a course that the environment does not have.
+
+`Course.weekly_workload_hours`, `Course.num_assignments` and `Course.difficulty` are descriptive and do not change results; assignment slots come from `assignment_weeks`. For `courses`, `positive_events` and `scheduled_events`, `None` (the default) means "use the defaults". An empty dictionary means "no events", so `positive_events={}` gives a run without positive events. An empty `courses` list is rejected.
 
 ### Theory Protocol (Developer)
 
@@ -302,7 +311,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 | `distribution`, `dist_alpha`, `dist_beta`, `noise_std` | `"beta"`, `5.0`, `3.0`, `0.05` | Used only by the standalone helpers `sample_base_quality()` and `compute_grade()`, which the simulation does not call; changing them has no effect on results |
 | `midterm_weight` | `0.4` | Midterm contribution to the course grade (`"mixed"` mode only) |
 | `final_weight` | `0.6` | Final exam contribution to the course grade (`"mixed"` mode only) |
-| `pass_threshold` | `0.64` | Minimum floor-adjusted grade (0-1) to pass in absolute grading; relative grading uses `relative_cutoff_table` |
+| `pass_threshold` | `0.64` | Minimum floor-adjusted grade (0-1) to pass in absolute grading; must be above `grade_floor`, which every graded enrollment reaches; relative grading uses `relative_cutoff_table` |
 | `distinction_threshold` | `0.73` | Minimum floor-adjusted grade (0-1) for distinction in absolute grading; relative grading uses `relative_cutoff_table` |
 | `relative_cutoff_table` | 8 rows | T-scores (0-100) for a pass and a distinction by class mean, used only with `grading_method="relative"`; see [Relative grading](#relative-grading-curve-based) |
 | `grade_floor` | `0.45` | Floor applied to transcript GPA (not perceived mastery) |
@@ -319,7 +328,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 
 **Midterm requirements:** a midterm requirement is checked only when a midterm rule is configured, that is `exam_eligibility_threshold`, or `dual_hurdle=True` with a `"midterm"` entry in `component_pass_thresholds`. Without one, an `"exam_only"` run grades an enrollment even if no midterm work exists, for example in a course with `midterm_week=0`. `"mixed"` and `"continuous"` grades always use the midterm components: with `missing_policy="redistribute"` and no component score there is no grade and the outcome is `Fail`. With one, the enrollment needs at least one score in a midterm component of positive weight. If there is none, an enrollment that is not withdrawn gets `Fail` under every `missing_policy` (a withdrawn one stays `Withdrawn`), even for a threshold of `0`: missing evidence is not a zero, so `grade_floor` cannot lift it over the threshold. A real score of `0.0` is evidence and is floor-adjusted as usual. A `"final"` hurdle likewise fails an enrollment whose final was offered and not sat.
 
-`component_pass_thresholds` reads only the keys `"midterm"` and `"final"`; any other key is accepted and ignored. Hurdle and eligibility thresholds are not range-checked. They are compared with floor-adjusted scores (`grade_floor + (1 - grade_floor) * raw`), so use values in [0, 1]. A threshold at or below `grade_floor` is met by every enrollment that has a score for that component; one without a score still fails.
+`component_pass_thresholds` takes only the keys `"midterm"` and `"final"`. Hurdle and eligibility thresholds must be in [0, 1] and are compared with floor-adjusted scores (`grade_floor + (1 - grade_floor) * raw`). `GradingConfig` raises `ValueError` for another key or value. A threshold at or below `grade_floor` is met by every enrollment that has a score for that component; one without a score still fails.
 
 ### Course Outcomes
 
@@ -608,6 +617,8 @@ for r in rankings[:20]:
 
 To vary other parameters, pass a non-empty selection as `parameters`. Only `parameters=None` (the default) selects the full default space; an empty tuple or list raises `ValueError` before anything is sampled. `TraitCalibrator` follows the same rule.
 
+`run()` takes a positive integer `n_samples` or your own `sample_matrix`. The matrix needs one column per parameter in the order of `analyzer.parameters`, and `n * (D + 2)` rows for `D` parameters. The whole matrix is checked before the first simulation: another shape, a cell that is not a finite number, or theory limits that are out of order raise `ValueError`.
+
 #### 2. NSGA-II Multi-Objective Calibration
 
 Explores the Pareto front for the dropout and GPA objectives jointly, rather than collapsing them into a single weighted loss. The knee-point is the point selected by the [implemented rule](CALIBRATION_METHODOLOGY.md#strengthening-re-evaluation-and-replication), not a proven optimum.
@@ -632,7 +643,7 @@ print(f"Knee-point dropout error: {result.knee_point.dropout_error:.4f}")
 
 This example reuses the full `rankings` from the Sobol example. Like the CLI, selection excludes fixed `config.*` and `inst.*` candidates and force-includes four grading-related parameters within the 20-parameter budget. Three of them change mean GPA; `grading.pass_threshold` changes only the outcome labels and affects neither objective nor any constraint, so its value in a solution is arbitrary. Truncating the rankings before filtering can leave fewer than 20 parameters. This API example runs one optimizer seed; the CLI also performs Pareto re-evaluation and final validation. For a parallel API run, place the entire analysis entry point under `if __name__ == "__main__":` before increasing `n_workers`; this is required wherever worker processes import the main module: on Windows, on macOS and, since Python 3.14 changed the default start method from `fork` to `forkserver`, on Linux. Without the guard the workers stop with `RuntimeError`. The CLI already supplies this guard.
 
-`NSGAIICalibrator.run()` and the helpers `select_nsga2_parameters()` and `select_top_parameters()` look up ranked names in `SOBOL_PARAMETER_SPACE`. A ranked name outside that space is dropped without a message, and the optimizer uses the built-in bounds, not the bounds that were screened.
+`NSGAIICalibrator.run()` and the helpers `select_nsga2_parameters()` and `select_top_parameters()` look up ranked names in `SOBOL_PARAMETER_SPACE`. A ranked name outside that space is dropped without a message, and the optimizer uses the built-in bounds, not the bounds that were screened. `NSGAIICalibrator.run()` raises `NSGAIICalibrationError` if no parameter is left.
 
 The standard invocation (two optimizer seeds, Pareto re-evaluation and ten-seed validation) is wired up in `run_calibration.py`. Some validation seeds overlap optimization/re-evaluation seeds, so this is not a fully held-out evaluation. Run the configured workflow with:
 
@@ -723,7 +734,9 @@ params = auto_bounds(config=my_config, margin=0.3)
 
 Some engine constants must stay in order: `_ENGAGEMENT_CLIP_LO` < `_ENGAGEMENT_CLIP_HI`, `_LOW_QUALITY_THRESHOLD` < `_HIGH_QUALITY_THRESHOLD` and `_INST_QUALITY_SCALE_LOW` < `_INST_QUALITY_SCALE_HIGH`. Samples are drawn independently, so `auto_bounds()` cuts a range at the midpoint of the two defaults whenever the range crosses that midpoint, even if the two ranges do not overlap, and logs a warning with the old and new range. If one member is excluded, the other is limited by its default. The narrowing is one-sided, so the default is no longer the centre of an affected range. Sensitivity indices then describe the narrowed ranges, not the full margin.
 
-Ranges you supply yourself are never narrowed. `SobolAnalyzer` and `TraitCalibrator` raise `ValueError` during setup, naming both parameters and their ranges, if any combination could break the order; a member you do not sample counts as fixed at its default. They also reject non-finite bounds and a parameter name that occurs more than once.
+Two more cuts are logged in the same way. A range ends where `EngineConfig` stops accepting values, so the exam attendance probability `_EXAM_TAKE_HIGH_ENG_PROB` ends at 1 instead of 1.425 at the default margin. The shock magnitudes `bean._SHOCK_MIN_MAGNITUDE` and `bean._SHOCK_MAX_MAGNITUDE` are cut in the middle of their overlap, which starts at a margin of 0.54.
+
+Ranges you supply yourself are never narrowed. `SobolAnalyzer` and `TraitCalibrator` raise `ValueError` during setup, naming both parameters and their ranges, if any combination could break the order; a member you do not sample counts as fixed at its default. They also reject non-finite bounds, a parameter name that occurs more than once, an engine range that leaves the values `EngineConfig` accepts, and the name of a theory attribute that is not a numeric constant. The order also covers `grading.grade_floor`, which must stay below the pass and distinction thresholds, and the paired theory limits listed under [Parameter Naming Convention](#parameter-naming-convention).
 
 ---
 
@@ -781,7 +794,7 @@ This is schema compatibility. Region/IMD categories, `highest_education` and cli
 
 - **Scores:** `studentAssessment.score` is the floor-adjusted quality times 100, `100 x (grade_floor + (1 - grade_floor) x quality_score)`, rounded to a whole number. This is the scale of `final_result`, `final_gpa` and the GPA calibration target: with the default four-point GPA scale of the engine, a student's mean score divided by 25 is their `final_gpa` up to rounding. The score is calculated from the two-decimal `quality_score` of `interactions.csv`, so it can be reproduced from that file and can differ by one point from the score of the unrounded quality. `extract_targets()` averages per enrollment and the reported `mean_final_gpa` per student, so with several courses the two means differ slightly (2.883, 2.880 and 2.882 against 2.866, 2.864 and 2.864 in default runs with 1,000 students at seeds 42, 7 and 123). No score is below `100 x grade_floor` rounded to a whole number, 45 by default, while OULAD reads a score below 40 as a fail, so do not apply that limit to these scores; use `final_result`. The spread is narrower than on the raw scale by the factor `1 - grade_floor`. The raw value is `quality_score` in `interactions.csv`. Code that calls `OuladExporter` directly passes the run's `grading_config`; without it the default `grade_floor` is used.
 - **Education:** `high_school` becomes `Lower Than A Level`, `associate` becomes `A Level or Equivalent` and `bachelor` becomes `HE Qualification`. The labels keep the model's order of prior education and keep the three levels apart; they do not claim that the qualifications are equivalent. `No Formal quals` and `Post Graduate Qualification` are never written.
-- **Gender:** only the persona label `male` is written as `M`; every other label, including `M`, is written as `F`. Use the labels `male` and `female` when exporting.
+- **Gender:** `male` is written as `M` and `female` as `F`. OULAD has no other value, so `PipelineConfig` raises `ValueError` when `export_oulad=True` and `gender_distribution` gives another label a probability above 0. Without the export other labels are allowed, and the report chart shows every category.
 - **Placeholder columns:** `region` is drawn independently of the student, with weights that have no documented source. `imd_band` is uniform within the bands assigned to the socioeconomic level, uses the label `10-20%` where OULAD writes `10-20`, and is never blank. `date_registration` is uniform from -180 to -11. `num_of_prev_attempts` and `is_banked` are always 0. The age band `55<=` does not occur with the default age range.
 - **Shared random numbers:** the exporter's generator starts from the same state as the persona generator. The first student's region and gender, for example, come from the same random number. Do not analyze `region`, `imd_band` or `date_registration` against persona attributes.
 - **Dates:** only logins have a time within the week. Forum and live-session clicks are dated on the first day of their week, because `studentVle.csv` needs a date. `date_submitted` is the first day of the assessment's week, the same date as in `assessments.csv` (where the final's date is blank), and one day later for a late assignment. As in OULAD, `date_submitted` after `date` therefore means late, and it agrees with `is_late` in `interactions.csv`. The one day is a marker: how many days late a submission is, is not simulated.
@@ -950,7 +963,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 ))
 ```
 
-`EngineConfig` checks only the order of three pairs of constants, the sums of the assignment-quality and exam-quality weights, the upper limit of 1 for the sum of the submission weights, and the sign of some constants. Most other NaN, infinite or out-of-range values are accepted, for example `_EXAM_TAKE_HIGH_ENG_PROB` above 1. `_ENGAGEMENT_CLIP_LO` and `_ENGAGEMENT_CLIP_HI` bound the individual weekly engagement update only: the peer step that follows uses fixed bounds of 0.01 and 0.99, so recorded engagement can lie outside a narrower range set here. The same two constants are also applied to Community of Inquiry social presence after the peer step.
+`EngineConfig` raises `ValueError` for a value that is not a finite number and for a negative value of any constant except `_MISSED_IMPACT`. `_EXAM_TAKE_HIGH_ENG_PROB`, `_LIVE_EMPLOYED_PENALTY` and `_NETWORK_DECAY_RATE` must not exceed 1, `_MISSED_STREAK_CAP` must be a positive integer and `_GPA_SCALE` must be 4.0, the scale of `prior_gpa`. It also checks the order of three pairs of constants, the sums of the assignment-quality and exam-quality weights and the upper limit of 1 for the sum of the submission weights. Other large values are accepted. `_ENGAGEMENT_CLIP_LO` and `_ENGAGEMENT_CLIP_HI` bound the individual weekly engagement update only: the peer step that follows uses fixed bounds of 0.01 and 0.99, so recorded engagement can lie outside a narrower range set here. The same two constants are also applied to Community of Inquiry social presence after the peer step.
 
 ### Parameter Naming Convention
 
@@ -970,6 +983,15 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 | `moore.*` | MooreTransactionalDistance | `moore._STRUCTURE_WEIGHT` |
 | `grading.*` | GradingConfig | `grading.pass_threshold` |
 | `inst.*` | InstitutionalConfig | `inst.technology_quality` |
+
+Theory constants set by name, in a parameter dictionary, a custom range or a sample matrix, are checked before the simulation starts. A value must be a finite Python or numpy number (`bool` does not count), and the name must be a numeric constant, not a method. Paired limits must be in order, where a member that is not set counts at its default:
+
+| Limits | Rule |
+|--------|------|
+| `tinto._ACADEMIC_CLIP_LO` / `_HI`, `tinto._SOCIAL_CLIP_LO` / `_HI`, `kember._CLIP_LO` / `_HI`, `sdt._NEED_CLIP_LO` / `_HI`, `garrison._PRESENCE_CLIP_LO` / `_HI`, `epstein._ENGAGEMENT_CLIP_LO` / `_HI`, `epstein._ENGAGEMENT_CLIP_LO` / `epstein._SOCIAL_CLIP_HI` | lower limit below the upper limit |
+| `bean._SHOCK_MIN_DURATION` / `_MAX_DURATION` (compared as integers), `bean._SHOCK_MIN_MAGNITUDE` / `_MAX_MAGNITUDE` | minimum not above the maximum |
+
+Whether a finite single value makes sense for its constant is not checked. A name with an unknown prefix or an attribute that the module does not have is skipped with a warning.
 
 ---
 
@@ -1066,12 +1088,14 @@ ValueError: employment_rate must be between 0.0 and 1.0, got 1.5
 
 **Error:**
 ```
-ValueError: gender_distribution must sum to 1.0, got 0.9000
+ValueError: gender_distribution must sum to 1.0, got 0.9
 ```
 
-**Context:** Any categorical distribution (gender, motivation, socioeconomic, education, device, goal, learning style) must sum to 1.0. The configuration check accepts a sum within 0.01 of 1, but population generation needs non-negative probabilities that sum to 1 within floating-point accuracy and otherwise stops with numpy's `Probabilities do not sum to 1` or `Probabilities are not non-negative`.
+**Context:** Any categorical distribution (gender, motivation, socioeconomic, education, device, goal, learning style) must sum to 1.0. `PersonaConfig` accepts only what population generation can draw from: probabilities in [0, 1] whose sum differs from 1 by rounding alone, at most about 1.5e-8, the tolerance of numpy's `choice()`. Three categories of 0.333 are rejected; write `1/3`. Values are not rescaled for you.
 
-The category names of the socioeconomic, prior-education and motivation distributions are fixed; another name stops generation with a `KeyError`. Other gender labels are generated, but only `male` and `female` are carried through the OULAD export. `age_range` must be given as (minimum, maximum); a reversed pair is accepted and gives a wrong age distribution. The maximum itself is not reached.
+The category names are fixed for three distributions: `low`, `middle` and `high` (socioeconomic), `high_school`, `associate` and `bachelor` (prior education), and `intrinsic`, `extrinsic` and `amotivation` (motivation). A category may be left out. Gender labels are free unless the OULAD export is on.
+
+`age_range` is (minimum, maximum) with a minimum of at least 18; the maximum itself is not reached. The limit of 18 is a modeling assumption without an external source: the model describes adult learners. The standard deviations `prior_gpa_std`, `digital_literacy_std` and `self_regulation_std` must be finite and not negative.
 
 **Action:**
 ```python

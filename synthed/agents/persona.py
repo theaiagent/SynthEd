@@ -79,6 +79,29 @@ class BigFiveTraits:
 # Referenced by factory.py to compute scaling factors.
 _CALIBRATED_DROPOUT_BASE_RATE: float = 0.46
 
+# The factory gives these categories an effect and has none for any other label.
+SOCIOECONOMIC_LEVELS = ("low", "middle", "high")
+PRIOR_EDUCATION_LEVELS = ("high_school", "associate", "bachelor")
+MOTIVATION_TYPES = ("intrinsic", "extrinsic", "amotivation")
+# Youngest student that a population may contain. Modeling assumption without an external
+# source: the model describes adult learners, and the default age_range starts here.
+_MIN_AGE = 18
+
+
+def _validate_age_range(age_range: object) -> None:
+    """Raise ValueError unless age_range is (minimum, maximum), in order and from _MIN_AGE."""
+    from ..utils.validation import is_finite_number
+    if (
+        not isinstance(age_range, (list, tuple)) or len(age_range) != 2
+        or not all(is_finite_number(age) for age in age_range)
+    ):
+        raise ValueError(f"age_range must be two numbers (minimum, maximum), got {age_range!r}")
+    if not _MIN_AGE <= age_range[0] <= age_range[1]:
+        raise ValueError(
+            f"age_range must satisfy {_MIN_AGE} <= minimum <= maximum, got {age_range!r}"
+        )
+
+
 @dataclass
 class PersonaConfig:
     """Configuration for population-level persona generation."""
@@ -153,7 +176,14 @@ class PersonaConfig:
     generate_names: bool = False
 
     def __post_init__(self):
-        from ..utils.validation import validate_range, validate_probability_distribution
+        from ..utils.validation import (
+            is_finite_number, validate_probability_distribution, validate_range,
+        )
+        _validate_age_range(self.age_range)
+        for name in ("prior_gpa_std", "digital_literacy_std", "self_regulation_std"):
+            value = getattr(self, name)
+            if not is_finite_number(value) or value < 0:
+                raise ValueError(f"{name} must be a finite number >= 0, got {value!r}")
         validate_range(self.employment_rate, 0.0, 1.0, "employment_rate")
         validate_range(self.has_family_rate, 0.0, 1.0, "has_family_rate")
         validate_range(self.financial_stress_mean, 0.0, 1.0, "financial_stress_mean")
@@ -164,9 +194,15 @@ class PersonaConfig:
         validate_range(self.unavoidable_withdrawal_rate, 0.0, 0.05, "unavoidable_withdrawal_rate")
         validate_range(self.disability_rate, 0.0, 1.0, "disability_rate")
         validate_probability_distribution(self.gender_distribution, "gender_distribution")
-        validate_probability_distribution(self.motivation_levels, "motivation_levels")
-        validate_probability_distribution(self.socioeconomic_distribution, "socioeconomic_distribution")
-        validate_probability_distribution(self.prior_education_distribution, "prior_education_distribution")
+        validate_probability_distribution(
+            self.motivation_levels, "motivation_levels", MOTIVATION_TYPES,
+        )
+        validate_probability_distribution(
+            self.socioeconomic_distribution, "socioeconomic_distribution", SOCIOECONOMIC_LEVELS,
+        )
+        validate_probability_distribution(
+            self.prior_education_distribution, "prior_education_distribution", PRIOR_EDUCATION_LEVELS,
+        )
         validate_probability_distribution(self.device_distribution, "device_distribution")
         validate_probability_distribution(self.goal_orientation_distribution, "goal_orientation_distribution")
         validate_probability_distribution(self.learning_style_distribution, "learning_style_distribution")

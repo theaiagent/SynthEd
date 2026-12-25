@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import logging
 import random
-from collections.abc import Iterable
 from typing import Any
 
 import numpy as np
@@ -32,7 +31,7 @@ import numpy as np
 from ..agents.persona import StudentPersona
 from .course_grading import assign_course_outcomes
 from .engine_config import EngineConfig
-from .environment import ODLEnvironment
+from .environment import ODLEnvironment, reject_repeated_ids
 from .grading import GradingConfig
 from .institutional import InstitutionalConfig, scale_by
 from .positive_events import PositiveEventHandler
@@ -89,15 +88,6 @@ def _bounded_minutes(draw: float) -> float:
     """
     minutes = round(float(draw), 1)
     return _MIN_DURATION_MINUTES if minutes <= _MIN_DURATION_MINUTES else minutes
-
-
-def _reject_repeated_ids(course_ids: Iterable[str], owner: str) -> None:
-    """Raise when a course id occurs twice: results are stored once per id."""
-    seen: set[str] = set()
-    for course_id in course_ids:
-        if course_id in seen:
-            raise ValueError(f"{owner} repeats course id {course_id!r}; course ids must be unique")
-        seen.add(course_id)
 
 
 class SimulationEngine:
@@ -256,13 +246,13 @@ class SimulationEngine:
             Tuple of (interaction records, final states, social network).
 
         Raises:
-            ValueError: Before the first week, if a course has its midterm in or
-                after the week of its final, if a course id is repeated in the
-                environment or in a student's starting course list, or if an
+            ValueError: Before the first week, if ``ODLEnvironment.validate()`` rejects
+                the environment, if a student's starting course list repeats a course
+                id or names a course that the environment does not have, or if an
                 override names a field that the engine records itself or a
                 field that was removed from the state.
         """
-        self._validate_courses()
+        self.env.validate()
         weeks = weeks or self.env.total_weeks
         all_records: list[InteractionRecord] = []
         states: dict[str, SimulationState] = {}
@@ -303,11 +293,16 @@ class SimulationEngine:
                     for key, value in overrides.items():
                         setattr(states[sid], key, value)
 
+        known_courses = {course.id for course in self.env.courses}
         # Record the term-start selection once, after overrides so an explicit
         # starting course list counts. The active list is copied so a caller's
         # list is not shared with the state.
         for state in states.values():
-            _reject_repeated_ids(state.courses_active, f"student {state.student_id!r}")
+            owner = f"student {state.student_id!r}"
+            reject_repeated_ids(state.courses_active, owner)
+            unknown = [cid for cid in state.courses_active if cid not in known_courses]
+            if unknown:
+                raise ValueError(f"{owner} starts with courses that the environment does not have: {unknown}")
             state.courses_active = list(state.courses_active)
             state.courses_enrolled = tuple(state.courses_active)
             self._start_final_records(state, weeks)
@@ -377,27 +372,11 @@ class SimulationEngine:
 
         return all_records, states, self.network
 
-    def _validate_courses(self) -> None:
-        """Reject course definitions that cannot give one result per exam and course.
-
-        Week 0 or below means that the course has no such exam, so only two
-        scheduled exams are compared. In a shared week one exam draw would stand
-        for both and the course could never have a final.
-        """
-        _reject_repeated_ids((course.id for course in self.env.courses), "environment")
-        for course in self.env.courses:
-            if course.midterm_week >= 1 and 1 <= course.final_week <= course.midterm_week:
-                raise ValueError(
-                    f"course {course.id!r}: the midterm must come before the final, got "
-                    f"midterm_week={course.midterm_week} and final_week={course.final_week}"
-                )
-
     def _start_final_records(self, state: SimulationState, weeks: int) -> None:
         """Record which finals the horizon expects.
 
         The per-course scores start empty because callers cannot supply them,
-        so no final from an earlier term reaches this one. Enrolled ids unknown to the environment have no
-        final and are not expected.
+        so no final from an earlier term reaches this one.
         """
         state.final_courses_expected = tuple(
             course.id for course in self.env.courses
@@ -407,9 +386,7 @@ class SimulationEngine:
     def _start_course_records(self, state: SimulationState, weeks: int) -> None:
         """Give every enrolled course an empty assessment record for this term.
 
-        Built from scratch so that no score from an earlier term reaches this
-        one. Enrolled ids unknown to the environment get no record, as they
-        have no assessments.
+        Built from scratch so that no score from an earlier term reaches this one.
         """
         state.course_records = {
             course.id: CourseAssessmentRecord(

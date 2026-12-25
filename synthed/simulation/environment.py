@@ -9,7 +9,11 @@ This is the "TinyWorld" equivalent for educational simulation.
 from __future__ import annotations
 
 import datetime
+import logging
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+
+logger = logging.getLogger(__name__)
 
 
 def _default_semester_name() -> str:
@@ -44,6 +48,37 @@ class Course:
     instructor_responsiveness: float = 0.5  # 0-1; speed/quality of instructor replies
 
 
+def reject_repeated_ids(course_ids: Iterable[str], owner: str) -> None:
+    """Raise when a course id occurs twice: results are stored once per id."""
+    seen: set[str] = set()
+    for course_id in course_ids:
+        if course_id in seen:
+            raise ValueError(f"{owner} repeats course id {course_id!r}; course ids must be unique")
+        seen.add(course_id)
+
+
+def _check_week(week: object, name: str, first: int) -> None:
+    """Raise ValueError unless week is an integer of at least ``first``."""
+    if type(week) is not int or week < first:
+        raise ValueError(f"{name} must be an integer of at least {first}, got {week!r}")
+
+
+def _check_course_weeks(course: Course) -> None:
+    """Raise ValueError for a week that cannot occur or an exam order without a final."""
+    owner = f"course {course.id!r}"
+    _check_week(course.midterm_week, f"{owner}: midterm_week", first=0)
+    _check_week(course.final_week, f"{owner}: final_week", first=0)
+    if not isinstance(course.assignment_weeks, (list, tuple)):
+        raise ValueError(f"{owner}: assignment_weeks must be a list, got {course.assignment_weeks!r}")
+    for week in course.assignment_weeks:
+        _check_week(week, f"{owner}: assignment_weeks", first=1)
+    if course.midterm_week >= 1 and 1 <= course.final_week <= course.midterm_week:
+        raise ValueError(
+            f"{owner}: the midterm must come before the final, got "
+            f"midterm_week={course.midterm_week} and final_week={course.final_week}"
+        )
+
+
 @dataclass
 class ODLEnvironment:
     """
@@ -52,31 +87,73 @@ class ODLEnvironment:
     Defines the temporal structure (weeks), available courses,
     interaction channels, and event schedule.
 
+    ``None`` for ``courses`` or an event calendar means "use the defaults". An empty
+    calendar means "no events"; an empty course list is rejected.
+
     The default courses are a fixed 14-week calendar and are not rescaled with
-    ``total_weeks``: supply courses that fit another term length, because without a final
-    inside the term, modes that require one grade every remaining student ``Fail``.
-    Weeks outside the term are not reported, but ``SimulationEngine.run()`` rejects a
-    midterm that does not come before the final, and a repeated course id.
+    ``total_weeks``: supply courses that fit another term length, because a course
+    whose final is not inside the term has no outcome in modes that require one.
+    Exam and assignment weeks after the term are logged as a warning, not rejected.
+
+    Raises:
+        ValueError: If :meth:`validate` finds invalid weeks or course ids. The engine
+            repeats that check when a run starts, because the fields can be changed.
     """
     semester_name: str = field(default_factory=_default_semester_name)
     total_weeks: int = 14
-    courses: list[Course] = field(default_factory=list)
+    courses: list[Course] | None = None
 
-    # An empty courses list or an empty event dict means "use the defaults", not "none".
     # Events that occur at specific weeks (week -> event description)
-    scheduled_events: dict[int, str] = field(default_factory=dict)
+    scheduled_events: dict[int, str] | None = None
 
     # Positive events that counter negative environmental pressure
-    positive_events: dict[int, str] = field(default_factory=dict)
+    positive_events: dict[int, str] | None = None
 
     def __post_init__(self):
-        if not self.courses:
+        _check_week(self.total_weeks, "total_weeks", first=1)
+        if self.courses is None:
             self.courses = self._default_courses()
-        if not self.scheduled_events:
+        if self.scheduled_events is None:
             self.scheduled_events = self._default_events()
-        if not self.positive_events:
+        if self.positive_events is None:
             self.positive_events = self._default_positive_events()
+        self.validate()
+        self._warn_about_weeks_after_the_term()
         self._course_index: dict[str, Course] = {c.id: c for c in self.courses}
+
+    def validate(self) -> None:
+        """Raise ``ValueError`` for weeks or course ids that a run cannot use.
+
+        Weeks are integers. An exam week of 0 means that the course has no such exam;
+        ``total_weeks``, assignment weeks and event weeks start at 1. A midterm comes
+        before the final: in a shared week one exam draw would stand for both and the
+        course could never have a final.
+        """
+        _check_week(self.total_weeks, "total_weeks", first=1)
+        if not self.courses:
+            raise ValueError("courses must not be empty; use None for the default courses")
+        reject_repeated_ids((course.id for course in self.courses), "environment")
+        for course in self.courses:
+            _check_course_weeks(course)
+        for name in ("scheduled_events", "positive_events"):
+            for week in getattr(self, name):
+                _check_week(week, name, first=1)
+
+    def _warn_about_weeks_after_the_term(self) -> None:
+        """Report exams and assignments that a full run never reaches."""
+        for course in self.courses:
+            late = []
+            for name in ("midterm_week", "final_week"):
+                if getattr(course, name) > self.total_weeks:
+                    late.append(f"{name}={getattr(course, name)}")
+            weeks = [week for week in course.assignment_weeks if week > self.total_weeks]
+            if weeks:
+                late.append(f"assignment_weeks={weeks}")
+            if late:
+                logger.warning(
+                    "course %r: %s after the last week of the term (%d); "
+                    "they do not take place", course.id, ", ".join(late), self.total_weeks,
+                )
 
     def _default_courses(self) -> list[Course]:
         """Generate a default set of ODL courses."""

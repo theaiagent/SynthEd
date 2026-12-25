@@ -23,8 +23,9 @@ from SALib.sample import sobol as sobol_sample
 
 from ..agents.persona import PersonaConfig
 from ..simulation.institutional import InstitutionalConfig
+from ..utils.validation import is_finite_number
 from ._sim_runner import MODULE_ALIASES, run_simulation_with_overrides
-from .parameter_constraints import validate_parameter_domain
+from .parameter_constraints import validate_parameter_domain, validate_theory_values
 
 logger = logging.getLogger(__name__)
 
@@ -182,8 +183,10 @@ SOBOL_PARAMETER_SPACE: tuple[SobolParameter, ...] = (
     SobolParameter("engine._ASSIGN_SUBMIT_BASE", 0.15, 0.50, "Base assignment submission probability"),
 
     # ── GradingConfig (Phase 5) ──
+    # The pass threshold starts just above the highest grade floor, because
+    # GradingConfig rejects a pass threshold that every graded enrollment reaches.
     SobolParameter("grading.grade_floor", 0.30, 0.55, "Structural grade floor (partial credit)"),
-    SobolParameter("grading.pass_threshold", 0.50, 0.72, "Pass/fail classification threshold (transcript scale)"),
+    SobolParameter("grading.pass_threshold", 0.551, 0.72, "Pass/fail classification threshold (transcript scale)"),
     SobolParameter("grading.distinction_threshold", 0.65, 0.85, "Distinction classification threshold (transcript scale)"),
     SobolParameter("grading.late_penalty", 0.00, 0.15, "Quality penalty for late assignment submission"),
 
@@ -455,6 +458,8 @@ class SobolAnalyzer:
         With calc_second_order=False, total = n_samples * (D + 2).
         Default: 128 * (68 + 2) = 8,960 simulations.
         """
+        if type(n_samples) is not int or n_samples < 1:
+            raise ValueError(f"n_samples must be a positive integer, got {n_samples!r}")
         return sobol_sample.sample(self._problem, n_samples, calc_second_order=False)
 
     def run(
@@ -467,19 +472,27 @@ class SobolAnalyzer:
 
         Args:
             n_samples: Base sample count for Sobol (total = n*(D+2)).
-            sample_matrix: Pre-generated sample matrix (overrides n_samples).
+            sample_matrix: Pre-generated sample matrix (overrides n_samples), with one
+                column per parameter and a multiple of D + 2 rows.
 
         Returns:
             List of SobolResult for each output metric:
             [dropout_rate, mean_engagement, mean_gpa].
 
         Raises:
+            ValueError: Before the first simulation, if ``n_samples`` is not a positive
+                integer or the sample matrix has another shape, a cell that is not a
+                finite number, or theory limits that are out of order.
             InvalidSobolMetricError: If any metric is missing, non-finite or
                 constant over all rows or over the base (A and B) rows, or
                 any computed index is non-finite.
                 Every metric is checked before the first one is analysed.
         """
-        samples = sample_matrix if sample_matrix is not None else self.generate_samples(n_samples)
+        if sample_matrix is None:
+            samples = self.generate_samples(n_samples)
+        else:
+            samples = np.asarray(sample_matrix)
+            self._validate_sample_matrix(samples)
         n_total = len(samples)
         logger.info(
             "Sobol analysis: %d parameters, %d simulations (N=%d)",
@@ -498,6 +511,28 @@ class SobolAnalyzer:
             self._analyze_metric(metric, values, n_total)
             for metric, values in metric_values.items()
         ]
+
+    def _validate_sample_matrix(self, samples: np.ndarray) -> None:
+        """Raise ``ValueError`` unless every row is a complete sample of the design."""
+        n_parameters = self._problem["num_vars"]
+        rows_per_sample = n_parameters + _BASE_ROWS_PER_SAMPLE
+        if (
+            samples.ndim != 2 or samples.shape[1] != n_parameters
+            or len(samples) == 0 or len(samples) % rows_per_sample != 0
+        ):
+            raise ValueError(
+                f"sample_matrix must have shape (n * {rows_per_sample}, {n_parameters}) "
+                f"with n >= 1, got {samples.shape}"
+            )
+        for i, row in enumerate(samples):
+            overrides = dict(zip(self._problem["names"], row))
+            try:
+                for name, value in overrides.items():
+                    if not is_finite_number(value):
+                        raise ValueError(f"{name} must be a finite number, got {value!r}")
+                validate_theory_values(overrides)
+            except ValueError as exc:
+                raise ValueError(f"sample_matrix row {i}: {exc}") from exc
 
     def _analyze_metric(self, metric: str, values: np.ndarray, n_total: int) -> SobolResult:
         """Compute the Sobol indices of one validated metric."""
