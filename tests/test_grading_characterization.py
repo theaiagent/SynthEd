@@ -205,9 +205,9 @@ _EXPECTED = [
     ("seven_weeks", 42, "--- ---- -- -- ---- - ---- -- -- ---- ---- --- - ---- - WWW -- --- ---- --", ()),
     ("seven_weeks", 7, "--- -- ---- ---- WWWW - - -- --- ---- --- - --- --- WWWW --- --- WWW --- --", ()),
     ("seven_weeks", 123, "---- ---- ---- --- --- --- - ---- -- - ---- -- --- ---- -- - - ---- --- ---", ()),
-    ("two_semesters", 42, "WWW WWWW WW WW WWWW F WWWW FF FF PPFF WWWW WWW F WWWW W WWW FD FFP WWWW FF", (
-        0.3401494298789214, 0.46242945551276116, 0.4819668609439023, 0.644688013918323,
-        0.46218862508401526, 0.27187955459971297,
+    ("two_semesters", 42, "WWW WWWW WW WW WWWW F FFFF FF DP FFFF WWWW WWW F WWWW W WWW DD FFF WWWW FF", (
+        0.2869002023356694, 0.5213439684329313, 0.44070843660073006, 0.32455976684137877,
+        0.6006264109367875, 0.5579725768786054,
     )),
     ("two_semesters", 7, "FFF FF WWWW WWWW WWWW F F FF WWW WWWW FFF W WWW WWW WWWW FFF FFF WWW WWW WW", (
         0.33060728399027617, 0.29953054495160475, 0.30270990437076883, 0.3394040632519493,

@@ -261,9 +261,12 @@ class TestPriorGPABlend:
     @pytest.mark.parametrize("engagement,recovery,cap,expected", [
         (0.10, 0.05, 0.80, 0.15), (0.10, 0.60, 0.80, 0.70),
         (0.75, 0.10, 0.80, 0.80),
+        (0.80, 0.05, 0.80, 0.80),
+        (0.85, 0.05, 0.80, 0.85),
+        (0.70, 0.00, 0.60, 0.70),
     ])
     def test_recovered_engagement_reaches_engine_state(self, monkeypatch, engagement, recovery, cap, expected):
-        """Persona recomputation must not overwrite configured break recovery."""
+        """Recovery reaches the engine and leaves engagement at or above the cap intact."""
         from synthed.simulation.social_network import SocialNetwork
         from synthed.simulation.state import SimulationState
 

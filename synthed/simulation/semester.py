@@ -54,7 +54,7 @@ class SemesterCarryOverConfig:
     # Engagement: small positive recovery during break
     engagement_recovery: float = 0.05
 
-    # Upper limit for engagement at re-entry. A student already above it is lowered to it
+    # Limit the gain from recovery without cutting engagement already above the cap.
     engagement_recovery_cap: float = 0.80
 
     # Social integration retention factor (assumption: connections fade without contact)
@@ -458,7 +458,7 @@ def _build_state_overrides(
         # engagement into the simulation state after that initialization.
         "current_engagement": float(np.clip(
             state.current_engagement + config.engagement_recovery,
-            0.01, config.engagement_recovery_cap,
+            0.01, max(config.engagement_recovery_cap, state.current_engagement),
         )),
         "dropout_phase": new_dropout_phase,
         "has_dropped_out": False,
