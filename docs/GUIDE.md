@@ -476,7 +476,9 @@ sizes are flagged with low coverage confidence because peer interactions can cha
 Seed variation also affects observed results; targeting is not a guarantee.
 Targets that map to a base rate between 0.010 and 0.025 tend to come out below the
 midpoint, because the individual risk floor makes `dropout_base_rate` inactive below
-about 0.014; see [what the calibration estimates](DROPOUT_TARGETING.md#what-the-calibration-estimates).
+about 0.014. The report flags a unique interpolation between 0.010 and 0.025 with
+`mapping_status=risk_floor_interpolation` and `confidence=low`. See
+[what the calibration estimates](DROPOUT_TARGETING.md#what-the-calibration-estimates).
 
 | Duration | Archived cumulative dropout, no targeting | Archived mean dropout with a 30–45% target |
 |----------|------------------------------------------|----------------------------------|
