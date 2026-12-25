@@ -595,6 +595,39 @@ class TestSobolStageFailure:
 
 
 class TestReevaluatePareto:
+    def test_filtered_front_and_knee_use_errors_after_averaging(self, monkeypatch):
+        from synthed.benchmarks.profiles import PROFILES
+
+        target = PROFILES["default"].reference_stats
+        front = tuple(
+            ParetoSolution(
+                params={"grading.grade_floor": floor},
+                dropout_error=dropout_error, gpa_error=gpa_error,
+                achieved_dropout=0.35, achieved_gpa=2.5, achieved_engagement=0.5,
+            )
+            for floor, dropout_error, gpa_error in (
+                (0.4, 0.01, 0.03), (0.45, 0.02, 0.02), (0.5, 0.03, 0.01),
+            )
+        )
+
+        def simulate(*, overrides, seed, **kwargs):
+            # Only the middle candidate hits both targets after averaging.
+            floor = overrides["grading.grade_floor"]
+            shift = 0.125 if seed == 42 else -0.125
+            return {
+                "dropout_rate": target.dropout_rate + (0.0625 if floor == 0.4 else shift),
+                "mean_gpa": target.gpa_mean + (0.0625 if floor == 0.5 else shift),
+                "mean_engagement": 0.5,
+            }
+
+        monkeypatch.setattr("synthed.analysis.nsga2_calibrator.run_simulation_with_overrides", simulate)
+        result = NSGAIICalibrator().reevaluate_pareto_front(front, "default", seeds=(42, 7))
+        assert result.n_evaluations == 6
+        assert result.pareto_front == (result.knee_point,)
+        assert result.knee_point.params == front[1].params
+        assert result.knee_point.dropout_error == pytest.approx(0)
+        assert result.knee_point.gpa_error == pytest.approx(0)
+
     @pytest.mark.slow
     def test_reevaluate_returns_new_pareto_result(self):
         cal = NSGAIICalibrator(n_students=30, seed=42)
