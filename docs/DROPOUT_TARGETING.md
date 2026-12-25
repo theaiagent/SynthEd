@@ -35,14 +35,15 @@ about 0.014 (the exact value depends on the cohort), so the parameter has no eff
 there. The map still interpolates linearly between the measured points 0.010 and
 0.025. Targets mapped into this segment therefore tend to come out below the
 requested midpoint, although they are reported as `interpolated` with high coverage.
-Example: the target (0.30, 0.45) over four semesters maps to a base rate of 0.0186.
-With 500 students it gave 0.318, 0.310 and 0.354 at seeds 42, 7 and 123 (mean 0.327)
-against the midpoint 0.375; the archived mean at the held-out seeds 47–51 is 0.350.
-All of these lie inside the requested range. Part of the difference is variation
-between seeds and the seeds used for the curve.
+Example: the target (0.25, 0.35) over four semesters maps to a base rate of 0.0176.
+With 500 students it gave 0.274, 0.228 and 0.270 at seeds 42, 7 and 123 (mean 0.257)
+against the midpoint 0.300; one of the three runs lies below the requested range.
+Part of the difference is variation between seeds and the seeds used for the curve.
 
 Interpolation connects adjacent **base-rate** measurements. Monte Carlo noise
-can produce reversals or flat segments. When several segments match the target,
+can produce reversals or flat segments. The current curves have five reversed adjacent
+pairs, all smaller than one percentage point: 0.7–0.8 and 0.9–0.95 for two semesters,
+0.46–0.5 and 0.9–0.95 for three, and 0.8–0.9 for four. When several segments match the target,
 the report exposes the candidate base rates and `mapping_status=multiple_matches`;
 the lowest candidate is chosen deterministically. For a flat segment, its reported
 endpoints represent an interval of matching parameters. Outside the measured mean range,
@@ -111,16 +112,19 @@ python scripts/measure_dropout_horizons.py --output output/dropout-horizons.json
 The committed [raw measurements](measurements/dropout-horizons.json) contain all
 75 runs, semester risk-set sizes, dropout counts, validation summaries, dependency
 versions, resolved default settings and generating-source hashes. The Git revision
-identifies the base checkout; the hashes identify the Python files used while the
-fixes were uncommitted. Each four-semester run supplies its earlier prefixes;
+and the hashes identify the Python files used. Each four-semester run supplies its earlier prefixes;
 regression tests compare those prefixes with standalone shorter runs.
 
-These curves were re-measured after restricting exhaustion workload to enrolled
-courses and limiting Kember's missed-assignment charge to weeks with a new miss.
-The generating hash for `calibration.py` records the preceding lookup
-table: this untargeted sweep does not consume it. The 60 current lookup values
-are then derived from the saved counts; the holdout artifact fingerprints that
-updated table. Historical pre-fix measurements remain in Git and the
+These curves were re-measured after the Community of Inquiry changes of the
+engagement term, of the semester break and of the weekly decay, and after `base_dropout_risk` was held at
+its first-semester value (Python 3.14.6, numpy 2.5.5, scipy 1.18.1). The recorded
+revisions are commits of the branch on which the change was developed and are not
+part of the repository history after the merge; only the source hashes identify the files.
+The curve was written once more after a correction of the carry-over limits; all 75
+runs were unchanged. The generating hash for `calibration.py` therefore records the
+current lookup table, which this untargeted sweep does not consume. The 60 lookup
+values equal the means of the saved counts; the holdout artifact fingerprints the
+same table. Historical pre-fix measurements remain in Git and the
 [workload](LONG_HORIZON_DIAGNOSIS.md#enrolled-assignment-workload-correction) and
 [Kember event](LONG_HORIZON_DIAGNOSIS.md#kember-missed-assignment-event-correction)
 comparisons.
@@ -136,23 +140,10 @@ not the atomic replacement used by
 the diagnosis/comparison scripts. A readable partial file is not proof of a
 finished sweep.
 
-The holdout's `curve_sha256` matches the curve file bytes only in a checkout with
-CRLF line endings:
-`002781cb012e4a9b2e6c97cbe7780b9e48ebc680f96b8f69a0b5f9dac824b732`.
-With LF line endings the same content hashes to
-`c84d0f2a7b34db83b763e915e98a4f736d47d1ee5658281735d084ecc10da1b9`.
-Its recorded `synthed/calibration.py` hash likewise matches the current mapper only
-with CRLF line endings; with LF line endings the mapper hashes to
-`2a441828bb689e2fbd2f68da544d357206958ac58f43abaf39fcef885cba1bdc`.
-However, its recorded Kember source hash
-`4682f48534e17bf70eb11f426a1923bb65ffa078e85fb29fd0c34147a1535929`
-differs from source revision `7636677`'s audited checkout byte hash
-`6a6ea9d35ff8da953391cf74f853108568ee4fa4653836ead97b94ece5204719`,
-including after LF/CRLF normalization. Thus the tables are verified archived
-measurements supporting the shipped lookup values, not a verified byte-identical
-rerun of all current production source. The recorded base revision `7ebc22c`
-alone cannot recover the then-uncommitted generating Kember file. This source
-provenance gap remains; the measurements were not regenerated for a prose edit.
+Both files were written in a checkout with LF line endings. The holdout's
+`curve_sha256` matches the committed curve file, and its recorded source hashes,
+`synthed/calibration.py` included, match the files of the revision that added it.
+A checkout that converts line endings to CRLF gives other hashes for the same content.
 
 Validation is run on each completed four-semester cohort, using complete observed
 histories and the explicit 56-week horizon. Histories are not padded after dropout
@@ -181,9 +172,9 @@ disjointness from the curve seeds. The archived sets 42–46 and 47–51 are dis
 
 | Semesters | Estimated base rate | Mean dropout | Seed SD (percentage points) | Observed seed range |
 |-----------|---------------------|--------------|----------------------------|---------------------|
-| 1 | 0.561667 | 36.88% | 3.50 | 31.2–40.2% |
-| 2 | 0.099919 | 36.80% | 1.89 | 34.4–39.4% |
-| 4 | 0.018592 | 34.96% | 3.15 | 30.4–38.2% |
+| 1 | 0.597656 | 35.12% | 3.25 | 30.0–38.4% |
+| 2 | 0.133032 | 38.64% | 3.97 | 32.2–42.0% |
+| 4 | 0.034775 | 37.96% | 3.06 | 32.8–40.2% |
 
 All 15 runs met the requested range, and all three horizon means are inside it. The
 holdout was not used to retune the lookup table. This checks one target and default
@@ -193,7 +184,7 @@ independent Bernoulli observations. Re-measure after model or RNG changes.
 
 The displayed seed SDs use the sample denominator **k−1** with k=5. The
 three-semester curve is measured, but the saved independent-seed targeting
-check covers only 1, 2 and 4 semesters. All 15 holdout runs execute 22 validation
+check covers only 1, 2 and 4 semesters. All 15 holdout runs assess 22 validation
 checks; their pass counts range from **18 to 20**, so target attainment does
 not mean every validation check passed. These artifacts preserve validation
 summaries, not the individual coefficients or checks needed to audit each failure.
@@ -209,10 +200,10 @@ At default base rate 0.46, seeds 42–46 give:
 
 | Semester | Mean cumulative dropout | Cumulative seed SD (percentage points) | Conditional dropout, pooled risk sets |
 |----------|-------------------------|---------------------------------------|--------------------------------------|
-| 1 | 35.60% | 2.87 | 35.60% |
-| 2 | 63.48% | 2.97 | 43.29% |
-| 3 | 80.28% | 2.89 | 46.00% |
-| 4 | 88.60% | 1.62 | 42.19% |
+| 1 | 33.76% | 2.67 | 33.76% |
+| 2 | 57.16% | 3.05 | 35.33% |
+| 3 | 69.92% | 2.76 | 29.79% |
+| 4 | 77.36% | 2.65 | 24.73% |
 
 These high default rates remain a modeling limitation, not an externally validated
 retention curve. The changes repair known implementation problems: UUID-dependent
@@ -220,7 +211,16 @@ peer sampling, overwritten break engagement recovery, lost raw mastery
 accumulators, exhaustion load from unenrolled courses, and repeated Kember
 missed-event charges in weeks without a new miss. The last correction preserves
 the existing streak threshold, graded-item precedence and ongoing cost-benefit
-feedback. These fixes do not impose a decreasing hazard or retune theory coefficients
+feedback. Later, the semester break stopped lowering the Community of Inquiry
+presences of every continuing student below a new student's values, cognitive
+presence stopped decaying in weeks with coursework or a forum post, and
+`base_dropout_risk` stopped changing with the integration and cost-benefit values
+carried between semesters, and the Community of Inquiry term of the engagement
+update became zero at a new student's default presences;
+before these four changes the four values were 35.60%, 63.48%, 80.28% and 88.60%.
+The retention shares of the break, and the rules by which cost-benefit, engagement
+and the dropout phase are carried, remain model choices without an empirical
+source. These fixes do not impose a decreasing hazard or retune theory coefficients
 to obtain an attractive curve. Real institutional cohort data and a justified
 calibration objective are needed before making such claims.
 

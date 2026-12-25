@@ -90,7 +90,7 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 | 3 | **Kember's Process Model** (1989) | Distance education | Dynamic `perceived_cost_benefit` recalculated on graded items, exam weeks or persistent missed streaks. The missed-event penalty additionally requires a new miss that week; existing cost-benefit effects persist. Every assignment and exam score of the week enters the quality term, including a score of 0. |
 | 4 | **Moore's Transactional Distance** (1993) | Distance education | Course structure and dialogue interact with learner autonomy. |
 | 5 | **Self-Determination Theory** (Deci & Ryan, 1985) | Psychology | Intrinsic/extrinsic motivation and amotivation predict persistence. |
-| 6 | **Community of Inquiry** (Garrison et al., 2000) | Online learning | Three presences (social, cognitive, teaching) co-evolve with Tinto's integration. |
+| 6 | **Community of Inquiry** (Garrison et al., 2000) | Online learning | Three presences (social, cognitive, teaching) co-evolve with Tinto's integration. Cognitive presence decays only in a week without an assignment, an exam and a forum post. The engagement term is zero at a new student's default presences, and over a semester break the presences move back toward those values. |
 | 7 | **Rovai's Persistence Model** (2003) | Online/distance learning | Student skills such as computing and time management, and the grouping of attributes into factor clusters. Self-regulation and the engagement floor are SynthEd constructs motivated by this model, which does not list self-regulation as a component. |
 | 8 | **Baulke et al. Phase Model** (2022) | Psychology | SynthEd implements states 0-5: baseline -> non-fit perception -> thoughts -> deliberation -> info search -> decision, with recovery transitions before the final decision. Phase thresholds modulated by `support_services_quality` via `scale_by()`. |
 | 9 | **Epstein & Axtell ABSS** (1996) | Computational social science | Bottom-up agent-based approach. The peer network, engagement contagion and dropout contagion are SynthEd constructs motivated by it, not rules taken from the book. |
@@ -237,7 +237,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2910 pytest tests across 92 files
+├── tests/                       # 2962 pytest tests across 93 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -302,7 +302,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2910 pytest tests across 92 files:
+2962 pytest tests across 93 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -314,6 +314,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
 | `test_cli_summary.py` | 21 | The command-line summary reports the number of exported files as files |
+| `test_coi_dynamics.py` | 52 | Community of Inquiry dynamics within a term and across the semester break |
 | `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |
 | `test_continuous_grading.py` | 28 | Continuous grading gives each course its full weighted component aggregate |

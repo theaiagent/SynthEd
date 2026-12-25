@@ -31,6 +31,7 @@ from __future__ import annotations
 
 from uuid_utils import uuid7
 from dataclasses import dataclass, field, asdict
+from numbers import Real
 
 # Lowest intensity the factory gives an employed student, and lowest level it gives
 # a student with family responsibilities; a student without either has 0. These
@@ -318,6 +319,12 @@ class StudentPersona:
     # ── LLM-generated backstory (optional) ──
     backstory: str = ""
 
+    # Set at a semester break: base_dropout_risk keeps this value instead of being
+    # recomputed from the carried integration values. None = compute from the traits.
+    # While it is set, later changes of the traits or of _dropout_risk_scale do not
+    # change base_dropout_risk.
+    _held_dropout_risk: float | None = None
+
     def __post_init__(self):
         self._calculate_derived_attributes()
 
@@ -418,6 +425,14 @@ class StudentPersona:
         self.base_dropout_risk = min(max(
             raw_risk * self._dropout_risk_scale, 0.02
         ), 0.90)
+        held = self._held_dropout_risk
+        if held is not None:
+            if (isinstance(held, bool) or not isinstance(held, Real)
+                    or not 0.02 <= held <= 0.90):
+                raise ValueError(
+                    f"_held_dropout_risk must be a number between 0.02 and 0.90, got {held!r}"
+                )
+            self.base_dropout_risk = float(held)
 
     @staticmethod
     def _level(value: float) -> str:

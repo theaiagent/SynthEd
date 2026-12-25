@@ -11,6 +11,11 @@ associated with an anchor, but the cited works do not state these rules:
 - Gonzalez et al. (2025): Exhaustion partially recovers during inter-semester gaps
 - Kember (1989): Cost-benefit perception receives small positive adjustment
 - Bäulke et al.: Dropout phase regresses by one step during the break
+- Garrison et al. (2000): each presence keeps a share of its distance from the value
+  a new student starts with, so a returning student is not placed below a new one
+  without a reason in the student's own history
+- base_dropout_risk keeps its first-term value: the erosion of integration already
+  acts through the carried state and is not counted a second time in the final step
 - Epstein & Axtell (1996): Peer links weaken over the break by a fixed amount;
   with default settings this removed every link in measured runs (see network_link_decay)
 """
@@ -19,6 +24,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, replace
+from numbers import Real
 from typing import Any
 
 import numpy as np
@@ -74,6 +80,21 @@ class SemesterCarryOverConfig:
 
     # Bean & Metzner: coping skill retention across semester break
     coping_retention: float = 0.70
+
+    # Community of Inquiry: share of each presence's distance from the value of a new
+    # student that is kept over the break (0 = restart at that value, 1 = carried
+    # unchanged). Assumptions. Earlier versions multiplied the presences themselves
+    # by these numbers, which moved them toward zero
+    coi_social_retention: float = 0.60
+    coi_cognitive_retention: float = 0.70
+    coi_teaching_retention: float = 0.80
+
+    def __post_init__(self) -> None:
+        for name in ("coi_social_retention", "coi_cognitive_retention", "coi_teaching_retention"):
+            value = getattr(self, name)
+            if (isinstance(value, bool) or not isinstance(value, Real)
+                    or not 0.0 <= value <= 1.0):
+                raise ValueError(f"{name} must be a number between 0 and 1, got {value!r}")
 
 
 # ─────────────────────────────────────────────
@@ -244,6 +265,7 @@ class MultiSemesterRunner:
             # Apply carry-over for next semester
             active_students, state_overrides, network = self._apply_carry_over(
                 active_students, states, sem_network, self.carry_over,
+                coi_start=self._new_student_coi(),
             )
 
             logger.info(
@@ -268,15 +290,25 @@ class MultiSemesterRunner:
             interim_reports=interim_reports,
         )
 
+    def _new_student_coi(self) -> CommunityOfInquiryState:
+        """Presences a new student of this institution starts with (see ``engine.run``)."""
+        return CommunityOfInquiryState(
+            teaching_presence=self.engine.inst.teaching_presence_baseline)
+
     @staticmethod
     def _apply_carry_over(
         students: list[StudentPersona],
         states: dict[str, SimulationState],
         network: SocialNetwork,
         config: SemesterCarryOverConfig,
+        coi_start: CommunityOfInquiryState | None = None,
     ) -> tuple[list[StudentPersona], dict[str, dict[str, Any]], SocialNetwork]:
         """
         Apply inter-semester carry-over adjustments.
+
+        Args:
+            coi_start: Presences of a new student, toward which the carried presences
+                move. ``None`` uses the defaults of ``CommunityOfInquiryState``.
 
         Returns:
             Tuple of (new student list, state overrides dict, carried-over network).
@@ -299,7 +331,7 @@ class MultiSemesterRunner:
             surviving_students.append(new_persona)
 
             # Build state overrides for the next semester's initialization
-            overrides[student.id] = _build_state_overrides(state, config)
+            overrides[student.id] = _build_state_overrides(state, config, coi_start)
 
         # Decay network links for the inter-semester gap
         # (absolute subtraction, larger than the weekly one: models the break period)
@@ -324,7 +356,8 @@ def _create_carry_over_persona(
     Create a new StudentPersona for the next semester using dataclasses.replace().
 
     Carries forward evolved integration values while keeping
-    immutable traits (personality, demographics) unchanged.
+    immutable traits (personality, demographics) unchanged. ``base_dropout_risk``
+    keeps the value of ``original``, and so the value of the first term.
     """
     # Social integration decays over break (assumption)
     new_social_integration = float(np.clip(
@@ -359,19 +392,26 @@ def _create_carry_over_persona(
         social_integration=new_social_integration,
         perceived_cost_benefit=new_cost_benefit,
         prior_gpa=round(new_prior_gpa, 2),
+        # replace() recomputes the derived attributes from the carried integration
+        # values; the dropout risk keeps the value the student enrolled with
+        _held_dropout_risk=original.base_dropout_risk,
     )
 
 
 def _build_state_overrides(
     state: SimulationState,
     config: SemesterCarryOverConfig,
+    coi_start: CommunityOfInquiryState | None = None,
 ) -> dict[str, Any]:
     """
     Build a dict of state attribute overrides for the next semester.
 
     These overrides are applied after SimulationEngine initializes states
     from persona attributes, allowing evolved values to carry forward.
+    ``coi_start`` holds the presences of a new student; ``None`` uses the
+    defaults of ``CommunityOfInquiryState``.
     """
+    start = coi_start if coi_start is not None else CommunityOfInquiryState()
     # Dropout phase regresses during break (assumption)
     new_dropout_phase = max(0, state.dropout_phase - config.dropout_phase_regression)
 
@@ -381,15 +421,25 @@ def _build_state_overrides(
         0.0, 1.0,
     ))
 
-    # CoI state resets partially (new semester, new course interactions)
+    # CoI state resets partially (new semester, new course interactions): each
+    # presence keeps a share of its distance from the value of a new student
+    # The result lies between the two values, so the limits are those of a presence
+    # and not the narrower ones of the weekly update.
+    coi = state.coi_state
     new_social_presence = float(np.clip(
-        state.coi_state.social_presence * 0.6, 0.01, 0.95,
+        start.social_presence
+        + config.coi_social_retention * (coi.social_presence - start.social_presence),
+        0.0, 1.0,
     ))
     new_cognitive_presence = float(np.clip(
-        state.coi_state.cognitive_presence * 0.7, 0.01, 0.95,
+        start.cognitive_presence
+        + config.coi_cognitive_retention * (coi.cognitive_presence - start.cognitive_presence),
+        0.0, 1.0,
     ))
     new_teaching_presence = float(np.clip(
-        state.coi_state.teaching_presence * 0.8, 0.01, 0.95,
+        start.teaching_presence
+        + config.coi_teaching_retention * (coi.teaching_presence - start.teaching_presence),
+        0.0, 1.0,
     ))
 
     # Build new nested objects (immutable creation, no mutation)

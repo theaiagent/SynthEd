@@ -74,6 +74,13 @@ tables below were recalculated from those saved runs, without new simulations.
 | `dropout-horizons.json` | `7ebc22c` | 15 base rates × seeds 42–46 = 75, each four terms | absent; count/design checked |
 | `dropout-targeting-holdout.json` | `7ebc22c` | horizons 1/2/4 × seeds 47–51 = 15 | absent; count/design checked |
 
+`dropout-horizons.json` and `dropout-targeting-holdout.json` were measured again after
+this diagnosis, for the Community of Inquiry and entry-risk changes. The rows for them
+above, and every later statement in this document about the curve and holdout files
+(revision `7ebc22c`, the Kember hash mismatch, the four-semester mean of 88.60%), describe
+the versions shipped with release 2.0.0. The current files are described in
+[Dropout Targeting](DROPOUT_TARGETING.md#reproducible-measurements).
+
 The first four files preserve individual validation checks. The curve and
 holdout files retain only validation summaries; unlike the diagnostic and
 comparison writers, their writer uses direct checkpoint writes. A partial
