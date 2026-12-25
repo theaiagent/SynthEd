@@ -260,6 +260,16 @@ class SynthEdPipeline:
         )
         return new_config
 
+    def _reset_random_streams(self) -> None:
+        """Return the persona and simulation generators to the configured seed.
+
+        Engine and theory settings changed after construction are kept; only the
+        generators are replaced, so a generator assigned to the factory or the
+        engine by hand is replaced as well.
+        """
+        self.factory.reset_random_state()
+        self.engine.reset_random_state()
+
     def _check_cost_before_enrichment(self, n_students: int) -> bool:
         """Estimate LLM cost and warn/prompt if above threshold.
 
@@ -348,11 +358,17 @@ class SynthEdPipeline:
             n_students: Number of synthetic students to generate.
             enrich_personas: Whether to use LLM for persona backstories.
 
+        Every call starts from the seed: the persona and simulation generators
+        are reset first, so a repeated call with the same arguments returns the
+        result of the first one. LLM text, identifiers and timing are outside
+        that guarantee.
+
         Returns:
             Comprehensive pipeline report including file paths and validation.
         """
         if not isinstance(n_students, int) or n_students <= 0:
             raise ValueError(f"n_students must be a positive integer, got {n_students}")
+        self._reset_random_streams()
 
         # Rejected here, ahead of every stage: the standard export writes its
         # files before the OULAD exporter could object.

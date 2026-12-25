@@ -23,7 +23,6 @@ Engagement and dropout mechanics map to established theoretical frameworks:
 from __future__ import annotations
 
 import logging
-import random
 from typing import Any
 
 import numpy as np
@@ -109,11 +108,11 @@ class SimulationEngine:
     - Phase 4 (Information Search): Targeted search for alternative options
     - Phase 5 (Final Decision): Dropout occurs
 
-    Constructing an engine calls ``random.seed(seed)`` on Python's global random
-    module, which the simulation itself does not use. ``auto_bounds()`` and
-    ``SobolAnalyzer`` build an engine with seed 0 and so reset that global stream too.
-    A second ``run()`` on the same engine continues its random stream and gives a
-    different result.
+    The engine draws from its own NumPy generator only and leaves Python's global
+    ``random`` module untouched. The generator is created once: a further ``run()``
+    on the same engine continues the stream, which multi-semester runs rely on, and
+    so gives a different result. ``reset_random_state()`` returns it to the seed;
+    ``SynthEdPipeline.run()`` does that at the start of every pipeline run.
     """
 
     def __init__(
@@ -132,10 +131,9 @@ class SimulationEngine:
         self.inst = institutional_config or InstitutionalConfig()
         self.grading_config = grading_config or GradingConfig()
         self.llm = llm_client
+        self._seed = seed
         self.rng = np.random.default_rng(seed)
         self.mode = mode
-        # Side effect: reseeds Python's global random module (see the class docstring)
-        random.seed(seed)
 
         # Protocol-discovered theories (Phase 1/2 dispatch)
         self.theories = [cls() for cls in discover_theories()]
@@ -181,6 +179,15 @@ class SimulationEngine:
             per_semester_probability=unavoidable_withdrawal_rate,
             total_weeks=environment.total_weeks,
         )
+
+    def reset_random_state(self) -> None:
+        """Return the engine's generator to its seed.
+
+        A run after it draws the same numbers as the first run of a new engine
+        with that seed. Do not call it between the semesters of one run: a later
+        semester would repeat the draws of the first.
+        """
+        self.rng = np.random.default_rng(self._seed)
 
     def _make_ctx(self, student, state, records, week, context, states, week_records_by_student):
         """Build a TheoryContext for protocol dispatch.

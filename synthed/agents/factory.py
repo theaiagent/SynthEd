@@ -49,12 +49,21 @@ class StudentFactory:
     ):
         self.config = config or PersonaConfig()
         self.llm = llm_client
-        self.rng = np.random.default_rng(seed)
+        self._seed = seed
+        self.reset_random_state()
+
+    def reset_random_state(self) -> None:
+        """Return both generators to the seed.
+
+        A population generated after it equals the first population of a new
+        factory with that seed and configuration.
+        """
+        self.rng = np.random.default_rng(self._seed)
         # Isolated RNG for name generation — spawned from SeedSequence so the
         # name stream is cryptographically independent from self.rng without
         # any magic-number offset or collision risk.
         self._name_rng = np.random.default_rng(
-            np.random.SeedSequence(seed).spawn(1)[0]
+            np.random.SeedSequence(self._seed).spawn(1)[0]
         )
 
     def generate_population(
