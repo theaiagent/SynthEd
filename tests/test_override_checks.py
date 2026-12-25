@@ -173,6 +173,14 @@ class TestPairedLimits:
     def test_custom_range_without_a_rejected_combination_is_accepted(self, ranges):
         validate_parameter_domain(tuple(SobolParameter(*r, "test") for r in ranges))
 
+    def test_unknown_engine_field_is_not_reported_as_a_range_error(self, caplog):
+        parameters = (SobolParameter("engine._REMOVED_CONSTANT", -0.2, -0.1, "test"),)
+        TraitCalibrator(None, parameters=parameters)
+        with pytest.raises(ValueError, match="Unknown EngineConfig field"):
+            SobolAnalyzer(parameters)
+        _run({"engine._REMOVED_CONSTANT": -0.1})
+        assert "_REMOVED_CONSTANT" in caplog.text
+
 
 class TestGeneratedRanges:
     @pytest.mark.parametrize("seed", _SEEDS)

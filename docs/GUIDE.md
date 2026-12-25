@@ -678,6 +678,8 @@ print(f"Dropout: {result.target_dropout:.1%} -> {result.achieved_dropout:.1%}")
 print(f"GPA: {result.target_gpa:.3f} -> {result.achieved_gpa:.3f}")
 ```
 
+Do not resume an Optuna study from an earlier version through `run(study=...)`. Its best trial may hold values that are now rejected, such as a `pass_threshold` at or below `grade_floor`. The calibrator still returns that trial, and `validate_against_oulad()` then raises `ValueError`.
+
 #### validate_against_oulad — reference comparison
 
 Compare a calibrated parameter dict with OULAD reference metrics and receive a pass/fail grade per check. The helper defaults to a validation-module subset, but it does not verify how the supplied parameters were fitted. The preceding all-module `extract_targets("oulad/")` example is not a held-out design.

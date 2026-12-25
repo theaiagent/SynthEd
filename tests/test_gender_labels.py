@@ -73,3 +73,14 @@ def test_chart_of_one_category_draws_no_other_bar():
         {"gender_distribution": {"female": 1.0}, "total_students": 10}, lang="tr",
     ).data
     assert (tuple(bars.x), tuple(bars.y)) == (("Kadın",), (10,))
+
+
+@pytest.mark.parametrize("lang,other", [("en", "Male"), ("tr", "Erkek")])
+def test_chart_keeps_a_category_apart_from_a_translated_one(lang, other):
+    pytest.importorskip("plotly")
+    from synthed.report.charts import gender_distribution_chart
+
+    [bars] = gender_distribution_chart(
+        {"gender_distribution": {"male": 0.4, other: 0.6}, "total_students": 10}, lang=lang,
+    ).data
+    assert dict(zip(bars.x, bars.y)) == {f"{other} (male)": 4, other: 6}

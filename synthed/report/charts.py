@@ -131,7 +131,9 @@ def gender_distribution_chart(
     # Fixed order, because the order of the summary's categories varies between runs.
     known = [label for label in ("male", "female") if label in shares]
     others = sorted(label for label in shares if label not in known)
-    labels = [t[label] for label in known] + others
+    # A translation that is also a category of its own gets the original label added.
+    labels = [f"{t[label]} ({label})" if t[label] in others else t[label] for label in known]
+    labels += others
     percentages = [shares[label] for label in known + others]
     counts = [int(round(share * n)) for share in percentages]
     colors = [{"male": _INFO, "female": _ERROR}.get(label, _ACCENT) for label in known + others]

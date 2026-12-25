@@ -6,8 +6,8 @@ stay in a fixed order or inside a fixed range. Ranges that allow an invalid
 combination would stop a study in the middle, or change its results without an
 error, so they are settled before sampling: generated ranges are narrowed,
 supplied ranges are rejected. This covers engine and theory constants and the
-grade floor; other configuration ranges are not compared here. Single values get the same checks for the theory
-constants, which no configuration class validates.
+grade floor; other configuration ranges are not compared here. Single values get
+the same checks for the theory constants, which no configuration class validates.
 """
 
 from __future__ import annotations
@@ -203,6 +203,8 @@ def _validate_engine_range(parameter: SobolParameter) -> None:
     if not parameter.name.startswith(_ENGINE_PREFIX):
         return
     field_name = parameter.name.removeprefix(_ENGINE_PREFIX)
+    if field_name not in EngineConfig.__dataclass_fields__:
+        return  # the runner reports and skips unknown names
     if field_name == "_MISSED_STREAK_CAP":
         raise ValueError(f"{parameter.name} takes integers only and cannot be sampled")
     lowest, highest = engine_field_range(field_name)
