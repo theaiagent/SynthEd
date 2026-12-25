@@ -98,9 +98,14 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--junit", required=True, help="JUnit XML report written by pytest")
     parser.add_argument("--github-env", required=True, help="File that receives BADGE_MSG and BADGE_COLOR")
+    parser.add_argument("--test-outcome", choices=("success", "failure"), default="success",
+                        help="Outcome of the pytest step, including failures absent from a partial report")
     args = parser.parse_args(argv)
 
     message, color = badge(parse_junit_counts(args.junit))
+    if args.test_outcome == "failure" and color != "red":
+        message += " (pytest failed)"
+        color = "red"
     with open(args.github_env, "a", encoding="utf-8") as env_file:
         env_file.write(f"BADGE_MSG={message}\nBADGE_COLOR={color}\n")
     logger.info("Badge: %s (%s)", message, color)

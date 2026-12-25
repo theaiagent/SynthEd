@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
+import yaml
 
 from scripts.test_badge import badge, main, parse_junit_counts
 
@@ -114,3 +117,34 @@ def test_main_appends_the_badge_to_the_environment_file(tmp_path):
     assert env_file.read_text(encoding="utf-8") == (
         "EARLIER=1\nBADGE_MSG=966/969 passed, 3 skipped\nBADGE_COLOR=brightgreen\n"
     )
+
+
+def test_ci_publishes_only_after_parsing_a_main_branch_report_even_on_failure():
+    workflow = Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml"
+    job = yaml.safe_load(workflow.read_text(encoding="utf-8"))["jobs"]["test"]
+    steps = job["steps"]
+    tests = next(step for step in steps if "--junitxml=" in step.get("run", ""))
+    parse = next(step for step in steps if step.get("id") == "badge")
+    publish = next(step for step in steps if "dynamic-badges-action" in step.get("uses", ""))
+
+    assert not job.get("continue-on-error")
+    assert not tests.get("continue-on-error")
+    for step in (parse, publish):
+        # Without an explicit status check GitHub implicitly requires success().
+        assert "!cancelled()" in step["if"]
+        assert "github.ref == 'refs/heads/main'" in step["if"]
+    assert "hashFiles('test-results.xml') != ''" in parse["if"]
+    assert "steps.badge.outcome == 'success'" in publish["if"]
+    assert f"steps.{tests['id']}.outcome" in parse["run"]
+
+
+@pytest.mark.parametrize(("xml", "message"), [
+    ('<testsuite tests="9" failures="2" skipped="1"/>', "6/9 passed (2 failed), 1 skipped"),
+    # A partial report can lack a failure when the process itself failed.
+    (_ONE_SUITE, "966/969 passed, 3 skipped (pytest failed)"),
+])
+def test_failed_test_step_never_publishes_green(tmp_path, xml, message):
+    env_file = tmp_path / "github_env"
+    main(["--junit", str(_report(tmp_path, xml)), "--github-env", str(env_file), "--test-outcome", "failure"])
+
+    assert env_file.read_text(encoding="utf-8") == f"BADGE_MSG={message}\nBADGE_COLOR=red\n"

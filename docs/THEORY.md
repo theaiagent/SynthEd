@@ -239,7 +239,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2993 pytest tests across 93 files
+├── tests/                       # 2996 pytest tests across 93 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -312,7 +312,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2993 pytest tests across 93 files:
+2996 pytest tests across 93 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -396,7 +396,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_social_network.py` | 25 | SocialNetwork |
 | `test_student_courses.py` | 35 | Courses taken, passed and graded per student, which replace a student-level label |
 | `test_summary_engagement.py` | 10 | A retained student without a simulated week has no final engagement, not 0 |
-| `test_test_badge.py` | 17 | The CI badge counts a test as passed only when it ran and did not fail |
+| `test_test_badge.py` | 20 | The CI badge counts a test as passed only when it ran and did not fail |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |

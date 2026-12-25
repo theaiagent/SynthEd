@@ -36,6 +36,7 @@ jobs:
         run: python -m playwright install --with-deps chromium
 
       - name: Run tests in parallel with coverage
+        id: pytest
         run: |
           # Worker and scheduler defaults are shared with local pytest in pyproject.toml.
           python -m pytest tests/ -v --tb=short --cov=synthed --cov-branch --cov-report=xml --cov-report=term-missing --junitxml=test-results.xml
@@ -48,13 +49,14 @@ jobs:
           fail_ci_if_error: false
 
       - name: Parse test results for badge
-        if: github.ref == 'refs/heads/main'
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && hashFiles('test-results.xml') != '' }}
         id: badge
         run: |
-          python scripts/test_badge.py --junit test-results.xml --github-env "$GITHUB_ENV"
+          python scripts/test_badge.py --junit test-results.xml --github-env "$GITHUB_ENV" \
+            --test-outcome "${{ steps.pytest.outcome }}"
 
       - name: Push badge to Gist
-        if: github.ref == 'refs/heads/main'
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.badge.outcome == 'success' }}
         uses: schneegans/dynamic-badges-action@v1.9.0
         with:
           auth: ${{ secrets.GIST_TOKEN }}
