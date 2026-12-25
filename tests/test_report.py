@@ -19,6 +19,7 @@ import synthed.report
 from synthed.report import ReportRenderingError
 from synthed.report.charts import age_distribution_chart, employment_chart, figure_to_png, gender_distribution_chart
 from synthed.report.generator import ReportGenerator, _atomic_write
+from synthed.validation.report_contract import validation_summary
 
 _RENDER_TARGET = "synthed.report.generator.figure_to_png"
 _MOCK_PNG = b"\x89PNG\r\n\x1a\n" + b"mock-chart"
@@ -200,10 +201,14 @@ class TestReportGenerator:
         assert "Demografik" in html  # config group
 
     def test_render_html_contains_dynamic_values(self, stub_renderer):
-        html = ReportGenerator(report_data=_make_report_data()).render_html()
+        data = _make_report_data()
+        html = ReportGenerator(report_data=data).render_html()
         assert "28.0%" in html  # dropout rate
         assert "100" in html    # n_students
-        assert "B" in html      # validation grade
+        summary = validation_summary(data["validation"])
+        kpi = f"{summary['passed']} / {summary['assessed_tests']}"
+        assert summary["assessed_tests"] > 0
+        assert f'<div class="kpi-value">{kpi}</div>' in html  # validation KPI
 
     def test_save_html_writes_rendered_document(self, tmp_path, stub_renderer):
         gen = ReportGenerator(report_data=_make_report_data())
@@ -404,11 +409,29 @@ class TestRenderFailure:
             seen.append(stat.S_IMODE(os.stat(source).st_mode))
             replace(source, destination)
 
-        with patch("synthed.report.generator.os.chmod", side_effect=lambda *a: seen.append("chmod")):
-            with patch("synthed.report.generator.os.replace", side_effect=observe):
-                _atomic_write(target, "new")
-        assert seen == [0o600, "chmod"]
+        with patch("synthed.report.generator.os.replace", side_effect=observe):
+            _atomic_write(target, "new")
+        # The replacement already has the target's bits when it is published.
+        assert seen == [0o600]
         assert target.read_text(encoding="utf-8") == "new"
+
+    @pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
+    def test_failed_permission_step_leaves_the_previous_report(self, tmp_path):
+        target = tmp_path / "report.html"
+        target.write_text("previous", encoding="utf-8")
+        target.chmod(0o644)
+        with patch("synthed.report.generator.os.fchmod", side_effect=OSError("refused")):
+            with pytest.raises(OSError, match="refused"):
+                _atomic_write(target, "new")
+        assert target.read_text(encoding="utf-8") == "previous"
+        assert stat.S_IMODE(target.stat().st_mode) == 0o644
+        assert [p.name for p in tmp_path.iterdir()] == ["report.html"]
+
+    def test_unencodable_text_creates_nothing(self, tmp_path):
+        target = tmp_path / "report.html"
+        with pytest.raises(UnicodeEncodeError):
+            _atomic_write(target, "lone surrogate \ud800")
+        assert list(tmp_path.iterdir()) == []
 
     @pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
     def test_special_permission_bits_are_not_copied(self, tmp_path):

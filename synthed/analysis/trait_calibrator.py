@@ -140,16 +140,17 @@ class TraitCalibrator:
 
         # A trial whose simulation has no retained student or no graded item has
         # no loss. It is recorded as failed and takes no part in the search.
-        n_before = len(study.trials)
+        # Only the trials of this call: a resumed study can hold older ones,
+        # and a trial queued in it earlier is evaluated in place.
+        new_trials: list[optuna.trial.FrozenTrial] = []
         study.optimize(
             self._objective,
             n_trials=n_trials,
             timeout=timeout,
             catch=(UndefinedMetricError,),
+            callbacks=[lambda _study, trial: new_trials.append(trial)],
         )
 
-        # Only the trials of this call: a resumed study can hold older ones.
-        new_trials = study.trials[n_before:]
         failed = sum(t.state == optuna.trial.TrialState.FAIL for t in new_trials)
         if failed:
             logger.warning(

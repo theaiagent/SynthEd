@@ -383,3 +383,23 @@ class TestResumedTraitStudy:
         with pytest.raises(ValueError, match="ran no trial") as error:
             calibrator.run(n_trials=0)
         assert not isinstance(error.value, UndefinedMetricError)
+
+    def test_a_queued_trial_run_by_this_call_is_counted(self, monkeypatch):
+        """Optuna evaluates a queued trial in place, so it is not appended."""
+        study = optuna.create_study(direction="minimize")
+        study.enqueue_trial({_PARAMETERS[0].name: 0.6})
+        calibrator = TraitCalibrator(_TARGETS, n_students=5, parameters=_PARAMETERS)
+        monkeypatch.setattr(
+            trait_calibrator, "run_simulation_with_overrides", _sequence([_NO_GPA, _DEFINED]),
+        )
+        assert calibrator.run(n_trials=2, study=study).n_failed_trials == 1
+
+    def test_a_queued_trial_without_a_mean_is_not_reported_as_no_trial(self, monkeypatch):
+        study = optuna.create_study(direction="minimize")
+        study.enqueue_trial({_PARAMETERS[0].name: 0.6})
+        calibrator = TraitCalibrator(_TARGETS, n_students=5, parameters=_PARAMETERS)
+        monkeypatch.setattr(
+            trait_calibrator, "run_simulation_with_overrides", _sequence([_NO_GPA]),
+        )
+        with pytest.raises(UndefinedMetricError, match="1 of 1 trials"):
+            calibrator.run(n_trials=1, study=study)

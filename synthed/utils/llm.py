@@ -77,7 +77,11 @@ def _cache_endpoint_identity(url: str) -> str:
     """
     if "#" in url:
         raise ValueError("LLM endpoint URL must not contain a fragment")
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        # The standard library's message can repeat the netloc.
+        raise ValueError("LLM endpoint URL cannot be parsed") from None
     scheme = parts.scheme.lower()
     if scheme not in _DEFAULT_PORTS:
         raise ValueError("LLM endpoint URL must use the http or https scheme")
@@ -157,7 +161,11 @@ class LLMClient:
         self.base_url = base_url
 
         if base_url is not None:
-            parsed = urlsplit(base_url)
+            try:
+                parsed = urlsplit(base_url)
+            except ValueError:
+                # The standard library's message can repeat the netloc.
+                raise ValueError("base_url cannot be parsed") from None
             if parsed.scheme not in ("http", "https"):
                 raise ValueError(
                     f"base_url must use http or https scheme, got: {parsed.scheme!r}"

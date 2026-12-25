@@ -664,8 +664,12 @@ def server(input, output, session):
             return ui.div("No GPA data", class_="text-secondary")
         # Approximate GPA distribution from summary stats
         std_gpa = summary.get("std_final_gpa", 0.6)
-        rng = np.random.default_rng(0)
-        gpas = np.clip(rng.normal(mean_gpa, max(std_gpa, 0.1), n), 0.0, 4.0).tolist()
+        if mean_gpa == 0:
+            # GPAs are not negative, so a mean of 0 means every GPA is 0.
+            gpas = [0.0] * n
+        else:
+            rng = np.random.default_rng(0)
+            gpas = np.clip(rng.normal(mean_gpa, max(std_gpa, 0.1), n), 0.0, 4.0).tolist()
         # Convert [0,1] thresholds to GPA scale [0,4]
         gpa_scale = 4.0
         pass_t = 0.64

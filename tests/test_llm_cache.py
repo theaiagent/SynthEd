@@ -311,6 +311,8 @@ class TestCacheEndpointSeparation:
         "https:///user:PASSWD1@host.invalid/v1",
         "https:user:PASSWD2@host.invalid/v1",
         "https://user:PASSWD3/x@host.invalid/v1",
+        "https://user:PASSWD4@host.invalid\uff0fv1",  # the URL parser itself refuses it
+        "https://user:PASSWD5@[host.invalid/v1",
     ])
     def test_malformed_url_with_a_credential_is_rejected_before_the_sdk_sees_it(
         self, tmp_path, monkeypatch, url,

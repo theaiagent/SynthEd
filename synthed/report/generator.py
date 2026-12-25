@@ -474,12 +474,16 @@ def _atomic_write(path: str | os.PathLike[str], content: str | bytes) -> None:
     then replaces the target in a single step. Text is written as UTF-8. A
     symbolic link is followed, and the read, write and execute bits of an
     existing target are kept; the temporary file is never more permissive
-    than the target. On any failure the temporary file is removed and the
-    target is left as it was.
+    than the target. Where the platform can set the mode of an open file,
+    the bits are set before the replacement, and any failure removes the
+    temporary file and leaves the target as it was. Elsewhere they are set
+    after it, and a failure of that last step leaves the new content in place.
 
     The directory of the target must be writable, the replacement breaks
-    hard links to the old file, and the name of the temporary file is 38
-    bytes longer than the target's.
+    hard links to the old file, the new file belongs to the writing process
+    and does not take over the owner, group or access control list of the
+    old one, and the name of the temporary file is 38 bytes longer than the
+    target's.
 
     Raises
     ------
@@ -498,19 +502,25 @@ def _atomic_write(path: str | os.PathLike[str], content: str | bytes) -> None:
     # A new file gets the usual default permissions; a replacement starts
     # private and then takes the permission bits of the file it replaces.
     create_mode = 0o666 if target_mode is None else 0o600
+    final_mode = None if target_mode is None else stat.S_IMODE(target_mode) & 0o777
+    # Encoded first: nothing is created for content that cannot be written.
+    data = content.encode("utf-8") if isinstance(content, str) else content
+    # POSIX can remove a read-only temporary file, so the bits go on before
+    # the replacement there; elsewhere that could leave the file behind.
+    mode_before_replace = final_mode is not None and os.name == "posix"
     try:
         descriptor = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, create_mode)
-        data = content.encode("utf-8") if isinstance(content, str) else content
         with os.fdopen(descriptor, "wb") as handle:
             handle.write(data)
+            if mode_before_replace:
+                handle.flush()
+                os.fchmod(handle.fileno(), final_mode)
         os.replace(tmp, target)
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
-    if target_mode is not None:
-        # After the replacement, so that a read-only target does not leave a
-        # read-only temporary file behind where that cannot be removed.
-        os.chmod(target, stat.S_IMODE(target_mode) & 0o777)
+    if final_mode is not None and not mode_before_replace:
+        os.chmod(target, final_mode)
 
 
 def _format_dict(d: dict, t: dict[str, str] | None = None) -> str:

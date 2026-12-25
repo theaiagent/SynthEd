@@ -18,8 +18,8 @@ or adjustment between semesters.
 Interim reports place the cumulative dropout so far against the range for the end of
 the run in `final_range_position`: `below`, `within` or `above`. The value is a
 position, not a forecast. Cumulative dropout cannot fall, so before the last semester
-`below` is what a run on course shows, and `within` means that the final range is
-already reached with semesters still to come. Only the last semester's value says
+`below` is what a run that will meet its target can still show, and `within` means
+that the final range is already reached with semesters still to come. Only the last semester's value says
 whether the target was met.
 
 The default data contain 15 base-rate measurements per horizon, covering 1–4
