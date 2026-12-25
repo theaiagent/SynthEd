@@ -123,7 +123,7 @@ class TestMultiSemesterRunner:
         assert len(result.interim_reports) == 2
         for report in result.interim_reports:
             assert report.target_range == (0.30, 0.80)
-            assert report.status in ("on_track", "below_target", "above_target")
+            assert report.final_range_position in ("below", "within", "above")
             assert 0.0 <= report.cumulative_dropout_rate <= 1.0
 
     def test_carry_over_skips_withdrawn_students(self):
@@ -188,7 +188,7 @@ class TestCarryOverStateNone:
 class TestBuildInterimReport:
     """Tests for _build_interim_report helper (lines 393-409)."""
 
-    def test_below_target(self):
+    def test_below_the_final_range(self):
         from synthed.simulation.semester import (
             _build_interim_report, SemesterResult,
         )
@@ -205,10 +205,10 @@ class TestBuildInterimReport:
             semester_index=0, records=[], states=states, network=None,
         )
         report = _build_interim_report(1, [sem_result], 10, (0.30, 0.50))
-        assert report.status == "below_target"
+        assert report.final_range_position == "below"
         assert report.cumulative_dropout_rate == 0.0
 
-    def test_above_target(self):
+    def test_above_the_final_range(self):
         from synthed.simulation.semester import (
             _build_interim_report, SemesterResult,
         )
@@ -225,10 +225,10 @@ class TestBuildInterimReport:
             semester_index=0, records=[], states=states, network=None,
         )
         report = _build_interim_report(1, [sem_result], 10, (0.10, 0.20))
-        assert report.status == "above_target"
+        assert report.final_range_position == "above"
         assert report.cumulative_dropout_rate == 1.0
 
-    def test_on_track(self):
+    def test_within_the_final_range(self):
         from synthed.simulation.semester import (
             _build_interim_report, SemesterResult,
         )
@@ -246,7 +246,7 @@ class TestBuildInterimReport:
             semester_index=0, records=[], states=states, network=None,
         )
         report = _build_interim_report(1, [sem_result], 10, (0.40, 0.60))
-        assert report.status == "on_track"
+        assert report.final_range_position == "within"
         assert report.cumulative_dropout_rate == 0.5
 
     def test_zero_students(self):

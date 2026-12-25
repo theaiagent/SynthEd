@@ -483,7 +483,7 @@ class SynthEdPipeline:
                         "semester": ir.semester,
                         "cumulative_dropout_rate": ir.cumulative_dropout_rate,
                         "target_range": ir.target_range,
-                        "status": ir.status,
+                        "final_range_position": ir.final_range_position,
                     }
                     for ir in result.interim_reports
                 ]

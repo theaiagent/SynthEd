@@ -15,10 +15,12 @@ to force the requested result. A run outside the range emits a warning and
 reports `target_achieved=false`; there is no automatic retry, seed selection,
 or adjustment between semesters.
 
-Interim reports compare the cumulative dropout so far with the range for the end of
-the run. Before the last semester, `below_target` is the expected label for a run on
-course, and `on_track` means that the final range is already reached. Only the last
-semester's status says whether the target was met.
+Interim reports place the cumulative dropout so far against the range for the end of
+the run in `final_range_position`: `below`, `within` or `above`. The value is a
+position, not a forecast. Cumulative dropout cannot fall, so before the last semester
+`below` is what a run on course shows, and `within` means that the final range is
+already reached with semesters still to come. Only the last semester's value says
+whether the target was met.
 
 The default data contain 15 base-rate measurements per horizon, covering 1–4
 semesters of 14 weeks. Each point averages five N=500 cohorts, seeds 42–46.
