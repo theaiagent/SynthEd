@@ -2,6 +2,7 @@
 
 import codecs
 import csv
+import logging
 import re
 
 import pytest
@@ -359,6 +360,20 @@ class TestValidatorForwarding:
             "dropout_rate": 0.0, "gpa_mean": 3.2, "engagement_cv": 0.5,
         }
         assert len(simulation_calls) == 1
+
+    def test_log_lists_the_selected_modules_in_sorted_order(self, tmp_path, simulation_calls, caplog):
+        tables = _with_extra_rows(_base_tables(), "studentInfo", ("GGG", "2026J", 2, "F", "N", "Pass"))
+        tables = _with_extra_rows(tables, "assessments", (44, "GGG", "2026J"))
+        tables = _with_extra_rows(tables, "studentAssessment", (44, 2, 70))
+        tables = _with_extra_rows(tables, "studentVle", ("GGG", "2026J", 2, 0, 300))
+        _write_tables(tmp_path, tables)
+
+        with caplog.at_level(logging.INFO, logger="synthed.analysis.oulad_validator"):
+            validate_against_oulad({}, str(tmp_path), n_students=10, validation_modules=None)
+
+        targets = [m for m in caplog.messages if m.startswith("Validation targets")]
+        assert len(targets) == 1
+        assert targets[0].startswith("Validation targets (modules ['CCC', 'GGG'], presentations None): ")
 
     def test_one_enrollment_has_no_engagement_spread_to_compare(self, tmp_path, simulation_calls):
         """CCC has one enrollment, so its engagement CV is 0 and no relative error exists."""

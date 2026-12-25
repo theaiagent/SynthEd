@@ -132,9 +132,11 @@ class GradingConfig:
         comp_total = sum(self.midterm_components.values())
         if self.midterm_components and not math.isclose(comp_total, 1.0, abs_tol=1e-6):
             raise ValueError(f"midterm_components must sum to 1.0, got {comp_total}")
-        invalid = set(self.midterm_components) - _VALID_COMPONENT_KEYS
+        invalid = sorted(set(self.midterm_components) - _VALID_COMPONENT_KEYS, key=repr)
         if invalid:
-            raise ValueError(f"Invalid midterm_components keys: {invalid}. Valid: {_VALID_COMPONENT_KEYS}")
+            raise ValueError(
+                f"Invalid midterm_components keys: {invalid}. Valid: {sorted(_VALID_COMPONENT_KEYS)}"
+            )
         # Threshold ordering
         if self.distinction_threshold <= self.pass_threshold:
             raise ValueError(

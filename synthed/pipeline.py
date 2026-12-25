@@ -77,7 +77,7 @@ class SynthEdPipeline:
                 "Use PipelineConfig for all configuration."
             )
         if kwargs:
-            unknown = set(kwargs) - _LEGACY_PARAMS
+            unknown = sorted(set(kwargs) - _LEGACY_PARAMS)
             if unknown:
                 raise TypeError(
                     f"Unknown keyword arguments: {unknown}. "

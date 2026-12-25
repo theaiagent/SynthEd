@@ -28,11 +28,14 @@ sessions or live output with `-s`. Use `-n 2` to reduce resource use, or explici
 select another worker count for your machine. Refresh an existing development
 environment with `pip install -e ".[dev]"` to install the added plugin.
 
-CI installs `.[dev,llm,dashboard]` to exercise those optional integrations. The
-HTML/PDF report tests additionally need `jinja2`, `plotly`, `playwright` and a
-Playwright Chromium installation for full coverage; see the
+The CI test job installs `.[dev,llm,dashboard,report]` and a Playwright Chromium
+browser (`python -m playwright install --with-deps chromium`) to exercise those
+optional integrations, including the HTML/PDF report tests. Locally these tests
+need `jinja2`, `plotly`, `playwright` and a Playwright Chromium installation; see the
 [report setup](docs/GUIDE.md#optional-htmlpdf-reports). Missing optional packages
 or browsers can skip tests, so report the passed and skipped counts separately.
+The CI badge is computed by `scripts/test_badge.py` and does not count skipped
+tests as passed.
 
 The `core.hooksPath` step activates `.githooks/pre-commit`, which runs
 `python -m synthed.doc_facts --fix` before every commit and restages the

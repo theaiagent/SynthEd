@@ -1,9 +1,12 @@
 """Engine integration tests for GradingConfig."""
 from __future__ import annotations
 
+from unittest.mock import Mock
+
 import numpy as np
 import pytest
 
+from synthed.agents.persona import StudentPersona
 from synthed.simulation.course_grading import assign_course_outcomes
 from synthed.simulation.engine import SimulationEngine
 from synthed.simulation.state import CourseAssessmentRecord, SimulationState
@@ -76,16 +79,39 @@ class TestEngineOutcomes:
                     assert result.outcome in ("Distinction", "Pass", "Fail")
                     assert (result.grade is None) == (course_id not in state.final_scores_by_course)
 
-    def test_late_submission_penalized(self):
-        """A run with a custom late_penalty completes and records graded items."""
-        from synthed.agents.factory import StudentFactory
-        from synthed.agents.persona import PersonaConfig
-        cfg = GradingConfig(late_penalty=0.10)
-        factory = StudentFactory(PersonaConfig(), seed=42)
-        students = factory.generate_population(n=50)
-        engine = SimulationEngine(ODLEnvironment(), seed=42, grading_config=cfg)
-        _, states, _ = engine.run(students)
-        assert any(s.gpa_count > 0 for s in states.values())
+    @pytest.mark.parametrize("late_penalty", [0.10, 0.25])
+    def test_late_submission_penalized(self, late_penalty):
+        """A late submission scores exactly ``late_penalty`` below the same draws on time."""
+        on_time = _submitted_assignment_score(late_penalty, late=False)
+        late = _submitted_assignment_score(late_penalty, late=True)
+        late_without_penalty = _submitted_assignment_score(0.0, late=True)
+
+        # Away from 0 and 1, so neither the quality clip nor the penalty floor applies.
+        assert late_penalty < on_time < 1.0
+        assert late_without_penalty == on_time
+        assert on_time - late == pytest.approx(late_penalty, abs=1e-12)
+
+
+def _submitted_assignment_score(late_penalty: float, *, late: bool) -> float:
+    """Unrounded score of one assignment submitted with fixed random draws."""
+    env = ODLEnvironment()
+    course = env.courses[0]
+    engine = SimulationEngine(env, grading_config=GradingConfig(late_penalty=late_penalty))
+    student = StudentPersona(time_management=0.5)
+    state = SimulationState(student.id)
+    state.course_records[course.id] = CourseAssessmentRecord()
+    rng = Mock()
+    # First draw: submitted. Second draw: late when above time_management.
+    rng.random.side_effect = [0.0, 1.0 if late else 0.0]
+    rng.normal.return_value = 0.5
+    engine.rng = rng
+
+    [record] = engine._sim_assignment(student, state, course, 0.8, course.assignment_weeks[0])
+
+    assert record.metadata["is_late"] is late
+    [score] = state.course_records[course.id].assignment_scores
+    assert record.quality_score == round(score, 2)
+    return score
 
 
 def _make_students(n: int, seed: int = 42):

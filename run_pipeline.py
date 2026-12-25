@@ -22,6 +22,7 @@ from synthed.agents.persona import PersonaConfig
 from synthed.validation import ReferenceStatistics
 from synthed.validation.report_contract import validation_summary
 from synthed.pipeline import SynthEdPipeline
+from synthed.pipeline_config import PipelineConfig
 
 
 def _cli_confirm(warning: str) -> bool:
@@ -173,7 +174,7 @@ def main():
     print(f"  Output: {args.output}")
     print("=" * 60 + "\n")
 
-    pipeline = SynthEdPipeline(
+    config = PipelineConfig(
         persona_config=persona_config,
         reference_stats=reference_stats,
         output_dir=args.output,
@@ -183,8 +184,10 @@ def main():
         seed=seed,
         target_dropout_range=target_dropout_range,
         cost_threshold=args.cost_threshold,
-        confirm_callback=_cli_confirm if use_llm else None,
         export_oulad=args.oulad,
+    )
+    pipeline = SynthEdPipeline(
+        config=config, confirm_callback=_cli_confirm if use_llm else None,
     )
 
     report = pipeline.run(n_students=n_students, enrich_personas=use_llm)

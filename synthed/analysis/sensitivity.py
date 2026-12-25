@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from ..agents.persona import PersonaConfig
 from ..pipeline import SynthEdPipeline
+from ..pipeline_config import PipelineConfig
 
 logger = logging.getLogger(__name__)
 
@@ -140,11 +141,9 @@ class SensitivityAnalyzer:
         """Run a single pipeline and return dropout rate."""
         tmp_dir = tempfile.mkdtemp(prefix="synthed_sens_")
         try:
-            pipeline = SynthEdPipeline(
-                persona_config=config,
-                output_dir=tmp_dir,
-                seed=self.seed,
-            )
+            pipeline = SynthEdPipeline(config=PipelineConfig(
+                persona_config=config, output_dir=tmp_dir, seed=self.seed,
+            ))
             report = pipeline.run(n_students=self.n_students)
             return report["simulation_summary"]["dropout_rate"]
         finally:

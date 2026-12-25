@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from .oulad_targets import extract_targets
+from .oulad_targets import extract_targets, sorted_selection
 from ._sim_runner import require_metrics, run_simulation_with_overrides
 from ..agents.persona import PersonaConfig
 
@@ -129,7 +129,8 @@ def validate_against_oulad(
     logger.info(
         "Validation targets (modules %s, presentations %s): "
         "dropout=%.1f%%, GPA=%.3f, n=%d enrollments",
-        val_modules, validation_presentations, oulad_targets.overall_dropout_rate * 100,
+        sorted_selection(val_modules), sorted_selection(validation_presentations),
+        oulad_targets.overall_dropout_rate * 100,
         oulad_targets.gpa_mean, oulad_targets.n_students,
     )
 

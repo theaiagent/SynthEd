@@ -28,7 +28,10 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,llm,dashboard]"
+          pip install -e ".[dev,llm,dashboard,report]"
+
+      - name: Install Chromium for the report tests
+        run: python -m playwright install --with-deps chromium
 
       - name: Run tests in parallel with coverage
         run: |
@@ -46,21 +49,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         id: badge
         run: |
-          python -c "
-          import xml.etree.ElementTree as ET, os
-          root = ET.parse('test-results.xml').getroot()
-          ts = root.find('testsuite') if root.tag == 'testsuites' else root
-          total = int(ts.attrib.get('tests', 0))
-          failures = int(ts.attrib.get('failures', 0))
-          errors = int(ts.attrib.get('errors', 0))
-          passed = total - failures - errors
-          color = 'brightgreen' if failures == 0 and errors == 0 else 'red'
-          msg = f'{passed}/{total} passed' if color == 'brightgreen' else f'{passed}/{total} passed ({failures} failed)'
-          with open(os.environ['GITHUB_ENV'], 'a') as f:
-              f.write(f'BADGE_MSG={msg}\n')
-              f.write(f'BADGE_COLOR={color}\n')
-          print(f'Badge: {msg} ({color})')
-          "
+          python scripts/test_badge.py --junit test-results.xml --github-env "$GITHUB_ENV"
 
       - name: Push badge to Gist
         if: github.ref == 'refs/heads/main'
@@ -135,7 +124,8 @@ jobs:
           from synthed.utils.log_config import configure_logging
           configure_logging()
           from synthed.pipeline import SynthEdPipeline
-          p = SynthEdPipeline(output_dir='./ci_output', seed=42)
+          from synthed.pipeline_config import PipelineConfig
+          p = SynthEdPipeline(config=PipelineConfig(output_dir='./ci_output', seed=42))
           r = p.run(n_students=100)
           summary = r['validation']['summary']
           passed, failed = summary['passed'], summary['failed']
@@ -152,7 +142,8 @@ jobs:
           from synthed.utils.log_config import configure_logging
           configure_logging()
           from synthed.pipeline import SynthEdPipeline
-          p = SynthEdPipeline(output_dir='./ci_output_ms', seed=42, n_semesters=2)
+          from synthed.pipeline_config import PipelineConfig
+          p = SynthEdPipeline(config=PipelineConfig(output_dir='./ci_output_ms', seed=42, n_semesters=2))
           r = p.run(n_students=50)
           dropout = r['simulation_summary']['dropout_rate']
           print(f'2-semester dropout: {dropout:.1%}')

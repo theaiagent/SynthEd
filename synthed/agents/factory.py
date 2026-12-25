@@ -389,7 +389,7 @@ class StudentFactory:
             "age_std": float(np.std([p.age for p in personas])),
             "gender_distribution": {
                 g: sum(1 for p in personas if p.gender == g) / n
-                for g in set(p.gender for p in personas)
+                for g in sorted(set(p.gender for p in personas))
             },
             # Disability (SynthEd accessibility factor)
             "disability_rate": sum(1 for p in personas if p.disability_severity > 0) / n,
@@ -404,7 +404,7 @@ class StudentFactory:
             "goal_commitment_mean": float(np.mean([p.goal_commitment for p in personas])),
             "motivation_distribution": {
                 m: sum(1 for p in personas if p.motivation_type == m) / n
-                for m in set(p.motivation_type for p in personas)
+                for m in sorted(set(p.motivation_type for p in personas))
             },
             # Student skills (Rovai)
             "digital_literacy_mean": float(np.mean([p.digital_literacy for p in personas])),
