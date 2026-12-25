@@ -94,7 +94,8 @@ class ODLEnvironment:
     The default courses are a fixed 14-week calendar and are not rescaled with
     ``total_weeks``: supply courses that fit another term length, because a course
     whose final is not inside the term has no outcome in modes that require one.
-    Exam and assignment weeks after the term are logged as a warning, not rejected.
+    Warnings identify exams and assignments beyond the term and any weeks
+    remaining after all courses' exams and assignments have ended.
 
     Raises:
         ValueError: If :meth:`validate` finds invalid weeks or course ids. The engine
@@ -110,7 +111,7 @@ class ODLEnvironment:
     # Positive events that counter negative environmental pressure
     positive_events: dict[int, str] | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         _check_week(self.total_weeks, "total_weeks", first=1)
         if self.courses is None:
             self.courses = self._default_courses()
@@ -118,8 +119,8 @@ class ODLEnvironment:
             self.scheduled_events = self._default_events()
         if self.positive_events is None:
             self.positive_events = self._default_positive_events()
+        self._checked_schedule: tuple | None = None
         self.validate()
-        self._warn_about_weeks_after_the_term()
         self._course_index: dict[str, Course] = {c.id: c for c in self.courses}
 
     def validate(self) -> None:
@@ -143,9 +144,21 @@ class ODLEnvironment:
             for week in calendar:
                 _check_week(week, name, first=1)
 
-    def _warn_about_weeks_after_the_term(self) -> None:
-        """Report exams and assignments that a full run never reaches."""
-        for course in self.courses:
+        # Freeze the dates so in-place edits are visible at the next run.
+        # Remember matching calendars too, so a later mismatch is reported again.
+        schedule = self.total_weeks, tuple(
+            (c.id, c.midterm_week, c.final_week, tuple(c.assignment_weeks)) for c in self.courses
+        )
+        if schedule != self._checked_schedule:
+            self._warn_about_course_horizon(self.courses)
+            self._checked_schedule = schedule
+
+    def _warn_about_course_horizon(self, courses: Sequence[Course]) -> None:
+        """Report when the term ends before or after the course calendar."""
+        last_week = 0
+        for course in courses:
+            last_assignment = max(course.assignment_weeks, default=0)
+            last_week = max(last_week, course.midterm_week, course.final_week, last_assignment)
             late = []
             for name in ("midterm_week", "final_week"):
                 if getattr(course, name) > self.total_weeks:
@@ -158,6 +171,11 @@ class ODLEnvironment:
                     "course %r: %s after the last week of the term (%d); "
                     "they do not take place", course.id, ", ".join(late), self.total_weeks,
                 )
+        if last_week < self.total_weeks:
+            logger.warning(
+                "Courses %r have no assignments or exams scheduled in weeks %d through %d",
+                [course.id for course in courses], int(last_week) + 1, self.total_weeks,
+            )
 
     def _default_courses(self) -> list[Course]:
         """Generate a default set of ODL courses."""

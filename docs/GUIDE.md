@@ -193,7 +193,7 @@ Entries in `scheduled_events` are descriptive labels: they fill the week context
 **Term length and courses:** the default course catalogue is a fixed 14-week calendar (midterm in week 7, final in week 14, assignments in weeks 2-13). It is not rescaled when you change `total_weeks`; exams and assignments after the last week do not take place, and a warning names each such course and week:
 
 - With fewer than 14 weeks no final lies inside the run, so in the `"mixed"` and `"exam_only"` modes the course outcomes of students who do not withdraw stay empty (`final_not_offered`) and the OULAD export stops with a `ValueError`.
-- With more than 14 weeks the additional weeks contain no assignment or exam.
+- With more than 14 weeks the default courses have no assignments or exams from week 15 onward. When the term extends beyond the last assignment or exam across all courses, a warning lists the courses and the remaining weeks. The simulation still runs for the full term. The engine rechecks the calendar at the start of each run, repeating warnings only if the course schedule or term length changed.
 - The default positive events are orientation in week 1, then financial aid, a semester break and a peer study group at 25%, 50% and 75% of the term (rounded down to whole weeks). Each event must follow the previous one by at least a week. For example, a seven-week term places them in weeks 1, 2, 3 and 5. Terms shorter than four weeks take the first events in order, one per week. A custom `positive_events` calendar keeps the weeks you supply.
 
 If you change `total_weeks`, supply `courses` whose weeks fit the term. `ODLEnvironment` raises `ValueError` when it is built, also by `PipelineConfig.from_dict()`, if:

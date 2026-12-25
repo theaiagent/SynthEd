@@ -1,4 +1,4 @@
-"""Weeks, course ids and calendars that ODLEnvironment refuses or reports when it is built."""
+"""Weeks, course ids and calendars that ODLEnvironment refuses or reports at build and run time."""
 
 from __future__ import annotations
 
@@ -72,6 +72,74 @@ class TestCourseWeeks:
         with caplog.at_level(logging.WARNING):
             ODLEnvironment()
         assert not caplog.records
+
+    @pytest.mark.parametrize(("weeks", "warning"), [(7, "final_week=14"), (20, "weeks 15 through 20")])
+    def test_run_reports_changed_horizon_once(self, weeks, warning, caplog):
+        env = ODLEnvironment()
+        engine = SimulationEngine(env, seed=42)
+        env.total_weeks = weeks
+        with caplog.at_level(logging.WARNING, logger="synthed.simulation.environment"):
+            engine.run([StudentPersona(id="s")])
+            assert warning in caplog.text
+            caplog.clear()
+            engine.run([StudentPersona(id="s")])
+            assert warning not in caplog.text
+
+    def test_run_rechecks_in_place_assignment_edits_when_calendar_is_restored(self, caplog):
+        course = _course(final_week=0, assignment_weeks=[14])
+        with caplog.at_level(logging.WARNING, logger="synthed.simulation.environment"):
+            env = ODLEnvironment(total_weeks=20, courses=[course])
+            assert "weeks 15 through 20" in caplog.text
+            engine = SimulationEngine(env, seed=42)
+            caplog.clear()
+            engine.run([StudentPersona(id="s")])
+            assert "weeks 15 through 20" not in caplog.text
+            course.assignment_weeks.append(20)
+            engine.run([StudentPersona(id="s")])
+            assert "weeks 15 through 20" not in caplog.text
+            course.assignment_weeks.pop()
+            engine.run([StudentPersona(id="s")])
+            assert "weeks 15 through 20" in caplog.text
+
+    @pytest.mark.parametrize("weeks", [6, 7])
+    def test_default_courses_report_exams_past_a_short_term(self, weeks, caplog):
+        with caplog.at_level(logging.WARNING, logger="synthed.simulation.environment"):
+            env = ODLEnvironment(total_weeks=weeks)
+        for course in env.courses:
+            [message] = [r.message for r in caplog.records if course.id in r.message]
+            assert "final_week=14" in message
+            assert ("midterm_week=7" in message) == (weeks == 6)
+
+    @pytest.mark.parametrize("weeks", [20, 28])
+    def test_default_courses_report_weeks_after_the_last_exam(self, weeks, caplog):
+        with caplog.at_level(logging.WARNING, logger="synthed.simulation.environment"):
+            env = ODLEnvironment(total_weeks=weeks)
+        [message] = [r.message for r in caplog.records]
+        assert all(course.id in message for course in env.courses)
+        assert f"weeks 15 through {weeks}" in message
+        assert "no assignments or exams" in message
+
+    @pytest.mark.parametrize("settings", [
+        {"assignment_weeks": [16, 20]}, {"midterm_week": 20}, {"final_week": 20},
+    ])
+    def test_any_course_can_reach_the_end_of_the_term(self, settings, caplog):
+        dates = {"midterm_week": 0, "final_week": 0, "assignment_weeks": [], **settings}
+        with caplog.at_level(logging.WARNING, logger="synthed.simulation.environment"):
+            ODLEnvironment(total_weeks=20, courses=[_course("A"), _course("B", **dates)])
+        assert not caplog.records
+
+    def test_last_assignment_can_follow_the_last_exam(self, caplog):
+        with caplog.at_level(logging.WARNING, logger="synthed.simulation.environment"):
+            ODLEnvironment(total_weeks=20, courses=[_course("A", assignment_weeks=[17, 10]), _course("B")])
+        [message] = [r.message for r in caplog.records]
+        assert "weeks 18 through 20" in message
+
+    def test_no_exams_or_assignments_leaves_the_whole_term_available(self, caplog):
+        course = _course(midterm_week=0, final_week=0, assignment_weeks=[])
+        with caplog.at_level(logging.WARNING, logger="synthed.simulation.environment"):
+            env = ODLEnvironment(courses=[course])
+        assert "weeks 1 through 14" in caplog.text
+        assert env.courses == [course]
 
     def test_exam_order_and_repeated_ids_are_checked_at_build(self):
         with pytest.raises(ValueError, match="midterm must come before the final"):
