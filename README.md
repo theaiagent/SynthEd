@@ -145,7 +145,7 @@ print(f"Dropout: {report['simulation_summary']['dropout_rate']:.1%}")
 
 ## Legal Disclaimer
 
-> **SynthEd's default generator produces fictional personas.** Outputs are intended for research, development, and educational purposes. Custom input data and optional LLM outputs need their own privacy review; the built-in checks are not a formal privacy guarantee. SynthEd is under active development -- APIs and output formats may change between versions.
+> **Privacy by design:** SynthEd's default generator creates fictional personas from configurable distributions, not from individual student records. If you supply your own data or enable LLM text, review that content separately. Outputs are intended for research, development, and educational purposes. SynthEd is under active development -- APIs and output formats may change between versions.
 
 See full [Legal Disclaimer](docs/GUIDE.md#-legal-disclaimer) and [Responsible Use](docs/GUIDE.md#-responsible-use) guidelines.
 
