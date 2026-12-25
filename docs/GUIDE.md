@@ -171,6 +171,8 @@ with open("config.json", "w") as f:
 
 Legacy keyword arguments still work but emit a `DeprecationWarning`. Migrate by wrapping kwargs in `PipelineConfig(...)`.
 
+With `output_dir=None` a run writes no file and creates no directory: `run()` returns the same report, with an empty `exported_files` and without `report_path`.
+
 Reload a saved configuration through the same API. `PipelineConfig.from_dict()` restores integer event-week keys and reconstructs custom carry-over settings automatically:
 
 ```python
@@ -182,7 +184,7 @@ with open("config.json", encoding="utf-8") as f:
 config = PipelineConfig.from_dict(data)
 ```
 
-Event calendars accept positive integer keys and canonical decimal strings such as `"7"`; booleans, zero, negative weeks, `"07"`, `"7.0"` and normalization collisions are rejected. Positive weeks beyond the current horizon remain valid, and input dictionaries are not modified. This serialization format differs from the CLI's `--config` profile format described under [Customization](#custom-institution-profile-json).
+Each nested block (`persona_config`, `environment`, `institutional_config`, `grading_config`, `engine_config`, `reference_stats`) must be a mapping or an object of its class, and `carry_over_config` a mapping, a `SemesterCarryOverConfig` or `null`; a list, string or number in their place raises `TypeError` naming the key. Event calendars accept positive integer keys and canonical decimal strings such as `"7"`; booleans, zero, negative weeks, `"07"`, `"7.0"` and normalization collisions are rejected. Positive weeks beyond the current horizon remain valid, and input dictionaries are not modified. This serialization format differs from the CLI's `--config` profile format described under [Customization](#custom-institution-profile-json).
 
 Entries in `scheduled_events` are descriptive labels: they fill the week context's `event` key, which no model component reads, so changing them does not change results. Assignment and exam timing comes from the course definitions. `positive_events` entries do affect students: any non-empty entry slightly raises that week's recovery from academic exhaustion, and entries with a known event name also change engagement, social integration, cost-benefit or teaching presence. The withdrawal-deadline trigger of the Baulke process is computed as `int(total_weeks * 0.70)` (week 9 of 14) and does not follow the `registration_withdrawal_deadline` label, which is in week 10 of the default calendar.
 
@@ -678,6 +680,8 @@ print(f"Dropout: {result.target_dropout:.1%} -> {result.achieved_dropout:.1%}")
 print(f"GPA: {result.target_gpa:.3f} -> {result.achieved_gpa:.3f}")
 ```
 
+`run(study=...)` continues an Optuna study of an earlier `run()` with the same parameters. A study that does not minimize a single value, or has a completed trial with other parameters, with a parameter drawn from another kind of distribution (not a float, or on the other of the linear and log scales) or without a finite number for each result this calibrator records, raises `ValueError` before any trial runs. Targets, weights, bounds, seed and number of students are not compared, so keep them the same.
+
 Do not resume an Optuna study from an earlier version through `run(study=...)`. Its best trial may hold values that are now rejected, such as a `pass_threshold` at or below `grade_floor`. The calibrator still returns that trial, and `validate_against_oulad()` then raises `ValueError`.
 
 #### validate_against_oulad — reference comparison
@@ -780,7 +784,7 @@ Produces 7 CSV files in `output/oulad/` with OULAD column names and ordering:
 | File | Rows |
 |------|------|
 | `courses.csv` | 1 per course |
-| `assessments.csv` | One per scheduled assignment, plus final and a distinct midterm |
+| `assessments.csv` | One per scheduled assignment, plus the final and, for a course that has one (`midterm_week` of at least 1), the midterm |
 | `vle.csv` | ~5-6 per course |
 | `studentInfo.csv` | 1 per student x course the student enrolled in at term start |
 | `studentRegistration.csv` | 1 per student x course the student enrolled in at term start |
@@ -802,7 +806,7 @@ This is schema compatibility. Region/IMD categories, `highest_education` and cli
 - **Shared random numbers:** the exporter's generator starts from the same state as the persona generator. The first student's region and gender, for example, come from the same random number. Do not analyze `region`, `imd_band` or `date_registration` against persona attributes.
 - **Dates:** only logins have a time within the week. Forum and live-session clicks are dated on the first day of their week, because `studentVle.csv` needs a date. `date_submitted` is the first day of the assessment's week, the same date as in `assessments.csv` (where the final's date is blank), and one day later for a late assignment. As in OULAD, `date_submitted` after `date` therefore means late, and it agrees with `is_late` in `interactions.csv`. The one day is a marker: how many days late a submission is, is not simulated.
 
- The exporter builds one presentation and assessment catalog from the environment, so OULAD export supports `n_semesters=1` only.
+ The exporter builds one presentation and assessment catalog from the environment, so OULAD export supports `n_semesters=1` only. `code_presentation` is derived from `ODLEnvironment.semester_name`: the year followed by `J` for `Fall` and by `B` for `Spring` and `Summer`, so `"Fall 2026"` gives `2026J`. The name must be one of these three seasons, in any case, followed by a four-digit year. Any other name, such as `"2026 Fall"` or `"Autumn 2026"`, raises `ValueError`: from `PipelineConfig` when `export_oulad=True`, and from `OuladExporter.validate()` and `export_all()` before a file is written. The export also needs an output directory: `export_oulad=True` with `output_dir=None` is rejected by `PipelineConfig`.
 
 Requesting it together with `n_semesters > 1` raises `ValueError` at the start of `run()`, before students are generated and before any directory, CSV or report is written; an existing output directory is left as it was. The dashboard's pre-flight check reports the same combination as an error, so the run does not start. `OuladExporter.export_all()` applies the same limit to data passed to it directly: a record whose `metadata["semester"]` is anything but the integer `1`, or a record week or `dropout_week` outside `1..environment.total_weeks`, is rejected with the student, field and value before the `oulad/` directory is created. Records are never dropped, re-dated or relabelled to make an export fit. Multi-semester export needs a presentation and date design of its own, tracked in [TRACK-04](https://github.com/theaiagent/SynthEd/issues/145).
 

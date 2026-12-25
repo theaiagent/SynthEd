@@ -99,17 +99,34 @@ _FINAL_RESULTS: frozenset[str] = frozenset({"Withdrawn", "Pass", "Fail", "Distin
 # Pure mapping functions
 # ─────────────────────────────────────────────
 
+# Season of a semester name to the letter of an OULAD presentation. In OULAD, B
+# is a presentation starting in February and J one starting in October (Kuzilek,
+# Hlosta & Zdrahal, 2017, https://doi.org/10.1038/sdata.2017.171). Summer has no
+# letter of its own; writing it as B is a convention of this exporter.
+_PRESENTATION_SUFFIX: dict[str, str] = {"fall": "J", "spring": "B", "summer": "B"}
+
+
 def semester_to_presentation(semester_name: str) -> str:
     """Convert SynthEd semester name to OULAD code_presentation.
 
-    'Fall 2026' → '2026J', 'Spring 2026' → '2026B', 'Summer 2026' → '2026B'
+    'Fall 2026' → '2026J', 'Spring 2026' → '2026B', 'Summer 2026' → '2026B'.
+    The season is read without regard to case.
+
+    Raises:
+        ValueError: If the name is not a season of ``_PRESENTATION_SUFFIX``
+            followed by a four-digit year. No code is made up for such a name.
     """
-    parts = semester_name.split()
-    if len(parts) != 2:
-        return "2026B"
-    season, year = parts
-    suffix = "J" if season.lower() == "fall" else "B"
-    return f"{year}{suffix}"
+    parts = semester_name.split() if isinstance(semester_name, str) else []
+    if len(parts) == 2:
+        suffix = _PRESENTATION_SUFFIX.get(parts[0].lower())
+        year = parts[1]
+        if suffix is not None and len(year) == 4 and year.isascii() and year.isdecimal():
+            return f"{year}{suffix}"
+    shown = semester_name[:40] if isinstance(semester_name, str) else type(semester_name).__name__
+    raise ValueError(
+        f"semester_name {shown!r} has no OULAD presentation code; expected "
+        "'Fall', 'Spring' or 'Summer' followed by a four-digit year, such as 'Fall 2026'"
+    )
 
 
 def age_to_band(age: int) -> str:

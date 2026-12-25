@@ -93,3 +93,20 @@ def test_invalid_row_status_cannot_be_silently_classified(row):
     """Inconsistent external rows must fail before a score is displayed."""
     with pytest.raises(ValueError):
         result_status(row)
+
+
+@pytest.mark.parametrize("rows", [
+    [],
+    [{"test": "a", "status": "not_assessed", "passed": False},
+     {"test": "b", "status": "not_assessed", "passed": False}],
+])
+def test_share_of_no_assessed_check_is_undefined(rows):
+    """Nothing was assessed, so nothing failed: the share is absent, not 0.0."""
+    summary = summarize_results(rows)
+    assert summary["assessed_tests"] == 0
+    assert summary["pass_rate"] is None
+    assert validation_summary({"results": rows})["pass_rate"] is None
+
+
+def test_summary_without_rows_or_counts_has_no_share():
+    assert validation_summary({})["pass_rate"] is None

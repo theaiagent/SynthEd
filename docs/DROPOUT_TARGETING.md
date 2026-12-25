@@ -62,7 +62,8 @@ For a one-semester CLI run:
 python run_pipeline.py --n 500 --seed 47 --target-dropout 0.30 0.45
 ```
 
-The bounds must satisfy `0 < lower < upper < 1`. For multiple semesters, use
+The bounds must satisfy `0 < lower < upper < 1`; `PipelineConfig` rejects any
+other range when it is built or loaded. For multiple semesters, use
 the configuration API; `run_pipeline.py` has no semester-count option:
 
 ```python
