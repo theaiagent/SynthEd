@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
+from numbers import Real
 from typing import Any
 
 import plotly.graph_objects as go
@@ -36,6 +38,7 @@ class ChartSettings:
     dropout_y_label: str = "Cumulative Dropout %"
 
 _GRID_COLOR = "rgba(30, 33, 48, 0.5)"
+_GPA_SCALE_MAX = 4.0  # upper end of the cumulative GPA scale
 
 _LAYOUT_DEFAULTS = dict(
     paper_bgcolor="rgba(0,0,0,0)",
@@ -109,13 +112,21 @@ def _cumulative_percentages(weekly: list[int], n_students: int) -> list[float]:
 def engagement_distribution(
     engagements: list[float],
     settings: ChartSettings | None = None,
+    mean: float | None = None,
+    median: float | None = None,
 ) -> go.Figure:
-    """Final engagement histogram with mean/median markers."""
+    """Final engagement histogram with mean/median markers.
+
+    ``mean`` and ``median`` place the two markers at statistics computed
+    elsewhere, such as those of a report summary, so the chart and the
+    summary show the same numbers. Without them the markers are computed
+    from ``engagements``.
+    """
     import numpy as np
 
     s = settings or ChartSettings()
-    mean_val = float(np.mean(engagements))
-    median_val = float(np.median(engagements))
+    mean_val = float(np.mean(engagements)) if mean is None else mean
+    median_val = float(np.median(engagements)) if median is None else median
 
     edge_kwargs: dict[str, Any] = {}
     if s.bar_edge:
@@ -149,14 +160,50 @@ def engagement_distribution(
     return fig
 
 
+def _gpa_marker(name: str, value: float | None) -> float | None:
+    """Check an optional marker position on the cumulative GPA axis."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
+        raise ValueError(f"{name} must be a finite number or None, got {value!r}")
+    if not 0.0 <= value <= _GPA_SCALE_MAX:
+        raise ValueError(f"{name} must be in GPA units, 0 to {_GPA_SCALE_MAX:g}, got {value!r}")
+    return float(value)
+
+
 def gpa_distribution(
     gpas: list[float],
-    pass_threshold: float = 0.64,
-    distinction_threshold: float = 0.73,
+    pass_threshold: float | None = None,
+    distinction_threshold: float | None = None,
     settings: ChartSettings | None = None,
 ) -> go.Figure:
-    """GPA distribution histogram with pass/distinction threshold lines."""
+    """Cumulative GPA histogram, with marker lines only when asked for.
+
+    Cumulative GPA is the mean of a student's graded items. A course outcome
+    is set by other rules (the weighted semester grade, an exam hurdle, or a
+    relative scale), so no value on this axis is a pass or distinction
+    boundary and the chart draws none by default.
+
+    ``pass_threshold`` and ``distinction_threshold`` are optional positions
+    in GPA units (0 to 4) that the caller wants marked; they are drawn where
+    given and never converted. ``settings.show_pass_line`` and
+    ``settings.show_dist_line`` can hide a given marker.
+
+    Raises
+    ------
+    ValueError
+        If a threshold is not a finite number from 0 to 4, or the pass
+        threshold is not below the distinction threshold.
+    """
     s = settings or ChartSettings()
+    pass_threshold = _gpa_marker("pass_threshold", pass_threshold)
+    distinction_threshold = _gpa_marker("distinction_threshold", distinction_threshold)
+    if (pass_threshold is not None and distinction_threshold is not None
+            and pass_threshold >= distinction_threshold):
+        raise ValueError(
+            "pass_threshold must be below distinction_threshold, "
+            f"got {pass_threshold!r} and {distinction_threshold!r}"
+        )
 
     edge_kwargs: dict[str, Any] = {}
     if s.bar_edge:
@@ -172,12 +219,12 @@ def gpa_distribution(
         hovertemplate="GPA: %{x:.2f}<br>Count: %{y}<extra></extra>",
         **edge_kwargs,
     ))
-    if s.show_pass_line:
+    if s.show_pass_line and pass_threshold is not None:
         fig.add_vline(x=pass_threshold, line_dash="dash", line_color=WARNING,
                       annotation_text=f"Pass: {pass_threshold:.2f}",
                       annotation_font_color=WARNING,
                       annotation_yshift=10)
-    if s.show_dist_line:
+    if s.show_dist_line and distinction_threshold is not None:
         fig.add_vline(x=distinction_threshold, line_dash="dash", line_color=ACCENT,
                       annotation_text=f"Distinction: {distinction_threshold:.2f}",
                       annotation_font_color=ACCENT,
@@ -191,7 +238,7 @@ def gpa_distribution(
 
 
 def validation_radar(level_scores: dict[str, float]) -> go.Figure:
-    """5-level validation scores as radar chart."""
+    """Share of assessed checks passed per category, as a radar chart."""
     categories = list(level_scores.keys())
     values = list(level_scores.values())
     # Close the polygon

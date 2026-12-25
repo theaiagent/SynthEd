@@ -11,16 +11,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-from scipy import stats
+from ..validation.report_contract import level_pass_shares, result_status, validation_summary
 
-from ..validation.report_contract import result_status, validation_summary
-
+from . import chart_data
 from .charts import (
     age_distribution_chart,
     employment_chart,
     figure_to_png,
     gender_distribution_chart,
+    message_chart,
 )
 from .errors import INSTALL_HINT, ReportRenderingError, describe_failure
 from .translations import TRANSLATIONS
@@ -179,8 +178,8 @@ class ReportGenerator:
         mean_gpa = sim.get("mean_final_gpa")
 
         # Charts
-        chart_data = self._render_charts(pop, sim, val)
-        missing = [name for name in _REQUIRED_CHARTS if not chart_data.get(name)]
+        charts = self._render_charts(pop, sim, val)
+        missing = [name for name in _REQUIRED_CHARTS if not charts.get(name)]
         if missing:
             raise ReportRenderingError(
                 "Report rendering failed: no image data for " + ", ".join(missing) + "."
@@ -196,7 +195,7 @@ class ReportGenerator:
             "version": self._data.get("pipeline", "SynthEd"),
             "n_students": config.get("n_students", _EM_DASH),
             "seed": config.get("seed", _EM_DASH),
-            "n_semesters": config.get("semester_weeks", 14) // 14 or 1,
+            "n_semesters": chart_data.semester_count(self._data) or _EM_DASH,
             "duration_sec": round(total_sec, 1),
             # KPIs
             "dropout_rate": f"{dropout_rate:.1%}" if dropout_rate is not None else _EM_DASH,
@@ -214,7 +213,8 @@ class ReportGenerator:
             "validation_levels": val_summary["by_level"],
             "validation_results": val_results,
             # Charts (base64)
-            **chart_data,
+            **charts,
+            "chart_notes": self._chart_notes(pop, t),
             # Config
             "config_groups": config_groups,
         }
@@ -230,9 +230,8 @@ class ReportGenerator:
         Charts are rendered in order and the first failure propagates as
         ``ReportRenderingError``; later charts are not attempted. The
         optional radar chart is an empty string when there is nothing to plot.
+        A chart whose data the report does not hold is an image that says so.
         """
-        import plotly.graph_objects as go
-
         from ..dashboard.charts import (
             dropout_timeline,
             engagement_distribution,
@@ -254,87 +253,54 @@ class ReportGenerator:
             employment_chart(pop, lang=self._lang),
         )
 
-        # Simulation charts — dropout timeline
-        dropout_count = sim.get("dropout_count", 0)
-        n_students = sim.get("total_students", 1)
-        mean_week = sim.get("mean_dropout_week") or 7
-        std_week = sim.get("std_dropout_week") or 3
-        total_weeks = self._data.get("config", {}).get("semester_weeks", 14)
-
-        weekly = self._approximate_weekly_dropouts(
-            dropout_count, mean_week, std_week, total_weeks,
-        )
-        fig_dropout = dropout_timeline(weekly, n_students)
+        # Simulation charts, drawn from the counts the report records
+        dropouts = chart_data.weekly_dropouts(self._data)
+        if dropouts.values:
+            fig_dropout = dropout_timeline(dropouts.values, sim.get("total_students", 0))
+        else:
+            fig_dropout = message_chart(t[f"chart_{dropouts.reason}"])
         result["chart_dropout"] = _fig_to_b64(fig_dropout)
 
-        # Engagement distribution
-        mean_eng = sim.get("mean_final_engagement")
-        std_eng = sim.get("std_final_engagement", 0.05)
-        n_retained = sim.get("retained_students", 50)
-        if mean_eng is not None and n_retained > 0:
-            rng = np.random.default_rng(0)
-            engagements = np.clip(
-                rng.normal(mean_eng, max(std_eng, 0.01), n_retained),
-                0.01, 0.99,
-            ).tolist()
-            fig_eng = engagement_distribution(engagements)
+        engagements = chart_data.final_engagements(self._data)
+        if engagements.values:
+            fig_eng = engagement_distribution(
+                engagements.values, mean=engagements.mean, median=engagements.median,
+            )
         else:
-            fig_eng = go.Figure()
+            fig_eng = message_chart(t[f"chart_{engagements.reason}"])
         result["chart_engagement"] = _fig_to_b64(fig_eng)
 
-        # GPA distribution
-        mean_gpa_val = sim.get("mean_final_gpa")
-        n_total = sim.get("total_students", 100)
-        if mean_gpa_val is not None and n_total > 0:
-            std_gpa = 0.6
-            rng = np.random.default_rng(0)
-            gpas = np.clip(
-                rng.normal(mean_gpa_val, max(std_gpa, 0.1), n_total),
-                0.0, 4.0,
-            ).tolist()
-            fig_gpa = gpa_distribution(gpas)
+        # Cumulative GPA has no pass or distinction boundary, so none is drawn.
+        gpas = chart_data.final_gpas(self._data)
+        if gpas.values:
+            fig_gpa = gpa_distribution(gpas.values)
         else:
-            fig_gpa = go.Figure()
+            fig_gpa = message_chart(t[f"chart_{gpas.reason}"])
         result["chart_gpa"] = _fig_to_b64(fig_gpa)
 
-        # Validation radar
-        val_results = val.get("results", [])
-        if val_results:
-            categories: dict[str, list[dict]] = {
-                t["radar_demographics"]: [],
-                t["radar_correlations"]: [],
-                t["radar_temporal"]: [],
-                t["radar_privacy"]: [],
-                t["radar_other"]: [],
-            }
-            for r in val_results:
-                if not isinstance(r, dict) or result_status(r) == "not_assessed":
-                    continue
-                test = r.get("test", "")
-                if any(k in test for k in ("age", "gender", "employment", "dropout_rate", "gpa")):
-                    categories[t["radar_demographics"]].append(r)
-                elif "correlation" in test or "engagement" in test:
-                    categories[t["radar_correlations"]].append(r)
-                elif "timing" in test or "attrition" in test or "temporal" in test:
-                    categories[t["radar_temporal"]].append(r)
-                elif "privacy" in test or "backstory" in test:
-                    categories[t["radar_privacy"]].append(r)
-                else:
-                    categories[t["radar_other"]].append(r)
+        # Validation radar: one axis per validation level
+        val_results = [r for r in val.get("results", []) if isinstance(r, dict)]
+        scores = {
+            t["radar_other"] if level is None else t[f"level_{level}"]: share
+            for level, share in level_pass_shares(val_results).items()
+        }
+        result["chart_radar"] = _fig_to_b64(validation_radar(scores)) if scores else ""
 
-            scores: dict[str, float] = {}
-            for cat, items in categories.items():
-                if items:
-                    scores[cat] = sum(result_status(i) == "passed" for i in items) / len(items)
+        return result
 
-            if scores:
-                fig_radar = validation_radar(scores)
-                result["chart_radar"] = _fig_to_b64(fig_radar)
-            else:
-                result["chart_radar"] = ""
-        else:
-            result["chart_radar"] = ""
-
+    def _chart_notes(self, pop: dict, t: dict[str, str]) -> dict[str, str]:
+        """Text shown under a chart: what it counts, or that it is approximate."""
+        notes = {
+            "chart_age": chart_data.ages(pop),
+            "chart_dropout": chart_data.weekly_dropouts(self._data),
+            "chart_engagement": chart_data.final_engagements(self._data),
+        }
+        result = {name: t["chart_approximate"] for name, data in notes.items() if data.approximate}
+        threshold = pop.get("employment_status_threshold")
+        if pop.get("employed_count") is not None and isinstance(threshold, (int, float)):
+            result["chart_employment"] = t["employment_note"].format(threshold=f"{threshold:g}")
+        if chart_data.final_gpas(self._data).values:
+            result["chart_gpa"] = t["gpa_note"]
         return result
 
     def _build_config_groups(self, t: dict[str, str]) -> dict[str, list[dict]]:
@@ -368,40 +334,6 @@ class ReportGenerator:
             t["academic"]: academic,
             t["risk_factors"]: risk_factors,
         }
-
-    @staticmethod
-    def _approximate_weekly_dropouts(
-        dropout_count: int,
-        mean_week: float,
-        std_week: float,
-        total_weeks: int,
-    ) -> list[int]:
-        """Approximate weekly dropout distribution from summary statistics."""
-        spread = max(std_week, 2.0)
-        weekly: list[int] = []
-        for w in range(1, total_weeks + 1):
-            cdf_val = stats.norm.cdf(w + 0.5, loc=mean_week, scale=spread)
-            weekly.append(int(round(cdf_val * dropout_count)) - sum(weekly))
-        weekly = [max(0, w) for w in weekly]
-        total_approx = sum(weekly)
-        if total_approx > 0 and total_approx != dropout_count:
-            scale = dropout_count / total_approx
-            weekly = [max(0, int(round(w * scale))) for w in weekly]
-            delta = dropout_count - sum(weekly)
-            if delta > 0:
-                # Add to largest buckets first
-                while delta > 0 and weekly:
-                    peak_idx = max(range(len(weekly)), key=weekly.__getitem__)
-                    weekly[peak_idx] += 1
-                    delta -= 1
-            elif delta < 0:
-                # Subtract from largest buckets first (never below 0)
-                while delta < 0 and any(w > 0 for w in weekly):
-                    peak_idx = max(range(len(weekly)), key=weekly.__getitem__)
-                    if weekly[peak_idx] > 0:
-                        weekly[peak_idx] -= 1
-                        delta += 1
-        return weekly
 
 
 class _DotDict(dict):

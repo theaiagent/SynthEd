@@ -32,6 +32,29 @@ from __future__ import annotations
 from uuid_utils import uuid7
 from dataclasses import dataclass, field, asdict
 
+# Lowest intensity the factory gives an employed student, and lowest level it gives
+# a student with family responsibilities; a student without either has 0. These
+# are the model's own status markers, not an estimate of real employment or care.
+EMPLOYMENT_STATUS_THRESHOLD = 0.05
+FAMILY_STATUS_THRESHOLD = 0.05
+
+
+def is_employed(employment_intensity: float) -> bool:
+    """Whether an employment intensity stands for an employed student.
+
+    The boundary value itself counts as employed: the factory gives it to
+    employed students whose drawn intensity is below it.
+    """
+    return employment_intensity >= EMPLOYMENT_STATUS_THRESHOLD
+
+
+def has_family_responsibility(family_responsibility_level: float) -> bool:
+    """Whether a family responsibility level stands for a student who has any.
+
+    The boundary value itself counts, for the same reason as in :func:`is_employed`.
+    """
+    return family_responsibility_level >= FAMILY_STATUS_THRESHOLD
+
 
 # ─────────────────────────────────────────────
 # Personality: Big Five (Costa & McCrae, 1992)
@@ -418,7 +441,7 @@ class StudentPersona:
             f"Courses: {self.enrolled_courses}, "
             f"Education: {str(self.prior_education_level)[:20]} (GPA {self.prior_gpa:.1f}/4.0), "
             f"{self.years_since_last_education}y since last education. "
-            f"Employment: {'employed ~' + str(int(self.employment_intensity * 60)) + 'h/wk' if self.employment_intensity > 0.05 else 'unemployed'}. "
+            f"Employment: {'employed ~' + str(int(self.employment_intensity * 60)) + 'h/wk' if is_employed(self.employment_intensity) else 'unemployed'}. "
             f"Family responsibilities: {lv(self.family_responsibility_level)}. "
             f"Financial stress: {lv(self.financial_stress)}, "
             f"Self-regulation: {lv(self.self_regulation)}, "

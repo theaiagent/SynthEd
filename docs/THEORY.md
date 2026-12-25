@@ -224,9 +224,11 @@ SynthEd/
 │   ├── report/
 │   │   ├── generator.py         # HTML/PDF report generator (optional deps: jinja2, playwright)
 │   │   ├── charts.py            # Print-friendly chart builders (white bg, dark text)
+│   │   ├── chart_data.py        # Values the report and dashboard charts are drawn from
 │   │   ├── translations.py      # i18n strings (EN/TR)
 │   │   └── templates/report.html
 │   ├── utils/
+│   │   ├── histogram.py         # Exact binned counts of a sample, for charts
 │   │   ├── llm.py               # OpenAI wrapper with cache, cost, streaming
 │   │   ├── llm_memory.py        # Immutable ConversationMemory
 │   │   ├── log_config.py        # Logging configuration
@@ -235,7 +237,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2802 pytest tests across 91 files
+├── tests/                       # 2908 pytest tests across 92 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -262,7 +264,7 @@ SynthEd/
 
 **Reference proportions:** `employment_rate`, `dropout_rate`, `pass_rate` and `distinction_rate` must be finite real numbers in [0, 1]; strings, booleans and nonscalar values are rejected. Only the optional pass/distinction references accept `None`. Accepted real scalars, including fractions, use floating-point arithmetic and report values without mutating the supplied references. Employment and dropout without a configured `dropout_range` retain the proportion Z-test for interior reference rates. At reference 0 or 1, the exact degenerate binomial null gives p=1 only for complete agreement, otherwise p=0; no Z-statistic is defined. These rows use the metric `Exact binomial boundary` and the existing effective-alpha pass rule. Empty employment/dropout samples are `not_assessed`, with `reason=empty_sample; n=0` and null measurements. A zero or non-finite interior standard error raises `ValueError`. The configured dropout range check and its strict constructor bounds (`0 < lower < upper < 1`) are unchanged.
 
-A student counts as employed when `employment_intensity > 0.05`. The lowest value the generator gives an employed student is exactly 0.05, so 0.6%, 0.3% and 0.3% of the students (mean 0.4%; populations of 5,000 at seeds 42, 7 and 123) are employed but not counted. Because a reference of 1.0 needs complete agreement, a population generated with `employment_rate=1.0` can fail it for this reason.
+A student counts as employed when `employment_intensity` is at least 0.05, the lowest value the generator gives an employed student; a student without employment has 0. The same rule holds for `family_responsibility_level` and family responsibilities. The validator, the population summary, the report and the prompts use this one definition, so a population generated with `employment_rate=1.0` has a validated rate of 1.0. It is a marker inside the model and makes no claim about real employment status.
 
 Backstory coverage uses all student rows, including missing, whitespace-only and non-text values. Keyword relevance uses only non-empty strings. Existing passing thresholds remain 50% coverage and 30% relevance; the displayed reference values are 80% and 50%, respectively. These checks describe text coverage and keyword matches, not narrative fidelity or enrichment success. Adding visible N/A rows changes total counts without increasing assessed counts; passing text checks change the assessed counts.
 
@@ -300,7 +302,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2802 pytest tests across 91 files:
+2908 pytest tests across 92 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -310,6 +312,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
+| `test_chart_data.py` | 55 | What the report and dashboard charts are drawn from, and the statuses they count |
 | `test_cli_summary.py` | 21 | The command-line summary reports the number of exported files as files |
 | `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |
@@ -319,7 +322,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_course_records.py` | 39 | Per-course assessment records: what the engine stores for each enrolled course |
 | `test_coverage_boost.py` | 35 | boost coverage from 93% to 95%+. |
 | `test_coverage_gaps.py` | 8 | close remaining coverage gaps |
-| `test_dashboard.py` | 54 | SynthEd Dashboard config bridge, distribution normalization, and charts |
+| `test_dashboard.py` | 75 | SynthEd Dashboard config bridge, distribution normalization, and charts |
 | `test_dashboard_a11y.py` | 5 | dashboard (audit P1-6/P1-7/P1-10/P3-2). |
 | `test_dashboard_calibrate.py` | 40 | the Calibrate tab UI components (PR B scorecard) |
 | `test_dashboard_nav.py` | 3 | the two-tab mode-split skeleton (PR A). |
@@ -374,7 +377,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_pipeline_integration.py` | 70 | SynthEdPipeline |
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
-| `test_report.py` | 38 | SynthEd report generation module |
+| `test_report.py` | 68 | SynthEd report generation module |
 | `test_semester.py` | 26 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 2 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |

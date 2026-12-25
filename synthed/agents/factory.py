@@ -15,12 +15,21 @@ import numpy as np
 
 from dataclasses import replace
 
-from .persona import StudentPersona, BigFiveTraits, PersonaConfig, _CALIBRATED_DROPOUT_BASE_RATE
+from .persona import (
+    EMPLOYMENT_STATUS_THRESHOLD,
+    FAMILY_STATUS_THRESHOLD,
+    BigFiveTraits,
+    PersonaConfig,
+    StudentPersona,
+    _CALIBRATED_DROPOUT_BASE_RATE,
+    is_employed,
+)
 from .backstory_templates import (
     select_template, select_life_event, select_regional_context,
     build_enrichment_prompt,
 )
 from .name_pools import select_name, select_country_context
+from ..utils.histogram import value_histogram
 from ..utils.llm import LLMClient, LLMError, LLMResponseError
 
 logger = logging.getLogger(__name__)
@@ -124,11 +133,11 @@ class StudentFactory:
 
         # ── CLUSTER 3: External Factors (Bean & Metzner) ──
         if self.rng.random() < cfg.employment_rate:
-            employment_intensity = round(float(np.clip(self.rng.beta(2.5, 3), 0.05, 1.0)), 2)
+            employment_intensity = round(float(np.clip(self.rng.beta(2.5, 3), EMPLOYMENT_STATUS_THRESHOLD, 1.0)), 2)
         else:
             employment_intensity = 0.0
         if self.rng.random() < cfg.has_family_rate:
-            family_responsibility_level = round(float(np.clip(self.rng.beta(2, 4), 0.05, 1.0)), 2)
+            family_responsibility_level = round(float(np.clip(self.rng.beta(2, 4), FAMILY_STATUS_THRESHOLD, 1.0)), 2)
         else:
             family_responsibility_level = 0.0
 
@@ -381,12 +390,26 @@ class StudentFactory:
         return replace(persona, backstory=backstory)
 
     def population_summary(self, personas: list[StudentPersona]) -> dict[str, Any]:
+        """Aggregate the generated personas.
+
+        ``employed_count`` and ``employment_rate`` count the students the model
+        treats as employed: those whose ``employment_intensity`` is at least
+        ``employment_status_threshold``. This is a marker inside the model, not
+        a statement about real employment contracts.
+        ``employment_intensity_mean`` is the mean intensity over all students,
+        the unemployed included, and is not a share of students.
+        ``age_histogram`` holds the count of every age in years, in bins of one
+        year centred on the whole years (see
+        :func:`synthed.utils.histogram.value_histogram`).
+        """
         n = len(personas)
+        employed = sum(is_employed(p.employment_intensity) for p in personas)
         return {
             "total_students": n,
             # Demographics
             "age_mean": float(np.mean([p.age for p in personas])),
             "age_std": float(np.std([p.age for p in personas])),
+            "age_histogram": value_histogram([p.age for p in personas], bin_width=1.0, lower=-0.5),
             "gender_distribution": {
                 g: sum(1 for p in personas if p.gender == g) / n
                 for g in sorted(set(p.gender for p in personas), key=repr)
@@ -395,6 +418,9 @@ class StudentFactory:
             "disability_rate": sum(1 for p in personas if p.disability_severity > 0) / n,
             # External factors (Bean & Metzner)
             "employment_intensity_mean": float(np.mean([p.employment_intensity for p in personas])),
+            "employed_count": employed,
+            "employment_rate": employed / n,
+            "employment_status_threshold": EMPLOYMENT_STATUS_THRESHOLD,
             "family_responsibility_mean": float(np.mean([p.family_responsibility_level for p in personas])),
             "internet_reliability_mean": float(np.mean([p.internet_reliability for p in personas])),
             "financial_stress_mean": float(np.mean([p.financial_stress for p in personas])),

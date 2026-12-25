@@ -396,6 +396,7 @@ class SynthEdPipeline:
                 "seed": self.seed,
                 "llm_enabled": self.use_llm,
                 "semester_weeks": self.environment.total_weeks,
+                "n_semesters": self.n_semesters,
                 "courses": len(self.environment.courses),
             },
             "timing": {},

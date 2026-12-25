@@ -21,21 +21,36 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "seconds": "seconds",
         # KPI labels
         "dropout_rate": "Dropout Rate",
-        "mean_engagement": "Mean Engagement",
-        "mean_gpa": "Mean GPA",
+        "mean_engagement": "Final-Week Engagement (retained students, mean)",
+        "mean_gpa": "Mean Cumulative GPA (students with a grade)",
         "validation_passed": "Validation Checks Passed",
         # Demographics
         "age_distribution": "Age Distribution",
         "gender_distribution": "Gender Distribution",
-        "employment_rate": "Employment Rate",
+        "employment_rate": "Employment Status (students)",
         "male": "Male",
         "female": "Female",
         "employed": "Employed",
         "not_employed": "Not Employed",
         # Simulation chart titles
         "dropout_timeline": "Dropout Timeline",
-        "engagement_distribution": "Engagement Distribution",
-        "gpa_distribution": "GPA Distribution",
+        "engagement_distribution": "Final-Week Engagement of Retained Students",
+        "gpa_distribution": "Cumulative GPA Distribution",
+        # Chart notes
+        "chart_approximate": (
+            "Approximation: a normal curve shaped from the mean and standard deviation "
+            "in the report, not the simulated values."
+        ),
+        "chart_not_recorded": "Not recorded in this report",
+        "chart_no_data": "No data",
+        "employment_note": (
+            "Employed: an employment intensity of at least {threshold} in the model. "
+            "This is a marker inside the model, not a measure of real employment status."
+        ),
+        "gpa_note": (
+            "Cumulative GPA is the mean of the graded items of students who have at least one. "
+            "Course outcomes follow separate rules, so the chart has no pass or distinction line."
+        ),
         "validation_radar": "Validation Radar",
         # Validation table headers
         "test_name": "Test Name",
@@ -90,11 +105,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "self_efficacy": "Self Efficacy (mean)",
         "base_dropout_risk": "Base Dropout Risk (mean)",
         "base_engagement": "Base Engagement (mean)",
-        # Radar chart category labels
-        "radar_demographics": "Demographics",
-        "radar_correlations": "Correlations",
-        "radar_temporal": "Temporal",
-        "radar_privacy": "Privacy",
+        # Radar chart label for checks without a validation level
         "radar_other": "Other",
     },
     "tr": {
@@ -115,21 +126,36 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "seconds": "saniye",
         # KPI labels
         "dropout_rate": "Bırakma Oranı",
-        "mean_engagement": "Ortalama Katılım",
-        "mean_gpa": "Ortalama GPA",
+        "mean_engagement": "Son Hafta Katılımı (devam eden öğrenciler, ortalama)",
+        "mean_gpa": "Ortalama Kümülatif GPA (notu olan öğrenciler)",
         "validation_passed": "Geçen Doğrulama Kontrolleri",
         # Demographics
         "age_distribution": "Yaş Dağılımı",
         "gender_distribution": "Cinsiyet Dağılımı",
-        "employment_rate": "İstihdam Oranı",
+        "employment_rate": "İstihdam Durumu (öğrenci sayısı)",
         "male": "Erkek",
         "female": "Kadın",
         "employed": "Çalışan",
         "not_employed": "Çalışmayan",
         # Simulation chart titles
         "dropout_timeline": "Bırakma Zaman Çizelgesi",
-        "engagement_distribution": "Katılım Dağılımı",
-        "gpa_distribution": "GPA Dağılımı",
+        "engagement_distribution": "Devam Eden Öğrencilerin Son Hafta Katılımı",
+        "gpa_distribution": "Kümülatif GPA Dağılımı",
+        # Chart notes
+        "chart_approximate": (
+            "Yaklaşık gösterim: simüle edilen değerler değil, rapordaki ortalama ve "
+            "standart sapmadan üretilen normal eğri."
+        ),
+        "chart_not_recorded": "Bu raporda kayıtlı değil",
+        "chart_no_data": "Veri yok",
+        "employment_note": (
+            "Çalışan: modelde istihdam yoğunluğu en az {threshold} olan öğrenci. "
+            "Bu, modelin kendi göstergesidir; gerçek istihdam durumunun ölçümü değildir."
+        ),
+        "gpa_note": (
+            "Kümülatif GPA, en az bir notu olan öğrencilerin notlandırılmış ögelerinin ortalamasıdır. "
+            "Ders sonuçları ayrı kurallarla belirlendiği için grafikte geçme veya üstün başarı çizgisi yoktur."
+        ),
         "validation_radar": "Doğrulama Radarı",
         # Validation table headers
         "test_name": "Test Adı",
@@ -184,11 +210,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "self_efficacy": "Öz Yeterlilik (ortalama)",
         "base_dropout_risk": "Temel Terk Riski (ortalama)",
         "base_engagement": "Temel Katılım (ortalama)",
-        # Radar chart category labels
-        "radar_demographics": "Demografik",
-        "radar_correlations": "Korelasyonlar",
-        "radar_temporal": "Zamansal",
-        "radar_privacy": "Gizlilik",
+        # Radar chart label for checks without a validation level
         "radar_other": "Diğer",
     },
 }

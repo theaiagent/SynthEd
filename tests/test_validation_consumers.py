@@ -77,7 +77,7 @@ def test_report_radar_excludes_unassessed_categories(monkeypatch):
     monkeypatch.setattr(charts, "validation_radar", capture)
     monkeypatch.setattr(generator, "_fig_to_b64", lambda fig: "image")
     generator.ReportGenerator({})._render_charts({}, {}, _mixed_validation())
-    assert captured == [{"Demographics": 0.5}]
+    assert captured == [{"Marginal distributions": 0.5}]
 
 
 def test_scorecard_distinguishes_not_assessed_from_failure():

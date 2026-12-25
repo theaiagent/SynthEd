@@ -7,10 +7,12 @@ optimized for PDF/print output rather than on-screen display.
 from __future__ import annotations
 
 import logging
+from numbers import Integral
 
 import numpy as np
 import plotly.graph_objects as go
 
+from . import chart_data
 from .translations import TRANSLATIONS
 
 logger = logging.getLogger(__name__)
@@ -82,24 +84,43 @@ def _figure_to_png_playwright(
     return png_bytes
 
 
+def message_chart(text: str) -> go.Figure:
+    """An empty chart that states why there is nothing to draw."""
+    fig = go.Figure()
+    fig.update_layout(**_print_layout(
+        xaxis=dict(visible=False), yaxis=dict(visible=False), showlegend=False,
+    ))
+    fig.add_annotation(
+        text=text, showarrow=False, xref="paper", yref="paper", x=0.5, y=0.5,
+        font=dict(color=_TEXT_SECONDARY, size=22),
+    )
+    return fig
+
+
 def age_distribution_chart(
     population_summary: dict,
     lang: str = "en",
 ) -> go.Figure:
-    """Histogram approximating age distribution from summary statistics."""
-    t = TRANSLATIONS.get(lang, TRANSLATIONS["en"])
-    mean_age = population_summary.get("age_mean", 30)
-    std_age = population_summary.get("age_std", 8)
-    n = population_summary.get("total_students", 200)
+    """Histogram of the students' ages.
 
-    rng = np.random.default_rng(0)
-    ages = rng.normal(mean_age, max(std_age, 1.0), n)
-    ages = np.clip(ages, 18, 65)
+    Drawn from the age counts of the summary. A summary without them, from an
+    older report, gives a normal curve shaped from the mean and the standard
+    deviation; :func:`synthed.report.chart_data.ages` says which of the two
+    applies. Without either the chart states that the ages are not recorded.
+    """
+    t = TRANSLATIONS.get(lang, TRANSLATIONS["en"])
+    data = chart_data.ages(population_summary)
+    if not data.values:
+        return message_chart(t[f"chart_{data.reason}"])
+    ages = data.values
+    mean_age = float(np.mean(ages)) if data.mean is None else data.mean
+    # One bar per year of age when the ages are counted.
+    bins = dict(nbinsx=20) if data.approximate else dict(xbins=dict(size=1))
 
     fig = go.Figure()
     fig.add_trace(go.Histogram(
         x=ages,
-        nbinsx=20,
+        **bins,
         marker_color=_ACCENT,
         opacity=0.85,
         marker_line_color=_BG_WHITE,
@@ -159,13 +180,36 @@ def employment_chart(
     population_summary: dict,
     lang: str = "en",
 ) -> go.Figure:
-    """Bar chart of employment status."""
+    """Bar chart of the number of employed and not employed students.
+
+    The two bars are the summary's ``employed_count`` and the rest of
+    ``total_students``. A headcount is never derived from the mean
+    employment intensity, which is not a share of students: a summary
+    without ``employed_count``, from an older report, gives a chart that
+    states that the count is not recorded.
+
+    Raises
+    ------
+    ValueError
+        If ``employed_count`` or ``total_students`` is not a non-negative
+        whole number, or more students are employed than there are students.
+    """
     t = TRANSLATIONS.get(lang, TRANSLATIONS["en"])
-    emp_rate = population_summary.get("employment_intensity_mean", 0.69)
-    n = population_summary.get("total_students", 200)
+    if population_summary.get("employed_count") is None:
+        return message_chart(t["chart_not_recorded"])
+    employed = population_summary["employed_count"]
+    n = population_summary.get("total_students")
+    for name, value in (("employed_count", employed), ("total_students", n)):
+        if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
+            raise ValueError(f"{name} must be a non-negative whole number, got {value!r}")
+    if employed > n:
+        raise ValueError(f"employed_count {employed} exceeds total_students {n}")
+    if n == 0:
+        return message_chart(t["chart_no_data"])
+    emp_rate = employed / n
 
     labels = [t["employed"], t["not_employed"]]
-    counts = [int(round(emp_rate * n)), int(round((1 - emp_rate) * n))]
+    counts = [employed, n - employed]
     colors = [_SUCCESS, _TEXT_SECONDARY]
 
     fig = go.Figure()

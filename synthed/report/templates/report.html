@@ -113,6 +113,11 @@
             color: #374151;
             margin-bottom: 8px;
         }
+        .chart-item .chart-note {
+            font-size: 11px;
+            color: #6B7280;
+            margin-top: 6px;
+        }
         .chart-full {
             text-align: center;
             margin-bottom: 16px;
@@ -252,6 +257,7 @@
             <div class="chart-item">
                 <div class="chart-title">{{ t.age_distribution }}</div>
                 <img src="data:image/png;base64,{{ chart_age }}" alt="{{ t.age_distribution }}">
+                {% if chart_notes.chart_age %}<div class="chart-note">{{ chart_notes.chart_age }}</div>{% endif %}
             </div>
             <div class="chart-item">
                 <div class="chart-title">{{ t.gender_distribution }}</div>
@@ -260,6 +266,7 @@
             <div class="chart-item">
                 <div class="chart-title">{{ t.employment_rate }}</div>
                 <img src="data:image/png;base64,{{ chart_employment }}" alt="{{ t.employment_rate }}">
+                {% if chart_notes.chart_employment %}<div class="chart-note">{{ chart_notes.chart_employment }}</div>{% endif %}
             </div>
         </div>
     </div>
@@ -271,14 +278,17 @@
             <div class="chart-item">
                 <div class="chart-title">{{ t.dropout_timeline }}</div>
                 <img src="data:image/png;base64,{{ chart_dropout }}" alt="{{ t.dropout_timeline }}">
+                {% if chart_notes.chart_dropout %}<div class="chart-note">{{ chart_notes.chart_dropout }}</div>{% endif %}
             </div>
             <div class="chart-item">
                 <div class="chart-title">{{ t.engagement_distribution }}</div>
                 <img src="data:image/png;base64,{{ chart_engagement }}" alt="{{ t.engagement_distribution }}">
+                {% if chart_notes.chart_engagement %}<div class="chart-note">{{ chart_notes.chart_engagement }}</div>{% endif %}
             </div>
             <div class="chart-item">
                 <div class="chart-title">{{ t.gpa_distribution }}</div>
                 <img src="data:image/png;base64,{{ chart_gpa }}" alt="{{ t.gpa_distribution }}">
+                {% if chart_notes.chart_gpa %}<div class="chart-note">{{ chart_notes.chart_gpa }}</div>{% endif %}
             </div>
         </div>
     </div>

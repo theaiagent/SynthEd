@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from .persona import has_family_responsibility, is_employed
+
 if TYPE_CHECKING:
     from .persona import StudentPersona
 
@@ -374,11 +376,11 @@ def build_enrichment_prompt(
 
     employment_info = (
         f"employed ~{int(persona.employment_intensity * 60)}h/wk"
-        if persona.employment_intensity > 0.05 else "unemployed"
+        if is_employed(persona.employment_intensity) else "unemployed"
     )
     family_info = (
         f"family responsibilities ({persona.family_responsibility_level:.0%})"
-        if persona.family_responsibility_level > 0.05 else "no dependents"
+        if has_family_responsibility(persona.family_responsibility_level) else "no dependents"
     )
     life_event_context = _sanitize(life_event.description) if life_event else "no significant recent life changes"
     regional_ctx = (
