@@ -239,7 +239,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2996 pytest tests across 93 files
+├── tests/                       # 2997 pytest tests across 93 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -312,7 +312,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2996 pytest tests across 93 files:
+2997 pytest tests across 93 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -371,7 +371,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_network_scaling.py` | 7 | network scaling: sampling, degree caps, backward compatibility |
 | `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |
 | `test_network_summary.py` | 6 | The report's network summary describes the same students as outcomes.csv |
-| `test_nsga2_calibrator.py` | 30 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
+| `test_nsga2_calibrator.py` | 31 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
 | `test_oulad_enrollments.py` | 35 | Term-start course enrollments: recorded by the engine, exported as registrations |
 | `test_oulad_export.py` | 65 | OULAD-compatible export |

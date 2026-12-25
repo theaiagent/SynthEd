@@ -18,6 +18,18 @@ _COURSE_RATES = {
 }
 
 
+def _simulate_with_grade_floor_failure(*, overrides, **kwargs):
+    """A module-level worker that can be pickled by the real process pool."""
+    if overrides["grading.grade_floor"] > 0.50:
+        raise RuntimeError("Synthetic worker failure")
+    return {
+        **_COURSE_RATES,
+        "dropout_rate": 0.30,
+        "mean_gpa": 2.5,
+        "mean_engagement": 0.40,
+    }
+
+
 class TestSelectNsga2Parameters:
     def _make_rankings(self) -> list[SobolRanking]:
         return [
@@ -378,6 +390,39 @@ class TestNSGAIIBranches:
         )
 
     @pytest.mark.slow
+    def test_parallel_trial_exception_is_recorded_once_and_search_continues(self, monkeypatch, caplog):
+        """A failed simulation in the first batch must not abort the second."""
+        from unittest.mock import Mock
+
+        create_study = optuna.create_study
+        study = None
+
+        def enqueue_trials(**kwargs):
+            nonlocal study
+            study = create_study(**kwargs)
+            study.tell = Mock(wraps=study.tell)
+            for floor in (0.45, 0.55, 0.40, 0.35):
+                study.enqueue_trial({"grading.grade_floor": floor})
+            return study
+
+        monkeypatch.setattr(optuna, "create_study", enqueue_trials)
+        monkeypatch.setattr(
+            "synthed.analysis.nsga2_calibrator.run_simulation_with_overrides",
+            _simulate_with_grade_floor_failure,
+        )
+        result = NSGAIICalibrator(n_workers=2).run(
+            profile="default", pop_size=2, n_trials=4,
+            sobol_rankings=self._rankings_for(), sobol_top_n=1,
+        )
+
+        assert result.n_evaluations == 4
+        assert [call.args[0].number for call in study.tell.call_args_list] == [0, 1, 2, 3]
+        assert [trial.state.name for trial in study.trials] == [
+            "COMPLETE", "FAIL", "COMPLETE", "COMPLETE",
+        ]
+        assert "Synthetic worker failure" in caplog.text
+
+    @pytest.mark.slow
     def test_progress_log_emitted_at_milestone(self, monkeypatch, caplog):
         """A milestone progress log fires somewhere during the run.
 
@@ -422,9 +467,7 @@ class TestNSGAIIBranches:
     def test_parallel_branch_minimal_real_run(self):
         """`_run_parallel` (n_workers=2) executes via real ProcessPoolExecutor.
 
-        Cannot use a monkeypatched fake: workers spawn fresh interpreters
-        that re-import `_sim_runner`, bypassing parent-process patches. Use
-        a small real run to exercise pickling + IPC + result aggregation.
+        Use a small real simulation to exercise pickling + IPC + result aggregation.
 
         Tiny populations can produce all-infeasible Pareto fronts on a single
         seed; retry with a different seed before failing so that a

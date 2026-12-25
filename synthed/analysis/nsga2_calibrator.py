@@ -317,11 +317,11 @@ class NSGAIICalibrator:
                         results_map[trial.number] = future.result(timeout=_WORKER_TIMEOUT_S)
                     except Exception as e:
                         logger.warning("Trial %d failed: %s", trial.number, e)
-                        study.tell(trial, state=optuna.trial.TrialState.FAIL)
 
-                # Tell Optuna in trial order (preserves generational semantics)
+                # Tell Optuna once per trial in order, including worker failures.
                 for trial in trials:
                     if trial.number not in results_map:
+                        study.tell(trial, state=optuna.trial.TrialState.FAIL)
                         continue
                     result = results_map[trial.number]
                     try:
@@ -340,14 +340,6 @@ class NSGAIICalibrator:
                     dropout_error = abs(result["dropout_rate"] - target_dropout)
                     gpa_error = abs(result["mean_gpa"] - target_gpa)
                     study.tell(trial, (dropout_error, gpa_error))
-
-                # Safety: mark any untold trials as FAIL
-                for trial in trials:
-                    if trial.number not in results_map:
-                        try:
-                            study.tell(trial, state=optuna.trial.TrialState.FAIL)
-                        except RuntimeError:
-                            pass  # already told as FAIL in the as_completed loop
 
                 # HV tracking per generation
                 best = study.best_trials

@@ -667,7 +667,7 @@ The standard invocation (two optimizer seeds, Pareto re-evaluation and ten-seed 
 python run_calibration.py --workers 8
 ```
 
-With more than one worker, a single failed trial currently stops the search for that optimizer seed; see [failure behavior](CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior).
+With one or more workers, NSGA-II records a simulation exception as a failed trial and continues the search without retrying that trial. See [failure behavior](CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior) for limits on recovery from worker failures.
 
 This is a substantial computation: 512 Sobol base samples across 66 parameters, followed by 62,000 trials per optimizer seed. `--quick` reduces the Sobol/optimization budget but still runs validation; runtime depends on hardware. Running it from current `main` does not reproduce an older release unless the model revision, dependencies and inputs also match.
 
