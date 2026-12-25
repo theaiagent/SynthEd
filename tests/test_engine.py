@@ -9,6 +9,44 @@ from synthed.simulation.social_network import SocialNetwork
 
 
 class TestSimulationEngine:
+    @pytest.mark.parametrize("withdrawal_rate", [0.0, 1.0])
+    @pytest.mark.parametrize("persona_label", ["intrinsic", "amotivation"])
+    def test_week_one_motivation_follows_needs_even_on_immediate_exit(
+        self, tmp_path, withdrawal_rate, persona_label,
+    ):
+        import csv
+        from synthed.agents.persona import StudentPersona
+        from synthed.data_output.exporter import DataExporter
+
+        students = [
+            StudentPersona(id=sid, motivation_type=persona_label, learner_autonomy=level,
+                           self_efficacy=level, social_integration=level)
+            for sid, level in (("high", 0.9), ("low", 0.1))
+        ]
+        engine = SimulationEngine(ODLEnvironment(), unavoidable_withdrawal_rate=withdrawal_rate)
+        _, states, _ = engine.run(students, weeks=1)
+        for state in states.values():
+            assert bool(state.withdrawal_reason) == bool(withdrawal_rate)
+        path = DataExporter(str(tmp_path)).export_outcomes(students, states)
+        with open(path, newline="", encoding="utf-8") as stream:
+            labels = {row["student_id"]: row["final_motivation_type"] for row in csv.DictReader(stream)}
+        assert labels == {"high": "intrinsic", "low": "amotivation"}
+        assert all(student.motivation_type == persona_label for student in students)
+
+    @pytest.mark.parametrize(("withdrawal_rate", "expected"), [(1.0, "amotivation"), (0.0, "extrinsic")])
+    def test_starting_label_override_lasts_until_the_first_sdt_update(self, withdrawal_rate, expected):
+        from synthed.agents.persona import StudentPersona
+        from synthed.simulation.theories import SDTNeedSatisfaction
+
+        students = [StudentPersona(id=sid) for sid in ("needs", "explicit")]
+        engine = SimulationEngine(ODLEnvironment(), unavoidable_withdrawal_rate=withdrawal_rate)
+        _, states, _ = engine.run(students, weeks=1, initial_state_overrides={
+            "needs": {"sdt_needs": SDTNeedSatisfaction(0.9, 0.9, 0.9)},
+            "explicit": {"current_motivation_type": "amotivation"},
+        })
+        assert states["needs"].current_motivation_type == "intrinsic"
+        assert states["explicit"].current_motivation_type == expected
+
     @pytest.mark.parametrize("seed", [42, 7, 123])
     def test_unenrolled_assignment_schedule_preserves_run(self, seed):
         """An unrelated course's assignment dates cannot change enrolled learners."""
