@@ -3,8 +3,8 @@ OuladExporter: Export simulation data in OULAD-compatible 7-table format.
 
 Produces CSV files matching the Open University Learning Analytics Dataset
 schema (file names, column names and order). This is schema compatibility only:
-several columns are placeholders or heuristics, and ``studentAssessment.score`` is the
-raw score before the grade floor, so values are not comparable with OULAD. See
+several columns are placeholders or heuristics, and ``studentAssessment.score`` includes
+the grade floor, so values are not comparable with OULAD. See
 "OULAD-Compatible Export" in docs/GUIDE.md.
 """
 
@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from ..simulation.grading import GradingConfig
 from .oulad_mappings import (
     COURSES_COLUMNS, ASSESSMENTS_COLUMNS, VLE_COLUMNS,
     STUDENT_INFO_COLUMNS, STUDENT_REGISTRATION_COLUMNS,
@@ -45,6 +46,29 @@ _CREDITS_PER_COURSE = 30
 _DISPLAY_ID_PATTERN = re.compile(r"(?:S-)?([0-9]+)")
 # id_student 0 would read as "no student", so numbering starts at 1.
 _FIRST_STUDENT_ID = 1
+_DAYS_PER_WEEK = 7
+_HOURS_PER_DAY = 24
+_MAX_SCORE = 100
+# Smallest whole number of days that OULAD's "late" (date_submitted after the
+# assessment date) can show. A marker: how late a submission is, is not simulated.
+_LATE_MARKER_DAYS = 1
+
+
+def _event_day(record: InteractionRecord) -> int:
+    """Day since presentation start; the first day of the week without a time."""
+    offset_days = int((record.timestamp_offset_hours or 0) / _HOURS_PER_DAY)
+    return max(0, (record.week - 1) * _DAYS_PER_WEEK + offset_days)
+
+
+def _submission_day(record: InteractionRecord) -> int:
+    """Day of submission; a late one falls after the first day of its week.
+
+    The assessment catalog dates an assessment on that first day.
+    """
+    day = _event_day(record)
+    if not record.metadata.get("is_late", False):
+        return day
+    return max(day, (record.week - 1) * _DAYS_PER_WEEK + _LATE_MARKER_DAYS)
 
 
 def _is_term_week(week: object, last_week: int) -> bool:
@@ -111,11 +135,28 @@ def _build_student_id_map(students: list[StudentPersona]) -> dict[str, int]:
 
 
 class OuladExporter:
-    """Export simulation data in OULAD-compatible 7-table format."""
+    """Export simulation data in OULAD-compatible 7-table format.
 
-    def __init__(self, output_dir: str, seed: int = 42):
+    Args:
+        output_dir: Directory in which the ``oulad`` folder is created.
+        seed: Seed of the placeholder columns.
+        grading_config: Grading configuration of the simulated run, whose
+            ``grade_floor`` puts the scores on the scale of ``final_result``
+            and the GPA. ``None`` uses the defaults, as the engine does.
+    """
+
+    def __init__(
+        self, output_dir: str, seed: int = 42, grading_config: GradingConfig | None = None,
+    ):
         self.output_dir = Path(output_dir) / "oulad"
         self.rng = np.random.default_rng(seed)
+        self.grading_config = GradingConfig() if grading_config is None else grading_config
+
+    def _score(self, quality: float) -> int:
+        """Floor-adjusted score from 0 to 100 of a raw [0-1] quality."""
+        floor = self.grading_config.grade_floor
+        score = round((floor + (1.0 - floor) * quality) * _MAX_SCORE)
+        return min(_MAX_SCORE, max(0, score))
 
     def _validate_single_term(
         self,
@@ -510,16 +551,12 @@ class OuladExporter:
                 if assessment_id is None:
                     continue  # No matching assessment in catalog
                 student_int_id = id_map[record.student_id]
-                # date_submitted: days since presentation start
-                day_offset = int(record.timestamp_offset_hours / 24) if record.timestamp_offset_hours else 0
-                date_submitted = (record.week - 1) * 7 + day_offset
-                score = int(round(record.quality_score * 100)) if record.quality_score else 0
                 writer.writerow({
                     "id_assessment": assessment_id,
                     "id_student": student_int_id,
-                    "date_submitted": max(0, date_submitted),
+                    "date_submitted": _submission_day(record),
                     "is_banked": 0,
-                    "score": min(100, max(0, score)),
+                    "score": self._score(record.quality_score),
                 })
         return str(filepath)
 
@@ -551,8 +588,6 @@ class OuladExporter:
                 if site_id is None:
                     continue
                 student_int_id = id_map[record.student_id]
-                day_offset = int(record.timestamp_offset_hours / 24) if record.timestamp_offset_hours else 0
-                date = (record.week - 1) * 7 + day_offset
                 clicks = click_heuristic(
                     record.interaction_type,
                     record.duration_minutes or 0,
@@ -563,7 +598,7 @@ class OuladExporter:
                     "code_presentation": presentation,
                     "id_student": student_int_id,
                     "id_site": site_id,
-                    "date": max(0, date),
+                    "date": _event_day(record),
                     "sum_click": clicks,
                 })
         return str(filepath)

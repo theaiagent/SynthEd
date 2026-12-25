@@ -58,8 +58,13 @@ class TestGenderMapping:
 
 class TestEducationMapping:
     def test_all_levels(self):
-        assert education_to_oulad("high_school") == "A Level or Equivalent"
-        assert education_to_oulad("associate") == "Lower Than A Level"
+        """The labels carry the model's order of the levels, not an equivalence.
+
+        The persona factory orders high_school < associate < bachelor, so the
+        exported labels must rise in the same order and stay distinct.
+        """
+        assert education_to_oulad("high_school") == "Lower Than A Level"
+        assert education_to_oulad("associate") == "A Level or Equivalent"
         assert education_to_oulad("bachelor") == "HE Qualification"
 
 

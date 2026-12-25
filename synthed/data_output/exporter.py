@@ -205,8 +205,14 @@ class DataExporter:
                     "display_id": _display_map.get(r.student_id, ""),
                     "week": r.week,
                     "course_id": r.course_id, "interaction_type": r.interaction_type,
-                    "timestamp_offset_hours": round(r.timestamp_offset_hours, 2),
-                    "duration_minutes": r.duration_minutes,
+                    # A blank cell means "not simulated", never zero.
+                    "timestamp_offset_hours": (
+                        "" if r.timestamp_offset_hours is None
+                        else round(r.timestamp_offset_hours, 2)
+                    ),
+                    "duration_minutes": (
+                        "" if r.duration_minutes is None else r.duration_minutes
+                    ),
                     "quality_score": (
                         r.quality_score if r.interaction_type in _SCORED_INTERACTION_TYPES else ""
                     ),

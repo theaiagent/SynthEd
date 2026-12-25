@@ -68,10 +68,11 @@ _REGION_WEIGHTS: tuple[float, ...] = (
     0.06, 0.12, 0.08, 0.07, 0.05, 0.08, 0.07,
 )
 
-# Education level mapping
+# Education level mapping: the labels keep the model's order
+# high_school < associate < bachelor and do not claim equivalent qualifications
 _EDUCATION_MAP: dict[str, str] = {
-    "high_school": "A Level or Equivalent",
-    "associate": "Lower Than A Level",
+    "high_school": "Lower Than A Level",
+    "associate": "A Level or Equivalent",
     "bachelor": "HE Qualification",
 }
 
@@ -131,8 +132,8 @@ def gender_to_oulad(gender: str) -> str:
 def education_to_oulad(prior_education_level: str) -> str:
     """Convert SynthEd education level to OULAD highest_education.
 
-    The label order does not follow the model's order of prior education: ``associate``
-    becomes ``Lower Than A Level`` while ``high_school`` becomes ``A Level or Equivalent``.
+    The labels rise in the model's order of prior education, ``high_school`` <
+    ``associate`` < ``bachelor``. They express that order, not equivalent qualifications.
     ``No Formal quals`` and ``Post Graduate Qualification`` are never returned.
     """
     return _EDUCATION_MAP.get(prior_education_level, "A Level or Equivalent")

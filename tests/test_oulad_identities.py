@@ -12,6 +12,7 @@ from synthed.agents.persona import StudentPersona
 from synthed.data_output.oulad_exporter import OuladExporter
 from synthed.simulation.engine import SimulationEngine
 from synthed.simulation.environment import Course, ODLEnvironment
+from synthed.simulation.grading import GradingConfig
 from synthed.simulation.state import CourseOutcome, InteractionRecord, SimulationState
 
 _STUDENT_TABLES = ("studentInfo", "studentRegistration", "studentVle")
@@ -76,7 +77,10 @@ def _tree(root: Path) -> dict[str, bytes | None]:
 def _export(
     output: Path, students: list[StudentPersona], records: list[InteractionRecord],
 ) -> dict[str, list[dict[str, str]]]:
-    paths = OuladExporter(str(output)).export_all(
+    # Without a grade floor the exported score is the quality times 100, so it
+    # can identify the student.
+    exporter = OuladExporter(str(output), grading_config=GradingConfig(grade_floor=0.0))
+    paths = exporter.export_all(
         students, records, _states(students), _env(),
     )
     return _tables(paths)
