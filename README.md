@@ -168,7 +168,9 @@ With the development dependencies installed, pytest runs in parallel with up to
 4 workers. Use `python -m pytest tests/ -n 0 -q --tb=short` for serial debugging;
 see [CONTRIBUTING.md](CONTRIBUTING.md#development-setup) for worker controls.
 
-[THEORY.md](docs/THEORY.md#-test-suite) contains the generated test inventory. `python -m synthed.doc_facts` checks the source-derived inventory and documented parameter counts. Actual pytest collection and skips depend on installed optional dependencies and browser availability. The CI badge reads `passed/collected passed, N skipped`: a skipped test is collected but not counted as passed. The CI test job installs the `report` extra and Chromium, so the report tests run there.
+[THEORY.md](docs/THEORY.md#-test-suite) contains the generated test inventory. `python -m synthed.doc_facts` checks the source-derived inventory and documented parameter counts. Actual pytest collection and skips depend on installed optional dependencies and browser availability. The CI test job installs the `report` extra and Chromium, so the report tests run there.
+
+The pytest badge shows the latest usable JUnit report from `main`. Skipped tests count toward the total only. A failed test step turns the badge red, for example `6/9 passed (2 failed), 1 skipped`. If no usable report was written, the badge keeps the previous result. Check the CI status for the run itself.
 
 ---
 
