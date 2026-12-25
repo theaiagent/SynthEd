@@ -160,6 +160,35 @@ class TestChartBuilders:
         fig = charts.gpa_distribution(gpas, 0.64, 0.73)
         assert fig is not None
 
+    def test_cumulative_gpa_has_no_implied_pass_boundaries(self):
+        fig = charts.gpa_distribution([2.0, 3.0])
+        assert len(fig.layout.shapes or ()) == 0
+        marked = charts.gpa_distribution([2.0, 3.0], pass_threshold=2.56, distinction_threshold=2.92)
+        assert [s.x0 for s in marked.layout.shapes] == [2.56, 2.92]
+        assert [a.text for a in marked.layout.annotations] == ["Pass: 2.56", "Distinction: 2.92"]
+
+    def test_gpa_markers_are_drawn_one_at_a_time_and_can_be_hidden(self):
+        only_pass = charts.gpa_distribution([2.0, 3.0], pass_threshold=2.0)
+        assert [s.x0 for s in only_pass.layout.shapes] == [2.0]
+        hidden = charts.gpa_distribution(
+            [2.0, 3.0], 2.56, 2.92,
+            settings=charts.ChartSettings(show_pass_line=False, show_dist_line=False),
+        )
+        assert len(hidden.layout.shapes or ()) == 0
+
+    @pytest.mark.parametrize("pass_threshold,distinction_threshold", [
+        (4.5, None), (-0.1, None), (float("nan"), None), (None, float("inf")),
+        (2.92, 2.56), (2.5, 2.5), ("2.5", None), (True, None),
+    ])
+    def test_gpa_markers_outside_the_gpa_scale_are_rejected(self, pass_threshold, distinction_threshold):
+        with pytest.raises(ValueError):
+            charts.gpa_distribution([2.0, 3.0], pass_threshold, distinction_threshold)
+
+    def test_engagement_markers_can_be_the_summary_statistics(self):
+        fig = charts.engagement_distribution([0.1025, 0.1025, 0.5025], mean=0.2361, median=0.1012)
+        assert [s.x0 for s in fig.layout.shapes] == [0.2361, 0.1012]
+        assert [a.text for a in fig.layout.annotations] == ["Mean: 0.236", "Median: 0.101"]
+
     def test_validation_radar(self):
         scores = {"Demographics": 0.9, "Correlations": 0.8, "Temporal": 1.0,
                   "Privacy": 0.7, "Backstory": 0.5}
@@ -405,3 +434,146 @@ class TestSecurityValidation:
     def test_port_validation_non_numeric(self):
         with pytest.raises(ValueError):
             _validate_port("abc")
+
+
+# ── Result charts and cards ──
+
+def _dashboard_callback(name: str, report: dict | None, **inputs):
+    """Run a nested results callback of the app outside a reactive session."""
+    import ast
+    import inspect
+    from types import SimpleNamespace
+
+    from synthed.dashboard import app
+
+    tree = ast.parse(inspect.getsource(app))
+    wanted = {name, "_get_chart_settings"}
+    callbacks = [node for node in ast.walk(tree)
+                 if isinstance(node, ast.FunctionDef) and node.name in wanted]
+    for callback in callbacks:
+        callback.decorator_list = []
+    read = []
+
+    class _Inputs:
+        def __getitem__(self, key):
+            read.append(key)
+            if key not in inputs:
+                raise KeyError(key)
+            return lambda: inputs[key]
+
+        def __getattr__(self, key):
+            return self[key]
+
+    namespace = dict(vars(app))
+    namespace["sim_results"] = SimpleNamespace(get=lambda: report)
+    namespace["input"] = _Inputs()
+    exec(compile(ast.Module(body=callbacks, type_ignores=[]), app.__file__, "exec"), namespace)
+    return namespace[name](), read
+
+
+@pytest.fixture(scope="module")
+def run_report():
+    """Report and final states of a default two-semester run."""
+    from tests.test_chart_data import _run
+
+    return _run(42, n_semesters=2)
+
+
+class TestResultCharts:
+    """The dashboard draws its result charts from the values of the run."""
+
+    @pytest.fixture
+    def figures(self, monkeypatch):
+        captured = {}
+        for name in ("dropout_timeline", "engagement_distribution", "gpa_distribution", "validation_radar"):
+            original = getattr(charts, name)
+
+            def wrapper(*args, _name=name, _original=original, **kwargs):
+                captured[_name] = {"args": args, "kwargs": kwargs, "figure": _original(*args, **kwargs)}
+                return captured[_name]["figure"]
+            monkeypatch.setattr(charts, name, wrapper)
+        return captured
+
+    def test_gpa_chart_ignores_the_grading_inputs(self, run_report, figures):
+        """The thresholds of the form are not read and no boundary is drawn."""
+        report, states = run_report
+        _, read = _dashboard_callback(
+            "chart_gpa", report, grading_pass_threshold=0.5, grading_distinction_threshold=0.9,
+        )
+        assert not [key for key in read if key.startswith("grading_")]
+        call = figures["gpa_distribution"]
+        assert len(call["figure"].layout.shapes or ()) == 0
+        import numpy as np
+        gpas = [s.cumulative_gpa for s in states.values() if s.gpa_count > 0]
+        assert len(call["args"][0]) == len(gpas)
+        assert float(np.std(call["args"][0])) == pytest.approx(float(np.std(gpas)), abs=0.005)
+
+    def test_dropout_timeline_covers_the_whole_run(self, run_report, figures):
+        report, _ = run_report
+        _dashboard_callback("chart_dropout", report)
+        weekly = figures["dropout_timeline"]["args"][0]
+        recorded = report["simulation_summary"]["dropouts_by_week"]
+        assert len(weekly) == 28
+        assert list(weekly[:len(recorded)]) == recorded
+        assert sum(weekly[14:]) > 0
+
+    def test_engagement_chart_uses_the_summary_markers(self, run_report, figures):
+        report, _ = run_report
+        _dashboard_callback("chart_engagement", report)
+        sim = report["simulation_summary"]
+        kwargs = figures["engagement_distribution"]["kwargs"]
+        assert (kwargs["mean"], kwargs["median"]) == (
+            sim["mean_final_engagement"], sim["median_final_engagement"])
+
+    def test_radar_shows_the_share_passed_per_level(self, run_report, figures):
+        report, _ = run_report
+        _dashboard_callback("chart_validation", report)
+        levels = report["validation"]["summary"]["by_level"]
+        assert figures["validation_radar"]["args"][0] == {
+            level["name"]: level["passed"] / level["assessed_tests"]
+            for level in levels if level["assessed_tests"]
+        }
+
+    def test_report_without_recorded_values_says_so(self, figures):
+        """A report that holds only means gets no GPA chart with an assumed spread."""
+        old = {"config": {"semester_weeks": 14},
+               "simulation_summary": {"total_students": 10, "mean_final_gpa": 2.8}}
+        html, _ = _dashboard_callback("chart_gpa", old)
+        assert "GPA values are not recorded in this report" in str(html)
+        assert "gpa_distribution" not in figures
+
+    def test_approximated_chart_is_labelled(self, figures):
+        old = {"config": {"semester_weeks": 14},
+               "simulation_summary": {"total_students": 100, "retained_students": 72,
+                                      "mean_final_engagement": 0.3, "std_final_engagement": 0.1}}
+        html, _ = _dashboard_callback("chart_engagement", old)
+        assert "Approximation: a normal curve" in str(html)
+
+    def test_run_chart_is_not_labelled_as_an_approximation(self, run_report, figures):
+        html, _ = _dashboard_callback("chart_engagement", run_report[0])
+        assert "Approximation" not in str(html)
+
+
+class TestResultLabels:
+    """Cards and chart headings state the week and the population they cover."""
+
+    def test_engagement_card_states_week_and_population(self):
+        from synthed.dashboard.components.results_panel import summary_cards_row
+
+        assert "Final-Week Engagement" in str(summary_cards_row())
+        text, _ = _dashboard_callback("mean_engagement_sub", None)
+        assert text == "retained students, mean"
+
+    def test_gpa_card_states_its_population(self):
+        text, _ = _dashboard_callback("mean_gpa_sub", None)
+        assert text == "cumulative; students with a grade"
+
+    def test_layout_names_the_charts_and_offers_no_threshold_switch(self):
+        from synthed.dashboard.components.results_panel import results_layout
+
+        html = str(results_layout())
+        assert "Final-Week Engagement of Retained Students" in html
+        assert "Cumulative GPA Distribution" in html
+        assert "no pass or distinction line" in html
+        assert "chart_show_pass_line" not in html
+        assert "chart_show_dist_line" not in html

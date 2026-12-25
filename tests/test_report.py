@@ -161,9 +161,53 @@ class TestDemographicsCharts:
         assert isinstance(fig, go.Figure)
 
     def test_employment_chart_returns_figure(self):
-        pop = {"employment_intensity_mean": 0.69, "total_students": 100}
+        pop = {"employment_intensity_mean": 0.69, "employed_count": 70, "total_students": 100}
         fig = employment_chart(pop)
         assert isinstance(fig, go.Figure)
+
+    def test_employment_chart_uses_counts(self):
+        """Two cohorts with the same mean intensity show their own headcounts."""
+        fig = employment_chart({"total_students": 4, "employment_intensity_mean": 0.5,
+                                "employed_count": 4, "employment_rate": 1.0})
+        assert list(fig.data[0].y) == [4, 0]
+        other = employment_chart({"total_students": 4, "employment_intensity_mean": 0.5,
+                                  "employed_count": 2, "employment_rate": 0.5})
+        assert list(other.data[0].y) == [2, 2]
+        assert list(other.data[0].text) == ["2 (50%)", "2 (50%)"]
+
+    @pytest.mark.parametrize("lang,text", [("en", "Not recorded in this report"), ("tr", "Bu raporda kayıtlı değil")])
+    def test_employment_chart_draws_no_headcount_from_mean_intensity(self, lang, text):
+        """A summary of an older report has no count, and none is derived."""
+        fig = employment_chart({"employment_intensity_mean": 0.69, "total_students": 100}, lang=lang)
+        assert len(fig.data) == 0
+        assert [a.text for a in fig.layout.annotations] == [text]
+
+    def test_employment_chart_of_an_empty_population_says_so(self):
+        fig = employment_chart({"employed_count": 0, "employment_rate": 0.0, "total_students": 0})
+        assert len(fig.data) == 0
+        assert [a.text for a in fig.layout.annotations] == ["No data"]
+
+    def test_employment_chart_accepts_numpy_counts(self):
+        import numpy as np
+
+        fig = employment_chart({"employed_count": np.int64(3), "total_students": np.int64(5)})
+        assert list(fig.data[0].y) == [3, 2]
+
+    @pytest.mark.parametrize("employed,total", [(5, 4), (-1, 4), (2.0, 4), (True, 4), (2, None), (2, 4.0)])
+    def test_employment_chart_rejects_inconsistent_counts(self, employed, total):
+        with pytest.raises(ValueError):
+            employment_chart({"employed_count": employed, "total_students": total})
+
+    def test_age_chart_shows_the_counted_ages(self):
+        pop = {"total_students": 5, "age_mean": 24.6, "age_std": 6.0,
+               "age_histogram": {"bin_width": 1.0, "start": 17.5, "counts": [2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]}}
+        fig = age_distribution_chart(pop)
+        assert sorted(fig.data[0].x) == [18.0, 18.0, 20.0, 35.0, 35.0]
+
+    def test_age_chart_without_any_age_data_says_so(self):
+        fig = age_distribution_chart({})
+        assert len(fig.data) == 0
+        assert [a.text for a in fig.layout.annotations] == ["Not recorded in this report"]
 
 
 class TestReportGenerator:
@@ -240,6 +284,185 @@ class TestReportGenerator:
         assert _MOCK_PNG_SRC in to_pdf.call_args.args[0]
         assert target.read_bytes() == b"%PDF-mock"
         assert [p.name for p in tmp_path.iterdir()] == ["report.pdf"]
+
+
+@pytest.fixture(scope="module", params=(42, 7, 123))
+def two_semester_report(request):
+    """Report and final states of a default two-semester run."""
+    from tests.test_chart_data import _run
+
+    return _run(request.param, n_semesters=2)
+
+
+def _captured_charts(report: dict, lang: str = "en") -> dict:
+    """Render a report with the browser stubbed and keep what each chart received."""
+    from synthed.dashboard import charts as dashboard_charts
+
+    captured: dict = {}
+
+    def recorder(name):
+        original = getattr(dashboard_charts, name)
+
+        def wrapper(*args, **kwargs):
+            fig = original(*args, **kwargs)
+            captured[name] = {"args": args, "kwargs": kwargs, "figure": fig}
+            return fig
+        return wrapper
+
+    names = ("dropout_timeline", "engagement_distribution", "gpa_distribution", "validation_radar")
+    with patch(_RENDER_TARGET, return_value=_MOCK_PNG):
+        with patch.multiple(dashboard_charts, **{name: recorder(name) for name in names}):
+            captured["context"] = ReportGenerator(report_data=report, lang=lang)._build_context()
+    return captured
+
+
+class TestChartsShowTheRun:
+    """The report's header and charts state what the run produced."""
+
+    def test_header_shows_the_configured_semesters(self, two_semester_report):
+        report, _ = two_semester_report
+        assert _captured_charts(report)["context"]["n_semesters"] == 2
+
+    def test_semesters_are_not_derived_from_the_semester_length(self, stub_renderer):
+        """A single semester of 28 weeks is not shown as two semesters."""
+        data = _make_report_data()
+        data["config"]["semester_weeks"] = 28
+        assert ReportGenerator(report_data=data)._build_context()["n_semesters"] == "\u2014"
+        data["config"]["n_semesters"] = 1
+        assert ReportGenerator(report_data=data)._build_context()["n_semesters"] == 1
+
+    def test_dropout_timeline_covers_the_whole_run(self, two_semester_report):
+        """Every dropout is drawn in its own week; none is moved into the first semester."""
+        report, states = two_semester_report
+        weekly, n_students = _captured_charts(report)["dropout_timeline"]["args"][:2]
+        expected = [0] * 28
+        for state in states.values():
+            if state.dropout_week:
+                expected[state.dropout_week - 1] += 1
+        assert list(weekly) == expected
+        assert sum(expected[14:]) > 0
+        assert n_students == 200
+
+    def test_gpa_chart_has_the_spread_of_the_run(self, two_semester_report):
+        import numpy as np
+
+        report, states = two_semester_report
+        gpas = [s.cumulative_gpa for s in states.values() if s.gpa_count > 0]
+        drawn = _captured_charts(report)["gpa_distribution"]["args"][0]
+        assert len(drawn) == len(gpas) < 200
+        assert float(np.std(drawn)) == pytest.approx(float(np.std(gpas)), abs=0.005)
+
+    def test_gpa_chart_has_no_outcome_boundaries(self, two_semester_report):
+        report, _ = two_semester_report
+        figure = _captured_charts(report)["gpa_distribution"]["figure"]
+        assert len(figure.layout.shapes or ()) == 0
+        assert len(figure.layout.annotations or ()) == 0
+
+    def test_engagement_chart_marks_the_summary_statistics(self, two_semester_report):
+        report, _ = two_semester_report
+        call = _captured_charts(report)["engagement_distribution"]
+        sim = report["simulation_summary"]
+        assert len(call["args"][0]) == sim["retained_students"] - sim["retained_without_engagement"]
+        assert call["kwargs"] == {"mean": sim["mean_final_engagement"],
+                                  "median": sim["median_final_engagement"]}
+
+    def test_counted_charts_carry_no_approximation_note(self, two_semester_report):
+        report, _ = two_semester_report
+        notes = _captured_charts(report)["context"]["chart_notes"]
+        assert set(notes) == {"chart_employment", "chart_gpa"}
+        assert "at least 0.05" in notes["chart_employment"]
+        assert "no pass or distinction line" in notes["chart_gpa"]
+
+    @pytest.mark.parametrize("lang,text", [
+        ("en", "Approximation: a normal curve"), ("tr", "Yaklaşık gösterim"),
+    ])
+    def test_older_report_charts_are_labelled_as_approximations(self, stub_renderer, lang, text):
+        generator = ReportGenerator(report_data=_make_report_data(), lang=lang)
+        notes = generator._build_context()["chart_notes"]
+        for name in ("chart_age", "chart_dropout", "chart_engagement"):
+            assert notes[name].startswith(text)
+        assert set(notes) == {"chart_age", "chart_dropout", "chart_engagement"}
+        assert generator.render_html().count('<div class="chart-note">') == 3
+
+    def test_older_report_gets_no_gpa_chart_with_an_assumed_spread(self):
+        """Only the mean GPA is recorded, so no distribution is drawn around it."""
+        captured = _captured_charts(_make_report_data())
+        assert "gpa_distribution" not in captured
+
+    @pytest.mark.parametrize("lang,engagement,gpa", [
+        ("en", "Final-Week Engagement (retained students, mean)",
+         "Mean Cumulative GPA (students with a grade)"),
+        ("tr", "Son Hafta Katılımı (devam eden öğrenciler, ortalama)",
+         "Ortalama Kümülatif GPA (notu olan öğrenciler)"),
+    ])
+    def test_kpi_labels_state_the_week_and_the_population(self, stub_renderer, lang, engagement, gpa):
+        html = ReportGenerator(report_data=_make_report_data(), lang=lang).render_html()
+        assert f'<div class="kpi-label">{engagement}</div>' in html
+        assert f'<div class="kpi-label">{gpa}</div>' in html
+
+
+# Radar axis of every check of a default run (docs/THEORY.md, validation levels).
+_DEFAULT_CHECK_AXES = {
+    "age_distribution": "Marginal distributions",
+    "gender_distribution": "Marginal distributions",
+    "employment_rate": "Marginal distributions",
+    "gpa_distribution": "Marginal distributions",
+    "dropout_rate": "Marginal distributions",
+    "tinto_conscientiousness_dropout": "Correlation structure",
+    "bandura_self_efficacy_engagement": "Correlation structure",
+    "rovai_self_regulation_engagement": "Correlation structure",
+    "bean_metzner_financial_stress_dropout": "Correlation structure",
+    "tinto_goal_commitment_engagement": "Correlation structure",
+    "moore_autonomy_engagement": "Correlation structure",
+    "garrison_coi_engagement": "Correlation structure",
+    "epstein_network_degree_engagement": "Correlation structure",
+    "kember_cost_benefit_engagement": "Correlation structure",
+    "sdt_intrinsic_vs_amotivation": "Correlation structure",
+    "gpa_dropout_correlation": "Correlation structure",
+    "baulke_phase_distribution": "Correlation structure",
+    "engagement_gpa_correlation": "Correlation structure",
+    "engagement_trajectory_divergence": "Temporal coherence",
+    "dropout_negative_trend_rate": "Temporal coherence",
+    "dropout_early_attrition": "Temporal coherence",
+    "k_anonymity": "Privacy",
+    "backstory_non_empty_rate": "Backstory",
+    "backstory_attribute_relevance": "Backstory",
+}
+
+
+class TestRadarCategories:
+    """Each validation check is on the radar axis of its validation level."""
+
+    def test_the_table_lists_the_checks_of_a_default_run(self, two_semester_report):
+        report, _ = two_semester_report
+        assert {row["test"] for row in report["validation"]["results"]} == set(_DEFAULT_CHECK_AXES)
+
+    @pytest.mark.parametrize("with_level", [True, False])
+    def test_every_check_is_on_the_axis_of_its_level(self, with_level):
+        """Holds for rows that record their level and for older rows without one."""
+        from synthed.validation.report_contract import LEVEL_NAMES
+
+        for name, axis in _DEFAULT_CHECK_AXES.items():
+            row = {"test": name, "passed": True}
+            if with_level:
+                row["level"] = next(k for k, v in LEVEL_NAMES.items() if v == axis)
+            data = _make_report_data()
+            data["validation"] = {"results": [row]}
+            assert _captured_charts(data)["validation_radar"]["args"][0] == {axis: 1.0}, name
+
+    def test_radar_of_a_run_shows_the_share_passed_per_level(self, two_semester_report):
+        report, _ = two_semester_report
+        levels = {level["name"]: level for level in report["validation"]["summary"]["by_level"]}
+        expected = {name: level["passed"] / level["assessed_tests"]
+                    for name, level in levels.items() if level["assessed_tests"]}
+        assert _captured_charts(report)["validation_radar"]["args"][0] == expected
+
+    def test_radar_axes_are_translated(self):
+        data = _make_report_data()
+        data["validation"] = {"results": [{"test": "k_anonymity", "passed": True},
+                                          {"test": "unknown_check", "passed": False}]}
+        scores = _captured_charts(data, lang="tr")["validation_radar"]["args"][0]
+        assert scores == {"Mahremiyet": 1.0, "Diğer": 0.0}
 
 
 class TestRealBrowserRendering:

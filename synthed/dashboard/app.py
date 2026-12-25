@@ -7,15 +7,18 @@ import logging
 import os
 import tempfile
 
-import numpy as np
-from scipy import stats
-
 from shiny import App, reactive, render, ui
 
 from ..pipeline import SynthEdPipeline
 from ..pipeline_config import PipelineConfig
 from ..utils.validation import sums_to_one
-from ..validation.report_contract import result_status, summarize_results, validation_summary
+from ..report import chart_data
+from ..validation.report_contract import (
+    LEVEL_NAMES,
+    level_pass_shares,
+    summarize_results,
+    validation_summary,
+)
 
 from .theme import CUSTOM_CSS
 from .config_bridge import (
@@ -230,24 +233,35 @@ app_ui = ui.page_navbar(
 # ── Utilities ──
 
 
-def _approximate_weekly_dropouts(
-    dropout_count: int,
-    mean_week: float,
-    std_week: float,
-    total_weeks: int,
-) -> list[int]:
-    """Approximate weekly dropout distribution from summary statistics."""
-    spread = max(std_week, 2.0)
-    weekly: list[int] = []
-    for w in range(1, total_weeks + 1):
-        cdf_val = stats.norm.cdf(w + 0.5, loc=mean_week, scale=spread)
-        weekly.append(int(round(cdf_val * dropout_count)) - sum(weekly))
-    weekly = [max(0, w) for w in weekly]
-    total_approx = sum(weekly)
-    if total_approx > 0 and total_approx != dropout_count:
-        scale = dropout_count / total_approx
-        weekly = [max(0, int(round(w * scale))) for w in weekly]
-    return weekly
+# What a chart area says when there is nothing to draw.
+_NO_CHART_TEXT = {
+    "dropout": {chart_data.NO_DATA: "No dropouts recorded",
+                chart_data.NOT_RECORDED: "Dropout weeks are not recorded in this report"},
+    "engagement": {chart_data.NO_DATA: "No engagement data",
+                   chart_data.NOT_RECORDED: "Engagement values are not recorded in this report"},
+    "gpa": {chart_data.NO_DATA: "No GPA data",
+            chart_data.NOT_RECORDED: "GPA values are not recorded in this report"},
+}
+_APPROXIMATION_NOTE = (
+    "Approximation: a normal curve shaped from the mean and standard deviation "
+    "in the report, not the simulated values."
+)
+
+
+def _chart_html(fig, data: chart_data.ChartValues) -> ui.Tag:
+    """Embed a chart, with a note under it when its values are approximated."""
+    chart = ui.HTML(fig.to_html(full_html=False, include_plotlyjs=False))
+    if not data.approximate:
+        return ui.div(chart)
+    return ui.div(chart, ui.tags.small(_APPROXIMATION_NOTE, class_="text-secondary"))
+
+
+def _radar_scores(results: list[dict]) -> dict[str, float]:
+    """Share of assessed checks passed per validation level, by level name."""
+    return {
+        "Other" if level is None else LEVEL_NAMES[level]: share
+        for level, share in level_pass_shares(results).items()
+    }
 
 
 def _summary_mean(report: dict, key: str) -> float | None:
@@ -552,7 +566,7 @@ def server(input, output, session):
 
     @render.text
     def mean_engagement_sub():
-        return "final week avg"
+        return "retained students, mean"
 
     @render.text
     def mean_gpa():
@@ -563,7 +577,7 @@ def server(input, output, session):
 
     @render.text
     def mean_gpa_sub():
-        return "cumulative"
+        return "cumulative; students with a grade"
 
     @render.text
     def validation_passed():
@@ -602,8 +616,6 @@ def server(input, output, session):
             bar_edge_width=float(_val("chart_bar_edge_width", 1.0)),
             show_mean=bool(_val("chart_show_mean", True)),
             show_median=bool(_val("chart_show_median", True)),
-            show_pass_line=bool(_val("chart_show_pass_line", True)),
-            show_dist_line=bool(_val("chart_show_dist_line", True)),
             show_legend=bool(_val("chart_show_legend", False)),
             line_width=int(_val("chart_line_width", 3)),
             marker_size=int(_val("chart_marker_size", 7)),
@@ -621,66 +633,38 @@ def server(input, output, session):
         report = sim_results.get()
         if not report:
             return ui.div()
-        summary = report.get("simulation_summary", {})
-        dropout_count = summary.get("dropout_count", 0)
-        n = summary.get("total_students", 200)
-        if dropout_count == 0 or n == 0:
-            return ui.div("No dropouts recorded", class_="text-secondary")
-        mean_week = summary.get("mean_dropout_week", 7)
-        std_week = summary.get("std_dropout_week", 3)
-        total_weeks = report.get("config", {}).get("semester_weeks", 14)
-        weekly = _approximate_weekly_dropouts(
-            dropout_count, mean_week, std_week, total_weeks,
-        )
-        fig = charts.dropout_timeline(weekly, n, settings=_get_chart_settings())
-        return ui.HTML(fig.to_html(full_html=False, include_plotlyjs=False))
+        data = chart_data.weekly_dropouts(report)
+        if not data.values:
+            return ui.div(_NO_CHART_TEXT["dropout"][data.reason], class_="text-secondary")
+        n = report.get("simulation_summary", {}).get("total_students", 0)
+        fig = charts.dropout_timeline(data.values, n, settings=_get_chart_settings())
+        return _chart_html(fig, data)
 
     @render.ui
     def chart_engagement():
         report = sim_results.get()
         if not report:
             return ui.div()
-        summary = report.get("simulation_summary", {})
-        mean_eng = _summary_mean(report, "mean_final_engagement")
-        std_eng = summary.get("std_final_engagement")
-        n = summary.get("retained_students", 50)
-        if mean_eng is None or std_eng is None:
-            return ui.div("No engagement data", class_="text-secondary")
-        # Approximate distribution from summary stats
-        rng = np.random.default_rng(0)
-        engagements = np.clip(rng.normal(mean_eng, max(std_eng, 0.01), n), 0.01, 0.99).tolist()
-        fig = charts.engagement_distribution(engagements, settings=_get_chart_settings())
-        return ui.HTML(fig.to_html(full_html=False, include_plotlyjs=False))
+        data = chart_data.final_engagements(report)
+        if not data.values:
+            return ui.div(_NO_CHART_TEXT["engagement"][data.reason], class_="text-secondary")
+        fig = charts.engagement_distribution(
+            data.values, settings=_get_chart_settings(), mean=data.mean, median=data.median,
+        )
+        return _chart_html(fig, data)
 
     @render.ui
     def chart_gpa():
         report = sim_results.get()
         if not report:
             return ui.div()
-        summary = report.get("simulation_summary", {})
-        mean_gpa = _summary_mean(report, "mean_final_gpa")
-        n = summary.get("total_students", 100)
-        if mean_gpa is None:
-            return ui.div("No GPA data", class_="text-secondary")
-        # Approximate GPA distribution from summary stats
-        std_gpa = summary.get("std_final_gpa", 0.6)
-        if mean_gpa == 0:
-            # GPAs are not negative, so a mean of 0 means every GPA is 0.
-            gpas = [0.0] * n
-        else:
-            rng = np.random.default_rng(0)
-            gpas = np.clip(rng.normal(mean_gpa, max(std_gpa, 0.1), n), 0.0, 4.0).tolist()
-        # Convert [0,1] thresholds to GPA scale [0,4]
-        gpa_scale = 4.0
-        pass_t = 0.64
-        dist_t = 0.73
-        try:
-            pass_t = input.grading_pass_threshold()
-            dist_t = input.grading_distinction_threshold()
-        except (KeyError, TypeError):
-            logger.debug("GPA chart: using default thresholds (inputs not yet available)")
-        fig = charts.gpa_distribution(gpas, pass_t * gpa_scale, dist_t * gpa_scale, settings=_get_chart_settings())
-        return ui.HTML(fig.to_html(full_html=False, include_plotlyjs=False))
+        data = chart_data.final_gpas(report)
+        if not data.values:
+            return ui.div(_NO_CHART_TEXT["gpa"][data.reason], class_="text-secondary")
+        # Cumulative GPA has no pass or distinction boundary, so none is drawn
+        # and the grading inputs of the form play no part in this chart.
+        fig = charts.gpa_distribution(data.values, settings=_get_chart_settings())
+        return _chart_html(fig, data)
 
     @render.ui
     def chart_validation():
@@ -690,27 +674,7 @@ def server(input, output, session):
         results, _ = _get_validation_results(report)
         if not results:
             return ui.div("No validation data", class_="text-secondary")
-        # Group by test name prefix as proxy for levels
-        categories = {"Demographics": [], "Correlations": [], "Temporal": [],
-                      "Privacy": [], "Other": []}
-        for r in results:
-            if result_status(r) == "not_assessed":
-                continue
-            test = r.get("test", "")
-            if any(k in test for k in ("age", "gender", "employment", "dropout_rate", "gpa")):
-                categories["Demographics"].append(r)
-            elif "correlation" in test or "engagement" in test:
-                categories["Correlations"].append(r)
-            elif "timing" in test or "attrition" in test or "temporal" in test:
-                categories["Temporal"].append(r)
-            elif "privacy" in test or "backstory" in test:
-                categories["Privacy"].append(r)
-            else:
-                categories["Other"].append(r)
-        scores = {}
-        for cat, items in categories.items():
-            if items:
-                scores[cat] = sum(result_status(i) == "passed" for i in items) / len(items)
+        scores = _radar_scores(results)
         summary = summarize_results(results)
         coverage = (f"{summary['not_assessed']} not assessed; {summary['total_tests']} total. "
                     "Unassessed checks are excluded from radar scores.")

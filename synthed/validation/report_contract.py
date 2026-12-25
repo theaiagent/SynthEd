@@ -42,6 +42,63 @@ LEVEL_NAMES: dict[int, str] = {
 }
 
 
+# Level of every check the validator produces, by name. The validator records
+# the level in each row; this table serves rows written before it did.
+CHECK_LEVELS: dict[str, int] = {
+    "age_distribution": 1,
+    "gender_distribution": 1,
+    "employment_rate": 1,
+    "gpa_distribution": 1,
+    "dropout_rate": 1,
+    "tinto_conscientiousness_dropout": 2,
+    "bandura_self_efficacy_engagement": 2,
+    "rovai_self_regulation_engagement": 2,
+    "bean_metzner_financial_stress_dropout": 2,
+    "tinto_goal_commitment_engagement": 2,
+    "moore_autonomy_engagement": 2,
+    "garrison_coi_engagement": 2,
+    "epstein_network_degree_engagement": 2,
+    "kember_cost_benefit_engagement": 2,
+    "sdt_intrinsic_vs_amotivation": 2,
+    "gpa_dropout_correlation": 2,
+    "baulke_phase_distribution": 2,
+    "engagement_gpa_correlation": 2,
+    "course_pass_rate": 2,
+    "course_distinction_rate": 2,
+    "engagement_trajectory_divergence": 3,
+    "dropout_negative_trend_rate": 3,
+    "dropout_early_attrition": 3,
+    "k_anonymity": 4,
+    "backstory_non_empty_rate": 5,
+    "backstory_attribute_relevance": 5,
+}
+
+
+def check_level(row: Mapping[str, Any]) -> int | None:
+    """Level of a result row: the recorded one, else the one of its check name.
+
+    None for a check that has no recorded level and is not in ``CHECK_LEVELS``.
+    """
+    level = _row_level(row)
+    return CHECK_LEVELS.get(row.get("test")) if level is None else level
+
+
+def level_pass_shares(rows: Sequence[Mapping[str, Any]]) -> dict[int | None, float]:
+    """Share of the assessed checks that passed, for each validation level.
+
+    This is what the validation radar of the report and of the dashboard
+    shows. Levels are in order and a level without an assessed check is left
+    out. Checks whose level is unknown come last under the key ``None``.
+    """
+    by_level: dict[int | None, list[bool]] = {}
+    for row in rows:
+        status = result_status(row)
+        if status != "not_assessed":
+            by_level.setdefault(check_level(row), []).append(status == "passed")
+    order = [level for level in (*LEVEL_NAMES, None) if level in by_level]
+    return {level: sum(by_level[level]) / len(by_level[level]) for level in order}
+
+
 def _count_statuses(statuses: Sequence[str]) -> dict[str, int]:
     passed, failed = statuses.count("passed"), statuses.count("failed")
     return {"total_tests": len(statuses), "assessed_tests": passed + failed,

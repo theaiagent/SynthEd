@@ -15,6 +15,7 @@ from numbers import Integral, Rational, Real
 import numpy as np
 from scipy import stats
 
+from ..agents.persona import has_family_responsibility, is_employed
 from .types import ReferenceStatistics, ValidationResult, _validate_proportion
 from .report_contract import summarize_results
 
@@ -226,9 +227,8 @@ class SyntheticDataValidator:
 
         results.append(gender_result)
 
-        # Employment rate (proportion with employment_intensity > 0.05). The generator's lowest
-        # employed value is exactly 0.05, so a few employed students are not counted
-        emp_rate = sum(1 for s in students if s.get("employment_intensity", 0) > 0.05) / len(students)
+        # Employment rate: the share of students the model treats as employed
+        emp_rate = sum(1 for s in students if is_employed(s.get("employment_intensity", 0))) / len(students)
         z_stat, z_p = self._proportion_z_test(
             emp_rate, self.reference.employment_rate, len(students)
         )
@@ -859,9 +859,9 @@ class SyntheticDataValidator:
             text = s["backstory"].lower()
             # Look for mentions of key persona attributes
             attribute_keywords = []
-            if s.get("employment_intensity", 0) > 0.05:
+            if is_employed(s.get("employment_intensity", 0)):
                 attribute_keywords.extend(["work", "job", "employ", "career"])
-            if s.get("family_responsibility_level", 0) > 0.05:
+            if has_family_responsibility(s.get("family_responsibility_level", 0)):
                 attribute_keywords.extend(["family", "child", "parent", "care"])
             motivation = s.get("motivation_type", "")
             if motivation == "intrinsic":

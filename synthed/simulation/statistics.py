@@ -10,8 +10,15 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from ..utils.histogram import value_histogram
+
 if TYPE_CHECKING:
     from .state import SimulationState
+
+# Widths of the histograms in the summary: presentation resolution for the
+# charts, finer than any bin a chart draws, and not model parameters.
+_ENGAGEMENT_BIN_WIDTH = 0.005
+_GPA_BIN_WIDTH = 0.01
 
 _OUTCOME_LABELS = ("Distinction", "Pass", "Fail", "Withdrawn")
 _PASSING_OUTCOMES = frozenset({"Distinction", "Pass"})
@@ -127,10 +134,17 @@ def summary_statistics(states: dict[str, SimulationState]) -> dict[str, Any]:
     states:
         Mapping of student ID to their final :class:`SimulationState`.
 
-    ``mean_final_engagement`` and ``std_final_engagement`` cover the retained
-    students that have an engagement history, and are ``None`` when there is
-    none. ``retained_without_engagement`` counts the retained students left
-    out because their history is empty.
+    ``mean_final_engagement``, ``median_final_engagement`` and
+    ``std_final_engagement`` cover the retained students that have an
+    engagement history, and are ``None`` when there is none.
+    ``retained_without_engagement`` counts the retained students left out
+    because their history is empty. ``mean_final_gpa`` and ``std_final_gpa``
+    cover the ``students_with_gpa`` students that have a graded item.
+
+    ``dropouts_by_week`` lists the dropouts of every week from week 1 to the
+    last week with a dropout, on the timeline of the whole run.
+    ``final_engagement_histogram`` and ``final_gpa_histogram`` count the same
+    students as the means above (see :func:`synthed.utils.histogram.value_histogram`).
     """
     total = len(states)
     dropouts = sum(1 for s in states.values() if s.has_dropped_out)
@@ -164,6 +178,10 @@ def summary_statistics(states: dict[str, SimulationState]) -> dict[str, Any]:
     gpa_values = [s.cumulative_gpa for s in states.values() if s.gpa_count > 0]
     mean_final_gpa = float(np.mean(gpa_values)) if gpa_values else None
 
+    dropouts_by_week = [0] * max(dropout_weeks, default=0)
+    for week in dropout_weeks:
+        dropouts_by_week[week - 1] += 1
+
     return {
         "total_students": total,
         "dropout_count": dropouts,
@@ -172,7 +190,14 @@ def summary_statistics(states: dict[str, SimulationState]) -> dict[str, Any]:
         "std_dropout_week": float(np.std(dropout_weeks)) if dropout_weeks else None,
         "mean_final_engagement": float(np.mean(final_engagements)) if final_engagements else None,
         "std_final_engagement": float(np.std(final_engagements)) if final_engagements else None,
+        "median_final_engagement": float(np.median(final_engagements)) if final_engagements else None,
         "mean_final_gpa": mean_final_gpa,
+        "std_final_gpa": float(np.std(gpa_values)) if gpa_values else None,
+        "students_with_gpa": len(gpa_values),
+        "dropouts_by_week": dropouts_by_week,
+        "final_engagement_histogram": value_histogram(
+            final_engagements, _ENGAGEMENT_BIN_WIDTH, upper=1.0),
+        "final_gpa_histogram": value_histogram(gpa_values, _GPA_BIN_WIDTH, upper=4.0),
         "retained_students": total - dropouts,
         "retained_without_engagement": len(retained) - len(final_engagements),
         "dropout_phase_distribution": {

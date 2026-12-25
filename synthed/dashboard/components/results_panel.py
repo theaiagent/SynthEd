@@ -5,6 +5,12 @@ from __future__ import annotations
 from shiny import ui
 
 
+GPA_CHART_NOTE = (
+    "Cumulative GPA is the mean of the graded items of students who have at least one. "
+    "Course outcomes follow separate rules, so the chart has no pass or distinction line."
+)
+
+
 def summary_card(
     card_id: str,
     label: str,
@@ -30,7 +36,7 @@ def summary_cards_row() -> ui.Tag:
     """4 summary cards in a 2x2 grid."""
     return ui.row(
         ui.column(6, summary_card("dropout_rate", "Dropout Rate", "text-danger", "summary-card--dropout")),
-        ui.column(6, summary_card("mean_engagement", "Engagement", "text-warning", "summary-card--warning")),
+        ui.column(6, summary_card("mean_engagement", "Final-Week Engagement", "text-warning", "summary-card--warning")),
         ui.column(6, summary_card("mean_gpa", "Mean GPA", "text-info", "summary-card--info"), class_="mt-2"),
         ui.column(6, summary_card("validation_passed", "Validation", "text-success", "summary-card--success"), class_="mt-2"),
     )
@@ -73,8 +79,6 @@ def _chart_settings_offcanvas() -> ui.Tag:
                     ui.hr(style="border-color:var(--border);"),
                     # GPA chart
                     ui.h6("GPA"),
-                    ui.input_checkbox("chart_show_pass_line", "Show Pass Threshold", value=True),
-                    ui.input_checkbox("chart_show_dist_line", "Show Distinction Threshold", value=True),
                     ui.input_text("chart_gpa_x_label", "X Axis Label", value="Cumulative GPA"),
                     ui.input_text("chart_gpa_y_label", "Y Axis Label", value="Count"),
                     ui.hr(style="border-color:var(--border);"),
@@ -120,7 +124,7 @@ def results_layout() -> ui.Tag:
             ui.column(
                 6,
                 ui.div(
-                    ui.h6("Engagement Distribution"),
+                    ui.h6("Final-Week Engagement of Retained Students"),
                     ui.output_ui("chart_engagement"),
                     class_="mb-3",
                 ),
@@ -128,8 +132,9 @@ def results_layout() -> ui.Tag:
             ui.column(
                 6,
                 ui.div(
-                    ui.h6("GPA Distribution"),
+                    ui.h6("Cumulative GPA Distribution"),
                     ui.output_ui("chart_gpa"),
+                    ui.tags.small(GPA_CHART_NOTE, class_="text-secondary"),
                     class_="mb-3",
                 ),
             ),
