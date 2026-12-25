@@ -478,15 +478,15 @@ about 0.014; see [what the calibration estimates](DROPOUT_TARGETING.md#what-the-
 
 | Duration | Archived cumulative dropout, no targeting | Archived mean dropout with a 30–45% target |
 |----------|------------------------------------------|----------------------------------|
-| 1 semester (14 weeks) | 35.60% | 36.88% |
-| 2 semesters (28 weeks) | 63.48% | 36.80% |
-| 4 semesters (56 weeks) | 88.60% | 34.96% |
+| 1 semester (14 weeks) | 33.76% | 35.12% |
+| 2 semesters (28 weeks) | 57.16% | 38.64% |
+| 4 semesters (56 weeks) | 77.36% | 37.96% |
 
 Both columns use N=500. Archived default means use seeds 42–46; targeting checks use
 held-out seeds 47–51. These are simulation measurements, not real-world retention
 benchmarks. All 15 targeting runs met the range in this check; this does not
 guarantee attainment with other seeds or settings. See
-[measurement evidence and limitations](DROPOUT_TARGETING.md), including the recorded Kember source-hash mismatch with the current checkout. These are archived results, not a fresh measurement of current `main`.
+[measurement evidence and limitations](DROPOUT_TARGETING.md). These are archived results of the source identified by the hashes in the files, not a fresh measurement of current `main`.
 
 `dropout_targeting` reports the measured mean range (`observed_dropout_range`),
 `mapping_status`, `clamped`, `reference_configuration_match`, actual dropout and
@@ -536,11 +536,20 @@ report = pipeline.run(n_students=300)
 | Transcript GPA and raw mastery accumulators | |
 | Coping factor (70% retained) | |
 | Exhaustion (reduced 60%) | |
-| CoI social/cognitive/teaching presence (60%/70%/80% retained; fixed in the code, not configurable) | |
+| CoI social/cognitive/teaching presence (60%/70%/80% of the distance from a new student's value is kept) | |
 | Exhaustion recovery capacity (unchanged) | |
 
-`network_link_decay` is an absolute amount, not a percentage. In measured
-default runs (N=200, seeds 42, 7 and 123) every link was weaker than 0.30 at the
+A Community of Inquiry presence does not fall toward zero over a break. It moves
+back toward the value a new student starts with (0.3 social, 0.4 cognitive and the
+institution's `teaching_presence_baseline`, 0.5 by default):
+`start + retention × (value − start)`, with `coi_social_retention`,
+`coi_cognitive_retention` and `coi_teaching_retention` (0.60, 0.70, 0.80). The three
+shares are model choices without an empirical source. A returning student who ended
+a semester at the starting values therefore begins the next one there, like a new
+student, instead of below them.
+
+`network_link_decay` is an absolute amount, not a percentage. In
+default runs measured before the Community of Inquiry change above (N=200, seeds 42, 7 and 123) every link was weaker than 0.30 at the
 semester break, so the break removed all of them and the next semester started with an empty peer network.
 The same was measured with 500 and 1,000 students. The largest strength at the first
 break was 0.08, 0.05 and 0.05 with 200 students (mean 0.06), 0.11, 0.08 and 0.10 with 500 (mean 0.10)
@@ -548,8 +557,11 @@ and 0.17, 0.10 and 0.12 with 1,000 (mean 0.13). Strengths tend to grow with coho
 links could survive in larger cohorts.
 
 The SDT needs and the current motivation type are initialized again from the
-carried-over persona, and the persona's `base_dropout_risk` and
-`base_engagement_probability` are recomputed from its updated attributes. The
+carried-over persona, and the persona's `base_engagement_probability` is recomputed
+from its updated attributes. `base_dropout_risk` keeps the value of the first
+semester: it is a risk at entry and feeds the probability of the dropout decision,
+which would otherwise change with the integration and cost-benefit values carried
+over the break. The
 motivation type is then replaced in week 1 of every semester by the rule described
 under [Output Files](#-output-files).
 
