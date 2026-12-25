@@ -60,8 +60,29 @@ class SocialNetwork:
         self, source_id: str, target_id: str,
         strength: float = 0.1, link_type: str = "forum",
     ) -> None:
-        """Add or strengthen a peer link, tracking link type."""
+        """Add or strengthen a directed link, tracking link type."""
         self._link_count += 1
+        if self._can_link(source_id, target_id):
+            self._store_link(source_id, target_id, strength, link_type)
+
+    def add_mutual_link(
+        self, first_id: str, second_id: str, strength: float, link_type: str,
+    ) -> None:
+        """Count both attempts but update neither direction if either would exceed the cap."""
+        if first_id == second_id:
+            raise ValueError("A mutual link requires two distinct students")
+        self._link_count += 2
+        if self._can_link(first_id, second_id) and self._can_link(second_id, first_id):
+            self._store_link(first_id, second_id, strength, link_type)
+            self._store_link(second_id, first_id, strength, link_type)
+
+    def _can_link(self, source_id: str, target_id: str) -> bool:
+        neighbors = self._adjacency.get(source_id, {})
+        return len(neighbors) < self._MAX_DEGREE or target_id in neighbors
+
+    def _store_link(
+        self, source_id: str, target_id: str, strength: float, link_type: str,
+    ) -> None:
         neighbors = self._adjacency.setdefault(source_id, {})
         existing = neighbors.get(target_id)
         if existing is not None:
@@ -71,9 +92,6 @@ class SocialNetwork:
                 link_types=existing.link_types | {link_type},
             )
         else:
-            # New link: enforce hard degree cap
-            if len(neighbors) >= self._MAX_DEGREE:
-                return
             neighbors[target_id] = PeerLink(
                 strength=strength,
                 link_types=frozenset({link_type}),
@@ -194,9 +212,9 @@ class SocialNetwork:
         ``unique_edges``, ``link_type_distribution`` and
         ``dropout_neighbor_overlap`` count a connected pair once, whether
         the link is stored in one direction or in both.
-        ``total_link_events`` counts ``add_link`` calls since the network
-        was created, one per direction, including calls that strengthened
-        a link and calls refused by the degree cap. An empty network
+        ``total_link_events`` counts attempts since the network was created,
+        one per direction, including attempts that strengthened a link
+        and attempts refused by the degree cap. An empty network
         returns the same keys.
         """
         population = set(states)
