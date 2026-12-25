@@ -40,6 +40,15 @@ With 500 students it gave 0.274, 0.228 and 0.270 at seeds 42, 7 and 123 (mean 0.
 against the midpoint 0.300; one of the three runs lies below the requested range.
 Part of the difference is variation between seeds and the seeds used for the curve.
 
+The individual risk is also capped at 0.90, so the parameter saturates at the upper end.
+In default populations of 5,000 students (seeds 42, 7 and 123) the cap binds for nobody up
+to a base rate of 0.61, for 1.5%, 1.4% and 1.2% of the students at 0.70, for 49% at 0.90
+at each seed and for 76%, 78% and 76% at 1.00. One-semester dropout with 500 students at
+the same seeds was 39.2%, 39.6% and 41.4% (mean 40.1%) at 0.90, and 40.4%, 43.2% and 41.4%
+(mean 41.7%) at 1.00, the largest value `PersonaConfig` accepts. With the other defaults
+unchanged, `dropout_base_rate` alone therefore cannot produce a much higher
+one-semester rate.
+
 Interpolation connects adjacent **base-rate** measurements. Monte Carlo noise
 can produce reversals or flat segments. The current curves have five reversed adjacent
 pairs, all smaller than one percentage point: 0.7–0.8 and 0.9–0.95 for two semesters,

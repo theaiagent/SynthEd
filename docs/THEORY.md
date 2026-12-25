@@ -199,6 +199,7 @@ SynthEd/
 │   │   └── oulad_mappings.py    # OULAD schema mappings
 │   ├── validation/
 │   │   ├── validator.py         # Conditional distribution, correlation, temporal, privacy and backstory checks
+│   │   ├── report_contract.py   # Check statuses, validation levels and summary counts
 │   │   └── types.py             # ReferenceStatistics, ValidationResult
 │   ├── analysis/
 │   │   ├── sensitivity.py       # OAT parameter sweeps
@@ -220,11 +221,12 @@ SynthEd/
 │   │   ├── theme.py             # Dark/light theme color palette (WCAG AA contrast)
 │   │   ├── charts.py            # Plotly chart builders (on-screen)
 │   │   ├── config_bridge.py     # Frozen config dataclasses <-> reactive UI values
-│   │   └── components/          # param_panel, distribution_editor, warnings, results_panel
+│   │   └── components/          # param_panel, distribution_editor, warnings, results_panel, calibrate_panel
 │   ├── report/
 │   │   ├── generator.py         # HTML/PDF report generator (optional deps: jinja2, playwright)
 │   │   ├── charts.py            # Print-friendly chart builders (white bg, dark text)
 │   │   ├── chart_data.py        # Values the report and dashboard charts are drawn from
+│   │   ├── errors.py            # ReportRenderingError and its messages
 │   │   ├── translations.py      # i18n strings (EN/TR)
 │   │   └── templates/report.html
 │   ├── utils/
@@ -240,9 +242,17 @@ SynthEd/
 ├── tests/                       # 2962 pytest tests across 93 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
-│   └── THEORY.md                # This file
-├── oulad/                       # Real OULAD reference data — Kuzilek et al. (2017) doi:10.1038/sdata.2017.171
+│   ├── THEORY.md                # This file
+│   ├── CALIBRATION_METHODOLOGY.md # Sobol and NSGA-II calibration: design, results, limits
+│   ├── DROPOUT_TARGETING.md     # Dropout targeting curves and their measurement
+│   ├── LONG_HORIZON_DIAGNOSIS.md # Why dropout is high over several semesters
+│   └── measurements/            # Raw JSON measurements behind these documents
+├── calibration_output/          # Stored results of the NSGA-II calibration runs
+├── configs/default.json         # Example configuration for --config
+├── scripts/                     # Dropout and assignment-scope measurements, CI test badge
+├── oulad/                       # Not in the repository: put the downloaded OULAD CSV files here — Kuzilek et al. (2017) doi:10.1038/sdata.2017.171
 ├── run_pipeline.py              # CLI entry point
+├── run_calibration.py           # Sobol + NSGA-II calibration entry point
 └── README.md
 ```
 
@@ -284,7 +294,7 @@ The twelve relationship rows (seven correlations of a persona trait with dropout
 
 Read these rows with four limits. (1) Significant is not large: with a fixed level the smallest passing correlation shrinks with the cohort, so compare the coefficient with the reference magnitude. (2) The twelve rows share outcomes and no correction for multiple tests is applied; the count of passed rows makes no family-wise claim, and false passes can cluster (one permuted-persona replicate passed 7 of the twelve). (3) `final_engagement` is the last observed week, which for a student who withdrew is the week before leaving, so the engagement rows also reflect who withdrew. Among retained students only, at N=1,000 and seeds 42, 7 and 123, goal commitment correlated with final engagement at 0.02, 0.02 and 0.04 (0.12, 0.12 and 0.16 over all students) and cost-benefit at 0.07, 0.06 and 0.08 (0.20, 0.19 and 0.22), and the SDT group means were 0.172 and 0.161, 0.170 and 0.162, and 0.167 and 0.168; the other engagement rows kept their size. (4) The GPA and dropout row covers only students with a graded item, and the SDT comparison uses a pooled-variance t-test on right-skewed engagement values. The reference coefficients in the report are modeling expectations without a literature source. The author-year labels name the framework that motivates the expected sign; three of them do not study the stated relationship: Poropat (2009) analyzes academic performance, not dropout, Rovai (2003) does not list self-regulation as a component, and Epstein and Axtell (1996) do not study student engagement. A high count therefore summarizes these implemented checks, not comprehensive empirical or literature validation. Counts from older reports are not directly comparable: reports before 2.0 passed the relationship rows on sign alone, and still older ones counted undefined checks as failures; compare coverage as well.
 
-**Dropout engagement trend:** `dropout_negative_trend_rate` counts declines only among dropout outcome rows with at least four finite engagement observations; a retained group is not required. A decline means the second half's mean is strictly below the first half's mean, splitting odd-length histories at `len(history) // 2`; ties are not declines. The reported reference and inclusive passing threshold are both 0.50, preserving the existing decision policy and correcting the former displayed 0.60. Four observations and 0.50 are model consistency policies, not empirical population estimates. Details expose `total_dropout`, `with_history`, `assessable`, `short_or_missing`, `invalid_history`, `negative`, `coverage=assessable/total_dropout` and the threshold. Missing histories remain in the total cohort; unmatched history IDs are excluded. Short histories, including short non-finite ones, are unassessable. Any history of at least four observations containing a non-finite value makes the whole trend row `not_assessed` (`reason=non_finite_history`); valid-history counts remain visible but no rate is reported. With no assessable history, the row is `not_assessed` with `reason=no_assessable_history`; zero dropout rows have zero coverage. This conditional rate can pass with low coverage and must not be read as a rate for all dropout students. Compared with older reports, the corrected denominator can change trend decisions and validation grades without changing simulation outcomes; compare coverage and the trend row alongside the grade. Divergence and dropout-timing policies are unchanged.
+**Dropout engagement trend:** `dropout_negative_trend_rate` counts declines only among dropout outcome rows with at least four finite engagement observations; a retained group is not required. A decline means the second half's mean is strictly below the first half's mean, splitting odd-length histories at `len(history) // 2`; ties are not declines. The reported reference and inclusive passing threshold are both 0.50, preserving the existing decision policy and correcting the former displayed 0.60. Four observations and 0.50 are model consistency policies, not empirical population estimates. Details expose `total_dropout`, `with_history`, `assessable`, `short_or_missing`, `invalid_history`, `negative`, `coverage=assessable/total_dropout` and the threshold. Missing histories remain in the total cohort; unmatched history IDs are excluded. Short histories, including short non-finite ones, are unassessable. Any history of at least four observations containing a non-finite value makes the whole trend row `not_assessed` (`reason=non_finite_history`); valid-history counts remain visible but no rate is reported. With no assessable history, the row is `not_assessed` with `reason=no_assessable_history`; zero dropout rows have zero coverage. This conditional rate can pass with low coverage and must not be read as a rate for all dropout students. Compared with older reports, the corrected denominator can change trend decisions and the count of passed checks without changing simulation outcomes; compare coverage and the trend row alongside that count. Divergence and dropout-timing policies are unchanged.
 
 ---
 

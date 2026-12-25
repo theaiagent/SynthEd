@@ -99,9 +99,10 @@ def auto_bounds(
     """
     Auto-generate SobolParameter bounds from current defaults.
 
-    Bounds are computed as default * (1 ± margin), clipped to validation
-    ranges. Adapts automatically when PersonaConfig defaults or engine
-    constants change. For two engine constants that must stay in order, a range
+    Bounds are computed as default * (1 ± margin). PersonaConfig fields are
+    clipped to their validation ranges; theory constants have no such range.
+    Adapts automatically when PersonaConfig defaults or engine constants change.
+    For two engine constants that must stay in order, a range
     that crosses the midpoint of their defaults is cut there, even if the two
     ranges do not overlap. If one of them is excluded, the other is limited by
     its default. The two shock magnitudes are cut only where their ranges overlap,

@@ -31,6 +31,11 @@ All notable changes to SynthEd are documented here.
 - `test_late_submission_penalized` now compares a late submission with the same submission on time and fails when the late penalty is removed from the engine ([#195](https://github.com/theaiagent/SynthEd/issues/195)). It only checked that a run produced graded items. No production code changes.
 - Draw the age, engagement, GPA and dropout charts of the report and the dashboard from the simulated values ([#217](https://github.com/theaiagent/SynthEd/issues/217)). They were normal curves around a mean; the GPA chart used a fixed standard deviation of 0.6 for all students, against 0.16 to 0.18 among the students who have a GPA in default runs. A report written by an earlier version still gets normal curves for age, engagement and dropout, now with the note "Approximation", and no GPA chart, because it records no GPA spread.
 
+### Documentation
+- Correct statements in `docs/` that did not match the code ([#261](https://github.com/theaiagent/SynthEd/issues/261)): the default `TraitCalibrator` weights are 40% dropout, 40% GPA and 20% engagement; reports carry no letter grade and `pass_rate` is `null` when no check was assessed; the example messages for failed checks, a missing API key and the cost threshold are the ones the program prints; the peer step has its own engagement bounds; the project structure lists the missing files and says that `oulad/` is not part of the repository.
+- State two limits with measurements ([#261](https://github.com/theaiagent/SynthEd/issues/261)): `dropout_base_rate` raises one-semester dropout only slightly above about 0.9, because individual risk is capped at 0.90, and the mean final engagement used by Sobol analysis and NSGA-II covers retained students only, so it also moves when a parameter changes who drops out.
+- The docstrings of `benchmarks/profiles.py` and `auto_bounds()` say that profile parameters are set by hand and that only `PersonaConfig` fields are clipped to its validation ranges. No behaviour changes.
+
 ## [2.0.0] - 2026-12-25
 
 SynthEd 2 requires Python 3.14. Users of Python 3.10, 3.11 and 3.12 stay on the 1.x releases with `pip install "synthedu<2"`.
