@@ -239,7 +239,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3025 pytest tests across 93 files
+├── tests/                       # 3037 pytest tests across 93 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -312,7 +312,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3025 pytest tests across 93 files:
+3037 pytest tests across 93 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -344,7 +344,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
 | `test_engine_grading.py` | 19 | GradingConfig |
 | `test_environment.py` | 22 | ODLEnvironment |
-| `test_environment_checks.py` | 65 | Weeks, course ids and calendars that ODLEnvironment refuses or reports when it is built |
+| `test_environment_checks.py` | 77 | Weeks, course ids and calendars that ODLEnvironment refuses or reports at build and run time |
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
 | `test_exam_context_scope.py` | 13 | Exam-week effects are limited to each student's active courses |
 | `test_factory.py` | 26 | StudentFactory population generation |
