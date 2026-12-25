@@ -647,7 +647,6 @@ from synthed.analysis.nsga2_calibrator import NSGAIICalibrator
 calibrator = NSGAIICalibrator(n_students=500, seed=42, n_workers=1)
 gpa_parameters = frozenset({
     "grading.grade_floor",
-    "grading.pass_threshold",
     "engine._ASSIGN_GPA_WEIGHT",
     "engine._EXAM_GPA_WEIGHT",
 })
@@ -659,7 +658,9 @@ print(f"Pareto front: {len(result.pareto_front)} solutions")
 print(f"Knee-point dropout error: {result.knee_point.dropout_error:.4f}")
 ```
 
-This example reuses the full `rankings` from the Sobol example. Like the CLI, selection excludes fixed `config.*` and `inst.*` candidates and force-includes four grading-related parameters within the 20-parameter budget. Three of them change mean GPA; `grading.pass_threshold` changes only the outcome labels and affects neither objective nor any constraint, so its value in a solution is arbitrary. Truncating the rankings before filtering can leave fewer than 20 parameters. This API example runs one optimizer seed; the CLI also performs Pareto re-evaluation and final validation. For a parallel API run, place the entire analysis entry point under `if __name__ == "__main__":` before increasing `n_workers`; this is required wherever worker processes import the main module: on Windows, on macOS and, since Python 3.14 changed the default start method from `fork` to `forkserver`, on Linux. Without the guard the workers stop with `RuntimeError`. The CLI already supplies this guard.
+This example reuses the full `rankings` from the Sobol example. Like the CLI, it excludes fixed `config.*` and `inst.*` candidates, reserves three places for parameters that affect mean GPA and fills the remaining 17 from the ranking. The CLI no longer reserves a place for `grading.pass_threshold` because it changes only outcome labels and affects neither objective nor any constraint. Truncating the rankings before filtering can leave fewer than 20 parameters.
+
+This API example runs one optimizer seed. The CLI also performs Pareto re-evaluation and final validation. For a parallel API run, place the entire analysis entry point under `if __name__ == "__main__":` before increasing `n_workers`. This guard is required wherever worker processes import the main module, including Windows, macOS and Linux with Python 3.14's default `forkserver` start method. Without the guard the workers stop with `RuntimeError`. The CLI already supplies this guard.
 
 `NSGAIICalibrator.run()` and the helpers `select_nsga2_parameters()` and `select_top_parameters()` look up ranked names in `SOBOL_PARAMETER_SPACE`. A ranked name outside that space is dropped without a message, and the optimizer uses the built-in bounds, not the bounds that were screened. `NSGAIICalibrator.run()` raises `NSGAIICalibrationError` if no parameter is left.
 

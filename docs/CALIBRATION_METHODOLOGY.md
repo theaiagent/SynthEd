@@ -74,23 +74,21 @@ you interpret weak parameters or the last selected ranks.
 
 The CLI uses the dropout ST ranking. It excludes 8 `config.*` and 5 `inst.*` candidates, leaving exactly 53 eligible parameters, and selects 20 in full mode or 10 in quick mode. The Sobol screen itself uses `PersonaConfig()` and runner defaults, not the named benchmark profile.
 
-**Force-included parameters:** Because Sobol ranks parameters by dropout_rate sensitivity, GPA-affecting parameters may rank low despite being critical for the GPA objective. Four grading parameters are force-included regardless of Sobol rank:
+**Force-included parameters.** The CLI ranks parameters by their effect on dropout. To retain parameters that can change mean GPA even when they rank low for dropout, it reserves three places in the search.
 
 - `grading.grade_floor` — most direct GPA lever: `floor + (1-floor) * quality`
-- `grading.pass_threshold` — affects Pass/Fail/Distinction classification only, not GPA (see below)
 - `engine._ASSIGN_GPA_WEIGHT` — prior GPA influence on assignment quality
 - `engine._EXAM_GPA_WEIGHT` — prior GPA influence on exam quality
 
-These 4 force-included parameters count toward the top-20 budget (4 forced + 16 from Sobol ranking = 20 total), keeping search dimensionality constant.
+Full mode fills the other 17 places from the Sobol ranking for a total of 20 parameters. Quick mode fills seven for a total of ten. These budgets are operational choices.
 
 > **Note:** This force-include set is specific to the current SynthEd grading formula and OULAD calibration target. The authoritative list is maintained in `run_calibration.py::GPA_FORCE_INCLUDE`. If the engine's grading model is refactored or alternative institutional profiles with different GPA calculation strategies are introduced, this list should be reviewed for applicability.
 
-Quick mode uses four forced entries plus six ranked entries. `pass_threshold`
-affects outcome classification but does not
-make pass/distinction rates objectives. Dropout, mean GPA and mean engagement are the
-same for every value of it, so it affects neither objective nor any constraint. It
-takes one of the search dimensions, and its value in a saved solution is not
-determined by the calibration. Parameter count is an operational choice.
+Earlier versions also reserved a place for `grading.pass_threshold`. It changes
+course outcomes while leaving dropout, mean GPA and mean engagement unchanged.
+Neither objective nor any constraint therefore determines the threshold in
+archived solutions. The threshold remains in the Sobol screen and is subject to
+the same ranking rule as other unforced candidates.
 
 ST includes interactions involving a parameter. Summing ST values can count the
 same interaction more than once; it is not cumulative explained variance. The
@@ -203,7 +201,7 @@ institutional configurations. `_sim_runner.py` does not forward the profile's
 `environment`, `grading_config`, or `reference_stats` wholesale: it starts with
 runner defaults and applies the sampled/fixed overrides. For example, the
 profile declares `pass_threshold=0.65`, whereas plain `GradingConfig()` uses
-**0.64**; the sampled threshold overrides that field during CLI optimization.
+**0.64**. The runner uses 0.64 unless the threshold is selected for sampling.
 The scalar objective targets still come from the profile. This is not identical
 to evaluating every setting of `SynthEdPipeline.from_profile()`.
 
@@ -370,7 +368,6 @@ gpa_force_include = {           # Always included regardless of Sobol rank
     # Note: OULAD/GPA-specific. If calibrating to non-GPA profiles, review applicability.
     # Authoritative source: run_calibration.py::GPA_FORCE_INCLUDE
     "grading.grade_floor",      # Direct GPA lever
-    "grading.pass_threshold",   # Pass/Fail classification
     "engine._ASSIGN_GPA_WEIGHT",# GPA → assignment quality
     "engine._EXAM_GPA_WEIGHT",  # GPA → exam quality
 }

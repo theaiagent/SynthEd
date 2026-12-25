@@ -32,7 +32,6 @@ CALIBRATION_SEEDS = (42, 2024)
 
 GPA_FORCE_INCLUDE = frozenset({
     "grading.grade_floor",
-    "grading.pass_threshold",
     "engine._ASSIGN_GPA_WEIGHT",
     "engine._EXAM_GPA_WEIGHT",
 })
