@@ -1,6 +1,7 @@
 """Peer influence and contagion, SynthEd constructs motivated by Epstein & Axtell (1996)."""
 from __future__ import annotations
 
+from itertools import combinations
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -46,21 +47,29 @@ class EpsteinAxtellPeerInfluence:
         # change which students receive the seeded random peer selections.
         unique = list(dict.fromkeys(members))
         n = len(unique)
-        if n < self._SAMPLING_THRESHOLD or rng is None:
-            # All-pairs linking (existing behaviour)
-            for i, m1 in enumerate(unique):
-                for m2 in unique[i + 1:]:
-                    network.add_link(m1, m2, weight, link_type)
-                    network.add_link(m2, m1, weight, link_type)
+        if rng is None:
+            for first, second in combinations(unique, 2):
+                network.add_mutual_link(first, second, weight, link_type)
+            return
+
+        if n < self._SAMPLING_THRESHOLD:
+            proposals = list(combinations(unique, 2))
         else:
-            # Each member samples a bounded subset of random peers
+            proposals = []
             k = min(self._DEGREE_CAP_PER_ACTIVITY, n - 1)
             for m in unique:
                 others = [o for o in unique if o != m]
                 sampled = rng.choice(others, size=k, replace=False)
-                for peer in sampled:
-                    network.add_link(m, peer, weight, link_type)
-                    network.add_link(peer, m, weight, link_type)
+                proposals.extend((m, peer) for peer in sampled)
+
+        # In encounter order the first 26 students can fill each other's lists
+        # before anyone else gets a turn. Only draw a priority when places can run out.
+        group = set(unique)
+        if any(n - 1 + len(set(network.get_neighbors(sid)) - group) > network._MAX_DEGREE
+               for sid in unique):
+            rng.shuffle(proposals)
+        for first, second in proposals:
+            network.add_mutual_link(first, second, weight, link_type)
 
     def update_network(
         self,

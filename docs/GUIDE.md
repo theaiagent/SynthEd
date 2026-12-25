@@ -913,9 +913,23 @@ The comparison scales the numerical allowance from [#229](https://github.com/the
 | `unique_edges` | Linked pairs of students, each pair counted once |
 | `link_type_distribution` | Linked pairs by the activity that formed the link (`forum`, `live_session`); a pair formed by both is counted under both |
 | `dropout_neighbor_overlap` | Linked pairs in which both students withdrew |
-| `total_link_events` | Link-formation calls over the whole run, all semesters included; calls that strengthened an existing link and calls refused by the limit of 25 peers are counted. Each call is for one direction of a pair, so this is not a number of pairs |
+| `total_link_events` | Link attempts across all semesters, counting both directions of each proposed tie, including attempts to strengthen an existing link and attempts refused by the degree cap |
 
-`network_degree` in `outcomes.csv` is the number of peers in a student's own link list. A link can be held by both students of a pair or by one of them only, for example when the other already has 25 peers. It is one pair either way, and only a student who holds it has it in `network_degree`. A student counted in `isolates` can therefore still be in another student's list, `max_degree` cannot exceed 25 although a student can belong to more pairs, and the sum of `network_degree` lies between `unique_edges` and twice `unique_edges`. In default runs measured before the link decay correction, with 200 students every link was held by both students at seeds 42, 7 and 123; with 1,000 students 43.0%, 42.0% and 40.9% of the linked pairs (mean 42.0%) were held by one student only.
+`network_degree` in `outcomes.csv` counts the peers in a student's own link list.
+Forum and live-session ties are mutual. A new pair needs a free place on both
+students' lists of up to 25 peers each. Existing ties can strengthen even when
+both lists are full. When the group can exceed a student's remaining capacity,
+the simulator shuffles proposals with its seeded generator so the first
+students in the list do not always get priority. The result still depends on
+encounters and seed. Direct calls without a generator use encounter order.
+In a network formed by these activities, the sum of degrees equals twice
+`unique_edges`.
+
+Older runs can have one-way links when only one student reached the cap.
+Direct calls to `SocialNetwork.add_link()` also create directed links. In these
+networks a student with degree zero can still appear on someone else's list.
+The summary counts the pair once, and only students listing a peer count that
+peer in their own degree.
 
 Earlier versions summarised only the students who held a link: `isolates` was always 0, `total_nodes` and `mean_degree` left out the students without links, `unique_edges`, `link_type_distribution` and `dropout_neighbor_overlap` counted a pair once per direction, and an empty network returned other keys (`total_edges`). To read an earlier report, take `isolates`, `mean_degree` and `max_degree` from the `network_degree` column of the same run's `outcomes.csv`. An earlier `unique_edges` is the sum of that column; the number of pairs is between half of it and all of it, and the exact value needs a new run.
 
