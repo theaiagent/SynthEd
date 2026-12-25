@@ -3,21 +3,57 @@
 from __future__ import annotations
 
 import csv
+from dataclasses import asdict
 from pathlib import Path
-from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
+import pytest
 
 from synthed.agents.factory import StudentFactory
+from synthed.agents.persona import PersonaConfig
 from synthed.data_output.exporter import DataExporter
 from synthed.utils.llm import LLMClient, LLMError
-
-if TYPE_CHECKING:
-    pass
 
 
 class TestLLMEnrichment:
     """Tests for LLM-based persona enrichment in the StudentFactory pipeline."""
+
+    @pytest.mark.parametrize("seed", [42, 7, 123])
+    @pytest.mark.parametrize("fails", [False, True])
+    def test_enrichment_preserves_cohort(self, seed, fails):
+        """Prompt selection must leave every subsequent student's attributes intact."""
+        client = MagicMock(spec=LLMClient)
+        story = "A working parent juggling career and studies."
+        if fails:
+            client.chat_json.side_effect = LLMError("offline")
+        else:
+            client.chat_json.return_value = {"backstory": story}
+
+        plain = StudentFactory(seed=seed).generate_population(n=200)
+        enriched = StudentFactory(seed=seed, llm_client=client).generate_population(
+            n=200, enrich_with_llm=True,
+        )
+
+        assert client.chat_json.call_count == len(plain)
+        for baseline, actual in zip(plain, enriched, strict=True):
+            assert actual.backstory == ("" if fails else story)
+            # Match by position and display ID. Only the UUID and text may differ.
+            assert asdict(actual) == asdict(baseline) | {"id": actual.id, "backstory": actual.backstory}
+
+    def test_reset_replays_prompts_without_changing_names(self):
+        config = PersonaConfig(generate_names=True)
+        baseline = StudentFactory(config=config, seed=42).generate_population(n=10)
+        client = MagicMock(spec=LLMClient)
+        client.chat_json.return_value = {"backstory": "A working parent juggling career and studies."}
+        factory = StudentFactory(config=config, seed=42, llm_client=client)
+        enriched = factory.generate_population(n=10, enrich_with_llm=True)
+        assert [p.name for p in enriched] == [p.name for p in baseline]
+        prompts = client.chat_json.call_args_list.copy()
+
+        factory.reset_random_state()
+        client.reset_mock()
+        factory.generate_population(n=10, enrich_with_llm=True)
+        assert client.chat_json.call_args_list == prompts
 
     def test_enrich_with_llm_disabled(self):
         """Factory with no LLM client produces empty backstories."""
