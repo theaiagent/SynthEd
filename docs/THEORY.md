@@ -237,7 +237,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2908 pytest tests across 92 files
+├── tests/                       # 2910 pytest tests across 92 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -302,7 +302,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2908 pytest tests across 92 files:
+2910 pytest tests across 92 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -312,7 +312,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
-| `test_chart_data.py` | 55 | What the report and dashboard charts are drawn from, and the statuses they count |
+| `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
 | `test_cli_summary.py` | 21 | The command-line summary reports the number of exported files as files |
 | `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |

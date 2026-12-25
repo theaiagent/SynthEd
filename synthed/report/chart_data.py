@@ -122,7 +122,9 @@ def weekly_dropouts(report: Mapping[str, Any]) -> ChartValues:
         if max(len(weekly), horizon or 0) > MAX_RUN_WEEKS:
             raise ValueError(f"a run of more than {MAX_RUN_WEEKS} weeks cannot be charted")
         weekly += [0] * ((horizon or 0) - len(weekly))
-        return ChartValues(values=weekly) if sum(weekly) else ChartValues(reason=NO_DATA)
+        # With students in the run, no dropout is an observation: zero in every week.
+        observed = sum(weekly) or _count(sim.get("total_students"))
+        return ChartValues(values=weekly) if weekly and observed else ChartValues(reason=NO_DATA)
 
     dropouts = _count(sim.get("dropout_count"))
     if dropouts == 0:

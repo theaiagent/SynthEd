@@ -403,7 +403,7 @@ class StudentFactory:
         :func:`synthed.utils.histogram.value_histogram`).
         """
         n = len(personas)
-        employed = sum(is_employed(p.employment_intensity) for p in personas)
+        employed = sum(1 for p in personas if is_employed(p.employment_intensity))
         return {
             "total_students": n,
             # Demographics

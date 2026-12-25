@@ -323,13 +323,36 @@ def test_run_without_observations_has_no_chart_values():
     from synthed.report import chart_data
 
     report = _summary_only_report(
-        dropout_count=0, dropouts_by_week=[], retained_students=0,
+        total_students=0, dropout_count=0, dropouts_by_week=[], retained_students=0,
         final_engagement_histogram={"bin_width": 0.005, "start": 0.0, "counts": []},
         final_gpa_histogram={"bin_width": 0.01, "start": 0.0, "counts": []},
     )
     for data in (chart_data.weekly_dropouts(report), chart_data.final_engagements(report),
                  chart_data.final_gpas(report)):
         assert (data.values, data.reason) == ([], chart_data.NO_DATA)
+
+
+def test_run_without_dropouts_is_drawn_as_zero_in_every_week():
+    """No dropout in a run with students is an observation, not missing data."""
+    pytest.importorskip("plotly")
+    from synthed.dashboard.charts import dropout_timeline
+    from synthed.report import chart_data
+
+    report = _summary_only_report(dropout_count=0, dropouts_by_week=[])
+    report["config"]["n_semesters"] = 2
+    data = chart_data.weekly_dropouts(report)
+    assert (data.values, data.reason, data.approximate) == ([0] * 28, "", False)
+    line = dropout_timeline(data.values, 100).data[0]
+    assert (list(line.x), list(line.y)) == (list(range(1, 29)), [0] * 28)
+
+
+def test_employed_count_is_a_python_integer():
+    """The count stays a JSON number for personas with numpy-typed intensities."""
+    summary = StudentFactory(seed=1).population_summary(
+        [StudentPersona(employment_intensity=np.float64(x)) for x in (0.0, 0.05, 0.6)]
+    )
+    assert type(summary["employed_count"]) is int
+    assert json.loads(json.dumps(summary["employed_count"])) == 2
 
 
 def test_dropouts_without_a_week_are_not_drawn_as_fewer_dropouts():
