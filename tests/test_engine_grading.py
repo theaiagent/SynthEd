@@ -8,7 +8,7 @@ from synthed.simulation.course_grading import assign_course_outcomes
 from synthed.simulation.engine import SimulationEngine
 from synthed.simulation.state import CourseAssessmentRecord, SimulationState
 from synthed.simulation.environment import Course, ODLEnvironment
-from synthed.simulation.grading import GradingConfig, GradingScale
+from synthed.simulation.grading import GradingConfig
 from synthed.simulation.institutional import InstitutionalConfig
 
 
@@ -23,13 +23,22 @@ class TestSimulationStateGrading:
 
 class TestEngineGradingConfig:
     def test_engine_accepts_grading_config(self):
-        cfg = GradingConfig(scale=GradingScale.SCALE_4, grade_floor=0.45)
+        cfg = GradingConfig(grade_floor=0.5)
         engine = SimulationEngine(ODLEnvironment(), grading_config=cfg)
-        assert engine.grading_config.scale == GradingScale.SCALE_4
+        assert engine.grading_config is cfg
 
     def test_engine_default_grading_config(self):
         engine = SimulationEngine(ODLEnvironment())
-        assert engine.grading_config.scale == GradingScale.SCALE_100
+        assert engine.grading_config == GradingConfig()
+
+    def test_summary_reports_no_grading_scale(self):
+        """The scale was a label that no simulated grade followed (#186)."""
+        from synthed.agents.factory import StudentFactory
+
+        engine = SimulationEngine(ODLEnvironment(), seed=42)
+        students = StudentFactory(seed=42).generate_population(n=10)
+        _, states, _ = engine.run(students)
+        assert "grading_scale" not in engine.summary_statistics(states)
 
     def test_inst_config_affects_quality(self):
         from synthed.agents.factory import StudentFactory

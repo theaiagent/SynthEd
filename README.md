@@ -52,7 +52,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 - **Grade Feedback Loop** -- Raw perceived mastery informs cost-benefit, non-fit perception and competence beliefs; transcript GPA separately applies the configured grade floor
 
 ### Calibration & Validation
-- **Sobol Sensitivity** -- 68-parameter sensitivity analysis identifying dominant dropout/engagement drivers
+- **Sobol Sensitivity** -- 66-parameter sensitivity analysis identifying dominant dropout/engagement drivers
 - **NSGA-II Calibration** -- Multi-objective optimization with Pareto front, parallel `--workers N` support, adaptive parameter bounds
 - **5-Level Validation Suite** -- Checks across distributions, correlations, temporal coherence, synthetic-record uniqueness and backstories. Pipeline validation receives actual course outcomes and persona text; missing evidence is reported as `not_assessed` ([scope](docs/THEORY.md#-validation-suite)). Available data and reference statistics determine assessment coverage; grades summarize assessed check pass rates, not external validity
 

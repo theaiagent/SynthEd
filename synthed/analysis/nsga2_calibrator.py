@@ -23,7 +23,10 @@ from ..benchmarks.profiles import BenchmarkProfile
 
 logger = logging.getLogger(__name__)
 
-_TARGET_ENGAGEMENT: float = 0.5
+# Lowest mean final engagement of retained students that a solution may have.
+# Assumption: the value has no empirical source. It keeps the search away from
+# parameter sets under which the students who stay hardly take part.
+_MIN_ENGAGEMENT: float = 0.1
 _WORKER_TIMEOUT_S: int = 300
 
 
@@ -171,7 +174,7 @@ class NSGAIICalibrator:
             eng = trial.user_attrs["achieved_engagement"]
             drop = trial.user_attrs["achieved_dropout"]
             return [
-                0.1 - eng,    # engagement >= 0.1 (mean over retained students)
+                _MIN_ENGAGEMENT - eng,  # mean engagement of retained students >= floor
                 lo - drop,    # dropout >= lo
                 drop - hi,    # dropout <= hi
             ]
@@ -217,9 +220,6 @@ class NSGAIICalibrator:
                 params={p.name: t.params[p.name] for p in params},
                 dropout_error=t.values[0],
                 gpa_error=t.values[1],
-                engagement_error=abs(
-                    t.user_attrs["achieved_engagement"] - _TARGET_ENGAGEMENT
-                ),
                 achieved_dropout=t.user_attrs["achieved_dropout"],
                 achieved_gpa=t.user_attrs["achieved_gpa"],
                 achieved_engagement=t.user_attrs["achieved_engagement"],
@@ -499,7 +499,6 @@ class NSGAIICalibrator:
                 params=sol.params,
                 dropout_error=abs(mean_d - target_dropout),
                 gpa_error=abs(mean_g - target_gpa),
-                engagement_error=abs(mean_e - _TARGET_ENGAGEMENT),
                 achieved_dropout=mean_d,
                 achieved_gpa=mean_g,
                 achieved_engagement=mean_e,

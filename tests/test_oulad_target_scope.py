@@ -329,7 +329,6 @@ class TestValidatorForwarding:
             "dropout_rate": 0.0,
             "gpa_mean": 0.6,
             "engagement_cv": 0.3333,
-            "score_mean_approx": 15.0,
         }
         assert len(simulation_calls) == 1
 
@@ -344,13 +343,28 @@ class TestValidatorForwarding:
         assert simulation_calls == []
 
     def test_default_uses_the_validation_modules(self, tmp_path, simulation_calls):
-        _write_tables(tmp_path, _base_tables())
+        """CCC and GGG are selected: scores 90 and 70, clicks 100 and 300."""
+        tables = _with_extra_rows(_base_tables(), "studentInfo", ("GGG", "2026J", 2, "F", "N", "Pass"))
+        tables = _with_extra_rows(tables, "assessments", (44, "GGG", "2026J"))
+        tables = _with_extra_rows(tables, "studentAssessment", (44, 2, 70))
+        tables = _with_extra_rows(tables, "studentVle", ("GGG", "2026J", 2, 0, 300))
+        _write_tables(tmp_path, tables)
 
         report = validate_against_oulad(
             {}, str(tmp_path), n_students=10, validation_modules=None,
         )
 
         assert report.validation_modules == VALIDATION_MODULES
-        assert self._oulad_values(report)["score_mean_approx"] == 90.0
-        assert self._oulad_values(report)["gpa_mean"] == 3.6
+        assert self._oulad_values(report) == {
+            "dropout_rate": 0.0, "gpa_mean": 3.2, "engagement_cv": 0.5,
+        }
         assert len(simulation_calls) == 1
+
+    def test_one_enrollment_has_no_engagement_spread_to_compare(self, tmp_path, simulation_calls):
+        """CCC has one enrollment, so its engagement CV is 0 and no relative error exists."""
+        _write_tables(tmp_path, _base_tables())
+
+        with pytest.raises(ValueError, match="engagement_cv.*reference value is 0"):
+            validate_against_oulad({}, str(tmp_path), n_students=10, validation_modules=None)
+
+        assert simulation_calls == []

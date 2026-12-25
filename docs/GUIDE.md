@@ -307,8 +307,6 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `scale` | `GradingScale.SCALE_100` | Label reported as `grading_scale` in the summary; simulated grades, thresholds and outcomes do not change with it (only the standalone `compute_grade()` converts to it) |
-| `distribution`, `dist_alpha`, `dist_beta`, `noise_std` | `"beta"`, `5.0`, `3.0`, `0.05` | Used only by the standalone helpers `sample_base_quality()` and `compute_grade()`, which the simulation does not call; changing them has no effect on results |
 | `midterm_weight` | `0.4` | Midterm contribution to the course grade (`"mixed"` mode only) |
 | `final_weight` | `0.6` | Final exam contribution to the course grade (`"mixed"` mode only) |
 | `pass_threshold` | `0.64` | Minimum floor-adjusted grade (0-1) to pass in absolute grading; must be above `grade_floor`, which every graded enrollment reaches; relative grading uses `relative_cutoff_table` |
@@ -321,6 +319,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 - `grade_floor` affects transcript GPA, outcome classification and the `score` column of the OULAD export only. Theory modules (Kember, SDT, Baulke) use `perceived_mastery` (raw, no floor) for dropout signals.
 - Sobol sensitivity analysis uses the `grading.*` prefix for GradingConfig parameters.
 - GradingConfig is a frozen dataclass -- use `dataclasses.replace()` for overrides.
+- Earlier versions also had the settings `scale`, `distribution`, `dist_alpha`, `dist_beta` and `noise_std`, the helpers `GradingScale`, `piecewise_gpa()`, `convert_scale()`, `compute_grade()` and `sample_base_quality()`, and a `grading_scale` entry in the summary. No simulated grade used them, so they were removed and results do not change. Passing one of the five to `GradingConfig` raises `TypeError`. `PipelineConfig.from_dict()` still loads a configuration saved by an earlier version: it leaves the five settings out and logs a warning that names them.
 
 **Continuous assessment:** Continuous grading returns the complete weighted component aggregate. Outer midterm/final weights and the final score are ignored in this calculation; explicit eligibility and hurdle requirements still apply. The components are the exam, assignment and forum scores weighted by `midterm_components`, with `missing_policy` deciding how empty components count. `midterm_weight` and `final_weight` keep their configured values (they must still sum to 1) and take effect again if `assessment_mode` is changed to `"mixed"`. A `"final"` hurdle still fails an enrollment whose final was offered and not sat. Earlier versions multiplied this aggregate by `midterm_weight`, so continuous grades (and, under absolute grading, outcomes) differ from them; the default `pass_threshold` and `distinction_threshold` were not re-derived for the continuous scale.
 
@@ -653,7 +652,7 @@ python run_calibration.py --workers 8
 
 With more than one worker, a single failed trial currently stops the search for that optimizer seed; see [failure behavior](CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior).
 
-This is a substantial computation: 512 Sobol base samples across 68 parameters, followed by 62,000 trials per optimizer seed. `--quick` reduces the Sobol/optimization budget but still runs validation; runtime depends on hardware. Running it from current `main` does not reproduce an older release unless the model revision, dependencies and inputs also match.
+This is a substantial computation: 512 Sobol base samples across 66 parameters, followed by 62,000 trials per optimizer seed. `--quick` reduces the Sobol/optimization budget but still runs validation; runtime depends on hardware. Running it from current `main` does not reproduce an older release unless the model revision, dependencies and inputs also match.
 
 ### Optional Helpers
 
@@ -684,16 +683,17 @@ Do not resume an Optuna study from an earlier version through `run(study=...)`. 
 
 Compare a calibrated parameter dict with OULAD reference metrics and receive a pass/fail grade per check. The helper defaults to a validation-module subset, but it does not verify how the supplied parameters were fitted. The preceding all-module `extract_targets("oulad/")` example is not a held-out design.
 
-Four scalar checks are made; no distributions are compared:
+Three scalar checks are made; no distributions are compared:
 
-| Check | Tolerance |
-|-------|-----------|
-| `dropout_rate` | absolute difference of at most 0.10 |
-| `gpa_mean` | relative error of at most 20% |
-| `engagement_cv` | relative error of at most 30% |
-| `score_mean_approx` | relative error of at most 15% |
+| Check | Simulated quantity | Tolerance |
+|-------|--------------------|-----------|
+| `dropout_rate` | dropout rate | absolute difference of at most 0.10 |
+| `gpa_mean` | mean final GPA | relative error of at most 20% |
+| `engagement_cv` | SD of final engagement over its mean, retained students | relative error of at most 30% |
 
-`score_mean_approx` is the simulated mean GPA times 25, so it repeats the GPA comparison on the 0-100 scale and the grade rests on three separate simulated quantities. The tolerances are conventions without an empirical source. For `dropout_rate`, the report field `relative_error` holds the absolute difference.
+The three tolerances are assumptions of this package without an empirical source; with them a simulated mean GPA between about 2.43 and 3.63 passes against a reference of 3.03. Each check has `error`, the signed difference between the simulated and the OULAD value, and `relative_error`, which is |error| / |OULAD value| for every check. `dropout_rate` is still judged on the absolute difference; where the OULAD dropout rate is 0 its `relative_error` is `None`. An OULAD mean GPA or engagement CV of 0 (for example a selection with one enrollment, which has no spread) raises `ValueError` before the simulation runs, because no relative error exists. The grade is A for three passed checks, B for two and D for one or none; C needs a pass rate between 40% and 60%, which three checks cannot give.
+
+Earlier versions had a fourth check, `score_mean_approx`. It was the simulated mean GPA times 25 against the OULAD mean score, which is the `gpa_mean` comparison on another scale, so GPA was counted twice. Its tolerance was 15%, stricter than the 20% of `gpa_mean`: a mean GPA between 15% and 20% from the reference failed that check and now passes the one GPA check that is left. For `dropout_rate`, `relative_error` held the absolute difference.
 
 `TraitCalibrator` and `validate_against_oulad` share the defaults `n_students=200` and `seed=42`, so a call with the defaults replays the simulation of the selected calibration trial. Pass a `seed` that was not used in calibration, better several. `report.calibration_modules` is always the constant `CALIBRATION_MODULES`; it does not record which modules your targets came from.
 

@@ -4,31 +4,30 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from synthed.simulation import grading
 from synthed.simulation.grading import (
     GradingConfig,
-    GradingScale,
     apply_relative_grading,
     check_dual_hurdle_pass,
     classify_outcome,
-    compute_grade,
-    convert_scale,
     normalize_t_scores,
-    piecewise_gpa,
-    sample_base_quality,
+)
+
+# Settings and helpers that never reached a simulated grade (#186).
+REMOVED_FIELDS = ("scale", "distribution", "dist_alpha", "dist_beta", "noise_std")
+REMOVED_HELPERS = (
+    "GradingScale", "piecewise_gpa", "convert_scale", "compute_grade", "sample_base_quality",
 )
 
 
 class TestGradingConfig:
     def test_default_values(self):
         cfg = GradingConfig()
-        assert cfg.scale == GradingScale.SCALE_100
         assert cfg.midterm_weight == 0.40
         assert cfg.final_weight == 0.60
-        assert cfg.distribution == "beta"
         assert cfg.grade_floor == 0.45
         assert cfg.pass_threshold == 0.64
         assert cfg.distinction_threshold == 0.73
-        assert cfg.noise_std == 0.05
         assert cfg.late_penalty == 0.05
         assert cfg.dual_hurdle is False
         assert cfg.exam_eligibility_threshold is None
@@ -51,8 +50,6 @@ class TestGradingConfig:
 
     def test_numeric_range_validation(self):
         with pytest.raises(ValueError):
-            GradingConfig(noise_std=-0.1)
-        with pytest.raises(ValueError):
             GradingConfig(grade_floor=1.5)
 
     def test_corporate_exam_only(self):
@@ -72,11 +69,7 @@ class TestGradingConfig:
     def test_frozen(self):
         cfg = GradingConfig()
         with pytest.raises(AttributeError):
-            cfg.scale = GradingScale.SCALE_4
-
-    def test_uniform_requires_alpha_less_than_beta(self):
-        with pytest.raises(ValueError, match="dist_alpha.*dist_beta"):
-            GradingConfig(distribution="uniform", dist_alpha=0.8, dist_beta=0.2)
+            cfg.grade_floor = 0.5
 
     def test_relative_grading_method_accepted(self):
         cfg = GradingConfig(grading_method="relative")
@@ -96,40 +89,53 @@ class TestGradingConfig:
         assert cfg.midterm_weight == 0.3
 
 
-class TestPiecewiseGPA:
-    def test_zero(self):
-        assert piecewise_gpa(0.0) == 0.0
+class TestSettingsWithoutEffectAreRemoved:
+    """GradingConfig offers no setting that the simulation ignores (#186)."""
 
-    def test_pass_boundary(self):
-        assert abs(piecewise_gpa(0.40) - 1.0) < 0.01
+    def test_fields_are_gone(self):
+        from dataclasses import fields
 
-    def test_mid_range(self):
-        assert abs(piecewise_gpa(0.55) - 2.0) < 0.01
+        assert {f.name for f in fields(GradingConfig)} & set(REMOVED_FIELDS) == set()
 
-    def test_good(self):
-        assert abs(piecewise_gpa(0.70) - 3.0) < 0.01
+    @pytest.mark.parametrize(("name", "value"), [
+        ("scale", 4), ("distribution", "uniform"), ("dist_alpha", 0.2), ("dist_beta", 0.8),
+        ("noise_std", 0.5),
+    ])
+    def test_passing_a_removed_setting_fails(self, name, value):
+        with pytest.raises(TypeError, match=name):
+            GradingConfig(**{name: value})
 
-    def test_distinction(self):
-        assert abs(piecewise_gpa(0.85) - 3.7) < 0.01
+    @pytest.mark.parametrize("name", REMOVED_HELPERS)
+    def test_helpers_are_gone(self, name):
+        assert not hasattr(grading, name)
 
-    def test_perfect(self):
-        assert piecewise_gpa(1.0) == 4.0
+    def test_every_field_is_read_outside_its_own_validation(self):
+        """A field that only __post_init__ touches cannot change a result.
 
-    def test_interpolation(self):
-        gpa = piecewise_gpa(0.475)  # midpoint of 0.40-0.55
-        assert 1.4 < gpa < 1.6
+        This matches attribute names only, so it is a lower bound: a field read
+        for a label, or in a function that nothing calls, still counts as read.
+        """
+        import ast
+        from dataclasses import fields
+        from pathlib import Path
 
+        import synthed
 
-class TestConvertScale:
-    def test_100_scale(self):
-        assert convert_scale(0.75, GradingScale.SCALE_100) == 75.0
-
-    def test_4_scale_uses_piecewise(self):
-        result = convert_scale(0.70, GradingScale.SCALE_4)
-        assert abs(result - 3.0) < 0.01
-
-    def test_zero(self):
-        assert convert_scale(0.0, GradingScale.SCALE_100) == 0.0
+        read: set[str] = set()
+        for path in Path(synthed.__file__).parent.rglob("*.py"):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            skipped = {
+                id(node)
+                for function in ast.walk(tree)
+                if isinstance(function, ast.FunctionDef) and function.name == "__post_init__"
+                for node in ast.walk(function)
+            }
+            read |= {
+                node.attr for node in ast.walk(tree)
+                if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load)
+                and id(node) not in skipped
+            }
+        assert [f.name for f in fields(GradingConfig) if f.name not in read] == []
 
 
 class TestClassifyOutcome:
@@ -153,41 +159,6 @@ class TestClassifyOutcome:
         assert classify_outcome(0.45, cfg) == "Fail"
         assert classify_outcome(0.50, cfg) == "Pass"
         assert classify_outcome(0.90, cfg) == "Distinction"
-
-
-class TestComputeGrade:
-    def test_with_floor_100_scale(self):
-        cfg = GradingConfig(grade_floor=0.45)
-        result = compute_grade(0.5, cfg)
-        # 0.45 + 0.55*0.5 = 0.725 → 72.5
-        assert abs(result - 72.5) < 0.01
-
-    def test_with_floor_4_scale(self):
-        cfg = GradingConfig(scale=GradingScale.SCALE_4, grade_floor=0.45)
-        result = compute_grade(0.5, cfg)
-        # graded = 0.725 → piecewise_gpa(0.725) ≈ 3.0 + (0.725-0.70)/0.15 * 0.7 ≈ 3.117
-        assert 3.0 < result < 3.2
-
-
-class TestSampleQuality:
-    def test_beta_mean(self):
-        cfg = GradingConfig(distribution="beta", dist_alpha=5.0, dist_beta=3.0)
-        rng = np.random.default_rng(42)
-        samples = [sample_base_quality(cfg, rng) for _ in range(5000)]
-        assert 0.59 < np.mean(samples) < 0.66  # Beta(5,3) mean=0.625
-
-    def test_normal_clipped(self):
-        cfg = GradingConfig(distribution="normal", dist_alpha=0.65, dist_beta=0.12)
-        rng = np.random.default_rng(42)
-        samples = [sample_base_quality(cfg, rng) for _ in range(1000)]
-        assert all(0.0 <= s <= 1.0 for s in samples)
-
-    def test_invalid_distribution(self):
-        cfg = GradingConfig.__new__(GradingConfig)
-        object.__setattr__(cfg, "distribution", "cauchy")
-        rng = np.random.default_rng(42)
-        with pytest.raises(ValueError):
-            sample_base_quality(cfg, rng)
 
 
 class TestRelativeGrading:

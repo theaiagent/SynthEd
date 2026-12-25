@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import dataclasses
 import enum
+import logging
 import types
 from dataclasses import dataclass, field, fields
 from typing import Any, Union
@@ -22,10 +23,12 @@ from .agents.persona import PersonaConfig
 from .data_output.oulad_mappings import OULAD_GENDERS
 from .simulation.engine_config import EngineConfig
 from .simulation.environment import Course, ODLEnvironment
+from .simulation.grading import REMOVED_SETTINGS as _REMOVED_GRADING_SETTINGS
 from .simulation.grading import GradingConfig
 from .simulation.institutional import InstitutionalConfig
 from .validation import ReferenceStatistics
 
+logger = logging.getLogger(__name__)
 
 _DEFAULT_COST_THRESHOLD_USD: float = 1.0
 
@@ -102,6 +105,24 @@ def _restore_event_weeks(raw: dict[int | str, str]) -> dict[int, str]:
     return restored
 
 
+def _without_removed_grading_settings(raw: dict) -> dict:
+    """Copy of a saved grading config without the settings that were removed.
+
+    Earlier versions wrote these settings into every saved configuration, and
+    none of them changed a simulation result, so dropping them reproduces the
+    saved run. Any other unknown key still fails in ``GradingConfig``.
+    """
+    dropped = sorted(_REMOVED_GRADING_SETTINGS.intersection(raw))
+    if not dropped:
+        return raw
+    logger.warning(
+        "grading_config: ignoring %s; these settings were removed from GradingConfig "
+        "and had no effect on simulation results",
+        ", ".join(dropped),
+    )
+    return {key: value for key, value in raw.items() if key not in _REMOVED_GRADING_SETTINGS}
+
+
 def _reconstruct_nested(cls: type, raw: dict) -> Any:
     """Reconstruct a nested dataclass from a raw dict.
 
@@ -109,6 +130,8 @@ def _reconstruct_nested(cls: type, raw: dict) -> Any:
     is ``list[Course]`` which needs element-wise reconstruction.
     Coerces tuples and enums back to their declared types.
     """
+    if cls is GradingConfig:
+        raw = _without_removed_grading_settings(raw)
     coerced = _coerce_field_types(cls, raw)
     if cls is ODLEnvironment and coerced.get("courses") is not None:
         courses = [Course(**_coerce_field_types(Course, c)) for c in coerced["courses"]]

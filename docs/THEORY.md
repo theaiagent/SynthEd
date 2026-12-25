@@ -202,7 +202,7 @@ SynthEd/
 │   │   └── types.py             # ReferenceStatistics, ValidationResult
 │   ├── analysis/
 │   │   ├── sensitivity.py       # OAT parameter sweeps
-│   │   ├── sobol_sensitivity.py # Sobol variance decomposition (68 params)
+│   │   ├── sobol_sensitivity.py # Sobol variance decomposition (66 params)
 │   │   ├── trait_calibrator.py  # Optuna Bayesian optimization
 │   │   ├── oulad_targets.py     # OULAD reference data extraction
 │   │   ├── oulad_validator.py   # Scalar comparison with selected OULAD modules
@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2415 pytest tests across 83 files
+├── tests/                       # 2450 pytest tests across 84 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -298,7 +298,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2415 pytest tests across 83 files:
+2450 pytest tests across 84 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -314,9 +314,9 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_course_calendar.py` | 16 | Course definitions the engine refuses to run: exam order and repeated ids |
 | `test_course_outcomes.py` | 54 | Grade, outcome and reason of every student x course x semester enrollment |
 | `test_course_records.py` | 39 | Per-course assessment records: what the engine stores for each enrolled course |
-| `test_coverage_boost.py` | 37 | boost coverage from 93% to 95%+. |
+| `test_coverage_boost.py` | 35 | boost coverage from 93% to 95%+. |
 | `test_coverage_gaps.py` | 8 | close remaining coverage gaps |
-| `test_dashboard.py` | 52 | SynthEd Dashboard config bridge, distribution normalization, and charts |
+| `test_dashboard.py` | 54 | SynthEd Dashboard config bridge, distribution normalization, and charts |
 | `test_dashboard_a11y.py` | 5 | dashboard (audit P1-6/P1-7/P1-10/P3-2). |
 | `test_dashboard_calibrate.py` | 40 | the Calibrate tab UI components (PR B scorecard) |
 | `test_dashboard_nav.py` | 3 | the two-tab mode-split skeleton (PR A). |
@@ -325,7 +325,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dual_track_gpa.py` | 12 | dual-track GPA: transcript GPA vs perceived mastery |
 | `test_engine.py` | 17 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
-| `test_engine_grading.py` | 17 | GradingConfig |
+| `test_engine_grading.py` | 18 | GradingConfig |
 | `test_environment.py` | 7 | ODLEnvironment |
 | `test_environment_checks.py` | 65 | Weeks, course ids and calendars that ODLEnvironment refuses or reports when it is built |
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
@@ -335,7 +335,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_final_only_grading.py` | 37 | Final-only grading and the evidence a required midterm needs |
 | `test_gender_labels.py` | 19 | Gender labels other than male and female in the OULAD export and the report chart |
 | `test_gpa.py` | 9 | GPA/academic success computation |
-| `test_grading.py` | 47 | GradingConfig and grading utilities |
+| `test_grading.py` | 43 | GradingConfig and grading utilities |
 | `test_grading_characterization.py` | 30 | Course grades and outcomes pinned across the grading configurations and run shapes |
 | `test_horizon_diagnostics.py` | 20 | Guard the diagnostic observer against changing the stochastic model |
 | `test_institutional_config.py` | 15 | InstitutionalConfig validation, scale_by, defaults |
@@ -353,19 +353,20 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_network_scaling.py` | 7 | network scaling: sampling, degree caps, backward compatibility |
 | `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |
 | `test_network_summary.py` | 6 | The report's network summary describes the same students as outcomes.csv |
-| `test_nsga2_calibrator.py` | 26 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
+| `test_nsga2_calibrator.py` | 30 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
 | `test_oulad_enrollments.py` | 35 | Term-start course enrollments: recorded by the engine, exported as registrations |
 | `test_oulad_export.py` | 42 | OULAD-compatible export |
 | `test_oulad_export_scope.py` | 35 | OULAD export scope: one term only, and no output when a request is rejected |
 | `test_oulad_identities.py` | 36 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
 | `test_oulad_outcomes.py` | 39 | OULAD final_result: each course row carries the outcome of that course |
-| `test_oulad_target_scope.py` | 35 | OULAD target extraction is scoped to selected module/presentation enrollments |
+| `test_oulad_target_scope.py` | 36 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_oulad_values.py` | 28 | Exported values: OULAD score scale, late submissions, and times that are not simulated |
 | `test_override_checks.py` | 164 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |
-| `test_pareto_utils.py` | 19 | Pareto dominance, front extraction, utilities |
+| `test_parameter_space_reads.py` | 11 | Every constant offered for sensitivity analysis is read by the simulation |
+| `test_pareto_utils.py` | 20 | Pareto dominance, front extraction, utilities |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
-| `test_pipeline_config.py` | 40 | PipelineConfig frozen dataclass |
+| `test_pipeline_config.py` | 47 | PipelineConfig frozen dataclass |
 | `test_pipeline_integration.py` | 61 | SynthEdPipeline |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 11 | SynthEd report generation module |
@@ -378,7 +379,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |
-| `test_trait_calibration.py` | 47 | OULAD target extraction and trait-based calibration |
+| `test_trait_calibration.py` | 61 | OULAD target extraction and trait-based calibration |
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
 | `test_utils.py` | 17 | shared utility modules: validation and log_config |
 | `test_validation_assessment.py` | 11 | Regression checks for undefined validation measurements and coverage |

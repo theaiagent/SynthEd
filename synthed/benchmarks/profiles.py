@@ -53,7 +53,6 @@ PROFILES: dict[str, BenchmarkProfile] = {
             curriculum_flexibility=0.40,
         ),
         grading_config=GradingConfig(
-            distribution="beta", dist_alpha=3.0, dist_beta=3.0,
             midterm_weight=0.30, final_weight=0.70,
             midterm_components={"exam": 0.60, "assignment": 0.40},
             pass_threshold=0.65, distinction_threshold=0.73,

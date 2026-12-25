@@ -8,11 +8,14 @@ import numpy as np
 
 @dataclass(frozen=True)
 class ParetoSolution:
-    """Single non-dominated solution from NSGA-II."""
+    """Single non-dominated solution from NSGA-II.
+
+    Dropout and GPA are the two objectives and have an error against their target.
+    Engagement is only a constraint of the search, so it has no error.
+    """
     params: dict[str, float]
     dropout_error: float
     gpa_error: float
-    engagement_error: float
     achieved_dropout: float
     achieved_gpa: float
     achieved_engagement: float

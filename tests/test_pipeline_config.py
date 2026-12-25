@@ -63,6 +63,91 @@ def test_unknown_carry_over_fields_are_not_silently_dropped():
         PipelineConfig.from_dict({"carry_over_config": {"unknown_recovery": 0.1}})
 
 
+# The five GradingConfig settings that 1.x wrote into every saved config (#186).
+_REMOVED_GRADING_SETTINGS = {
+    "scale": 100, "distribution": "beta", "dist_alpha": 5.0, "dist_beta": 3.0, "noise_std": 0.05,
+}
+
+
+class TestSavedConfigWithRemovedGradingSettings:
+    """A config saved by 1.x still loads; the settings that never had an effect are dropped."""
+
+    @staticmethod
+    def _saved_by_1x(**grading):
+        from synthed.pipeline_config import PipelineConfig
+
+        wire = json.loads(json.dumps(PipelineConfig(seed=7).to_dict()))
+        wire["grading_config"] = {**wire["grading_config"], **_REMOVED_GRADING_SETTINGS, **grading}
+        return wire
+
+    def test_loads_as_the_same_config_without_them(self, caplog):
+        from synthed.pipeline_config import PipelineConfig
+
+        wire = self._saved_by_1x(noise_std=0.5, scale=4, grade_floor=0.5)
+        with caplog.at_level("WARNING", logger="synthed.pipeline_config"):
+            restored = PipelineConfig.from_dict(wire)
+
+        expected = PipelineConfig(seed=7)
+        assert restored.grading_config.grade_floor == 0.5
+        assert restored == PipelineConfig.from_dict(
+            {**expected.to_dict(), "grading_config": {**expected.to_dict()["grading_config"], "grade_floor": 0.5}},
+        )
+        for name in _REMOVED_GRADING_SETTINGS:
+            assert not hasattr(restored.grading_config, name)
+
+    def test_warns_once_and_names_every_dropped_setting(self, caplog):
+        from synthed.pipeline_config import PipelineConfig
+
+        with caplog.at_level("WARNING", logger="synthed.pipeline_config"):
+            PipelineConfig.from_dict(self._saved_by_1x())
+
+        messages = [r.getMessage() for r in caplog.records if r.name == "synthed.pipeline_config"]
+        assert len(messages) == 1
+        for name in _REMOVED_GRADING_SETTINGS:
+            assert name in messages[0]
+        assert "no effect" in messages[0]
+
+    def test_names_only_the_settings_that_were_present(self, caplog):
+        from synthed.pipeline_config import PipelineConfig
+
+        wire = PipelineConfig().to_dict()
+        wire["grading_config"]["noise_std"] = 0.05
+        with caplog.at_level("WARNING", logger="synthed.pipeline_config"):
+            PipelineConfig.from_dict(wire)
+
+        (message,) = [r.getMessage() for r in caplog.records if r.name == "synthed.pipeline_config"]
+        assert "noise_std" in message
+        assert "dist_alpha" not in message
+
+    def test_current_config_loads_without_a_warning(self, caplog):
+        from synthed.pipeline_config import PipelineConfig
+
+        with caplog.at_level("WARNING", logger="synthed.pipeline_config"):
+            PipelineConfig.from_dict(PipelineConfig().to_dict())
+
+        assert [r for r in caplog.records if r.name == "synthed.pipeline_config"] == []
+
+    def test_input_is_not_modified(self):
+        from synthed.pipeline_config import PipelineConfig
+
+        wire = self._saved_by_1x()
+        before = json.dumps(wire, sort_keys=True)
+        PipelineConfig.from_dict(wire)
+        assert json.dumps(wire, sort_keys=True) == before
+
+    def test_an_unknown_grading_setting_still_fails(self):
+        from synthed.pipeline_config import PipelineConfig
+
+        wire = self._saved_by_1x(nois_std=0.05)
+        with pytest.raises(TypeError, match="nois_std"):
+            PipelineConfig.from_dict(wire)
+
+    def test_saved_config_no_longer_holds_them(self):
+        from synthed.pipeline_config import PipelineConfig
+
+        assert set(PipelineConfig().to_dict()["grading_config"]) & set(_REMOVED_GRADING_SETTINGS) == set()
+
+
 class TestPipelineConfigCreation:
     """Default construction and field count."""
 

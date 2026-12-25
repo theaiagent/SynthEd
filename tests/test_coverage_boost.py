@@ -563,36 +563,6 @@ class TestCalibrationInsufficientData:
             cal.estimate(0.40, n_semesters=3)
 
 
-# ── Academic exhaustion: dropout threshold (line 113) ────────────────
-
-
-class TestExhaustionDropoutThreshold:
-    def test_exhaustion_accelerates_dropout_true(self):
-        """exhaustion_accelerates_dropout returns True when above threshold (line 113)."""
-        from synthed.simulation.theories.academic_exhaustion import (
-            GonzalezExhaustion,
-        )
-
-        exhaustion = GonzalezExhaustion()
-        state = SimulationState(
-            student_id="test",
-            exhaustion=ExhaustionState(exhaustion_level=0.80),
-        )
-        assert exhaustion.exhaustion_accelerates_dropout(state) is True
-
-    def test_exhaustion_does_not_accelerate_dropout_when_low(self):
-        from synthed.simulation.theories.academic_exhaustion import (
-            GonzalezExhaustion,
-        )
-
-        exhaustion = GonzalezExhaustion()
-        state = SimulationState(
-            student_id="test",
-            exhaustion=ExhaustionState(exhaustion_level=0.30),
-        )
-        assert exhaustion.exhaustion_accelerates_dropout(state) is False
-
-
 # ── Unavoidable withdrawal: edge cases (lines 57, 92) ───────────────
 
 

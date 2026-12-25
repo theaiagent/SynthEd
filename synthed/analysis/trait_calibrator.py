@@ -8,7 +8,7 @@ parameter space and override mechanism from the Sobol sensitivity module.
 Phase 2 of the trait-based calibration pipeline:
   Phase 1 (Sobol) → identifies which parameters matter most
   Phase 2 (this) → optimizes those parameters against OULAD targets
-  Phase 3 (validation) → compares four scalar metrics with selected OULAD modules
+  Phase 3 (validation) → compares three scalar metrics with selected OULAD modules
 """
 
 from __future__ import annotations

@@ -324,11 +324,41 @@ class TestConfigBridgeEdgeCases:
         result = normalize_distribution(dist, "only")
         assert abs(result["only"] - 1.0) < 1e-6
 
-    def test_enum_conversion_grading_scale(self):
-        vals = config_to_dict(PipelineConfig())
-        # GradingScale is serialized as int — ensure round-trip works
-        config = dict_to_config(vals)
-        assert config.grading_config.scale is not None
+
+
+class TestGradingControlsHaveAnEffect:
+    """The static grading panel offers none of the removed settings (#186)."""
+
+    REMOVED = ("scale", "distribution", "dist_alpha", "dist_beta", "noise_std")
+
+    @staticmethod
+    def _control_ids() -> set[str]:
+        import re
+
+        from shiny import ui
+
+        from synthed.dashboard.components.param_panel import grading_config_panel
+
+        return set(re.findall(r'id="(grading_[a-z_]+)"', str(ui.accordion(grading_config_panel()))))
+
+    def test_no_control_for_a_removed_setting(self):
+        ids = self._control_ids()
+        assert ids, "no grading control found: the id pattern no longer matches"
+        assert ids & {f"grading_{name}" for name in self.REMOVED} == set()
+
+    def test_every_control_is_a_grading_field(self):
+        from dataclasses import fields
+
+        from synthed.simulation.grading import GradingConfig
+
+        names = {f"grading_{f.name}" for f in fields(GradingConfig)}
+        assert self._control_ids() - names == set()
+
+    def test_flat_values_and_descriptions_do_not_list_them(self):
+        flat = config_to_dict(PipelineConfig())
+        for name in self.REMOVED:
+            assert f"grading_{name}" not in flat
+            assert get_description(f"grading_{name}") == ""
 
 
 # ── T4: Security validation tests ──
