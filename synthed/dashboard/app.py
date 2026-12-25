@@ -14,6 +14,7 @@ from shiny import App, reactive, render, ui
 
 from ..pipeline import SynthEdPipeline
 from ..pipeline_config import PipelineConfig
+from ..utils.validation import sums_to_one
 from ..validation.report_contract import result_status, summarize_results, validation_summary
 
 from .theme import CUSTOM_CSS
@@ -398,7 +399,7 @@ def server(input, output, session):
                 total += float(input[f"{input_id}_{key}"]())
             except Exception:
                 pass
-        ok = abs(total - 1.0) <= 0.01
+        ok = sums_to_one([total])
         color = "var(--success,#2DD4A0)" if ok else "var(--warning,#F5A623)"
         symbol = "\u2713" if ok else "\u2717"
         return ui.div(

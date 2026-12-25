@@ -121,12 +121,22 @@ def age_to_band(age: int) -> str:
     return "55<="
 
 
-def gender_to_oulad(gender: str) -> str:
-    """Convert SynthEd gender to OULAD format.
+# OULAD records gender as M or F only
+OULAD_GENDERS: dict[str, str] = {"male": "M", "female": "F"}
 
-    Only ``"male"`` becomes ``"M"``; every other label, including ``"M"``, becomes ``"F"``.
+
+def gender_to_oulad(gender: str) -> str:
+    """Convert SynthEd gender to OULAD format: ``"male"`` to ``"M"``, ``"female"`` to ``"F"``.
+
+    Raises:
+        ValueError: For any other label, because OULAD has no value for it.
     """
-    return "M" if gender == "male" else "F"
+    try:
+        return OULAD_GENDERS[gender]
+    except KeyError:
+        raise ValueError(
+            f"gender {gender!r} has no OULAD value; use {sorted(OULAD_GENDERS)}"
+        ) from None
 
 
 def education_to_oulad(prior_education_level: str) -> str:

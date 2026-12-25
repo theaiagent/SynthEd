@@ -16,9 +16,10 @@ from dataclasses import fields, replace
 
 from ..agents.persona import PersonaConfig
 from ..pipeline import SynthEdPipeline
-from ..simulation.engine_config import EngineConfig
+from ..simulation.engine_config import EngineConfig, check_engine_field
 from ..simulation.grading import GradingConfig
 from ..simulation.institutional import InstitutionalConfig
+from .parameter_constraints import validate_theory_values
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +102,14 @@ def run_simulation_with_overrides(
         Dict with keys: dropout_rate, mean_engagement, mean_gpa, std_engagement,
         course_pass_rate, course_distinction_rate, course_fail_rate. The three rates
         are shares of course enrollments, or None when no enrollment has an outcome.
+
+    Raises:
+        ValueError: Before the simulation starts, if a value is invalid for its
+            configuration class, if a theory constant gets something other than a finite
+            real number, if paired theory limits are out of order, or if a theory name
+            is not a numeric constant.
     """
+    validate_theory_values(overrides)
     config_overrides: dict[str, float] = {}
     engine_overrides: dict[str, float] = {}
     theory_overrides: dict[str, dict[str, float]] = {}
@@ -242,6 +250,8 @@ def _apply_engine_overrides(
         filtered = {}
         for attr, value in engine_overrides.items():
             if attr in _ENGINE_FIELDS:
+                # Before the weights are rescaled, so the message shows the given value.
+                check_engine_field(attr, value)
                 filtered[attr] = value
             else:
                 logger.warning("engine override '%s' not in EngineConfig — ignored", attr)

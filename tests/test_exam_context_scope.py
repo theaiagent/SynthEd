@@ -63,7 +63,7 @@ _FINAL_WEEK = 5
 def _staggered_engine():
     engine = SimulationEngine(ODLEnvironment(courses=[
         Course(id="A", name="A", midterm_week=_MIDTERM_WEEK),
-        Course(id="B", name="B", final_week=_FINAL_WEEK),
+        Course(id="B", name="B", midterm_week=0, final_week=_FINAL_WEEK),
         Course(id="C", name="C"),
     ]))
     engine.network = SocialNetwork()

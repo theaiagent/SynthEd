@@ -76,7 +76,7 @@ class TestEngineConfigValidation:
             EngineConfig(_TINTO_ACADEMIC_WEIGHT=-0.1)
 
     def test_negative_duration_rejected(self):
-        with pytest.raises(ValueError, match="positive"):
+        with pytest.raises(ValueError, match="non-negative"):
             EngineConfig(_LOGIN_DURATION_MIN=-5.0)
 
     def test_assignment_weight_sum_must_be_one(self):

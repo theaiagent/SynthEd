@@ -182,6 +182,18 @@ class TestWarningsExtended:
         errors = [i for i in issues if i["level"] == "error"]
         assert any("must be 1.0" in e["message"] for e in errors)
 
+    def test_distribution_that_the_configuration_refuses_is_an_error(self):
+        vals = config_to_dict(PipelineConfig())
+        vals["persona_gender_distribution"] = {"male": 0.55, "female": 0.455}
+        [issue] = validate_config(vals)
+        assert issue["level"] == "error" and "1.005" in issue["message"]
+
+    def test_pass_threshold_on_the_floor_is_an_error(self):
+        vals = config_to_dict(PipelineConfig())
+        vals["grading_pass_threshold"] = vals["grading_grade_floor"]
+        [issue] = validate_config(vals)
+        assert issue["level"] == "error" and "grade_floor" in issue["message"]
+
     def test_clip_bounds_error(self):
         vals = config_to_dict(PipelineConfig())
         vals["engine__ENGAGEMENT_CLIP_LO"] = 0.5

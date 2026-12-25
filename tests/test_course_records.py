@@ -120,12 +120,6 @@ class TestRecordSetup:
             assert tuple(state.course_records) == state.courses_enrolled
             assert all(r.midterm_expected and r.has_forum for r in state.course_records.values())
 
-    def test_course_unknown_to_the_environment_has_no_record(self):
-        state = _run_one([_course("A"), _course("B")], active=["UNKNOWN", "B"])
-
-        assert state.courses_enrolled == ("UNKNOWN", "B")
-        assert set(state.course_records) == {"B"}
-
     def test_midterm_is_expected_only_inside_the_horizon(self):
         courses = [
             _course("LAST_WEEK", midterm_week=_SHORT_RUN_WEEKS, final_week=_AFTER_SHORT_RUN),

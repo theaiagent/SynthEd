@@ -13,9 +13,12 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ..utils.validation import validate_unit_interval
+
 logger = logging.getLogger(__name__)
 
 _VALID_COMPONENT_KEYS = frozenset({"exam", "assignment", "forum"})
+_VALID_HURDLE_KEYS = frozenset({"midterm", "final"})
 _VALID_DISTRIBUTIONS = frozenset({"beta", "normal", "uniform"})
 _VALID_ASSESSMENT_MODES = frozenset({"mixed", "exam_only", "continuous"})
 _VALID_GRADING_METHODS = frozenset({"absolute", "relative"})
@@ -96,14 +99,14 @@ def _checked_cutoff_table(table: object) -> tuple[tuple[float, float, float], ..
 class GradingConfig:
     """Institution-level grading policy. Frozen: use dataclasses.replace().
 
-    ``component_pass_thresholds`` reads only the keys ``"midterm"`` and ``"final"``;
-    other keys are accepted and ignored. Hurdle and eligibility thresholds are compared
-    with floor-adjusted scores and are not range-checked: use values in [0, 1]. A
-    threshold at or below ``grade_floor`` is met by any enrollment that has a score for
-    that component; one without a score still fails.
+    ``component_pass_thresholds`` takes only the keys ``"midterm"`` and ``"final"``.
+    Hurdle and eligibility thresholds are in [0, 1] and are compared with floor-adjusted
+    scores. A threshold at or below ``grade_floor`` is met by any enrollment that has a
+    score for that component; one without a score still fails.
 
     ``pass_threshold`` and ``distinction_threshold`` are floor-adjusted grades in
-    [0, 1]. Relative grading compares t-scores (0-100) with ``relative_cutoff_table``
+    [0, 1], and ``pass_threshold`` must be above ``grade_floor``, which every graded
+    enrollment reaches. Relative grading compares t-scores (0-100) with ``relative_cutoff_table``
     instead and uses the two thresholds only where it falls back to absolute grading.
     """
 
@@ -137,13 +140,19 @@ class GradingConfig:
         if not math.isclose(total, 1.0, abs_tol=1e-6):
             raise ValueError(f"midterm_weight + final_weight must sum to 1.0, got {total}")
         # Component sum
-        if self.midterm_components:
-            comp_total = sum(self.midterm_components.values())
-            if not math.isclose(comp_total, 1.0, abs_tol=1e-6):
-                raise ValueError(f"midterm_components must sum to 1.0, got {comp_total}")
-            invalid = set(self.midterm_components) - _VALID_COMPONENT_KEYS
-            if invalid:
-                raise ValueError(f"Invalid midterm_components keys: {invalid}. Valid: {_VALID_COMPONENT_KEYS}")
+        if not self.midterm_components and self._reads_coursework():
+            raise ValueError(
+                "midterm_components may be empty only in 'exam_only' mode without an "
+                "eligibility threshold or a midterm hurdle: nothing else can replace coursework"
+            )
+        for name, weight in self.midterm_components.items():
+            validate_unit_interval(weight, f"midterm_components[{name!r}]")
+        comp_total = sum(self.midterm_components.values())
+        if self.midterm_components and not math.isclose(comp_total, 1.0, abs_tol=1e-6):
+            raise ValueError(f"midterm_components must sum to 1.0, got {comp_total}")
+        invalid = set(self.midterm_components) - _VALID_COMPONENT_KEYS
+        if invalid:
+            raise ValueError(f"Invalid midterm_components keys: {invalid}. Valid: {_VALID_COMPONENT_KEYS}")
         # Threshold ordering
         if self.distinction_threshold <= self.pass_threshold:
             raise ValueError(
@@ -162,6 +171,22 @@ class GradingConfig:
         ]:
             if not lo <= val <= hi:
                 raise ValueError(f"{name}={val} outside [{lo}, {hi}]")
+        if self.pass_threshold <= self.grade_floor:
+            raise ValueError(
+                f"pass_threshold ({self.pass_threshold}) must be > grade_floor "
+                f"({self.grade_floor}): every graded enrollment reaches the floor"
+            )
+        # Hurdle and eligibility thresholds
+        unknown = sorted(set(self.component_pass_thresholds) - _VALID_HURDLE_KEYS, key=repr)
+        if unknown:
+            raise ValueError(
+                f"component_pass_thresholds has unknown keys {unknown}; "
+                f"use {sorted(_VALID_HURDLE_KEYS)}"
+            )
+        for name, threshold in self.component_pass_thresholds.items():
+            validate_unit_interval(threshold, f"component_pass_thresholds[{name!r}]")
+        if self.exam_eligibility_threshold is not None:
+            validate_unit_interval(self.exam_eligibility_threshold, "exam_eligibility_threshold")
         # Distribution validation
         if self.distribution not in _VALID_DISTRIBUTIONS:
             raise ValueError(f"Unsupported distribution: '{self.distribution}'. Use: {_VALID_DISTRIBUTIONS}")
@@ -183,6 +208,14 @@ class GradingConfig:
         # Defensive copy of mutable dicts
         object.__setattr__(self, "midterm_components", dict(self.midterm_components))
         object.__setattr__(self, "component_pass_thresholds", dict(self.component_pass_thresholds))
+
+    def _reads_coursework(self) -> bool:
+        """Whether a grade or a requirement depends on the coursework components."""
+        return (
+            self.assessment_mode != "exam_only"
+            or self.exam_eligibility_threshold is not None
+            or (self.dual_hurdle and "midterm" in self.component_pass_thresholds)
+        )
 
 
 def piecewise_gpa(quality: float) -> float:

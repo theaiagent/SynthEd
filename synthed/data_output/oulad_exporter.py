@@ -289,6 +289,8 @@ class OuladExporter:
         """
         self._validate_single_term(records, states, environment)
         id_map = _build_student_id_map(students)
+        for student in students:
+            gender_to_oulad(student.gender)
         self._validate_student_references(students, records, states, id_map)
         self._validate_enrollments(students, records, states, environment)
         self._validate_outcomes(students, states)
@@ -305,7 +307,7 @@ class OuladExporter:
 
         Raises:
             ValueError: If the data does not fit one term, a student id is
-                repeated, a state does not belong to an exported student, a
+                repeated, a student's gender has no OULAD value, a state does not belong to an exported student, a
                 record belongs to a student who is not exported, a student's
                 recorded enrollment is missing, malformed or contradicted by a
                 record, or an enrollment has no finalized course outcome, for

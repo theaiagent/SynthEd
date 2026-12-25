@@ -19,6 +19,7 @@ from dataclasses import dataclass, field, fields
 from typing import Any, Union
 
 from .agents.persona import PersonaConfig
+from .data_output.oulad_mappings import OULAD_GENDERS
 from .simulation.engine_config import EngineConfig
 from .simulation.environment import Course, ODLEnvironment
 from .simulation.grading import GradingConfig
@@ -109,7 +110,7 @@ def _reconstruct_nested(cls: type, raw: dict) -> Any:
     Coerces tuples and enums back to their declared types.
     """
     coerced = _coerce_field_types(cls, raw)
-    if cls is ODLEnvironment and "courses" in coerced:
+    if cls is ODLEnvironment and coerced.get("courses") is not None:
         courses = [Course(**_coerce_field_types(Course, c)) for c in coerced["courses"]]
         remaining = {k: v for k, v in coerced.items() if k != "courses"}
         return cls(courses=courses, **remaining)
@@ -183,6 +184,14 @@ class PipelineConfig:
             if lo > hi:
                 raise ValueError(
                     f"target_dropout_range must have lo <= hi, got {self.target_dropout_range}",
+                )
+        if self.export_oulad:
+            shares = self.persona_config.gender_distribution
+            unmapped = [label for label, share in shares.items() if share > 0 and label not in OULAD_GENDERS]
+            if unmapped:
+                raise ValueError(
+                    f"gender_distribution has labels {unmapped} that the OULAD format cannot "
+                    f"hold; use {sorted(OULAD_GENDERS)} or turn off export_oulad"
                 )
 
     def to_dict(self) -> dict[str, Any]:

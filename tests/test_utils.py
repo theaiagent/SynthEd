@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 from synthed.utils.validation import (
@@ -66,9 +67,18 @@ class TestValidateProbabilityDistribution:
         """A distribution summing to 1.0 should not raise."""
         validate_probability_distribution({"a": 0.5, "b": 0.3, "c": 0.2}, "dist")
 
-    def test_near_one_passes(self):
-        """A distribution summing to ~1.0 within tolerance should pass."""
-        validate_probability_distribution({"a": 0.505, "b": 0.5}, "dist")
+    def test_rounding_error_passes(self):
+        """A sum that misses 1.0 only by floating-point rounding should pass."""
+        validate_probability_distribution({str(i): 0.1 for i in range(10)}, "dist")
+        validate_probability_distribution({"a": 0.5 + 1e-8, "b": 0.5}, "dist")
+
+    @pytest.mark.parametrize("total", [1.005, 0.999, 1 + 2e-8])
+    def test_sum_that_the_sampler_refuses_fails(self, total):
+        """numpy's choice() refuses the same sum."""
+        with pytest.raises(ValueError, match="dist"):
+            validate_probability_distribution({"a": 0.5, "b": total - 0.5}, "dist")
+        with pytest.raises(ValueError, match="do not sum to 1"):
+            np.random.default_rng(42).choice(2, p=[0.5, total - 0.5])
 
     def test_too_low_fails(self):
         """A distribution summing to 0.5 should raise ValueError."""
