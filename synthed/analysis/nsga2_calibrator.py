@@ -10,7 +10,7 @@ import numpy as np
 import optuna
 from optuna.samplers import NSGAIISampler
 
-from ._sim_runner import run_simulation_with_overrides
+from ._sim_runner import UndefinedMetricError, require_metrics, run_simulation_with_overrides
 from .pareto_utils import ParetoSolution, ParetoResult, find_knee_point, compute_hypervolume
 from .sobol_sensitivity import (
     SobolAnalyzer,
@@ -28,6 +28,8 @@ logger = logging.getLogger(__name__)
 # parameter sets under which the students who stay hardly take part.
 _MIN_ENGAGEMENT: float = 0.1
 _WORKER_TIMEOUT_S: int = 300
+# Means a trial needs: GPA for its objective, engagement for its constraint.
+_TRIAL_MEANS: tuple[str, ...] = ("mean_gpa", "mean_engagement")
 
 
 class NSGAIICalibrationError(RuntimeError):
@@ -208,10 +210,17 @@ class NSGAIICalibrator:
 
         # Extract Pareto front
         best_trials = study.best_trials
+        n_failed = sum(t.state == optuna.trial.TrialState.FAIL for t in study.trials)
+        if n_failed:
+            logger.warning(
+                "%d of %d trials failed and took no part in the search",
+                n_failed, len(study.trials),
+            )
         if not best_trials:
             raise NSGAIICalibrationError(
                 f"NSGA-II found no feasible solutions for '{profile_name}' "
-                f"after {n_trials} evaluations. Consider relaxing constraints "
+                f"after {n_trials} evaluations ({n_failed} of them failed, for "
+                f"example with an undefined mean). Consider relaxing constraints "
                 f"or widening parameter bounds."
             )
 
@@ -315,6 +324,13 @@ class NSGAIICalibrator:
                     if trial.number not in results_map:
                         continue
                     result = results_map[trial.number]
+                    try:
+                        require_metrics(result, _TRIAL_MEANS, f"NSGA-II trial {trial.number}")
+                    except UndefinedMetricError as e:
+                        # No objective or constraint value exists for this trial.
+                        logger.warning("Trial %d failed: %s", trial.number, e)
+                        study.tell(trial, state=optuna.trial.TrialState.FAIL)
+                        continue
                     trial.set_user_attr("achieved_dropout", result["dropout_rate"])
                     trial.set_user_attr("achieved_gpa", result["mean_gpa"])
                     trial.set_user_attr("achieved_engagement", result["mean_engagement"])
@@ -381,6 +397,8 @@ class NSGAIICalibrator:
                         default_config=profile.persona_config,
                         calibration_mode=True,
                     )
+                    # Raises for a trial without a mean; recorded as failed below.
+                    require_metrics(result, _TRIAL_MEANS, f"NSGA-II trial {trial.number}")
                     trial.set_user_attr("achieved_dropout", result["dropout_rate"])
                     trial.set_user_attr("achieved_gpa", result["mean_gpa"])
                     trial.set_user_attr("achieved_engagement", result["mean_engagement"])
@@ -418,6 +436,11 @@ class NSGAIICalibrator:
 
         Returns (dropout_mean, dropout_std, gpa_mean, gpa_std).
         Runs sequentially — pool overhead exceeds benefit for few seeds.
+
+        Raises:
+            UndefinedMetricError: If a seed's run has no mean GPA. A mean over
+                the remaining seeds would describe another design, so no seed
+                is left out.
         """
         from ..benchmarks.profiles import PROFILES
 
@@ -438,8 +461,11 @@ class NSGAIICalibrator:
                 default_config=resolved.persona_config,
                 calibration_mode=True,
             )
+            (gpa,) = require_metrics(
+                result, ("mean_gpa",), f"the validation run at seed {s} ({n_students} students)",
+            )
             dropouts.append(result["dropout_rate"])
-            gpas.append(result["mean_gpa"])
+            gpas.append(gpa)
 
         return (
             float(np.mean(dropouts)),
@@ -460,6 +486,10 @@ class NSGAIICalibrator:
         Produces cleaner objective values by averaging over multiple seeds
         with a larger population, reducing Monte Carlo noise in knee-point
         selection.
+
+        Raises:
+            UndefinedMetricError: If a run has no mean GPA or no mean
+                engagement. No seed and no solution is left out.
         """
         from ..benchmarks.profiles import PROFILES
 
@@ -488,9 +518,13 @@ class NSGAIICalibrator:
                     default_config=resolved.persona_config,
                     calibration_mode=True,
                 )
+                gpa, engagement = require_metrics(
+                    result, _TRIAL_MEANS,
+                    f"the re-evaluation at seed {s} ({n_students} students)",
+                )
                 dropouts.append(result["dropout_rate"])
-                gpas.append(result["mean_gpa"])
-                engagements.append(result["mean_engagement"])
+                gpas.append(gpa)
+                engagements.append(engagement)
 
             mean_d = float(np.mean(dropouts))
             mean_g = float(np.mean(gpas))

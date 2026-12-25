@@ -93,15 +93,18 @@ class SemesterResult:
 class SemesterInterimReport:
     """Progress report generated after each semester when a target range is set.
 
-    ``status`` compares the cumulative dropout so far with the range for the end of
-    the run. Before the last semester, ``"below_target"`` is the expected label for a
-    run on course and ``"on_track"`` means that the final range is already reached;
-    only the last semester's status says whether the target was met.
+    ``final_range_position`` places the cumulative dropout so far against the
+    range requested for the end of the run: ``"below"``, ``"within"`` or
+    ``"above"``. It is a position, not a forecast. Cumulative dropout cannot
+    fall, so before the last semester ``"below"`` is what a run on course shows
+    and ``"within"`` means that the final range is already reached with
+    semesters still to come; only the last semester's value says whether the
+    target was met.
     """
     semester: int
     cumulative_dropout_rate: float
     target_range: tuple[float, float] | None
-    status: str  # "on_track", "below_target", "above_target"
+    final_range_position: str  # "below", "within" or "above"
 
 
 @dataclass
@@ -227,10 +230,11 @@ class MultiSemesterRunner:
                 )
                 interim_reports.append(interim)
                 logger.info(
-                    "  Semester %d interim: cumulative dropout %.1f%% — %s",
+                    "  Semester %d interim: cumulative dropout %.1f%% — %s the range "
+                    "for the end of the run",
                     semester_num,
                     interim.cumulative_dropout_rate * 100,
-                    interim.status,
+                    interim.final_range_position,
                 )
 
             # After the last semester, no carry-over needed
@@ -435,7 +439,7 @@ def _build_interim_report(
     total_students: int,
     target_range: tuple[float, float],
 ) -> SemesterInterimReport:
-    """Compute cumulative dropout rate and status after a semester."""
+    """Place the cumulative dropout rate after a semester against the final range."""
     # Count unique dropped-out students across all semesters so far
     dropped_ids: set[str] = set()
     for sem_result in semester_results:
@@ -447,15 +451,15 @@ def _build_interim_report(
     lo, hi = target_range
 
     if cumulative_rate < lo:
-        status = "below_target"
+        position = "below"
     elif cumulative_rate > hi:
-        status = "above_target"
+        position = "above"
     else:
-        status = "on_track"
+        position = "within"
 
     return SemesterInterimReport(
         semester=semester_num,
         cumulative_dropout_rate=round(cumulative_rate, 4),
         target_range=target_range,
-        status=status,
+        final_range_position=position,
     )

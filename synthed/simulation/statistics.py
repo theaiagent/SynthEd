@@ -126,13 +126,20 @@ def summary_statistics(states: dict[str, SimulationState]) -> dict[str, Any]:
     ----------
     states:
         Mapping of student ID to their final :class:`SimulationState`.
+
+    ``mean_final_engagement`` and ``std_final_engagement`` cover the retained
+    students that have an engagement history, and are ``None`` when there is
+    none. ``retained_without_engagement`` counts the retained students left
+    out because their history is empty.
     """
     total = len(states)
     dropouts = sum(1 for s in states.values() if s.has_dropped_out)
     dropout_weeks = [s.dropout_week for s in states.values() if s.dropout_week]
+    retained = [s for s in states.values() if not s.has_dropped_out]
+    # A retained student without a simulated week has no final engagement;
+    # such a student is counted separately instead of entering the mean as 0.
     final_engagements = [
-        s.weekly_engagement_history[-1] if s.weekly_engagement_history else 0
-        for s in states.values() if not s.has_dropped_out
+        s.weekly_engagement_history[-1] for s in retained if s.weekly_engagement_history
     ]
     phase_dist: dict[str | int, int] = {}
     for s in states.values():
@@ -167,6 +174,7 @@ def summary_statistics(states: dict[str, SimulationState]) -> dict[str, Any]:
         "std_final_engagement": float(np.std(final_engagements)) if final_engagements else None,
         "mean_final_gpa": mean_final_gpa,
         "retained_students": total - dropouts,
+        "retained_without_engagement": len(retained) - len(final_engagements),
         "dropout_phase_distribution": {
             (f"phase_{k}" if isinstance(k, int) else str(k)): v
             for k, v in sorted(phase_dist.items(), key=lambda x: (isinstance(x[0], str), x[0]))

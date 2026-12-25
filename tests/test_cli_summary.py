@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib.util
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -28,3 +30,116 @@ def test_summary_counts_the_exported_csv_files(tmp_path, options, expected):
     assert len(list(output.rglob("*.csv"))) == expected
     assert f"  Exported CSV files: {expected}" in result.stdout.splitlines()
     assert "files exported" not in result.stdout
+
+
+def test_summary_states_validation_counts_per_level_and_no_letter(tmp_path):
+    result = _run_cli(tmp_path, "--n", "30", "--seed", "42")
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines = result.stdout.splitlines()
+    total = next(line for line in lines if line.startswith("  Validation: "))
+    assert total.endswith(" not assessed; 24 total")
+    levels = [line for line in lines if line.startswith("    Level ")]
+    assert [line.split(":")[0] for line in levels] == [
+        "    Level 1 (Marginal distributions)", "    Level 2 (Correlation structure)",
+        "    Level 3 (Temporal coherence)", "    Level 4 (Privacy)", "    Level 5 (Backstory)",
+    ]
+    assert levels[-1].endswith(": 0/0 passed; 2 not assessed; 2 total")
+    assert not any("Quality" in line or "(Excellent)" in line or "(Good)" in line for line in lines)
+
+
+def _run_cli(tmp_path, *options):
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONWARNINGS", "PYTHONSAFEPATH")}
+    return subprocess.run(
+        [sys.executable, str(_SCRIPT), "--output", str(tmp_path / "out"), *options],
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=120,
+    )
+
+
+def _config_file(tmp_path, **simulation):
+    path = tmp_path / "profile.json"
+    path.write_text(json.dumps({"simulation": simulation}), encoding="utf-8")
+    return str(path)
+
+
+def _banner(result) -> str:
+    assert result.returncode == 0, result.stdout + result.stderr
+    return next(line for line in result.stdout.splitlines() if line.startswith("  Students:"))
+
+
+class TestCommandLineOverridesConfigFile:
+    @pytest.mark.parametrize("seed", [42, 7, 123])
+    def test_given_seed_and_size_win_over_the_file(self, tmp_path, seed):
+        config = _config_file(tmp_path, n_students=40, seed=99)
+        result = _run_cli(tmp_path, "--config", config, "--seed", str(seed), "--n", "30")
+        assert _banner(result).startswith(f"  Students: 30 | Seed: {seed} | LLM: OFF")
+        assert len((tmp_path / "out" / "students.csv").read_text().splitlines()) == 31
+
+    def test_file_values_are_used_when_no_option_is_given(self, tmp_path):
+        config = _config_file(tmp_path, n_students=25, seed=7)
+        result = _run_cli(tmp_path, "--config", config)
+        assert _banner(result).startswith("  Students: 25 | Seed: 7 | LLM: OFF")
+
+    def test_one_given_option_leaves_the_other_file_value(self, tmp_path):
+        config = _config_file(tmp_path, n_students=25, seed=7)
+        result = _run_cli(tmp_path, "--config", config, "--n", "30")
+        assert _banner(result).startswith("  Students: 30 | Seed: 7 ")
+
+    def test_no_llm_wins_over_the_file(self, tmp_path):
+        config = _config_file(tmp_path, n_students=20, seed=42, use_llm=True)
+        result = _run_cli(tmp_path, "--config", config, "--no-llm")
+        assert " | LLM: OFF | " in _banner(result)
+
+    def test_defaults_apply_without_a_file(self, tmp_path):
+        script = _load_script()
+        assert script._resolve_setting(None, {}, "n_students", script._DEFAULT_N_STUDENTS) == 200
+        assert script._resolve_setting(None, {}, "seed", script._DEFAULT_SEED) == 42
+        assert script._resolve_setting(None, {}, "llm_model", script._DEFAULT_LLM_MODEL) == "gpt-4o-mini"
+
+    @pytest.mark.parametrize(("given", "in_file", "expected"), [
+        ("cli-model", {"llm_model": "file-model"}, "cli-model"),
+        (None, {"llm_model": "file-model"}, "file-model"),
+        (False, {"use_llm": True}, False),
+        (True, {"use_llm": False}, True),
+        (0, {"seed": 5}, 0),
+    ])
+    def test_a_given_value_wins_even_when_it_is_falsy(self, given, in_file, expected):
+        key = next(iter(in_file))
+        assert _load_script()._resolve_setting(given, in_file, key, "default") == expected
+
+
+    @pytest.mark.parametrize("value", [None, [], "fast"])
+    def test_simulation_section_that_is_not_an_object_is_a_usage_error(self, tmp_path, value):
+        path = tmp_path / "profile.json"
+        path.write_text(json.dumps({"simulation": value}), encoding="utf-8")
+        result = _run_cli(tmp_path, "--config", str(path))
+        assert result.returncode == 2
+        assert "'simulation' must be an object" in result.stderr
+        assert "Traceback" not in result.stderr
+
+
+class TestSemesterWeeksKey:
+    def test_default_profile_does_not_carry_the_unused_key(self):
+        default = json.loads((_SCRIPT.parent / "configs" / "default.json").read_text())
+        assert "semester_weeks" not in default["simulation"]
+
+    def test_key_in_a_file_is_reported_as_having_no_effect(self, tmp_path):
+        config = _config_file(tmp_path, n_students=20, seed=42, semester_weeks=20)
+        result = _run_cli(tmp_path, "--config", config)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "simulation.semester_weeks is not read and has no effect" in result.stderr
+        report = json.loads((tmp_path / "out" / "pipeline_report.json").read_text())
+        assert report["config"]["semester_weeks"] == 14
+
+    def test_default_profile_runs_without_the_warning(self, tmp_path):
+        result = _run_cli(
+            tmp_path, "--config", str(_SCRIPT.parent / "configs" / "default.json"), "--n", "20",
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "semester_weeks" not in result.stderr
+
+
+def _load_script():
+    spec = importlib.util.spec_from_file_location("run_pipeline_script", _SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module

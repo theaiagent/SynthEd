@@ -16,7 +16,7 @@ import numpy as np
 from scipy import stats
 
 from .types import ReferenceStatistics, ValidationResult, _validate_proportion
-from .report_contract import quality_grade, summarize_results
+from .report_contract import summarize_results
 
 # Preserved model policies: four observations and a 50% inclusive decision gate.
 # These are consistency criteria, not empirical population estimates.
@@ -24,6 +24,9 @@ _DROPOUT_TREND_MIN_OBSERVATIONS = 4
 _DROPOUT_NEGATIVE_TREND_THRESHOLD = 0.50
 
 _COURSE_OUTCOME_LABELS = frozenset({"Pass", "Distinction", "Fail", "Withdrawn"})
+
+# scipy's name for the one-sided test of each expected direction.
+_ONE_SIDED_ALTERNATIVE = {"positive": "greater", "negative": "less"}
 
 # ── Standard correlation tests (declarative table) ──
 # Columns: attr_key, outcome_key, test_name, expected_direction,
@@ -87,7 +90,7 @@ class SyntheticDataValidator:
 
     Validation Levels:
     1. Marginal Distribution Match — KS-test, chi-squared test
-    2. Correlation Structure — sign checks on Pearson and point-biserial
+    2. Correlation Structure — one-sided tests of Pearson and point-biserial
        correlations, group and rate checks
     3. Temporal Coherence — engagement divergence, dropout trend and dropout timing
     4. Privacy Assessment — k-anonymity approximation
@@ -127,31 +130,35 @@ class SyntheticDataValidator:
         Returns:
             Validation report dictionary.
         """
-        results: list[ValidationResult] = []
+        results: list[tuple[int, ValidationResult]] = []
+
+        def add(level: int, level_results: list[ValidationResult]) -> None:
+            results.extend((level, result) for result in level_results)
 
         # Level 1: Marginal distributions
-        results.extend(self._validate_demographics(students_data))
-        results.extend(self._validate_academic(students_data, outcomes_data))
+        add(1, self._validate_demographics(students_data))
+        add(1, self._validate_academic(students_data, outcomes_data))
 
         # Level 2: Correlation structure
-        results.extend(self._validate_correlations(students_data, outcomes_data))
+        add(2, self._validate_correlations(students_data, outcomes_data))
 
         # Level 3: Temporal coherence
         if weekly_engagement is not None:
-            results.extend(self._validate_temporal(
+            add(3, self._validate_temporal(
                 weekly_engagement, outcomes_data, total_weeks=total_weeks,
             ))
 
         # Level 4: Privacy
-        results.extend(self._validate_privacy(students_data))
+        add(4, self._validate_privacy(students_data))
 
         # Level 5: Backstory consistency, with explicit coverage when absent
-        results.extend(self._validate_backstories(students_data))
+        add(5, self._validate_backstories(students_data))
 
         # Compile report
         rows = [
                 {
                     "test": r.test_name,
+                    "level": level,
                     "metric": r.metric,
                     "synthetic": round(r.synthetic_value, 4) if r.synthetic_value is not None else None,
                     "reference": round(float(r.reference_value), 4) if r.reference_value is not None else None,
@@ -161,7 +168,7 @@ class SyntheticDataValidator:
                     "status": r.status,
                     "details": r.details,
                 }
-                for r in results
+                for level, r in results
             ]
         return {"summary": summarize_results(rows), "results": rows}
 
@@ -445,17 +452,21 @@ class SyntheticDataValidator:
             reason = "constant_input"
         if reason:
             return self._not_assessed(test_name, metric, reference_value, f"{reason}; n={n}")
-        if continuous:
+        # A point-biserial correlation is the Pearson correlation of a 0/1
+        # variable with a continuous one, so one test serves both metrics.
+        alternative = _ONE_SIDED_ALTERNATIVE.get(expected_direction)
+        if alternative is None:
             corr, p_val = stats.pearsonr(xs, ys)
-        else:
-            corr, p_val = stats.pointbiserialr(ys, xs)
-
-        if expected_direction == "positive":
-            passed = corr > 0
-        elif expected_direction == "negative":
-            passed = corr < 0
-        else:
             passed = True
+            p_note = f"two-sided p={p_val:.4f}"
+        else:
+            # The expected sign alone is met by chance about half the time when
+            # there is no relationship, so the row also needs the one-sided test
+            # in the expected direction to reject "no relationship".
+            corr, p_val = stats.pearsonr(xs, ys, alternative=alternative)
+            in_direction = corr > 0 if expected_direction == "positive" else corr < 0
+            passed = bool(in_direction and p_val < self.alpha)
+            p_note = f"one-sided p={p_val:.4f} (alpha={self.alpha:g})"
 
         return self._measured_result(
             test_name=test_name,
@@ -465,7 +476,7 @@ class SyntheticDataValidator:
             statistic=float(corr),
             p_value=float(p_val),
             passed=passed,
-            details=f"{description}: r={corr:.3f}; n={n}",
+            details=f"{description}: r={corr:.3f}; {p_note}; n={n}",
         )
 
     def _measured_result(self, **values) -> ValidationResult:
@@ -537,7 +548,7 @@ class SyntheticDataValidator:
 
         Emits, in this order:
         - the nine trait/state relationships declared in ``_STANDARD_TESTS``
-          (expected sign only)
+          (expected sign, significant in a one-sided test)
         - SDT: engagement of intrinsic vs. amotivated students
         - GPA and dropout (negative)
         - Bäulke: share of students in the decided phase
@@ -582,7 +593,9 @@ class SyntheticDataValidator:
         else:
             intrinsic_mean = float(np.mean(intrinsic_eng))
             amotivation_mean = float(np.mean(amotivation_eng))
-            t_stat, t_p = stats.ttest_ind(intrinsic_eng, amotivation_eng)
+            # One-sided, like the correlation rows: a higher mean alone is met by
+            # chance about half the time when the groups do not differ.
+            t_stat, t_p = stats.ttest_ind(intrinsic_eng, amotivation_eng, alternative="greater")
             results.append(self._measured_result(
                 test_name="sdt_intrinsic_vs_amotivation",
                 metric="Independent t-test",
@@ -590,9 +603,10 @@ class SyntheticDataValidator:
                 reference_value=amotivation_mean,
                 statistic=float(t_stat),
                 p_value=float(t_p),
-                passed=intrinsic_mean > amotivation_mean,
+                passed=bool(intrinsic_mean > amotivation_mean and t_p < self.alpha),
                 details=f"Intrinsic eng={intrinsic_mean:.3f} vs amotivation={amotivation_mean:.3f} "
                         f"(Deci & Ryan 1985: intrinsic > amotivation); "
+                        f"one-sided p={t_p:.4f} (alpha={self.alpha:g}); "
                         f"intrinsic_n={len(intrinsic_eng)}; amotivation_n={len(amotivation_eng)}",
             ))
 
@@ -900,8 +914,3 @@ class SyntheticDataValidator:
         z = (p_observed - p_expected) / se
         p_value = 2 * (1 - stats.norm.cdf(abs(z)))
         return float(z), float(p_value)
-
-    @staticmethod
-    def _quality_grade(pass_rate: float) -> str:
-        """Preserve the legacy grade helper for callers with assessed checks."""
-        return quality_grade(pass_rate, 1)

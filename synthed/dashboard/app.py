@@ -250,6 +250,20 @@ def _approximate_weekly_dropouts(
     return weekly
 
 
+def _summary_mean(report: dict, key: str) -> float | None:
+    """Return a mean of the simulation summary, or None when it is undefined.
+
+    A run without a retained student has no mean engagement and a run without
+    a graded item has no mean GPA; neither is 0.
+    """
+    return report.get("simulation_summary", {}).get(key)
+
+
+def _format_mean(value: float | None, digits: int) -> str:
+    """Format a summary mean, with a dash for an undefined one."""
+    return "—" if value is None else f"{value:.{digits}f}"
+
+
 def _get_validation_results(report: dict) -> tuple[list[dict], int]:
     """Extract normalized validation results + count of non-dict entries dropped.
 
@@ -284,7 +298,7 @@ def _get_validation_results(report: dict) -> tuple[list[dict], int]:
 
 
 def _get_validation_summary(report: dict, results: list[dict]) -> dict:
-    """Summarize normalized rows while retaining historical summary-only grades."""
+    """Summarize normalized rows while retaining historical summary-only counts."""
     validation = report.get("validation", {})
     if isinstance(validation, dict):
         if isinstance(validation.get("results"), list):
@@ -534,8 +548,7 @@ def server(input, output, session):
         report = sim_results.get()
         if not report:
             return "—"
-        val = report.get("simulation_summary", {}).get("mean_final_engagement", 0)
-        return f"{val:.3f}"
+        return _format_mean(_summary_mean(report, "mean_final_engagement"), 3)
 
     @render.text
     def mean_engagement_sub():
@@ -546,30 +559,32 @@ def server(input, output, session):
         report = sim_results.get()
         if not report:
             return "—"
-        val = report.get("simulation_summary", {}).get("mean_final_gpa", 0)
-        return f"{val:.2f}"
+        return _format_mean(_summary_mean(report, "mean_final_gpa"), 2)
 
     @render.text
     def mean_gpa_sub():
         return "cumulative"
 
     @render.text
-    def validation_grade():
+    def validation_passed():
         report = sim_results.get()
         if not report:
             return "—"
         results, _ = _get_validation_results(report)
-        return _get_validation_summary(report, results)["overall_quality"].split(" ", 1)[0]
+        summary = _get_validation_summary(report, results)
+        if not summary["assessed_tests"]:
+            return "—"
+        return f"{summary['passed']}/{summary['assessed_tests']}"
 
     @render.text
-    def validation_grade_sub():
+    def validation_passed_sub():
         report = sim_results.get()
         if not report:
             return ""
         results, _ = _get_validation_results(report)
         summary = _get_validation_summary(report, results)
-        return (f"{summary['passed']}/{summary['assessed_tests']} passed; "
-                f"{summary['not_assessed']} not assessed; {summary['total_tests']} total")
+        return (f"assessed checks passed; {summary['not_assessed']} not assessed; "
+                f"{summary['total_tests']} total")
 
     # ── Chart settings helper ──
     def _get_chart_settings() -> charts.ChartSettings:
@@ -626,10 +641,10 @@ def server(input, output, session):
         if not report:
             return ui.div()
         summary = report.get("simulation_summary", {})
-        mean_eng = summary.get("mean_final_engagement", 0)
-        std_eng = summary.get("std_final_engagement", 0.05)
+        mean_eng = _summary_mean(report, "mean_final_engagement")
+        std_eng = summary.get("std_final_engagement")
         n = summary.get("retained_students", 50)
-        if mean_eng == 0:
+        if mean_eng is None or std_eng is None:
             return ui.div("No engagement data", class_="text-secondary")
         # Approximate distribution from summary stats
         rng = np.random.default_rng(0)
@@ -643,14 +658,18 @@ def server(input, output, session):
         if not report:
             return ui.div()
         summary = report.get("simulation_summary", {})
-        mean_gpa = summary.get("mean_final_gpa", 0)
+        mean_gpa = _summary_mean(report, "mean_final_gpa")
         n = summary.get("total_students", 100)
-        if mean_gpa == 0:
+        if mean_gpa is None:
             return ui.div("No GPA data", class_="text-secondary")
         # Approximate GPA distribution from summary stats
         std_gpa = summary.get("std_final_gpa", 0.6)
-        rng = np.random.default_rng(0)
-        gpas = np.clip(rng.normal(mean_gpa, max(std_gpa, 0.1), n), 0.0, 4.0).tolist()
+        if mean_gpa == 0:
+            # GPAs are not negative, so a mean of 0 means every GPA is 0.
+            gpas = [0.0] * n
+        else:
+            rng = np.random.default_rng(0)
+            gpas = np.clip(rng.normal(mean_gpa, max(std_gpa, 0.1), n), 0.0, 4.0).tolist()
         # Convert [0,1] thresholds to GPA scale [0,4]
         gpa_scale = 4.0
         pass_t = 0.64

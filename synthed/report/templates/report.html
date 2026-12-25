@@ -131,18 +131,6 @@
             gap: 16px;
             margin-bottom: 16px;
         }
-        .validation-grade-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
-            font-size: 24px;
-            font-weight: 700;
-            color: #FFFFFF;
-            background: #10B981;
-        }
         .validation-summary {
             font-size: 15px;
             color: #374151;
@@ -252,8 +240,8 @@
             <div class="kpi-value">{{ mean_gpa }}</div>
         </div>
         <div class="kpi-card kpi-card--validation">
-            <div class="kpi-label">{{ t.validation_grade }}</div>
-            <div class="kpi-value">{{ validation_grade_value }}</div>
+            <div class="kpi-label">{{ t.validation_passed }}</div>
+            <div class="kpi-value">{{ validation_passed_value }}</div>
         </div>
     </div>
 
@@ -299,13 +287,37 @@
     <div class="section-validation">
         <h2>{{ t.validation_report }}</h2>
         <div class="validation-header">
-            <div class="validation-grade-badge">{{ validation_grade_value }}</div>
             <div class="validation-summary">
                 {{ t.passed_of_total.format(passed=validation_passed, total=validation_assessed) }}
                 <p>{{ t.assessment_coverage.format(not_assessed=validation_not_assessed, total=validation_total) }}</p>
                 <p>{{ t.radar_assessed_only }}</p>
             </div>
         </div>
+
+        {% if validation_levels %}
+        <table>
+            <thead>
+                <tr>
+                    <th>{{ t.validation_level }}</th>
+                    <th>{{ t.level_passed }}</th>
+                    <th>{{ t.level_failed }}</th>
+                    <th>{{ t.not_assessed }}</th>
+                    <th>{{ t.level_total }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for level in validation_levels %}
+                <tr>
+                    <td>{{ level.level }}. {{ t["level_" ~ level.level] }}</td>
+                    <td>{{ level.passed }}</td>
+                    <td>{{ level.failed }}</td>
+                    <td>{{ level.not_assessed }}</td>
+                    <td>{{ level.total_tests }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
 
         {% if chart_radar %}
         <div class="chart-full">

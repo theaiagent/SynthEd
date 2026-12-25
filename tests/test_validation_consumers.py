@@ -47,9 +47,10 @@ def _mixed_validation():
 def test_html_reports_assessed_denominator_and_visible_escaped_reason(monkeypatch, lang, label):
     """N/A is separate from failure and its reason remains escaped HTML."""
     pytest.importorskip("jinja2")
+    from synthed.report import generator
     from synthed.report.generator import ReportGenerator
 
-    monkeypatch.setattr(ReportGenerator, "_render_charts", lambda *args: {})
+    monkeypatch.setattr(generator, "_fig_to_b64", lambda fig: "image")
     html = ReportGenerator({"validation": _mixed_validation()}, lang=lang).render_html()
     assert "1 / 2" in html
     assert label in html
@@ -94,9 +95,10 @@ def test_scorecard_distinguishes_not_assessed_from_failure():
 
 
 @pytest.mark.parametrize("name,expected", [
-    ("validation_grade", "D"), ("validation_grade_sub", "1/2 passed; 1 not assessed; 3 total"),
+    ("validation_passed", "1/2"),
+    ("validation_passed_sub", "assessed checks passed; 1 not assessed; 3 total"),
 ])
-def test_dashboard_callbacks_use_shared_quality_and_coverage(name, expected):
+def test_dashboard_callbacks_use_shared_counts_and_coverage(name, expected):
     """Execute the real nested callback body without a reactive session."""
     pytest.importorskip("shiny")
     from synthed.dashboard import app
@@ -119,29 +121,31 @@ def test_benchmark_report_discloses_assessment_coverage():
 
 
 @pytest.mark.parametrize("rows,expected", [
-    ([{"passed": True}] * 17 + [{"passed": False}] * 3, "B"),
-    ([{"passed": False, "status": "not_assessed"}], "N/A"),
-    ([], "N/A"),
+    ([{"passed": True}] * 17 + [{"passed": False}] * 3, "17/20"),
+    ([{"passed": True}] * 20, "20/20"),
+    ([{"passed": False, "status": "not_assessed"}], "—"),
+    ([], "—"),
 ])
-def test_dashboard_grade_matches_validator_thresholds_even_without_assessments(rows, expected):
-    """The UI must share A>=90% and N/A semantics with the validator."""
+def test_dashboard_card_shows_counts_and_no_letter(rows, expected):
+    """The card states passed of assessed, and a dash when nothing was assessed."""
     pytest.importorskip("shiny")
     from synthed.dashboard import app
 
     tree = ast.parse(inspect.getsource(app))
-    callback = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "validation_grade")
+    callback = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "validation_passed")
     callback.decorator_list = []
     namespace = dict(vars(app))
     namespace["sim_results"] = SimpleNamespace(get=lambda: {"validation": {"results": rows}})
     exec(compile(ast.Module(body=[callback], type_ignores=[]), app.__file__, "exec"), namespace)
-    assert namespace["validation_grade"]() == expected
+    assert namespace["validation_passed"]() == expected
 
 
 @pytest.mark.parametrize("name,expected", [
-    ("validation_grade", "B"), ("validation_grade_sub", "3/4 passed; 0 not assessed; 4 total"),
+    ("validation_passed", "3/4"),
+    ("validation_passed_sub", "assessed checks passed; 0 not assessed; 4 total"),
 ])
 def test_dashboard_preserves_summary_only_historical_reports(name, expected):
-    """Absence of historical rows must not relabel an existing grade as N/A."""
+    """Absence of historical rows must not turn the counts of an old report into a dash."""
     pytest.importorskip("shiny")
     from synthed.dashboard import app
 
@@ -160,9 +164,60 @@ def test_dashboard_preserves_summary_only_historical_reports(name, expected):
 def test_pipeline_rejects_non_finite_report_before_writing(tmp_path, monkeypatch, seed):
     """A malformed validator cannot publish nonstandard JSON as a report."""
     pipeline = SynthEdPipeline(config=PipelineConfig(output_dir=str(tmp_path), seed=seed))
-    bad_report = {"summary": {"overall_quality": "A", "passed": 1, "total_tests": 1},
+    bad_report = {"summary": {"passed": 1, "total_tests": 1},
                   "results": [{"passed": True, "synthetic": float("nan")}]}
     monkeypatch.setattr(pipeline.validator, "validate_all", lambda *args, **kwargs: bad_report)
     with pytest.raises(ValueError, match="Out of range float"):
         pipeline.run(n_students=12)
     assert not (tmp_path / "pipeline_report.json").exists()
+
+
+def _levelled_validation():
+    return {"results": [
+        {"test": "age_distribution", "level": 1, "passed": True},
+        {"test": "gpa_distribution", "level": 1, "passed": False},
+        {"test": "gpa_dropout_correlation", "level": 2, "passed": True},
+        {"test": "backstory_coverage", "level": 5, "passed": False, "status": "not_assessed",
+         "synthetic": None, "reference": None, "p_value": None, "details": "no backstories"},
+    ]}
+
+
+@pytest.mark.parametrize("lang,level_name,kpi", [
+    ("en", "2. Correlation structure", "Validation Checks Passed"),
+    ("tr", "2. Korelasyon yapısı", "Geçen Doğrulama Kontrolleri"),
+])
+def test_html_report_shows_counts_per_level_and_no_letter(monkeypatch, lang, level_name, kpi):
+    pytest.importorskip("jinja2")
+    from synthed.report import generator
+    from synthed.report.generator import ReportGenerator
+
+    monkeypatch.setattr(generator, "_fig_to_b64", lambda fig: "image")
+    html = ReportGenerator({"validation": _levelled_validation()}, lang=lang).render_html()
+    assert kpi in html
+    assert '<div class="kpi-value">2 / 3</div>' in html
+    assert level_name in html
+    assert "validation-grade-badge" not in html
+    for letter in ("A (Excellent)", "B (Good)", "C (Acceptable)", "D (Poor)", "F (Unacceptable)"):
+        assert letter not in html
+
+
+def test_html_report_of_an_older_summary_has_no_level_table_and_no_letter(monkeypatch):
+    pytest.importorskip("jinja2")
+    from synthed.report import generator
+    from synthed.report.generator import ReportGenerator
+
+    monkeypatch.setattr(generator, "_fig_to_b64", lambda fig: "image")
+    old = {"summary": {"total_tests": 4, "passed": 3, "failed": 1, "pass_rate": 0.75,
+                       "overall_quality": "B (Good)"}}
+    html = ReportGenerator({"validation": old}).render_html()
+    assert '<div class="kpi-value">3 / 4</div>' in html
+    assert "B (Good)" not in html
+    assert "Validation level" not in html
+
+
+def test_benchmark_report_lists_counts_per_level_and_no_letter():
+    text = BenchmarkGenerator._format_report([{"validation": _levelled_validation()}], 1)
+    assert "- **Validation:** 2/3 passed; 1 not assessed; 4 total" in text
+    assert "  - Level 1 (Marginal distributions): 1/2 passed; 0 not assessed; 2 total" in text
+    assert "  - Level 5 (Backstory): 0/0 passed; 1 not assessed; 1 total" in text
+    assert "N/A (" not in text

@@ -362,7 +362,23 @@ class TestPipelineMultiSemesterInterim:
             assert "semester" in ir
             assert "cumulative_dropout_rate" in ir
             assert "target_range" in ir
-            assert ir["status"] in ("on_track", "below_target", "above_target")
+            assert ir["final_range_position"] in ("below", "within", "above")
+            assert "status" not in ir
+
+    @pytest.mark.parametrize("seed", [42, 7, 123])
+    def test_run_that_meets_its_target_is_below_the_final_range_until_the_end(
+        self, tmp_path, seed,
+    ):
+        """The interim value is a position against the final range, not a forecast."""
+        report = SynthEdPipeline(config=PipelineConfig(
+            seed=seed, output_dir=str(tmp_path), n_semesters=2,
+            target_dropout_range=(0.30, 0.45),
+        )).run(n_students=200)
+        interim = report["interim_reports"]
+        assert [ir["final_range_position"] for ir in interim] == ["below", "within"]
+        assert interim[0]["cumulative_dropout_rate"] < 0.30
+        assert 0.30 <= interim[1]["cumulative_dropout_rate"] <= 0.45
+        assert interim[1]["cumulative_dropout_rate"] == report["simulation_summary"]["dropout_rate"]
 
     def test_multi_semester_without_target_range_no_interim(self, tmp_path):
         """Multi-semester pipeline without target_dropout_range has no interim_reports."""

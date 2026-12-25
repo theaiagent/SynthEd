@@ -11,6 +11,7 @@ import os
 import time
 from pathlib import Path
 from typing import Iterator
+from urllib.parse import urlsplit, urlunsplit
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +47,59 @@ _DEFAULT_AVG_OUTPUT_TOKENS: int = 200
 
 _CHARS_PER_TOKEN_ESTIMATE: int = 4
 
+_DEFAULT_PORTS: dict[str, int] = {"http": 80, "https": 443}
+
+
+def _cache_endpoint_identity(url: str) -> str:
+    """Return the canonical form of a provider endpoint URL for cache keys.
+
+    Two URLs that address the same endpoint map to the same string, so
+    cached responses are shared between them and kept apart from every
+    other endpoint:
+
+    * scheme and host are lower-cased;
+    * the default port of the scheme (80 for http, 443 for https) is
+      dropped, any other port is kept;
+    * one trailing ``/`` of the path is dropped, so ``/v1`` and ``/v1/``
+      are the same endpoint;
+    * path case and the query string are kept as given.
+
+    Args:
+        url: Absolute http(s) URL of the endpoint.
+
+    Returns:
+        The normalized URL.
+
+    Raises:
+        ValueError: If the URL is not an absolute http(s) URL, has an
+            invalid port, or carries userinfo or a fragment. The message
+            never repeats the URL, because userinfo can hold a credential.
+    """
+    if "#" in url:
+        raise ValueError("LLM endpoint URL must not contain a fragment")
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        # The standard library's message can repeat the netloc.
+        raise ValueError("LLM endpoint URL cannot be parsed") from None
+    scheme = parts.scheme.lower()
+    if scheme not in _DEFAULT_PORTS:
+        raise ValueError("LLM endpoint URL must use the http or https scheme")
+    if "@" in parts.netloc:
+        raise ValueError("LLM endpoint URL must not contain userinfo")
+    host = (parts.hostname or "").lower()
+    if not host:
+        raise ValueError("LLM endpoint URL must include a host")
+    if ":" in host:
+        host = f"[{host}]"  # IPv6 literal
+    try:
+        port = parts.port
+    except ValueError:
+        raise ValueError("LLM endpoint URL has an invalid port") from None
+    netloc = host if port is None or port == _DEFAULT_PORTS[scheme] else f"{host}:{port}"
+    path = parts.path[:-1] if parts.path.endswith("/") else parts.path
+    return urlunsplit((scheme, netloc, path, parts.query, ""))
+
 
 class LLMClient:
     """Thin wrapper around OpenAI API with caching, retry, and cost tracking."""
@@ -68,22 +122,65 @@ class LLMClient:
         pricing: dict | None = None,
         cache_ttl_seconds: int = _DEFAULT_CACHE_TTL_SECONDS,
         cache_max_entries: int = _DEFAULT_CACHE_MAX_ENTRIES,
+        *,
+        cache_namespace: str = "",
     ):
+        """Create the client and bind its response cache to one endpoint.
+
+        Cached responses are keyed by the endpoint the SDK client actually
+        talks to (``base_url``, or the SDK default / environment override
+        when ``base_url`` is None), so different providers sharing one
+        ``cache_dir`` never serve each other's responses. The API key is
+        not part of the key: callers that share an endpoint but must not
+        share responses pass distinct ``cache_namespace`` values.
+
+        Args:
+            model: Model name sent with every request.
+            api_key: API key; falls back to ``OPENAI_API_KEY``.
+            base_url: Endpoint URL; None lets the SDK choose.
+            cache_dir: Directory of the response cache; None disables it.
+            temperature: Default sampling temperature.
+            max_retries: Attempts per request on transient errors.
+            retry_base_delay: First retry delay in seconds (doubles).
+            pricing: Per-model USD prices per 1M tokens.
+            cache_ttl_seconds: Age after which a cache entry is stale.
+            cache_max_entries: Cache size that triggers LRU eviction.
+            cache_namespace: Optional label that separates cache entries
+                of callers using the same endpoint.
+
+        Raises:
+            ValueError: If ``base_url`` or the effective endpoint URL is
+                not a plain http(s) URL (see ``_cache_endpoint_identity``).
+            TypeError: If ``cache_namespace`` is not a string.
+            ImportError: If the ``openai`` package is missing.
+        """
+        if not isinstance(cache_namespace, str):
+            raise TypeError("cache_namespace must be a string")
         self.model = model
         self.temperature = temperature
         self.base_url = base_url
 
         if base_url is not None:
-            from urllib.parse import urlparse
-            parsed = urlparse(base_url)
+            try:
+                parsed = urlsplit(base_url)
+            except ValueError:
+                # The standard library's message can repeat the netloc.
+                raise ValueError("base_url cannot be parsed") from None
             if parsed.scheme not in ("http", "https"):
                 raise ValueError(
                     f"base_url must use http or https scheme, got: {parsed.scheme!r}"
                 )
             if not parsed.netloc:
-                raise ValueError(f"base_url must include a host: {base_url!r}")
+                # The URL is not repeated: it can hold a credential.
+                raise ValueError("base_url must include a host")
             if parsed.scheme == "http" and (api_key or os.getenv("OPENAI_API_KEY")):
                 logger.warning("base_url uses plain HTTP — API key will be transmitted unencrypted")
+
+        # Reject an unusable endpoint here, with a message that never repeats
+        # the URL, before the SDK parses it and reports it in its own words.
+        configured_url = base_url if base_url is not None else os.getenv("OPENAI_BASE_URL")
+        if configured_url:
+            _cache_endpoint_identity(configured_url)
 
         try:
             from openai import OpenAI
@@ -120,6 +217,11 @@ class LLMClient:
         self.total_retries = 0
         self.total_failures = 0
 
+        # Cache identity: the endpoint the SDK client really uses, which may
+        # come from the environment rather than from ``base_url``.
+        self.cache_namespace = cache_namespace
+        _cache_endpoint_identity(str(self.client.base_url))
+
     def estimate_cost(
         self,
         n_calls: int,
@@ -133,8 +235,33 @@ class LLMClient:
         return input_cost + output_cost
 
     def _cache_key(self, messages: list[dict], **kwargs) -> str:
-        content = json.dumps({"messages": messages, **kwargs}, sort_keys=True)
-        return hashlib.sha256(content.encode()).hexdigest()
+        """Return the cache key of a request.
+
+        The key is the SHA-256 of a JSON payload holding the request
+        (``messages`` plus the request options in ``kwargs``: model,
+        temperature, response format), the endpoint identity, the cache
+        namespace and the payload schema number. No credential is included.
+
+        Args:
+            messages: Chat messages of the request.
+            **kwargs: Request options that change the response.
+
+        Returns:
+            Hex digest used as the cache file name.
+        """
+        payload = {
+            **kwargs,
+            "messages": messages,
+            # Payload layout number; entries keyed under an earlier layout
+            # are never looked up again.
+            "schema": 2,
+            # Read from the client at call time, so that an endpoint changed
+            # on the client after construction is not served the old entries.
+            "endpoint": _cache_endpoint_identity(str(self.client.base_url)),
+            "namespace": self.cache_namespace,
+        }
+        content = json.dumps(payload, sort_keys=True)
+        return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
     def _get_cached(self, key: str) -> str | None:
         if not self.cache_dir:

@@ -76,6 +76,7 @@ git clone https://github.com/theaiagent/SynthEd.git
 cd SynthEd
 pip install -e ".[dev]"              # Dev install (no LLM)
 pip install -e ".[dev,llm]"          # Dev install with LLM support
+pip install -e ".[dev,report]"       # Dev install with HTML/PDF reports (then: python -m playwright install chromium)
 python run_pipeline.py              # 200 students, 14 weeks
 python run_pipeline.py --n 500      # Custom population
 python run_pipeline.py --oulad      # OULAD-compatible export

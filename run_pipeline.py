@@ -13,6 +13,7 @@ Usage:
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from synthed.utils.log_config import configure_logging
@@ -34,18 +35,36 @@ def _count_exported_files(exported: dict) -> int:
     return sum(len(entry) if isinstance(entry, dict) else 1 for entry in exported.values())
 
 
+_DEFAULT_N_STUDENTS = 200
+_DEFAULT_SEED = 42
+_DEFAULT_LLM_MODEL = "gpt-4o-mini"
+
+
+def _resolve_setting(cli_value, file_settings: dict, key: str, default):
+    """Pick a run setting: a value given on the command line, else the config file, else the default."""
+    if cli_value is not None:
+        return cli_value
+    return file_settings.get(key, default)
+
+
 def main():
     parser = argparse.ArgumentParser(description="SynthEd: Synthetic Educational Data Generator")
-    parser.add_argument("--n", type=int, default=200, help="Number of students (default: 200)")
-    parser.add_argument("--seed", type=int, default=42, help="Random seed (default: 42)")
+    parser.add_argument("--n", type=int, default=None, help="Number of students (default: 200)")
+    parser.add_argument("--seed", type=int, default=None, help="Random seed (default: 42)")
     parser.add_argument("--output", type=str, default="./output", help="Output directory")
-    parser.add_argument("--llm", action="store_true", help="Enable LLM enrichment (requires OPENAI_API_KEY)")
-    parser.add_argument("--model", type=str, default="gpt-4o-mini", help="LLM model (default: gpt-4o-mini)")
+    parser.add_argument(
+        "--llm", action=argparse.BooleanOptionalAction, default=None,
+        help="Enable LLM enrichment (requires OPENAI_API_KEY); --no-llm disables it (default: off)",
+    )
+    parser.add_argument("--model", type=str, default=None, help="LLM model (default: gpt-4o-mini)")
     parser.add_argument(
         "--base-url", type=str, default=None,
         help="OpenAI-compatible API base URL (e.g., http://localhost:11434/v1 for Ollama)",
     )
-    parser.add_argument("--config", type=str, default=None, help="Path to JSON config file")
+    parser.add_argument(
+        "--config", type=str, default=None,
+        help="Path to JSON config file; --n, --seed, --llm/--no-llm and --model override its values",
+    )
     parser.add_argument("--verbose", action="store_true", help="Enable verbose/debug logging")
     parser.add_argument(
         "--target-dropout", type=float, nargs=2, metavar=("LOWER", "UPPER"),
@@ -117,17 +136,23 @@ def main():
         persona_config = PersonaConfig(**config_kwargs)
         reference_stats = ReferenceStatistics(**config_data.get("reference_statistics", {}))
         sim_config = config_data.get("simulation", {})
-        n_students = sim_config.get("n_students", args.n)
-        seed = sim_config.get("seed", args.seed)
-        use_llm = sim_config.get("use_llm", args.llm)
-        llm_model = sim_config.get("llm_model", args.model)
+        if not isinstance(sim_config, dict):
+            parser.error(f"--config: 'simulation' must be an object, got {type(sim_config).__name__}")
+        if "semester_weeks" in sim_config:
+            print(
+                f"WARNING: {args.config}: simulation.semester_weeks is not read and has no "
+                f"effect; the semester length comes from the environment "
+                f"(ODLEnvironment.total_weeks in the Python API).",
+                file=sys.stderr,
+            )
     else:
         persona_config = PersonaConfig(generate_names=args.names)
         reference_stats = ReferenceStatistics()
-        n_students = args.n
-        seed = args.seed
-        use_llm = args.llm
-        llm_model = args.model
+        sim_config = {}
+    n_students = _resolve_setting(args.n, sim_config, "n_students", _DEFAULT_N_STUDENTS)
+    seed = _resolve_setting(args.seed, sim_config, "seed", _DEFAULT_SEED)
+    use_llm = _resolve_setting(args.llm, sim_config, "use_llm", False)
+    llm_model = _resolve_setting(args.model, sim_config, "llm_model", _DEFAULT_LLM_MODEL)
 
     # Parse and validate target dropout range from CLI
     target_dropout_range = None
@@ -179,9 +204,12 @@ def main():
         actual = sim.get("dropout_rate", 0)
         in_range = lo <= actual <= hi
         print(f"  Target range: {lo:.0%}-{hi:.0%} ({'HIT' if in_range else 'MISS'})")
-    print(f"  Validation: {val.get('overall_quality', 'N/A')}")
-    print(f"  Tests: {val.get('passed', 0)}/{val['assessed_tests']} passed; "
+    print(f"  Validation: {val.get('passed', 0)}/{val['assessed_tests']} assessed tests passed; "
           f"{val['not_assessed']} not assessed; {val.get('total_tests', 0)} total")
+    for level in val["by_level"]:
+        print(f"    Level {level['level']} ({level['name']}): "
+              f"{level['passed']}/{level['assessed_tests']} passed; "
+              f"{level['not_assessed']} not assessed; {level['total_tests']} total")
     timing = report.get("timing", {})
     total_time = sum(timing.values())
     print(f"  Total time: {total_time:.1f}s")

@@ -26,7 +26,6 @@
   "simulation": {
     "n_students": 200,
     "seed": 42,
-    "semester_weeks": 14,
     "use_llm": false,
     "llm_model": "gpt-4o-mini"
   }

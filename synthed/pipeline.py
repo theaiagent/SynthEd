@@ -260,6 +260,16 @@ class SynthEdPipeline:
         )
         return new_config
 
+    def _reset_random_streams(self) -> None:
+        """Return the persona and simulation generators to the configured seed.
+
+        Engine and theory settings changed after construction are kept; only the
+        generators are replaced, so a generator assigned to the factory or the
+        engine by hand is replaced as well.
+        """
+        self.factory.reset_random_state()
+        self.engine.reset_random_state()
+
     def _check_cost_before_enrichment(self, n_students: int) -> bool:
         """Estimate LLM cost and warn/prompt if above threshold.
 
@@ -348,11 +358,17 @@ class SynthEdPipeline:
             n_students: Number of synthetic students to generate.
             enrich_personas: Whether to use LLM for persona backstories.
 
+        Every call starts from the seed: the persona and simulation generators
+        are reset first, so a repeated call with the same arguments returns the
+        result of the first one. LLM text, identifiers and timing are outside
+        that guarantee.
+
         Returns:
             Comprehensive pipeline report including file paths and validation.
         """
         if not isinstance(n_students, int) or n_students <= 0:
             raise ValueError(f"n_students must be a positive integer, got {n_students}")
+        self._reset_random_streams()
 
         # Rejected here, ahead of every stage: the standard export writes its
         # files before the OULAD exporter could object.
@@ -467,7 +483,7 @@ class SynthEdPipeline:
                         "semester": ir.semester,
                         "cumulative_dropout_rate": ir.cumulative_dropout_rate,
                         "target_range": ir.target_range,
-                        "status": ir.status,
+                        "final_range_position": ir.final_range_position,
                     }
                     for ir in result.interim_reports
                 ]
@@ -538,8 +554,8 @@ class SynthEdPipeline:
         report["timing"]["validation_sec"] = round(time.time() - t0, 2)
         report["validation"] = validation_report
         coverage = validation_summary(validation_report)
-        logger.info("      Done. Quality: %s (%d/%d assessed tests passed; %d not assessed; %d total)",
-                    coverage['overall_quality'], coverage['passed'], coverage['assessed_tests'],
+        logger.info("      Done. Validation: %d/%d assessed tests passed; %d not assessed; %d total",
+                    coverage['passed'], coverage['assessed_tests'],
                     coverage['not_assessed'], coverage['total_tests'])
 
         # Save full report (skipped in calibration mode when no output dir)

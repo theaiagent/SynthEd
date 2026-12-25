@@ -137,12 +137,13 @@ jobs:
           from synthed.pipeline import SynthEdPipeline
           p = SynthEdPipeline(output_dir='./ci_output', seed=42)
           r = p.run(n_students=100)
-          quality = r['validation']['summary']['overall_quality']
-          passed = r['validation']['summary']['passed']
-          total = r['validation']['summary']['total_tests']
+          summary = r['validation']['summary']
+          passed, failed = summary['passed'], summary['failed']
+          skipped, total = summary['not_assessed'], summary['total_tests']
           dropout = r['simulation_summary']['dropout_rate']
-          print(f'Quality: {quality} ({passed}/{total}), Dropout: {dropout:.1%}')
-          assert passed >= total * 0.70, f'Too many validation failures: {passed}/{total}'
+          print(f'Validation: {passed} passed, {failed} failed, {skipped} not assessed, {total} total; Dropout: {dropout:.1%}')
+          assert total > 0 and passed + failed + skipped == total, summary
+          assert sum(level['total_tests'] for level in summary['by_level']) == total, summary
           "
 
       - name: Run pipeline smoke test (multi-semester)

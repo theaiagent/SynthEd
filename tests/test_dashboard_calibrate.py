@@ -364,7 +364,7 @@ def _find_function_def(module_tree: ast.AST, name: str) -> ast.FunctionDef | Non
 
 
 def test_consumers_do_not_reintroduce_inline_dict_filter():
-    """Architectural invariant: validation_grade / validation_grade_sub /
+    """Architectural invariant: validation_passed / validation_passed_sub /
     chart_validation must not re-filter rows with ``isinstance(..., dict)``.
     ``_get_validation_results`` is the single canonical normalizer.
 
@@ -378,7 +378,7 @@ def test_consumers_do_not_reintroduce_inline_dict_filter():
     src = inspect.getsource(dashboard_app)
     tree = ast.parse(src)
 
-    consumers = ("validation_grade", "validation_grade_sub", "chart_validation")
+    consumers = ("validation_passed", "validation_passed_sub", "chart_validation")
     for name in consumers:
         func = _find_function_def(tree, name)
         assert func is not None, f"consumer {name} not found in app.py"

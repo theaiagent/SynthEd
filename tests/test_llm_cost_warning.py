@@ -19,7 +19,7 @@ from synthed.pipeline import SynthEdPipeline, _DEFAULT_COST_THRESHOLD_USD
 def mock_openai():
     """Mock OpenAI client to avoid real API calls."""
     with patch("openai.OpenAI") as mock_cls:
-        mock_cls.return_value = MagicMock()
+        mock_cls.return_value = MagicMock(base_url="https://api.openai.com/v1/")
         yield mock_cls
 
 
