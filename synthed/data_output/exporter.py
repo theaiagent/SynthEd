@@ -57,7 +57,7 @@ class DataExporter:
     Export simulation outputs to research-ready CSV files.
 
     Generates five datasets:
-    1. students.csv — Full persona attributes organized by factor cluster
+    1. students.csv — Initial persona attributes and first-semester enrollment count
     2. interactions.csv — Timestamped LMS interaction logs
     3. outcomes.csv — Per-student final state (dropout phase, engagement trend) and course totals
     4. weekly_engagement.csv — Week-by-week engagement trajectories
@@ -88,34 +88,39 @@ class DataExporter:
         without it ``states`` is taken as the only semester.
         """
         self._ensure_output_dir()
-        if semester_states is not None:
-            semester_states = list(semester_states)
+        by_semester = [states] if semester_states is None else list(semester_states)
         paths = {}
         display_id_map = {s.id: s.display_id for s in students}
-        paths["students"] = self.export_students(students)
+        paths["students"] = self.export_students(
+            students, initial_states=by_semester[0] if by_semester else None,
+        )
         paths["interactions"] = self.export_interactions(records, display_id_map=display_id_map)
         paths["outcomes"] = self.export_outcomes(
-            students, states, network, semester_states=semester_states,
+            students, states, network, semester_states=by_semester,
         )
         paths["weekly_engagement"] = self.export_weekly_engagement(students, states)
-        paths["course_outcomes"] = self.export_course_outcomes(
-            students, [states] if semester_states is None else semester_states,
-        )
+        paths["course_outcomes"] = self.export_course_outcomes(students, by_semester)
         return paths
 
-    def export_students(self, students: list[StudentPersona]) -> str:
-        """Export initial/baseline persona attributes (pre-simulation values).
+    def export_students(
+        self, students: list[StudentPersona],
+        *, initial_states: dict[str, SimulationState] | None = None,
+    ) -> str:
+        """Export initial persona attributes and first-semester enrollment counts.
 
         Note: Values like academic_integration, social_integration, and
         perceived_cost_benefit reflect the student's initial state before
         simulation. For evolved/final values, see outcomes.csv.
 
-        ``enrolled_courses`` is the requested load (1-6); the engine enrols a student in
-        at most the courses that exist. ``age``, ``prior_education_level`` and
+        ``requested_courses`` is the persona's requested load. ``enrolled_courses``
+        counts the courses recorded at the start of the first semester in
+        ``initial_states``. It is blank without a snapshot and zero for an empty one.
+        ``age``, ``prior_education_level`` and
         ``years_since_last_education`` are sampled independently of each other.
         """
         self._ensure_output_dir()
         filepath = self.output_dir / "students.csv"
+        initial_states = initial_states or {}
         fieldnames = [
             # Identity
             "student_id", "display_id", "name", "age", "gender",
@@ -141,12 +146,15 @@ class DataExporter:
             "base_engagement_probability", "base_dropout_risk",
             # LLM-generated (optional)
             "backstory",
+            "requested_courses",
         ]
 
         with open(filepath, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
             for s in students:
+                state = initial_states.get(s.id)
+                enrolled = state.courses_enrolled if state is not None else None
                 row = {
                     "student_id": s.id, "display_id": s.display_id,
                     "name": s.name, "age": s.age, "gender": s.gender,
@@ -157,7 +165,8 @@ class DataExporter:
                     "neuroticism": round(s.personality.neuroticism, 3),
                     "prior_gpa": s.prior_gpa, "prior_education_level": s.prior_education_level,
                     "years_since_last_education": s.years_since_last_education,
-                    "enrolled_courses": s.enrolled_courses,
+                    "enrolled_courses": len(enrolled) if enrolled is not None else "",
+                    "requested_courses": s.enrolled_courses,
                     "goal_commitment": s.goal_commitment, "ode_beliefs": s.ode_beliefs,
                     "motivation_type": s.motivation_type, "goal_orientation": s.goal_orientation,
                     "digital_literacy": s.digital_literacy, "self_regulation": s.self_regulation,
