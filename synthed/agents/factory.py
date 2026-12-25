@@ -62,18 +62,16 @@ class StudentFactory:
         self.reset_random_state()
 
     def reset_random_state(self) -> None:
-        """Return both generators to the seed.
+        """Reset the persona, name and backstory generators to the seed.
 
         A population generated after it equals the first population of a new
         factory with that seed and configuration.
         """
         self.rng = np.random.default_rng(self._seed)
-        # Isolated RNG for name generation — spawned from SeedSequence so the
-        # name stream is cryptographically independent from self.rng without
-        # any magic-number offset or collision risk.
-        self._name_rng = np.random.default_rng(
-            np.random.SeedSequence(self._seed).spawn(1)[0]
-        )
+        # Keep the first child for names so existing seeded names stay the same.
+        name_seed, backstory_seed = np.random.SeedSequence(self._seed).spawn(2)
+        self._name_rng = np.random.default_rng(name_seed)
+        self._backstory_rng = np.random.default_rng(backstory_seed)
 
     def generate_population(
         self,
@@ -349,9 +347,9 @@ class StudentFactory:
         On any failure, logs a warning and returns the persona unchanged
         (empty backstory) so the pipeline continues without crashing.
         """
-        template = select_template(self.rng)
-        life_event = select_life_event(self.rng)
-        regional_ctx = select_regional_context(self.rng)
+        template = select_template(self._backstory_rng)
+        life_event = select_life_event(self._backstory_rng)
+        regional_ctx = select_regional_context(self._backstory_rng)
         messages = build_enrichment_prompt(persona, template, life_event, regional_ctx)
 
         try:

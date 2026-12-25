@@ -239,7 +239,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3000 pytest tests across 93 files
+├── tests/                       # 3007 pytest tests across 93 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -312,7 +312,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3000 pytest tests across 93 files:
+3007 pytest tests across 93 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -365,7 +365,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_llm_cache.py` | 56 | LLM cache TTL expiry and LRU eviction |
 | `test_llm_client.py` | 28 | LLMClient with mocked OpenAI API |
 | `test_llm_cost_warning.py` | 11 | LLM cost estimation and warning system |
-| `test_llm_enrichment.py` | 12 | LLM enrichment feature: backstory generation, export, and error handling |
+| `test_llm_enrichment.py` | 19 | LLM enrichment feature: backstory generation, export, and error handling |
 | `test_llm_memory.py` | 14 | ConversationMemory and LLM streaming |
 | `test_name_pools.py` | 11 | name_pools module |
 | `test_network_scaling.py` | 7 | network scaling: sampling, degree caps, backward compatibility |

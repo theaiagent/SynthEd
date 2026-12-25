@@ -64,7 +64,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 
 ### Data & Integration
 - **OULAD Schema Export** -- 7 CSV tables with OULAD column names and ordering; mapped attributes and heuristic click counts do not establish statistical or semantic equivalence to OULAD. Single-semester runs only: combining it with `n_semesters > 1` fails before anything is written (multi-semester export is tracked in [#145](https://github.com/theaiagent/SynthEd/issues/145))
-- **Optional LLM Enrichment** -- Persona-grounded narrative backstories via OpenAI, Ollama, or any compatible provider
+- **Optional LLM Enrichment** -- Add persona-grounded backstories via OpenAI, Ollama or a compatible provider while keeping the same simulated students and outcomes for a given seed
 - **Benchmark Reports** -- Customizable default profile with CLI report generation (`--benchmark`)
 
 ---
