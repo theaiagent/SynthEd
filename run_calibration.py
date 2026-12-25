@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 from synthed.analysis.nsga2_calibrator import NSGAIICalibrator
-from synthed.analysis.pareto_utils import compare_knee_points
+from synthed.analysis.pareto_utils import ParetoSolution, compare_knee_points
 from synthed.analysis.sobol_sensitivity import SobolAnalyzer, SobolRanking
 from synthed.benchmarks.profiles import PROFILES
 
@@ -141,6 +141,18 @@ def calibrate_profile(
     return summary
 
 
+def _knee_solution(knee: dict) -> ParetoSolution:
+    """Rebuild a knee-point solution from its saved summary."""
+    return ParetoSolution(
+        params=knee["params"],
+        dropout_error=knee["dropout_error"],
+        gpa_error=knee["gpa_error"],
+        achieved_dropout=knee["achieved_dropout"],
+        achieved_gpa=knee["achieved_gpa"],
+        achieved_engagement=knee["achieved_engagement"],
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description="NSGA-II benchmark calibration")
     parser.add_argument("--quick", action="store_true", help="Quick test run")
@@ -214,25 +226,8 @@ def main():
         for name, knees in seed_knee_points.items():
             if len(knees) >= 2:
                 seeds_list = sorted(knees.keys())
-                from synthed.analysis.pareto_utils import ParetoSolution
-                sol_a = ParetoSolution(
-                    params=knees[seeds_list[0]]["params"],
-                    dropout_error=knees[seeds_list[0]]["dropout_error"],
-                    gpa_error=knees[seeds_list[0]]["gpa_error"],
-                    engagement_error=knees[seeds_list[0]].get("achieved_engagement", 0.5),
-                    achieved_dropout=knees[seeds_list[0]]["achieved_dropout"],
-                    achieved_gpa=knees[seeds_list[0]]["achieved_gpa"],
-                    achieved_engagement=knees[seeds_list[0]].get("achieved_engagement", 0.5),
-                )
-                sol_b = ParetoSolution(
-                    params=knees[seeds_list[1]]["params"],
-                    dropout_error=knees[seeds_list[1]]["dropout_error"],
-                    gpa_error=knees[seeds_list[1]]["gpa_error"],
-                    engagement_error=knees[seeds_list[1]].get("achieved_engagement", 0.5),
-                    achieved_dropout=knees[seeds_list[1]]["achieved_dropout"],
-                    achieved_gpa=knees[seeds_list[1]]["achieved_gpa"],
-                    achieved_engagement=knees[seeds_list[1]].get("achieved_engagement", 0.5),
-                )
+                sol_a = _knee_solution(knees[seeds_list[0]])
+                sol_b = _knee_solution(knees[seeds_list[1]])
                 dist = compare_knee_points(sol_a, sol_b)
                 # The 0.1 threshold is informational, not a release gate. The model
                 # is non-identifiable by construction (20 free params x 2 objectives

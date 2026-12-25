@@ -45,13 +45,9 @@ FIELD_DESCRIPTIONS: dict[str, str] = {
     "technology_quality": "LMS and technology infrastructure quality [0-1]",
     "curriculum_flexibility": "Degree of curriculum flexibility [0-1]",
     # GradingConfig
-    "scale": "Grading scale: SCALE_100 or SCALE_4",
     "assessment_mode": "Assessment mode: mixed, exam_only, or continuous",
     "midterm_weight": "Weight of midterm in the course grade [0-1]",
     "final_weight": "Weight of final in the course grade [0-1]",
-    "distribution": "Grade distribution shape: beta, normal, or uniform",
-    "dist_alpha": "Alpha parameter for grade distribution",
-    "dist_beta": "Beta parameter for grade distribution",
     "grading_method": "Grading method: absolute or relative (t-score)",
     "grade_floor": "Minimum possible grade (transcript floor) [0-1]",
     "pass_threshold": "Lowest grade to pass in absolute grading [0-1]. Must be < distinction_threshold",
@@ -59,7 +55,6 @@ FIELD_DESCRIPTIONS: dict[str, str] = {
     "dual_hurdle": "Require passing both components separately",
     "exam_eligibility_threshold": "Minimum coursework score for exam eligibility",
     "late_penalty": "Per-instance late submission penalty [0-1]",
-    "noise_std": "Grade noise standard deviation [0-1]",
     "relative_cutoff_table": "T-score cut-offs [0-100] by class mean, used by relative grading",
     "missing_policy": "Missing assignment policy: zero or redistribute",
     # Pipeline
@@ -112,10 +107,7 @@ def config_to_dict(config: PipelineConfig) -> dict[str, Any]:
     # GradingConfig
     gc = config.grading_config
     for f in fields(gc):
-        val = getattr(gc, f.name)
-        if hasattr(val, "value"):  # enum
-            val = val.value
-        result[f"grading_{f.name}"] = val
+        result[f"grading_{f.name}"] = getattr(gc, f.name)
 
     # EngineConfig
     ec = config.engine_config
@@ -127,8 +119,6 @@ def config_to_dict(config: PipelineConfig) -> dict[str, Any]:
 
 def dict_to_config(values: dict[str, Any]) -> PipelineConfig:
     """Reconstruct PipelineConfig from flat UI values dict."""
-    from ..simulation.grading import GradingScale
-
     persona_kwargs = {}
     inst_kwargs = {}
     grading_kwargs = {}
@@ -141,10 +131,7 @@ def dict_to_config(values: dict[str, Any]) -> PipelineConfig:
         elif key.startswith("inst_"):
             inst_kwargs[key.removeprefix("inst_")] = val
         elif key.startswith("grading_"):
-            name = key.removeprefix("grading_")
-            if name == "scale" and isinstance(val, int):
-                val = GradingScale(val)
-            grading_kwargs[name] = val
+            grading_kwargs[key.removeprefix("grading_")] = val
         elif key.startswith("engine_"):
             engine_kwargs[key.removeprefix("engine_")] = val
         elif key in ("seed", "n_semesters", "output_dir", "export_oulad", "cost_threshold"):

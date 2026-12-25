@@ -498,17 +498,114 @@ class TestValidationMetrics:
         m_fail = _compare("gpa", 2.30, 3.00, tolerance=0.20)
         assert m_fail.passed is False  # |2.30-3.00|/3.00 = 0.233 > 0.20
 
-    def test_validation_report_has_4_metrics(self, mock_oulad_dir):
-        """validate_against_oulad produces exactly 4 validation metrics."""
-        report = validate_against_oulad(
-            calibrated_params={},
-            oulad_dir=str(mock_oulad_dir),
-            n_students=10, seed=42,
-            validation_modules=frozenset({"AAA"}),
+    def test_relative_tolerance_needs_a_non_zero_reference(self):
+        with pytest.raises(ValueError, match="gpa_mean.*reference value is 0"):
+            _compare("gpa_mean", 2.5, 0.0, tolerance=0.20)
+
+
+class TestValidationReportQuantities:
+    """What validate_against_oulad compares and what each report field holds (#246)."""
+
+    BOTH = frozenset({"AAA", "BBB"})  # dropout 0.3, mean score 78, GPA 3.12
+    SIMULATED = {
+        "dropout_rate": 0.39, "mean_gpa": 3.0, "mean_engagement": 0.2, "std_engagement": 0.05,
+    }
+
+    @pytest.fixture
+    def simulate(self, monkeypatch):
+        """Replace the simulation with fixed metrics; returns a setter and the calls."""
+        metrics = dict(self.SIMULATED)
+        calls = []
+
+        def fixed_simulation(*args, **kwargs):
+            calls.append((args, kwargs))
+            return dict(metrics)
+
+        monkeypatch.setattr(
+            "synthed.analysis.oulad_validator.run_simulation_with_overrides", fixed_simulation,
         )
-        assert report.total_count == 4
-        names = {m.name for m in report.metrics}
-        assert names == {"dropout_rate", "gpa_mean", "engagement_cv", "score_mean_approx"}
+        metrics["calls"] = calls
+        return metrics
+
+    def _report(self, oulad_dir, modules=BOTH):
+        return validate_against_oulad(
+            {}, str(oulad_dir), n_students=10, seed=7, validation_modules=modules,
+        )
+
+    def test_three_checks(self, mock_oulad_dir, simulate):
+        report = self._report(mock_oulad_dir)
+        assert [m.name for m in report.metrics] == ["dropout_rate", "gpa_mean", "engagement_cv"]
+        assert report.total_count == 3
+
+    def test_relative_error_is_error_over_target_for_every_metric(self, mock_oulad_dir, simulate):
+        report = self._report(mock_oulad_dir)
+        for m in report.metrics:
+            expected = abs(m.synthed_value - m.oulad_value) / abs(m.oulad_value)
+            assert m.relative_error == pytest.approx(expected, abs=1e-4), m.name
+        dropout = report.metrics[0]
+        assert (dropout.synthed_value, dropout.oulad_value) == (0.39, 0.3)
+        assert dropout.relative_error == pytest.approx(0.3)
+
+    def test_error_is_the_signed_difference(self, mock_oulad_dir, simulate):
+        by_name = {m.name: m for m in self._report(mock_oulad_dir).metrics}
+        assert by_name["dropout_rate"].error == pytest.approx(0.09)
+        assert by_name["gpa_mean"].error == pytest.approx(-0.12)
+
+    @pytest.mark.parametrize(("changed", "value", "affected"), [
+        ("dropout_rate", 0.10, {"dropout_rate"}),
+        ("mean_gpa", 1.0, {"gpa_mean"}),
+        ("std_engagement", 0.19, {"engagement_cv"}),
+    ])
+    def test_no_two_checks_are_the_same_comparison(
+        self, mock_oulad_dir, simulate, changed, value, affected,
+    ):
+        """One simulated quantity moves one check."""
+        before = {m.name: m for m in self._report(mock_oulad_dir).metrics}
+        simulate[changed] = value
+        after = {m.name: m for m in self._report(mock_oulad_dir).metrics}
+        assert {name for name in before if before[name] != after[name]} == affected
+
+    @pytest.mark.parametrize(("dropout", "passed"), [(0.39, True), (0.41, False), (0.21, True), (0.19, False)])
+    def test_dropout_passes_on_the_absolute_difference(self, mock_oulad_dir, simulate, dropout, passed):
+        """Within 0.10 of the reference 0.3, whatever the relative error is."""
+        simulate["dropout_rate"] = dropout
+        metric = self._report(mock_oulad_dir).metrics[0]
+        assert metric.passed is passed
+        assert metric.relative_error == pytest.approx(abs(dropout - 0.3) / 0.3, abs=1e-4)
+
+    def test_zero_dropout_reference_has_no_relative_error(self, mock_oulad_dir, simulate):
+        """Nobody withdrew from BBB: the difference is still judged, the ratio does not exist."""
+        simulate["dropout_rate"] = 0.08
+        metric = self._report(mock_oulad_dir, frozenset({"BBB"})).metrics[0]
+        assert metric.oulad_value == 0.0
+        assert metric.relative_error is None
+        assert metric.error == pytest.approx(0.08)
+        assert metric.passed is True
+
+    def test_zero_reference_of_a_relative_check_stops_before_the_simulation(
+        self, mock_oulad_dir, simulate,
+    ):
+        """With equal clicks for every enrollment the OULAD engagement CV is 0."""
+        rows = (mock_oulad_dir / "studentVle.csv").read_text(encoding="utf-8").splitlines()
+        flat = [rows[0]] + [",".join(r.split(",")[:-1] + ["10"]) for r in rows[1:]]
+        (mock_oulad_dir / "studentVle.csv").write_text("\n".join(flat) + "\n", encoding="utf-8")
+
+        with pytest.raises(ValueError, match="engagement_cv.*reference value is 0"):
+            self._report(mock_oulad_dir)
+        assert simulate["calls"] == []
+
+    def test_two_of_three_checks_is_grade_b(self, mock_oulad_dir, simulate):
+        simulate["mean_gpa"] = 1.0
+        report = self._report(mock_oulad_dir)
+        assert [m.passed for m in report.metrics] == [True, False, True]
+        assert report.grade == "B"
+
+    def test_log_names_the_quantity_it_prints(self, mock_oulad_dir, simulate, caplog):
+        with caplog.at_level("INFO", logger="synthed.analysis.oulad_validator"):
+            self._report(mock_oulad_dir)
+        line = next(r.getMessage() for r in caplog.records if "dropout_rate" in r.getMessage())
+        assert "diff=+0.0900" in line
+        assert "rel_err=30.0%" in line
 
 
 class TestValidationIntegration:

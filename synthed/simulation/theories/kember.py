@@ -29,9 +29,7 @@ class KemberCostBenefit:
     _TEACHING_PRESENCE_FACTOR: float = 0.03  # Garrison teaching presence boost
     _COI_COMPOSITE_FACTOR: float = 0.02      # CoI composite influence on value
     _GPA_CB_FACTOR: float = 0.01             # cost-benefit sensitivity to perceived mastery
-    _GPA_SCALE: float = 4.0                   # not read; the engine uses EngineConfig._GPA_SCALE
     _OC_FACTOR: float = 0.015              # opportunity cost pressure per recalculation (graded item, exam week or missed streak >= 2)
-    _TIME_DISCOUNT_FACTOR: float = 0.008   # not read; there is no separate time-discount term
     _CLIP_LO: float = 0.05                   # cost-benefit lower bound
     _CLIP_HI: float = 0.95                   # cost-benefit upper bound
 

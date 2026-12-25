@@ -247,7 +247,6 @@ class TestNSGAIIIntegration:
             params={"grading.grade_floor": 0.45},
             dropout_error=0.05,
             gpa_error=0.1,
-            engagement_error=0.05,
             achieved_dropout=0.30,
             achieved_gpa=2.5,
             achieved_engagement=0.5,
@@ -465,7 +464,7 @@ class TestNSGAIIBranches:
         cal = NSGAIICalibrator(n_students=20, seed=42)
         solution = ParetoSolution(
             params={"grading.grade_floor": 0.45},
-            dropout_error=0.05, gpa_error=0.1, engagement_error=0.05,
+            dropout_error=0.05, gpa_error=0.1,
             achieved_dropout=0.30, achieved_gpa=2.5, achieved_engagement=0.5,
         )
         d_mean, d_std, g_mean, g_std = cal.validate_solution(
@@ -483,7 +482,7 @@ class TestNSGAIIBranches:
         cal = NSGAIICalibrator(n_students=20, seed=42)
         sol = ParetoSolution(
             params={"grading.grade_floor": 0.45},
-            dropout_error=0.05, gpa_error=0.1, engagement_error=0.05,
+            dropout_error=0.05, gpa_error=0.1,
             achieved_dropout=0.37, achieved_gpa=2.5, achieved_engagement=0.5,
         )
         result = cal.reevaluate_pareto_front(
@@ -526,12 +525,12 @@ class TestReevaluatePareto:
         cal = NSGAIICalibrator(n_students=30, seed=42)
         s1 = ParetoSolution(
             params={"grading.grade_floor": 0.45},
-            dropout_error=0.05, gpa_error=0.1, engagement_error=0.05,
+            dropout_error=0.05, gpa_error=0.1,
             achieved_dropout=0.37, achieved_gpa=2.5, achieved_engagement=0.5,
         )
         s2 = ParetoSolution(
             params={"grading.grade_floor": 0.50},
-            dropout_error=0.08, gpa_error=0.05, engagement_error=0.03,
+            dropout_error=0.08, gpa_error=0.05,
             achieved_dropout=0.34, achieved_gpa=2.7, achieved_engagement=0.47,
         )
         front = (s1, s2)
@@ -545,3 +544,81 @@ class TestReevaluatePareto:
         assert len(result.pareto_front) <= 2
         assert result.knee_point is not None
         assert result.profile_name == "default"
+
+
+class TestEngagementIsAConstraintOnly:
+    """Engagement enters the search as a floor; it has no target (#247)."""
+
+    @staticmethod
+    def _knee(engagement: float, floor: float) -> dict:
+        return {
+            "dropout_error": 0.01, "gpa_error": 0.02,
+            "achieved_dropout": 0.31, "achieved_gpa": 3.0,
+            "achieved_engagement": engagement,
+            "params": {"grading.grade_floor": floor},
+        }
+
+    def test_cli_knee_comparison_holds_one_engagement_quantity(self, monkeypatch, tmp_path):
+        """The solutions the script rebuilds carry the achieved engagement and nothing else for it."""
+        import run_calibration
+
+        knees = {42: self._knee(0.1554, 0.45), 2024: self._knee(0.1383, 0.47)}
+
+        class FakeCalibrator:
+            def __init__(self, n_students, seed, n_workers):
+                self.seed = seed
+
+        def fake_profile(cal, name, *args, **kwargs):
+            return {"profile": name, "knee_point": knees[cal.seed]}
+
+        compared = []
+
+        def capture(a, b):
+            compared.append((a, b))
+            return 0.0
+
+        monkeypatch.setattr(run_calibration, "run_sobol", lambda **kwargs: [])
+        monkeypatch.setattr(run_calibration, "NSGAIICalibrator", FakeCalibrator)
+        monkeypatch.setattr(run_calibration, "calibrate_profile", fake_profile)
+        monkeypatch.setattr(run_calibration, "compare_knee_points", capture)
+        monkeypatch.setattr(run_calibration, "OUTPUT_DIR", tmp_path / "calibration")
+        monkeypatch.setattr("sys.argv", ["run_calibration.py"])
+        run_calibration.main()
+
+        assert len(compared) == 1
+        for solution, knee in zip(compared[0], (knees[42], knees[2024])):
+            assert solution.params == knee["params"]
+            assert solution.achieved_engagement == knee["achieved_engagement"]
+            assert not hasattr(solution, "engagement_error")
+
+    @staticmethod
+    def _run(monkeypatch, engagement: float, n_trials: int = 8):
+        def fake_sim(overrides, **kwargs):
+            floor = overrides["grading.grade_floor"]
+            return {
+                **_COURSE_RATES,
+                "dropout_rate": 0.25 + floor / 5, "mean_gpa": 2.0 + 2 * floor,
+                "mean_engagement": engagement,
+            }
+
+        monkeypatch.setattr("synthed.analysis.nsga2_calibrator.run_simulation_with_overrides", fake_sim)
+        ranking = [SobolRanking(parameter="grading.grade_floor", s1=0.2, st=0.3, interaction=0.1, rank=1)]
+        return NSGAIICalibrator(n_students=10, seed=42).run(
+            profile="default", pop_size=4, n_trials=n_trials, sobol_rankings=ranking, sobol_top_n=1,
+        )
+
+    def test_solutions_of_a_run_have_no_engagement_error(self, monkeypatch):
+        """A search returns the achieved engagement of each solution, without an error to a target."""
+        result = self._run(monkeypatch, engagement=0.16)
+        assert len(result.pareto_front) >= 1
+        for solution in result.pareto_front:
+            assert solution.achieved_engagement == 0.16
+            assert not hasattr(solution, "engagement_error")
+
+    def test_engagement_at_the_floor_is_feasible(self, monkeypatch):
+        """The floor of 0.1 on the mean engagement of retained students is inclusive."""
+        assert len(self._run(monkeypatch, engagement=0.1).pareto_front) >= 1
+
+    def test_engagement_below_the_floor_is_infeasible(self, monkeypatch):
+        with pytest.raises(NSGAIICalibrationError, match="no feasible solutions"):
+            self._run(monkeypatch, engagement=0.0999)

@@ -1,7 +1,7 @@
 """
 OULAD comparative validation (Phase 3 of trait-based calibration).
 
-Compares four scalar metrics of a calibrated SynthEd run with selected OULAD
+Compares three scalar metrics of a calibrated SynthEd run with selected OULAD
 modules. No distributions are compared.
 
 Pipeline:
@@ -35,9 +35,9 @@ class ValidationMetric:
     name: str
     synthed_value: float
     oulad_value: float
-    error: float           # signed difference, synthed_value - oulad_value
-    relative_error: float  # |error| / |target|; absolute difference for dropout_rate
-    passed: bool           # within acceptable threshold
+    error: float                  # signed difference, synthed_value - oulad_value
+    relative_error: float | None  # |error| / |oulad_value|; None when oulad_value is 0
+    passed: bool                  # within the tolerance of this check
 
 
 @dataclass(frozen=True)
@@ -71,11 +71,12 @@ class ValidationReport:
 # Thresholds for pass/fail
 # ─────────────────────────────────────────────
 
-_DROPOUT_RATE_TOLERANCE: float = 0.10        # within 10 percentage points
-_GPA_MEAN_TOLERANCE: float = 0.20            # relative error < 20%
-_ENGAGEMENT_CV_TOLERANCE: float = 0.30       # relative error < 30%
-_SCORE_MEAN_TOLERANCE: float = 0.15          # relative error < 15%
-_DISABILITY_RATE_TOLERANCE: float = 0.50     # relative error < 50% (small base)
+# Assumption: the three tolerances are conventions of this package without an
+# empirical source. They say how close a run must be to count as a pass, not how
+# close the model is known to get.
+_DROPOUT_RATE_TOLERANCE: float = 0.10        # |error| of at most 10 percentage points
+_GPA_MEAN_TOLERANCE: float = 0.20            # relative error of at most 20%
+_ENGAGEMENT_CV_TOLERANCE: float = 0.30       # relative error of at most 30%
 
 
 def validate_against_oulad(
@@ -113,7 +114,9 @@ def validate_against_oulad(
 
     Raises:
         ValueError: If the selection or the OULAD files are unusable (see
-            ``extract_targets``); raised before the simulation runs.
+            ``extract_targets``), or if the OULAD mean GPA or engagement CV of the
+            selection is 0, so that no relative error exists; raised before the
+            simulation runs.
     """
     val_modules = VALIDATION_MODULES if validation_modules is None else validation_modules
 
@@ -127,6 +130,12 @@ def validate_against_oulad(
         val_modules, validation_presentations, oulad_targets.overall_dropout_rate * 100,
         oulad_targets.gpa_mean, oulad_targets.n_students,
     )
+
+    for name, reference in (
+        ("gpa_mean", oulad_targets.gpa_mean),
+        ("engagement_cv", oulad_targets.engagement_cv),
+    ):
+        _require_reference(name, reference)
 
     # Run SynthEd with calibrated parameters
     default_config = PersonaConfig()
@@ -161,13 +170,6 @@ def validate_against_oulad(
         _ENGAGEMENT_CV_TOLERANCE,
     ))
 
-    # Score mean (SynthEd GPA * 25 ≈ score/100 scale, approximate)
-    synthed_score_approx = synthed_gpa * 25.0  # GPA 4.0 → score 100
-    validation_metrics.append(_compare(
-        "score_mean_approx", synthed_score_approx, oulad_targets.score_mean,
-        _SCORE_MEAN_TOLERANCE,
-    ))
-
     metrics_tuple = tuple(validation_metrics)
     passed = sum(1 for m in metrics_tuple if m.passed)
 
@@ -188,12 +190,21 @@ def validate_against_oulad(
     )
     for m in metrics_tuple:
         status = "PASS" if m.passed else "FAIL"
+        relative = "n/a" if m.relative_error is None else f"{m.relative_error * 100:.1f}%"
         logger.info(
-            "  [%s] %s: synthed=%.4f, oulad=%.4f, rel_err=%.1f%%",
-            status, m.name, m.synthed_value, m.oulad_value, m.relative_error * 100,
+            "  [%s] %s: synthed=%.4f, oulad=%.4f, diff=%+.4f, rel_err=%s",
+            status, m.name, m.synthed_value, m.oulad_value, m.error, relative,
         )
 
     return report
+
+
+def _require_reference(name: str, reference: float) -> None:
+    """Reject a reference value of 0 for a check with a relative tolerance."""
+    if reference == 0:
+        raise ValueError(
+            f"{name}: the OULAD reference value is 0, so a relative error cannot be computed"
+        )
 
 
 def _compare(
@@ -203,19 +214,22 @@ def _compare(
     tolerance: float,
     absolute: bool = False,
 ) -> ValidationMetric:
-    """Compare a single metric with tolerance check."""
+    """Compare a single metric with its tolerance.
+
+    ``absolute=True`` passes on ``|error| <= tolerance``; otherwise on
+    ``|error| / |oulad| <= tolerance``, which needs a non-zero ``oulad``.
+    """
     error = synthed - oulad
-    if absolute:
-        rel_error = abs(error)
-    else:
-        rel_error = abs(error / oulad) if oulad != 0 else abs(error)
-    passed = rel_error <= tolerance
+    if not absolute:
+        _require_reference(name, oulad)
+    rel_error = abs(error / oulad) if oulad != 0 else None
+    passed = (abs(error) if absolute else rel_error) <= tolerance
 
     return ValidationMetric(
         name=name,
         synthed_value=round(synthed, 4),
         oulad_value=round(oulad, 4),
         error=round(error, 4),
-        relative_error=round(rel_error, 4),
+        relative_error=None if rel_error is None else round(rel_error, 4),
         passed=passed,
     )

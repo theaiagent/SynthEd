@@ -97,7 +97,7 @@ class SobolParameter:
 #   "grading."  → GradingConfig field (frozen, use replace())
 #   "inst."     → InstitutionalConfig field (frozen, use replace())
 
-# Full parameter space: 68 parameters selected for theoretical importance
+# Full parameter space: 66 parameters selected for theoretical importance
 # and empirical impact on dropout/engagement/GPA outcomes.
 SOBOL_PARAMETER_SPACE: tuple[SobolParameter, ...] = (
     # ── PersonaConfig: Population characteristics ──
@@ -132,9 +132,8 @@ SOBOL_PARAMETER_SPACE: tuple[SobolParameter, ...] = (
     # ── Kember: Cost-benefit ──
     SobolParameter("kember._QUALITY_FACTOR", 0.01, 0.08, "Quality → cost-benefit sensitivity"),
     SobolParameter("kember._MISSED_PENALTY", 0.01, 0.06, "Missed assignment → cost-benefit"),
-    SobolParameter("kember._GPA_CB_FACTOR", 0.003, 0.02, "GPA → cost-benefit sensitivity"),
+    SobolParameter("kember._GPA_CB_FACTOR", 0.003, 0.02, "Perceived mastery → cost-benefit sensitivity"),
     SobolParameter("kember._OC_FACTOR", 0.005, 0.03, "Opportunity cost pressure per week"),
-    SobolParameter("kember._TIME_DISCOUNT_FACTOR", 0.003, 0.015, "Time-based CB erosion"),
 
     # ── Baulke: Dropout phase thresholds ──
     SobolParameter("baulke._NONFIT_ENG_THRESHOLD", 0.30, 0.55, "Non-fit perception trigger"),
@@ -147,7 +146,7 @@ SOBOL_PARAMETER_SPACE: tuple[SobolParameter, ...] = (
     # ── SDT: Motivation dynamics ──
     SobolParameter("sdt._COMPETENCE_QUALITY_FACTOR", 0.02, 0.10, "Quality → competence need"),
     SobolParameter("sdt._COMPETENCE_EROSION", 0.005, 0.04, "Competence erosion rate"),
-    SobolParameter("sdt._COMPETENCE_GPA_FACTOR", 0.003, 0.015, "GPA → competence anchoring"),
+    SobolParameter("sdt._COMPETENCE_GPA_FACTOR", 0.003, 0.015, "Perceived mastery → competence anchoring"),
     SobolParameter("sdt._INTRINSIC_THRESHOLD", 0.45, 0.75, "Threshold for intrinsic shift"),
 
     # ── Rovai: Persistence ──
@@ -164,7 +163,6 @@ SOBOL_PARAMETER_SPACE: tuple[SobolParameter, ...] = (
     SobolParameter("gonzalez._ASSIGNMENT_LOAD_WEIGHT", 0.01, 0.05, "Assignment load → exhaustion"),
     SobolParameter("gonzalez._RECOVERY_BASE", 0.01, 0.06, "Exhaustion recovery rate"),
     SobolParameter("gonzalez._ENGAGEMENT_IMPACT", 0.01, 0.08, "Exhaustion → engagement drag"),
-    SobolParameter("gonzalez._DROPOUT_THRESHOLD", 0.50, 0.85, "Exhaustion dropout threshold"),
 
     # ── Garrison: Community of Inquiry ──
     SobolParameter("garrison._SOCIAL_DECAY", 0.005, 0.04, "Social presence weekly decay"),
@@ -457,7 +455,7 @@ class SobolAnalyzer:
         Generate Sobol (Saltelli) sample matrix.
 
         With calc_second_order=False, total = n_samples * (D + 2).
-        Default: 128 * (68 + 2) = 8,960 simulations.
+        Default: 128 * (66 + 2) = 8,704 simulations.
         """
         if not isinstance(n_samples, Integral) or isinstance(n_samples, bool) or n_samples < 1:
             raise ValueError(f"n_samples must be a positive integer, got {n_samples!r}")

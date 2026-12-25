@@ -158,8 +158,6 @@ def grading_config_panel() -> ui.Tag:
                         {"mixed": "Mixed", "exam_only": "Exam Only", "continuous": "Continuous"}),
         ui.input_select("grading_grading_method", "Grading Method",
                         {"absolute": "Absolute", "relative": "Relative"}),
-        ui.input_select("grading_distribution", "Distribution",
-                        {"beta": "Beta", "normal": "Normal", "uniform": "Uniform"}),
         # Weights
         ui.h6("Weights", class_="text-secondary mt-3"),
         _slider_input("grading_midterm_weight", "midterm_weight", 0.40),
@@ -174,7 +172,6 @@ def grading_config_panel() -> ui.Tag:
         ui.output_ui("dual_hurdle_thresholds"),
         # Other
         _slider_input("grading_late_penalty", "late_penalty", 0.05),
-        _slider_input("grading_noise_std", "noise_std", 0.05),
         ui.input_select("grading_missing_policy", "Missing Policy",
                         {"zero": "Zero", "redistribute": "Redistribute"}),
         value="grading",

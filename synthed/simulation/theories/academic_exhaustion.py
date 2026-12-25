@@ -58,9 +58,6 @@ class GonzalezExhaustion:
     _RECOVERY_CAP_DECAY: float = 0.02
     _RECOVERY_CAP_REGEN: float = 0.01
     _ENGAGEMENT_IMPACT: float = 0.04
-    # Read only by a method that the simulation does not call; dropout uses
-    # BaulkeDropoutPhase._EXHAUSTION_THRESHOLD
-    _DROPOUT_THRESHOLD: float = 0.70
     _ENGAGEMENT_ORDER: int = 800  # engagement composition order
 
     # ------------------------------------------------------------------
@@ -139,8 +136,3 @@ class GonzalezExhaustion:
     def contribute_engagement_delta(self, ctx: TheoryContext) -> float:
         """Exhaustion drag on engagement (Gonzalez et al., 2025)."""
         return self.exhaustion_engagement_effect(ctx.state)
-
-    # ------------------------------------------------------------------
-    def exhaustion_accelerates_dropout(self, state: SimulationState) -> bool:
-        """Return *True* when exhaustion exceeds the acceleration threshold."""
-        return state.exhaustion.exhaustion_level > self._DROPOUT_THRESHOLD

@@ -116,10 +116,7 @@ def course_outcome_summary(
     }
 
 
-def summary_statistics(
-    states: dict[str, SimulationState],
-    grading_scale_value: int,
-) -> dict[str, Any]:
+def summary_statistics(states: dict[str, SimulationState]) -> dict[str, Any]:
     """Compute aggregate statistics from simulation states.
 
     Course results are not part of it: see :func:`course_outcome_summary` and
@@ -129,8 +126,6 @@ def summary_statistics(
     ----------
     states:
         Mapping of student ID to their final :class:`SimulationState`.
-    grading_scale_value:
-        Numeric value of the grading scale (e.g. ``GradingScale.value``).
     """
     total = len(states)
     dropouts = sum(1 for s in states.values() if s.has_dropped_out)
@@ -178,5 +173,4 @@ def summary_statistics(
         },
         "unavoidable_withdrawal_count": withdrawal_count,
         "unavoidable_withdrawal_reasons": withdrawal_reasons,
-        "grading_scale": grading_scale_value,
     }

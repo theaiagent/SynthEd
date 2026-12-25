@@ -1,12 +1,11 @@
 """Configurable grading system for ODL simulation.
 
 Provides :class:`GradingConfig` (frozen dataclass) for institution-level
-grading policy, scale conversion, and outcome classification utilities.
+grading policy and outcome classification utilities.
 Courses are graded with these helpers in :mod:`.course_grading`.
 """
 from __future__ import annotations
 
-import enum
 import logging
 import math
 from dataclasses import dataclass, field
@@ -19,27 +18,15 @@ logger = logging.getLogger(__name__)
 
 _VALID_COMPONENT_KEYS = frozenset({"exam", "assignment", "forum"})
 _VALID_HURDLE_KEYS = frozenset({"midterm", "final"})
-_VALID_DISTRIBUTIONS = frozenset({"beta", "normal", "uniform"})
 _VALID_ASSESSMENT_MODES = frozenset({"mixed", "exam_only", "continuous"})
 _VALID_GRADING_METHODS = frozenset({"absolute", "relative"})
 _VALID_MISSING_POLICIES = frozenset({"zero", "redistribute"})
 
-
-class GradingScale(enum.Enum):
-    """Supported output scales."""
-    SCALE_100 = 100
-    SCALE_4 = 4
-
-
-# Piecewise-linear GPA conversion (OULAD/WES-grounded)
-_GPA_BREAKPOINTS: tuple[tuple[float, float], ...] = (
-    (0.00, 0.0),
-    (0.40, 1.0),
-    (0.55, 2.0),
-    (0.70, 3.0),
-    (0.85, 3.7),
-    (1.00, 4.0),
-)
+# Former GradingConfig settings that no simulated grade ever used. A saved
+# configuration may still hold them; loading it drops them with a warning.
+REMOVED_SETTINGS: frozenset[str] = frozenset({
+    "scale", "distribution", "dist_alpha", "dist_beta", "noise_std",
+})
 
 
 # Relative grading: (lowest class mean, t-score to pass, t-score for distinction),
@@ -110,16 +97,12 @@ class GradingConfig:
     instead and uses the two thresholds only where it falls back to absolute grading.
     """
 
-    scale: GradingScale = GradingScale.SCALE_100  # Reported label; only compute_grade() converts to it, simulated grades do not
     assessment_mode: str = "mixed"
     midterm_weight: float = 0.40  # Applied in "mixed" mode only
     final_weight: float = 0.60    # Applied in "mixed" mode only
     midterm_components: dict[str, float] = field(
         default_factory=lambda: {"exam": 0.50, "assignment": 0.30, "forum": 0.20}
     )
-    distribution: str = "beta"  # Used by sample_base_quality() (not called by engine)
-    dist_alpha: float = 5.0     # Used by sample_base_quality() (not called by engine)
-    dist_beta: float = 3.0      # Used by sample_base_quality() (not called by engine)
     grading_method: str = "absolute"
     grade_floor: float = 0.45
     pass_threshold: float = 0.64
@@ -128,7 +111,6 @@ class GradingConfig:
     component_pass_thresholds: dict[str, float] = field(default_factory=dict)
     exam_eligibility_threshold: float | None = None
     late_penalty: float = 0.05
-    noise_std: float = 0.05  # Used by compute_grade() only (not called by engine)
     missing_policy: str = "zero"
     # Rows of (lowest class mean, t-score to pass, t-score for distinction) on 0-100
     # scales, highest class mean first and the last row at 0. Relative grading only.
@@ -164,7 +146,6 @@ class GradingConfig:
             ("grade_floor", self.grade_floor, 0.0, 1.0),
             ("pass_threshold", self.pass_threshold, 0.0, 1.0),
             ("distinction_threshold", self.distinction_threshold, 0.0, 1.0),
-            ("noise_std", self.noise_std, 0.0, 1.0),
             ("late_penalty", self.late_penalty, 0.0, 1.0),
             ("midterm_weight", self.midterm_weight, 0.0, 1.0),
             ("final_weight", self.final_weight, 0.0, 1.0),
@@ -187,11 +168,6 @@ class GradingConfig:
             validate_unit_interval(threshold, f"component_pass_thresholds[{name!r}]")
         if self.exam_eligibility_threshold is not None:
             validate_unit_interval(self.exam_eligibility_threshold, "exam_eligibility_threshold")
-        # Distribution validation
-        if self.distribution not in _VALID_DISTRIBUTIONS:
-            raise ValueError(f"Unsupported distribution: '{self.distribution}'. Use: {_VALID_DISTRIBUTIONS}")
-        if self.distribution == "uniform" and self.dist_alpha >= self.dist_beta:
-            raise ValueError(f"Uniform requires dist_alpha < dist_beta, got {self.dist_alpha} >= {self.dist_beta}")
         # Mode validation
         if self.assessment_mode not in _VALID_ASSESSMENT_MODES:
             raise ValueError(f"Invalid assessment_mode: '{self.assessment_mode}'")
@@ -216,25 +192,6 @@ class GradingConfig:
             or self.exam_eligibility_threshold is not None
             or (self.dual_hurdle and "midterm" in self.component_pass_thresholds)
         )
-
-
-def piecewise_gpa(quality: float) -> float:
-    """Convert 0-1 quality to 0-4.0 GPA using OULAD/WES-grounded breakpoints."""
-    quality = float(np.clip(quality, 0.0, 1.0))
-    for i in range(1, len(_GPA_BREAKPOINTS)):
-        q_lo, g_lo = _GPA_BREAKPOINTS[i - 1]
-        q_hi, g_hi = _GPA_BREAKPOINTS[i]
-        if quality <= q_hi:
-            frac = (quality - q_lo) / (q_hi - q_lo) if q_hi > q_lo else 0.0
-            return g_lo + frac * (g_hi - g_lo)
-    return _GPA_BREAKPOINTS[-1][1]
-
-
-def convert_scale(quality: float, scale: GradingScale) -> float:
-    """Convert 0-1 quality to output scale."""
-    if scale == GradingScale.SCALE_4:
-        return piecewise_gpa(quality)
-    return quality * scale.value
 
 
 def classify_outcome(quality: float, config: GradingConfig) -> str:
@@ -266,41 +223,6 @@ def classify_t_score(t_score: float, cutoffs: tuple[float, float]) -> str:
     if t_score >= distinction_t - _CUTOFF_TOLERANCE:
         return "Distinction"
     return "Pass" if t_score >= pass_t - _CUTOFF_TOLERANCE else "Fail"
-
-
-def compute_grade(
-    quality: float,
-    config: GradingConfig,
-    rng: np.random.Generator | None = None,
-) -> float:
-    """Apply grade floor, measurement noise, and scale conversion.
-
-    Note: Not called by SimulationEngine. The engine applies grade_floor
-    in _record_graded_item and in course_grading separately. Available for
-    external use.
-    """
-    graded = config.grade_floor + (1.0 - config.grade_floor) * quality
-    if rng is not None and config.noise_std > 0:
-        graded += rng.normal(0.0, config.noise_std)
-    graded = float(np.clip(graded, 0.0, 1.0))
-    return convert_scale(graded, config.scale)
-
-
-def sample_base_quality(config: GradingConfig, rng: np.random.Generator) -> float:
-    """Sample base quality from institution's grade distribution.
-
-    Note: Not called by SimulationEngine. The engine computes quality
-    directly from persona traits. Available for external use and future versions.
-    """
-    if config.distribution == "beta":
-        raw = rng.beta(config.dist_alpha, config.dist_beta)
-    elif config.distribution == "normal":
-        raw = rng.normal(config.dist_alpha, config.dist_beta)
-    elif config.distribution == "uniform":
-        raw = rng.uniform(config.dist_alpha, config.dist_beta)
-    else:
-        raise ValueError(f"Unsupported distribution: '{config.distribution}'")
-    return float(np.clip(raw, 0.0, 1.0))
 
 
 _MIN_T_SCORE_N = 30

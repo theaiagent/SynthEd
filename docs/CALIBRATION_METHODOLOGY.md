@@ -4,7 +4,7 @@
 
 ## 1. Overview
 
-SynthEd screens 68 tunable simulation parameters spanning 13 prefixes (engine, theory anchors, grading, institutional, persona), then optimizes 20 against the scalar OULAD reference targets stored in `synthed/benchmarks/profiles.py`. Persona/institutional float fields are fixed to profile values; non-selected engine/theory/grading fields retain implementation defaults. (Note: the dashboard's "Engine Constants" panel exposes all 70 fields of the `EngineConfig` dataclass; only 15 of those are in the Sobol candidate set.)
+SynthEd screens 66 tunable simulation parameters spanning 13 prefixes (engine, theory anchors, grading, institutional, persona), then optimizes 20 against the scalar OULAD reference targets stored in `synthed/benchmarks/profiles.py`. Persona/institutional float fields are fixed to profile values; non-selected engine/theory/grading fields retain implementation defaults. (Note: the dashboard's "Engine Constants" panel exposes all 70 fields of the `EngineConfig` dataclass; only 15 of those are in the Sobol candidate set.)
 
 ```
 Sobol Global Sensitivity Analysis → NSGA-II Multi-Objective Optimization → Cross-Seed Validation
@@ -16,9 +16,11 @@ This document records the method choices, current source behavior, and limits of
 
 ### Purpose
 
-Before optimization, we must identify which of the 68 tunable parameters meaningfully affect simulation outputs. Screening limits the dimension of the subsequent search under the configured budget. Sobol analysis decomposes the total output variance into contributions from individual parameters and their interactions.
+Before optimization, we must identify which of the 66 tunable parameters meaningfully affect simulation outputs. Screening limits the dimension of the subsequent search under the configured budget. Sobol analysis decomposes the total output variance into contributions from individual parameters and their interactions.
 
-Four of the 68 entries have indices of exactly zero for all three analyzed metrics (dropout rate, mean engagement, mean GPA). `kember._TIME_DISCOUNT_FACTOR` and `gonzalez._DROPOUT_THRESHOLD` are not read by the simulation; the exhaustion threshold that acts on dropout is `baulke._EXHAUSTION_THRESHOLD`, which is not screened (see [#185](https://github.com/theaiagent/SynthEd/issues/185)). `grading.pass_threshold` and `grading.distinction_threshold` change only the outcome labels.
+Two of the 66 entries have indices of exactly zero for all three analyzed metrics (dropout rate, mean engagement, mean GPA): `grading.pass_threshold` and `grading.distinction_threshold` change only the outcome labels.
+
+Earlier versions had 68 entries. `kember._TIME_DISCOUNT_FACTOR` and `gonzalez._DROPOUT_THRESHOLD` were removed because neither changed a simulation result: nothing read the first, and the second was read only in a method that nothing called ([#185](https://github.com/theaiagent/SynthEd/issues/185)); the exhaustion threshold that acts on dropout is `baulke._EXHAUSTION_THRESHOLD`, which is not screened. A Sobol run with the 66-entry space does not repeat the rows of a 68-entry run: the sample matrix is scrambled and drawn without a seed, so no two runs share a matrix in any case, and the Saltelli design also depends on the number of parameters.
 
 ### Why Sobol over alternatives?
 
@@ -43,14 +45,14 @@ We use the Saltelli (2002) quasi-random sampling scheme with `calc_second_order=
 Total simulations = n_samples × (D + 2)
 ```
 
-where D = 68 parameters. Two base matrices and D hybrid matrices provide the N × (D + 2) rows for S1 (first-order) and ST (total-order) estimation.
+where D = 66 parameters. Two base matrices and D hybrid matrices provide the N × (D + 2) rows for S1 (first-order) and ST (total-order) estimation.
 
 **Reference:** Saltelli, A. (2002). "Making best use of model evaluations to compute sensitivity indices." *Computer Physics Communications*, 145(2), 280-297.
 
 ### Parameter: `n_samples = 512`
 
-The full CLI uses 512 base samples (35,840 simulation rows, N=500 per row).
-Quick mode uses 128 (8,960 rows, N=100); direct `SobolAnalyzer.run()` defaults
+The full CLI uses 512 base samples (34,816 simulation rows, N=500 per row).
+Quick mode uses 128 (8,704 rows, N=100); direct `SobolAnalyzer.run()` defaults
 are 128 base samples with the constructor's N=200. These are configured budgets,
 not verified detection or confidence guarantees.
 
@@ -70,7 +72,7 @@ you interpret weak parameters or the last selected ranks.
 
 ### Parameter: `sobol_top_n = 20`
 
-The CLI uses the dropout ST ranking. It excludes 8 `config.*` and 5 `inst.*` candidates, leaving exactly 55 eligible parameters, and selects 20 in full mode or 10 in quick mode. The Sobol screen itself uses `PersonaConfig()` and runner defaults, not the named benchmark profile.
+The CLI uses the dropout ST ranking. It excludes 8 `config.*` and 5 `inst.*` candidates, leaving exactly 53 eligible parameters, and selects 20 in full mode or 10 in quick mode. The Sobol screen itself uses `PersonaConfig()` and runner defaults, not the named benchmark profile.
 
 **Force-included parameters:** Because Sobol ranks parameters by dropout_rate sensitivity, GPA-affecting parameters may rank low despite being critical for the GPA objective. Four grading parameters are force-included regardless of Sobol rank:
 
@@ -105,7 +107,7 @@ Find engine constant values that simultaneously minimize:
 2. **GPA error:** |achieved_gpa - target_gpa| where target_gpa = 3.03 (stored profile reference)
 
 subject to constraints:
-- engagement ≥ 0.1 (hard floor)
+- engagement ≥ 0.1 (hard floor on the mean final engagement of retained students; the value is an assumption without an empirical source, and engagement has no target of its own)
 - dropout_rate ∈ [0.20, 0.45] (feasibility range)
 
 ### Why NSGA-II over alternatives?
@@ -328,7 +330,7 @@ objectives, correlation directions or hypothesis-test thresholds.
 
 ```python
 # Sobol global sensitivity analysis
-sobol_n_samples = 512          # Saltelli base count; total sims = 512 × (D + 2) = 512 × 70 = 35,840 for D = 68
+sobol_n_samples = 512          # Saltelli base count; total sims = 512 × (D + 2) = 512 × 68 = 34,816 for D = 66
 sobol_n_students = 500         # Students per Sobol simulation
 sobol_top_n = 20               # Top parameters selected for NSGA-II
 gpa_force_include = {           # Always included regardless of Sobol rank
@@ -425,11 +427,12 @@ Quick mode uses N=100, 128 Sobol base samples, ten selected parameters, populati
 
 ### Computational Budget
 
-Without failures/retries, full mode schedules **159,840** Sobol/search evaluations
-(35,840 + 2 × 62,000), plus three runs per original Pareto candidate across both
-searches, plus **20** final evaluation runs. With the archived front sizes of
-three and four, this would total **159,881** simulation calls. Quick mode schedules
-**9,470** (8,960 + 500 + 10). These counts have different per-stage population
+Without failures/retries, full mode schedules **158,816** Sobol/search evaluations
+(34,816 + 2 × 62,000), plus three runs per original Pareto candidate across both
+searches, plus **20** final evaluation runs. With front sizes of three and four,
+as in the archived runs, this would total **158,857** simulation calls. Quick mode
+schedules **9,214** (8,704 + 500 + 10). The archived runs used the 68-entry space
+of that time, with 35,840 Sobol rows in full mode. These counts have different per-stage population
 sizes; they are not runtime estimates.
 
 The historical seed summaries record **12,749.9 s** and **11,938.4 s** for
@@ -474,7 +477,12 @@ evidence solely because the documentation changed.
 The tracked `calibration_output/nsga2_default_seed42.json` and
 `nsga2_default_seed2024.json` were last updated in commit **73ec261**. Each reports
 62,000 evaluations, 20 parameters and 310 HV entries; the combined file agrees
-with the individual summaries. These are historical candidate evaluations:
+with the individual summaries. They were produced with the 68-entry Sobol space
+that still held `kember._TIME_DISCOUNT_FACTOR` and `gonzalez._DROPOUT_THRESHOLD`;
+neither name is among the 20 parameters of either file. The files cannot be
+reproduced one to one: the Sobol sample matrix is scrambled and drawn without a
+seed, as described above, and the current 66-entry space has a different Saltelli
+design as well. These are historical candidate evaluations:
 
 | Optimizer seed | Pareto size | Knee dropout / GPA | Final dropout mean / SD | Final GPA mean / SD |
 |----------------|------------:|--------------------|-------------------------|---------------------|

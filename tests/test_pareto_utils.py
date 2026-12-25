@@ -16,7 +16,6 @@ def _sol(dropout_err: float, gpa_err: float, **kw) -> ParetoSolution:
         params=kw.get("params", {}),
         dropout_error=dropout_err,
         gpa_error=gpa_err,
-        engagement_error=kw.get("engagement_error", 0.0),
         achieved_dropout=kw.get("achieved_dropout", 0.3),
         achieved_gpa=kw.get("achieved_gpa", 2.5),
         achieved_engagement=kw.get("achieved_engagement", 0.5),
@@ -33,9 +32,17 @@ class TestParetoSolution:
         sol = _sol(0.1, 0.2)
         names = {f.name for f in fields(sol)}
         assert names == {
-            "params", "dropout_error", "gpa_error", "engagement_error",
+            "params", "dropout_error", "gpa_error",
             "achieved_dropout", "achieved_gpa", "achieved_engagement",
         }
+
+    def test_no_error_field_for_engagement(self):
+        """Engagement is a constraint, not an objective: it has no target and no error."""
+        with pytest.raises(TypeError, match="engagement_error"):
+            ParetoSolution(
+                params={}, dropout_error=0.1, gpa_error=0.2, engagement_error=0.34,
+                achieved_dropout=0.3, achieved_gpa=2.5, achieved_engagement=0.16,
+            )
 
 
 class TestParetoResult:

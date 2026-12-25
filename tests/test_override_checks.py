@@ -93,7 +93,7 @@ class TestTheoryValues:
     def test_solution_and_front_are_checked(self, no_simulation):
         solution = ParetoSolution(
             params={"rovai._FLOOR_SCALE": NAN}, dropout_error=0.0, gpa_error=0.0,
-            engagement_error=0.0, achieved_dropout=0.3, achieved_gpa=2.5, achieved_engagement=0.5,
+            achieved_dropout=0.3, achieved_gpa=2.5, achieved_engagement=0.5,
         )
         with pytest.raises(ValueError, match="rovai._FLOOR_SCALE"):
             NSGAIICalibrator(n_students=10).validate_solution(solution, "default", n_students=10)
