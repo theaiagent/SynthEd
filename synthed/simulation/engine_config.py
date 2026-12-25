@@ -115,7 +115,11 @@ class EngineConfig:
     _COI_SOCIAL_WEIGHT: float = 0.01
     _COI_COGNITIVE_WEIGHT: float = 0.02
     _COI_TEACHING_WEIGHT: float = 0.01
-    _COI_BASELINE_OFFSET: float = 0.02
+    # Weighted default presences of a new student (0.3, 0.4, 0.5 with the three weights
+    # above), so that the CoI term leaves a new student's engagement unchanged. With
+    # another teaching_presence_baseline a new student gets a constant weekly term of
+    # _COI_TEACHING_WEIGHT x (baseline - 0.5): the baseline keeps its effect. A model choice.
+    _COI_BASELINE_OFFSET: float = 0.016
     _HIGH_QUALITY_THRESHOLD: float = 0.7
     _HIGH_QUALITY_BOOST: float = 0.025
     _LOW_QUALITY_THRESHOLD: float = 0.3

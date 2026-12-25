@@ -140,7 +140,10 @@ def test_a_draw_that_is_not_a_number_is_not_turned_into_a_valid_duration():
 
 
 def test_a_post_at_the_length_limit_is_not_a_deep_post():
-    """With the default threshold a post at the length limit earns no deep-post credit."""
+    """With the default threshold a post at the length limit earns no deep-post credit.
+
+    A week with a forum post has no decay either, so the presence stays as it was.
+    """
     record = _forum_post(duration_draw=15.0, length_draw=-16.4)
     student = StudentPersona()
     state = SimulationState(student.id)
@@ -149,4 +152,4 @@ def test_a_post_at_the_length_limit_is_not_a_deep_post():
     GarrisonCoI().update_presences(student, state, 3, [record], [])
 
     assert record.metadata["post_length"] == 1
-    assert state.coi_state.cognitive_presence == pytest.approx(before - GarrisonCoI._COGNITIVE_DECAY)
+    assert state.coi_state.cognitive_presence == pytest.approx(before)

@@ -26,7 +26,7 @@ class GarrisonCoI:
     _COGNITIVE_QUALITY_FACTOR: float = 0.04   # cognitive presence boost per quality delta
     _DEEP_POST_BOOST: float = 0.02            # boost for substantive forum posts
     _DEEP_POST_MIN_LENGTH: int = 100          # minimum post length for deep post credit
-    _COGNITIVE_DECAY: float = 0.01            # weekly cognitive presence decay
+    _COGNITIVE_DECAY: float = 0.01            # cognitive presence lost in a week without academic activity
     _DIALOGUE_FACTOR: float = 0.02            # teaching presence boost per dialogue delta
     _RESPONSIVENESS_FACTOR: float = 0.01      # teaching presence boost per responsiveness delta
     _SUPPORT_ACCESS_FACTOR: float = 0.01      # institutional support influence
@@ -45,7 +45,8 @@ class GarrisonCoI:
         Update Community of Inquiry presences based on weekly activity.
 
         Social presence: driven by forum posts, live sessions, extraversion.
-        Cognitive presence: driven by assignment and exam quality, forum depth.
+        Cognitive presence: driven by assignment and exam quality and forum depth;
+        it decays only in a week with no assignment, exam or forum post.
         Teaching presence: driven by course dialogue, instructor responsiveness.
         """
         coi = state.coi_state
@@ -69,7 +70,11 @@ class GarrisonCoI:
         deep_posts = sum(1 for r in records
                         if r.interaction_type == "forum_post"
                         and r.metadata.get("post_length", 0) > self._DEEP_POST_MIN_LENGTH)
-        coi.cognitive_presence += deep_posts * self._DEEP_POST_BOOST - self._COGNITIVE_DECAY
+        coi.cognitive_presence += deep_posts * self._DEEP_POST_BOOST
+        # Decay only in a week without a graded item or a forum post (a model choice):
+        # an active week moves the level through its quality alone.
+        if not academic_events and forum_posts == 0:
+            coi.cognitive_presence -= self._COGNITIVE_DECAY
 
         # Teaching presence (environment-driven, modulated by student perception)
         if active_courses:
