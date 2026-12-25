@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2761 pytest tests across 88 files
+├── tests/                       # 2802 pytest tests across 91 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -300,7 +300,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2761 pytest tests across 88 files:
+2802 pytest tests across 91 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -311,6 +311,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
 | `test_cli_summary.py` | 21 | The command-line summary reports the number of exported files as files |
+| `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |
 | `test_continuous_grading.py` | 28 | Continuous grading gives each course its full weighted component aggregate |
 | `test_course_calendar.py` | 16 | Course definitions the engine refuses to run: exam order and repeated ids |
@@ -327,7 +328,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dual_track_gpa.py` | 12 | dual-track GPA: transcript GPA vs perceived mastery |
 | `test_engine.py` | 17 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
-| `test_engine_grading.py` | 18 | GradingConfig |
+| `test_engine_grading.py` | 19 | GradingConfig |
 | `test_environment.py` | 7 | ODLEnvironment |
 | `test_environment_checks.py` | 65 | Weeks, course ids and calendars that ODLEnvironment refuses or reports when it is built |
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
@@ -339,6 +340,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_gpa.py` | 9 | GPA/academic success computation |
 | `test_grading.py` | 43 | GradingConfig and grading utilities |
 | `test_grading_characterization.py` | 30 | Course grades and outcomes pinned across the grading configurations and run shapes |
+| `test_hash_seed_independence.py` | 15 | Key order of the population summary and set members in messages do not depend on the hash seed |
 | `test_horizon_diagnostics.py` | 20 | Guard the diagnostic observer against changing the stochastic model |
 | `test_institutional_config.py` | 15 | InstitutionalConfig validation, scale_by, defaults |
 | `test_institutional_integration.py` | 5 | InstitutionalConfig wired into SimulationEngine |
@@ -362,7 +364,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_oulad_export_scope.py` | 35 | OULAD export scope: one term only, and no output when a request is rejected |
 | `test_oulad_identities.py` | 36 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
 | `test_oulad_outcomes.py` | 39 | OULAD final_result: each course row carries the outcome of that course |
-| `test_oulad_target_scope.py` | 36 | OULAD target extraction is scoped to selected module/presentation enrollments |
+| `test_oulad_target_scope.py` | 37 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_oulad_values.py` | 28 | Exported values: OULAD score scale, late submissions, and times that are not simulated |
 | `test_override_checks.py` | 164 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |
 | `test_parameter_space_reads.py` | 11 | Every constant offered for sensitivity analysis is read by the simulation |
@@ -380,6 +382,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_social_network.py` | 25 | SocialNetwork |
 | `test_student_courses.py` | 35 | Courses taken, passed and graded per student, which replace a student-level label |
 | `test_summary_engagement.py` | 10 | A retained student without a simulated week has no final engagement, not 0 |
+| `test_test_badge.py` | 17 | The CI badge counts a test as passed only when it ran and did not fail |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |

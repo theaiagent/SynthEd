@@ -16,6 +16,7 @@ from dataclasses import fields, replace
 
 from ..agents.persona import PersonaConfig
 from ..pipeline import SynthEdPipeline
+from ..pipeline_config import PipelineConfig
 from ..simulation.engine_config import EngineConfig, check_engine_field
 from ..simulation.grading import GradingConfig
 from ..simulation.institutional import InstitutionalConfig
@@ -190,15 +191,18 @@ def run_simulation_with_overrides(
     else:
         grading_config = None
 
-    if calibration_mode:
-        pipeline = SynthEdPipeline(
+    def pipeline_config(output_dir: str | None) -> PipelineConfig:
+        """Configuration of this run; an override block that was not given keeps its defaults."""
+        return PipelineConfig(
             persona_config=config,
-            output_dir=None,
+            institutional_config=inst_config or InstitutionalConfig(),
+            grading_config=grading_config or GradingConfig(),
             seed=seed,
-            institutional_config=inst_config,
-            grading_config=grading_config,
-            _calibration_mode=True,
+            output_dir=output_dir,
         )
+
+    if calibration_mode:
+        pipeline = SynthEdPipeline(config=pipeline_config(None), _calibration_mode=True)
         _apply_engine_overrides(pipeline, engine_overrides, theory_overrides)
         report = pipeline.run(n_students=n_students)
 
@@ -206,14 +210,7 @@ def run_simulation_with_overrides(
 
     tmp_dir = tempfile.mkdtemp(prefix="synthed_analysis_")
     try:
-        pipeline = SynthEdPipeline(
-            persona_config=config,
-            output_dir=tmp_dir,
-            seed=seed,
-            institutional_config=inst_config,
-            grading_config=grading_config,
-            _calibration_mode=False,
-        )
+        pipeline = SynthEdPipeline(config=pipeline_config(tmp_dir), _calibration_mode=False)
         _apply_engine_overrides(pipeline, engine_overrides, theory_overrides)
         report = pipeline.run(n_students=n_students)
 

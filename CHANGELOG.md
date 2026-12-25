@@ -4,6 +4,15 @@ All notable changes to SynthEd are documented here.
 
 ## [Unreleased]
 
+### Changed
+- `run_pipeline.py`, `run_simulation_with_overrides()` and `SensitivityAnalyzer` build the pipeline with `config=PipelineConfig(...)` ([#187](https://github.com/theaiagent/SynthEd/issues/187)). `python run_pipeline.py` no longer prints the `DeprecationWarning` for keyword arguments that the project's own call caused, and Sobol analysis, calibration and the one-at-a-time sweep no longer raise it once per simulation. Passing keyword arguments to `SynthEdPipeline` still works and still warns. Results are identical in the runs compared: the report values and the 12 exported files of `run_pipeline.py --n 200 --oulad` at seeds 42, 7 and 123, and the metrics of `run_simulation_with_overrides()` with and without overrides at the same seeds.
+- The CI test job installs the `report` extra and a Chromium browser, so the HTML report tests and the four PNG and PDF tests run there ([#198](https://github.com/theaiagent/SynthEd/issues/198)). Before, the 38 tests of `tests/test_report.py` and five test cases of `tests/test_validation_consumers.py` were skipped in CI because `jinja2` was not installed, and a failure in report generation would have left it green. With `SYNTHED_REQUIRE_CHROMIUM=1`, which CI sets, the browser tests fail instead of being skipped when Chromium does not start.
+
+### Fixed
+- `population_summary` lists the labels of `gender_distribution` and `motivation_distribution` in sorted order ([#266](https://github.com/theaiagent/SynthEd/issues/266)). The order followed a set of strings, so `pipeline_report.json` and the Configuration section of the HTML report could list them differently in two runs with the same seed and configuration. No value changes. Three error messages (invalid `midterm_components` keys, unknown keyword arguments of `SynthEdPipeline`, missing required theories) and the two log lines that name the selected OULAD modules and presentations now print their members as sorted lists, for the same reason.
+- The CI test badge counts a test as passed only if it ran and neither failed nor raised an error ([#141](https://github.com/theaiagent/SynthEd/issues/141)). Skipped tests were counted as passed; the badge now reads, for example, `966/969 passed, 3 skipped`. The counts are computed by `scripts/test_badge.py`, which adds up the innermost test suites of the JUnit report and rejects a report with inconsistent counts.
+- `test_late_submission_penalized` now compares a late submission with the same submission on time and fails when the late penalty is removed from the engine ([#195](https://github.com/theaiagent/SynthEd/issues/195)). It only checked that a run produced graded items. No production code changes.
+
 ## [2.0.0] - 2026-12-25
 
 SynthEd 2 requires Python 3.14. Users of Python 3.10, 3.11 and 3.12 stay on the 1.x releases with `pip install "synthedu<2"`.

@@ -151,9 +151,18 @@ def _select_enrollments(
     if modules is not None or presentations is not None:
         logger.info(
             "Filtered to modules %s, presentations %s: %d enrollments",
-            modules, presentations, len(selected),
+            sorted_selection(modules), sorted_selection(presentations), len(selected),
         )
     return selected
+
+
+def sorted_selection(values: set[str] | frozenset[str] | None) -> list[str] | None:
+    """Members of a module or presentation filter in sorted order, for messages.
+
+    A set of strings is iterated in an order that changes with the hash seed of
+    the process. ``None`` (no filter) stays ``None``.
+    """
+    return None if values is None else sorted(values, key=repr)
 
 
 def _summarize(
