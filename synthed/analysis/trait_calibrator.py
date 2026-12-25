@@ -74,6 +74,7 @@ class CalibrationResult:
 _DROPOUT_WEIGHT: float = 0.40    # dropout rate match priority
 _GPA_WEIGHT: float = 0.40       # GPA distribution match
 _ENGAGEMENT_WEIGHT: float = 0.20  # engagement level match
+_STUDY_SETTINGS = "synthed.trait_calibrator.settings"
 
 # What _objective records on every completed trial and run() reports
 _TRIAL_RESULTS: tuple[str, ...] = (
@@ -138,25 +139,24 @@ class TraitCalibrator:
         Args:
             n_trials: Maximum number of optimization trials.
             timeout: Optional timeout in seconds.
-            study: Study of an earlier ``run()`` of a calibrator with the same
-                parameters (for resumption).
+            study: A fresh study or a study of an earlier ``run()`` with the
+                same targets, weights, search space, seed and cohort size.
 
         Returns:
             CalibrationResult with optimized parameters and metrics.
 
         Raises:
-            ValueError: If ``study`` does not minimize a single value, or a
-                completed trial of it has other parameters, draws one from
-                another kind of distribution or lacks a finite number for a
-                result this objective records. No trial runs.
+            ValueError: If prior settings are missing or differ, the study
+                does not minimize a single value, or a completed trial has
+                incompatible parameters, distributions or recorded results.
+                These checks precede optimization, even with zero new trials.
         """
         if study is None:
             study = optuna.create_study(
                 direction="minimize",
                 sampler=optuna.samplers.TPESampler(seed=self.seed),
             )
-        else:
-            self._require_own_trials(study)
+        self._prepare_study(study)
 
         logger.info(
             "Starting trait calibration: %d params, %d trials, %d students/trial",
@@ -213,14 +213,31 @@ class TraitCalibrator:
             n_failed_trials=failed,
         )
 
-    def _require_own_trials(self, study: optuna.Study) -> None:
-        """Reject a supplied study whose completed trials are not this objective's.
+    def _study_settings(self) -> dict[str, float | bool | None]:
+        """Store only the inputs to the objective and its search space as JSON scalars."""
+        settings: dict[str, float | bool | None] = {
+            "overall_dropout_rate": self.targets.overall_dropout_rate,
+            "gpa_mean": self.targets.gpa_mean,
+            "engagement_cv": self.targets.engagement_cv,
+            "dropout_weight": self.dropout_weight,
+            "gpa_weight": self.gpa_weight,
+            "engagement_weight": self.engagement_weight,
+            "n_students": self.n_students,
+            "seed": self.seed,
+        }
+        for p in self.parameters:
+            settings[f"{p.name}.lower"] = p.lower
+            settings[f"{p.name}.upper"] = p.upper
+            settings[f"{p.name}.log_scale"] = p.log_scale
+            settings[f"{p.name}.step"] = p.step
+        return settings
 
-        Such a trial has no measured loss, dropout rate or GPA to report, and it
-        would steer the search over parameters the calibrator does not have.
-        A parameter drawn from another kind of distribution, or on the other
-        of the linear and log scales, is rejected too. Checked before any
-        trial runs.
+    def _prepare_study(self, study: optuna.Study) -> None:
+        """Bind a fresh study to this objective or check the settings and prior trials.
+
+        Combining trials with different targets or weights would rank losses
+        that measure different things. Check individual completed trials too,
+        since Optuna lets callers add trials from other objectives.
         """
         directions = [direction.name.lower() for direction in study.directions]
         if directions != ["minimize"]:
@@ -228,9 +245,26 @@ class TraitCalibrator:
                 "study must minimize a single loss, as this calibrator does; its "
                 f"directions are {directions}"
             )
+        attrs = study.user_attrs
+        settings = self._study_settings()
+        if _STUDY_SETTINGS in attrs:
+            recorded = attrs[_STUDY_SETTINGS]
+            if not isinstance(recorded, dict) or not all(isinstance(k, str) for k in recorded):
+                raise ValueError("study has invalid TraitCalibrator settings")
+            changed = sorted(
+                name for name in settings.keys() | recorded.keys()
+                if name not in settings or name not in recorded or settings[name] != recorded[name]
+            )
+            if changed:
+                raise ValueError(
+                    f"study settings differ for {_name_list(changed)}. "
+                    "Resume with the original settings or start a new study."
+                )
+
         expected = {p.name for p in self.parameters}
         log_scale = {p.name: p.log_scale for p in self.parameters}
-        for trial in study.trials:
+        trials = study.trials
+        for trial in trials:
             if trial.state != optuna.trial.TrialState.COMPLETE:
                 continue
             problems = []
@@ -242,7 +276,7 @@ class TraitCalibrator:
                 problems.append("has the parameters " + _name_list(foreign) + " of another search")
             # The objective draws every parameter from a float distribution.
             # Optuna fails a new trial on another kind or another log setting
-            # once its sampler reads the older trials. Bounds are not compared.
+            # once its sampler reads the older trials.
             other_kind = sorted(
                 name for name in expected & set(trial.params)
                 if not isinstance(
@@ -266,6 +300,15 @@ class TraitCalibrator:
                     + "; ".join(problems)
                     + ". Resume only a study from an earlier run() with the same parameters."
                 )
+
+        if _STUDY_SETTINGS not in attrs:
+            # Queued trials have yet to run and cannot carry an earlier loss.
+            if any(t.state != optuna.trial.TrialState.WAITING for t in trials):
+                raise ValueError(
+                    "study has prior trials but no recorded TraitCalibrator settings. "
+                    "Start a new study."
+                )
+            study.set_user_attr(_STUDY_SETTINGS, settings)
 
     def _objective(self, trial: optuna.Trial) -> float:
         """Optuna objective: weighted composite loss vs OULAD targets.
