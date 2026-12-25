@@ -929,7 +929,7 @@ Save this CLI profile as `institution.json`, then run `python run_pipeline.py --
 }
 ```
 
-`--config` reads `persona_config`, `reference_statistics` and selected `simulation` fields (`n_students`, `seed`, `use_llm`, `llm_model`). Simulation values in the file override the corresponding CLI arguments. It does not load a full `PipelineConfig.to_dict()` export; use the Python API for institutional, grading, engine, carry-over or multi-semester configuration. The dashboard's own JSON import/export format is also separate.
+`--config` reads `persona_config`, `reference_statistics` and selected `simulation` fields (`n_students`, `seed`, `use_llm`, `llm_model`). A value given on the command line (`--n`, `--seed`, `--llm` or `--no-llm`, `--model`) overrides the file; the file overrides the built-in defaults (200 students, seed 42, no LLM, `gpt-4o-mini`). A `simulation.semester_weeks` key is not read: the run prints a warning that it has no effect, and the term length is set through `ODLEnvironment.total_weeks` in the Python API. It does not load a full `PipelineConfig.to_dict()` export; use the Python API for institutional, grading, engine, carry-over or multi-semester configuration. The dashboard's own JSON import/export format is also separate.
 
 The age row of the validation fails for this example: the generated ages start at 22, while the reference is a normal distribution with mean 32 and the default SD of 8. See [Low validation grade](#low-validation-grade).
 
