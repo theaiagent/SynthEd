@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_COST_THRESHOLD_USD: float = 1.0
 
-# Maps field name -> nested dataclass type for from_dict() reconstruction.
+# Block types for constructor validation and from_dict() reconstruction.
 _NESTED_FIELDS: dict[str, type] = {
     "persona_config": PersonaConfig,
     "environment": ODLEnvironment,
@@ -191,6 +191,10 @@ class PipelineConfig:
     cost_threshold: float = _DEFAULT_COST_THRESHOLD_USD
 
     def __post_init__(self) -> None:
+        for key, block in _NESTED_FIELDS.items():
+            value = getattr(self, key)
+            if not isinstance(value, block):
+                raise TypeError(f"{key} must be an instance of {block.__name__}, got {type(value).__name__}")
         if self.seed < 0:
             raise ValueError(f"seed must be >= 0, got {self.seed}")
         if self.n_semesters < 1:
