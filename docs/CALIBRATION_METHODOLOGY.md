@@ -168,7 +168,7 @@ The shared runner obtains these values from `simulation_summary`:
   `baulke._DECISION_RISK_MULTIPLIER` from 0.10 to 0.50, its Sobol range, changed the mean over
   retained students by +0.0145, +0.0158 and +0.0261 (mean +0.0188), and the mean of the last
   observed engagement over all students by -0.0025, -0.0017 and +0.0056 (mean +0.0005), with
-  1,000 students and one semester at seeds 42, 7 and 123. The Sobol indices for
+  1,000 students and one semester at seeds 42, 7 and 123 (revision `f433d50`). The Sobol indices for
   `mean_engagement` and the NSGA-II engagement constraint use the retained-student mean, so
   they include this selection effect.
 - `TraitCalibrator.run(study=...)` continues a study of an earlier `run()` with the same

@@ -33,7 +33,7 @@ All notable changes to SynthEd are documented here.
 
 ### Documentation
 - Correct statements in `docs/` that did not match the code ([#261](https://github.com/theaiagent/SynthEd/issues/261)): the default `TraitCalibrator` weights are 40% dropout, 40% GPA and 20% engagement; reports carry no letter grade and `pass_rate` is `null` when no check was assessed; the example messages for failed checks, a missing API key and the cost threshold are the ones the program prints; the peer step has its own engagement bounds; the project structure lists the missing files and says that `oulad/` is not part of the repository.
-- State two limits with measurements ([#261](https://github.com/theaiagent/SynthEd/issues/261)): `dropout_base_rate` raises one-semester dropout only slightly above about 0.9, because individual risk is capped at 0.90, and the mean final engagement used by Sobol analysis and NSGA-II covers retained students only, so it also moves when a parameter changes who drops out.
+- State two limits with measurements ([#261](https://github.com/theaiagent/SynthEd/issues/261)): increasing `dropout_base_rate` from 0.90 to 1.00 raises one-semester dropout only slightly under default settings, because individual risk is capped at 0.90, and the mean final engagement used by Sobol analysis and NSGA-II covers retained students only, so it also moves when a parameter changes who drops out.
 - The docstrings of `benchmarks/profiles.py` and `auto_bounds()` say that profile parameters are set by hand and that only `PersonaConfig` fields are clipped to its validation ranges. No behaviour changes.
 
 ## [2.0.0] - 2026-12-25

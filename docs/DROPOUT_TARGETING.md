@@ -45,7 +45,8 @@ In default populations of 5,000 students (seeds 42, 7 and 123) the cap binds for
 to a base rate of 0.61, for 1.5%, 1.4% and 1.2% of the students at 0.70, for 49% at 0.90
 at each seed and for 76%, 78% and 76% at 1.00. One-semester dropout with 500 students at
 the same seeds was 39.2%, 39.6% and 41.4% (mean 40.1%) at 0.90, and 40.4%, 43.2% and 41.4%
-(mean 41.7%) at 1.00, the largest value `PersonaConfig` accepts. With the other defaults
+(mean 41.7%) at 1.00, the largest value `PersonaConfig` accepts. These figures were
+measured at revision `f433d50`. With the other defaults
 unchanged, `dropout_base_rate` alone therefore cannot produce a much higher
 one-semester rate.
 
