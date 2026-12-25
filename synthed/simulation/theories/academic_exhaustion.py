@@ -13,6 +13,13 @@ if TYPE_CHECKING:
     from ...agents.persona import StudentPersona
     from .protocol import TheoryContext
 
+# Fixed model choices, kept outside the theory attributes scanned by auto_bounds().
+_EMPLOYMENT_STRESS_MULTIPLIER = 1.5  # Preserve the former full-time load at 40 of 60 hours.
+_FAMILY_STRESS_MULTIPLIER = 0.6
+_POSITIVE_EVENT_RECOVERY = 0.02
+_CAPACITY_DECAY_THRESHOLD = 0.60
+_CAPACITY_REGEN_THRESHOLD = 0.30
+
 
 @dataclass
 class ExhaustionState:
@@ -92,10 +99,13 @@ class GonzalezExhaustion:
         accumulation += active_assignments * effective_alw
 
         # 2. Environmental stressors (Bean & Metzner overlap)
-        # Scale by 1.5 to compensate for 40h→60h mapping (40/60 ≈ 0.67, 1/0.67 ≈ 1.5)
-        accumulation += student.employment_intensity * self._STRESSOR_WEIGHT * 1.5
-        # frl=1.0 matches old has_family=True exactly; lower frl values = proportionally less burden
-        accumulation += student.family_responsibility_level * self._STRESSOR_WEIGHT * 0.6
+        accumulation += (
+            student.employment_intensity * self._STRESSOR_WEIGHT * _EMPLOYMENT_STRESS_MULTIPLIER
+        )
+        # Full family responsibility retains the former has_family=True burden.
+        accumulation += (
+            student.family_responsibility_level * self._STRESSOR_WEIGHT * _FAMILY_STRESS_MULTIPLIER
+        )
         accumulation += student.financial_stress * self._STRESSOR_WEIGHT
 
         # 3. Low self-regulation amplifies exhaustion
@@ -111,18 +121,18 @@ class GonzalezExhaustion:
 
         # Positive events grant a bonus recovery burst
         if context.get("positive_event"):
-            recovery += 0.02
+            recovery += _POSITIVE_EVENT_RECOVERY
 
         # ── Net change ──
         delta = accumulation - recovery
         ex.exhaustion_level = float(np.clip(ex.exhaustion_level + delta, 0.0, 1.0))
 
         # ── Recovery-capacity degradation / regeneration ──
-        if ex.exhaustion_level > 0.60:
+        if ex.exhaustion_level > _CAPACITY_DECAY_THRESHOLD:
             ex.recovery_capacity = float(
                 np.clip(ex.recovery_capacity - self._RECOVERY_CAP_DECAY, 0.1, 1.0)
             )
-        elif ex.exhaustion_level < 0.30:
+        elif ex.exhaustion_level < _CAPACITY_REGEN_THRESHOLD:
             ex.recovery_capacity = float(
                 np.clip(ex.recovery_capacity + self._RECOVERY_CAP_REGEN, 0.1, 1.0)
             )

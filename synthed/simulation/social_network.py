@@ -15,6 +15,9 @@ from dataclasses import dataclass
 from math import ulp
 from typing import Any
 
+_PEER_PULL_FACTOR = 0.1
+_DROPOUT_CONTAGION_PENALTY = 0.02
+
 
 @dataclass(frozen=True)
 class PeerLink:
@@ -154,8 +157,7 @@ class SocialNetwork:
         if own_state is None:
             return 0.0
         own_val = getattr(own_state, attribute, 0.5)
-        # 10% pull toward weighted peer mean
-        return (peer_mean - own_val) * 0.1
+        return (peer_mean - own_val) * _PEER_PULL_FACTOR
 
     def dropout_contagion(
         self, student_id: str, states: dict[str, Any],
@@ -178,7 +180,7 @@ class SocialNetwork:
             return 0.0
 
         proportion = dropout_neighbors / len(neighbors)
-        return proportion * 0.02
+        return proportion * _DROPOUT_CONTAGION_PENALTY
 
     def network_statistics(self, states: dict[str, Any]) -> dict[str, Any]:
         """
