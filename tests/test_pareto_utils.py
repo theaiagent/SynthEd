@@ -81,9 +81,36 @@ class TestFindKneePoint:
         sol = _sol(0.1, 0.2)
         assert find_knee_point((sol,)) is sol
 
-    def test_two_solutions_returns_first(self):
+    @pytest.mark.parametrize("errors", [(float("nan"), 0), (0, float("inf"))])
+    def test_non_finite_error_cannot_silently_drop_a_candidate(self, errors):
+        with pytest.raises(ValueError, match="finite"):
+            find_knee_point((_sol(0.1, 0.2), _sol(*errors)))
+
+    def test_two_solutions_prefer_lower_dropout_error_in_either_order(self):
         s1, s2 = _sol(0.1, 0.5), _sol(0.5, 0.1)
         assert find_knee_point((s1, s2)) is s1
+        assert find_knee_point((s2, s1)) is s1
+
+    def test_point_bulging_away_from_ideal_loses_to_endpoints(self):
+        a, b, c = _sol(0, 1), _sol(0.9, 0.9), _sol(1, 0)
+        assert find_knee_point((a, b, c)) is a
+
+    def test_only_non_dominated_candidate_wins(self):
+        a, b, c = _sol(0.001, 0.001), _sol(0.020, 0.050), _sol(0.030, 0.002)
+        assert find_knee_point((a, b, c)) is a
+
+    def test_normalized_signed_distance_favors_ideal_side(self):
+        # In normalized coordinates (0.125, 0.75) gains less on the ideal
+        # side than (0.875, 0.625) loses on the far side.
+        knee = _sol(0.125, 3.0)
+        front = (_sol(1, 0), _sol(0.875, 2.5), knee, _sol(0, 4))
+        assert find_knee_point(front) is knee
+
+    def test_equal_objectives_keep_first_candidate(self):
+        a = _sol(0.2, 0.2, params={"x": 1.0})
+        b = _sol(0.2, 0.2, params={"x": 2.0})
+        assert find_knee_point((a, b)) is a
+        assert find_knee_point((b, a, a, _sol(0.2, 0.3))) is b
 
     def test_three_solutions_finds_elbow(self):
         s1 = _sol(0.0, 1.0)

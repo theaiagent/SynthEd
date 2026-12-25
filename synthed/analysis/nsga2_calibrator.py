@@ -11,7 +11,9 @@ import optuna
 from optuna.samplers import NSGAIISampler
 
 from ._sim_runner import UndefinedMetricError, require_metrics, run_simulation_with_overrides
-from .pareto_utils import ParetoSolution, ParetoResult, find_knee_point, compute_hypervolume
+from .pareto_utils import (
+    ParetoSolution, ParetoResult, find_knee_point, compute_hypervolume, pareto_front_and_knee,
+)
 from .sobol_sensitivity import (
     SobolAnalyzer,
     SobolParameter,
@@ -477,7 +479,8 @@ class NSGAIICalibrator:
 
         Produces cleaner objective values by averaging over multiple seeds
         with a larger population, reducing Monte Carlo noise in knee-point
-        selection.
+        selection. Only non-dominated solutions under the new errors remain
+        on the returned front. All simulations count towards n_evaluations.
 
         Raises:
             UndefinedMetricError: If a run has no mean GPA or no mean
@@ -530,8 +533,7 @@ class NSGAIICalibrator:
                 achieved_engagement=mean_e,
             ))
 
-        cleaned_front = tuple(cleaned)
-        knee = find_knee_point(cleaned_front)
+        cleaned_front, knee = pareto_front_and_knee(tuple(cleaned))
         logger.info(
             "Re-evaluation complete: %d solutions, knee dropout_err=%.4f gpa_err=%.4f",
             len(cleaned_front), knee.dropout_error, knee.gpa_error,

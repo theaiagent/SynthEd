@@ -639,7 +639,7 @@ To vary other parameters, pass a non-empty selection as `parameters`. Only `para
 
 #### 2. NSGA-II Multi-Objective Calibration
 
-Explores the Pareto front for the dropout and GPA objectives jointly, rather than collapsing them into a single weighted loss. The knee-point is the point selected by the [implemented rule](CALIBRATION_METHODOLOGY.md#strengthening-re-evaluation-and-replication), not a proven optimum.
+NSGA-II explores dropout and GPA errors jointly. The [knee-point rule](CALIBRATION_METHODOLOGY.md#strengthening-re-evaluation-and-replication) selects the non-dominated solution with the largest signed distance toward the ideal corner after scaling both errors. Ties favor lower dropout error, then input order. Full CLI runs recompute the front and knee after averaging across seeds.
 
 ```python
 from synthed.analysis.nsga2_calibrator import NSGAIICalibrator

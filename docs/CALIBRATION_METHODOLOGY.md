@@ -266,19 +266,24 @@ it cannot establish 59,200 as a required budget or 62,000 as sufficient.
 ### Strengthening: Re-evaluation and Replication
 
 **Re-evaluation (N=2,000):** Full mode evaluates each in-memory Pareto candidate at
-seeds (42, 123, 456), averages outputs and reselects a knee. Quick mode skips it.
-This can reduce sampling variation but cannot eliminate it. The method does not
-re-filter feasibility or recompute nondominance after averaging.
+seeds (42, 123, 456), averages outputs and recomputes both absolute errors.
+It removes dominated candidates from the returned front before selecting a new
+knee. All evaluations still count. Feasibility constraints apply during the
+search and are not checked again here. Averaging can reduce sampling variation
+but cannot eliminate it. Quick mode skips re-evaluation.
 
-`find_knee_point()` normalizes both axes and selects the point farthest from the
-line between endpoints. With one or two points it returns the first; degenerate
-endpoints also have a fallback. The selected point is not a statistical optimum
-certificate.
+`find_knee_point()` first excludes a candidate if another has no larger error
+on either objective and a smaller error on at least one. Equal error pairs
+remain eligible. Each error is scaled to [0, 1] across the remaining front.
+For normalized dropout and GPA errors (x, y), the signed distance from the
+line joining the extremes toward the ideal corner (0, 0) is
+`(1 - x - y) / sqrt(2)`. The largest signed distance wins. Both extremes
+score zero, so a point on the far side of the line cannot win.
 
-The distance is unsigned, so a point on the far side of the line, away from the
-ideal corner, can be chosen. With three points the result is the middle one by
-dropout error unless it lies on the line. After re-evaluation nondominance is not
-recomputed, so the chosen point can be dominated by another one.
+A sole survivor wins directly. With two distinct survivors, or any tie in
+distance, the smaller dropout error wins. For identical error pairs, input
+order breaks the tie. This geometric rule does not establish statistical
+optimality.
 
 **Replicated calibration:** The full NSGA-II uses seeds 42 and 2024. The
 `compare_knee_points < 0.1` rule is informational, not a release gate or a
@@ -488,7 +493,7 @@ and `error`.
 |------------|----------------------------------------|
 | HV trace | `hv_history`; both archived seeds contain 310 entries |
 | Sobol S1/ST, confidence intervals, sample matrix | Computed in memory; not saved by the CLI |
-| Full Pareto scatter / front overlay | Front exists in memory; JSON saves only its size and knee |
+| Full Pareto scatter / front overlay | JSON saves the original front size and the selected knee, which in full mode comes from the re-evaluated front |
 | Seed stability boxplot | Individual evaluation observations are not saved; only means and SDs |
 | Knee parameter comparison | Can be computed from the two saved parameter dictionaries |
 | Complete validation scorecard / correlations | Evaluated inside the runner, not retained in these NSGA-II summaries |

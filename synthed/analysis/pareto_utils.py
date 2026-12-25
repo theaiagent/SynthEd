@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 
 import numpy as np
 
@@ -38,38 +39,47 @@ class ParetoResult:
 
 
 def find_knee_point(front: tuple[ParetoSolution, ...]) -> ParetoSolution:
-    """Geometric knee-point on 2D Pareto front.
+    """Return the non-dominated solution farthest toward the ideal corner.
 
-    Sorts by dropout_error first (Optuna best_trials are unordered).
-    Uses scalar cross product to avoid np.cross deprecation in NumPy 2.x.
+    Ties, including two-point fronts, favor the smaller dropout error.
+    For identical errors the first input solution wins.
     """
+    return pareto_front_and_knee(front)[1]
+
+
+def pareto_front_and_knee(
+    front: tuple[ParetoSolution, ...],
+) -> tuple[tuple[ParetoSolution, ...], ParetoSolution]:
+    """Filter dominated candidates before normalizing either objective."""
     if not front:
         raise ValueError("find_knee_point requires at least one solution")
-    if len(front) <= 2:
-        return front[0]
+    if any(not isfinite(s.dropout_error) or not isfinite(s.gpa_error) for s in front):
+        raise ValueError("Pareto objective errors must be finite")
 
-    points = np.array([(s.dropout_error, s.gpa_error) for s in front])
-    order = np.argsort(points[:, 0])
-    sorted_front = tuple(front[int(i)] for i in order)
-    sorted_points = points[order]
+    # At increasing dropout error only a strictly better GPA error survives.
+    # Equal objective pairs do not dominate each other, even for distinct params.
+    kept: list[ParetoSolution] = []
+    for solution in sorted(front, key=lambda s: (s.dropout_error, s.gpa_error)):
+        if kept:
+            best = kept[-1]
+            if solution.gpa_error > best.gpa_error or (
+                solution.gpa_error == best.gpa_error and solution.dropout_error > best.dropout_error
+            ):
+                continue
+        kept.append(solution)
 
-    mins = sorted_points.min(axis=0)
-    maxs = sorted_points.max(axis=0)
-    ranges = maxs - mins
-    ranges[ranges == 0] = 1.0
-    normalized = (sorted_points - mins) / ranges
+    left, right = kept[0], kept[-1]
+    if len(kept) <= 2 or left.dropout_error == right.dropout_error:
+        return tuple(kept), left
 
-    p1, p2 = normalized[0], normalized[-1]
-    line_vec = p2 - p1
-    line_len = np.linalg.norm(line_vec)
-    if line_len == 0:
-        return sorted_front[0]
+    # Normalization maps the extremes to (0, 1) and (1, 0). Maximizing signed
+    # distance (1 - x - y) / sqrt(2) toward (0, 0) minimizes x + y.
+    def normalized_error_sum(solution: ParetoSolution) -> float:
+        x = (solution.dropout_error - left.dropout_error) / (right.dropout_error - left.dropout_error)
+        y = (solution.gpa_error - right.gpa_error) / (left.gpa_error - right.gpa_error)
+        return x + y
 
-    diffs = p1 - normalized
-    distances = np.abs(
-        line_vec[0] * diffs[:, 1] - line_vec[1] * diffs[:, 0]
-    ) / line_len
-    return sorted_front[int(np.argmax(distances))]
+    return tuple(kept), min(kept, key=normalized_error_sum)
 
 
 def compute_hypervolume(
