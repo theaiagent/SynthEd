@@ -47,6 +47,108 @@ class TestSocialNetwork:
         assert removed == 1
         assert net.get_degree("a") == 0
 
+    @pytest.mark.parametrize(("link_type", "strength", "decays_to_minimum"), [
+        ("live_session", 0.03, 1),
+        ("forum", 0.05, 2),
+        ("live_session", 0.09, 4),
+        ("forum", 0.99, 49),
+    ])
+    def test_decay_keeps_links_at_the_minimum(self, link_type, strength, decays_to_minimum):
+        net = SocialNetwork()
+        net.add_link("a", "b", strength=strength, link_type=link_type)
+        for _ in range(decays_to_minimum):
+            assert net.decay_links() == 0
+        link = net.get_link("a", "b")
+        assert link.strength == 0.01
+        assert link.link_types == {link_type}
+        assert net.decay_links() == 1
+        assert net.get_link("a", "b") is None
+
+    def test_decay_distinguishes_a_custom_minimum_from_nearby_values(self):
+        net = SocialNetwork()
+        net.add_link("a", "below", strength=0.299999999999)
+        net.add_link("a", "at", strength=0.3)
+        net.add_link("a", "above", strength=0.300000000001)
+        assert net.decay_links(decay_rate=0.2, min_strength=0.1) == 1
+        assert net.get_link("a", "below") is None
+        assert net.get_link("a", "at").strength == 0.1
+        assert net.get_link("a", "above").strength > 0.1
+
+    def test_decay_respects_tiny_custom_thresholds(self):
+        net = SocialNetwork()
+        net.add_link("a", "gone", strength=1e-20)
+        net.add_link("a", "zero", strength=2e-20)
+        net.add_link("a", "weak", strength=2.5e-20)
+        net.add_link("a", "at", strength=3e-20)
+        assert net.decay_links(decay_rate=2e-20, min_strength=1e-20) == 3
+        assert net.get_neighbors("a") == ["at"]
+        assert net.get_link("a", "at").strength == 1e-20
+
+    def test_decay_distinguishes_a_tiny_minimum_from_a_positive_shortfall(self):
+        net = SocialNetwork()
+        net.add_link("a", "below", strength=0.020000000000003)
+        net.add_link("a", "at", strength=0.02000000000001)
+        assert net.decay_links(decay_rate=0.02, min_strength=1e-14) == 1
+        assert net.get_link("a", "below") is None
+        assert net.get_link("a", "at").strength == 1e-14
+
+    def test_decay_recognises_a_tie_after_strengthening(self):
+        net = SocialNetwork()
+        net.add_link("a", "b", strength=0.09)
+        net.add_link("a", "b", strength=0.2)
+        assert net.decay_links(decay_rate=0.2, min_strength=0.09) == 0
+        assert net.get_link("a", "b").strength == 0.09
+
+    @pytest.mark.parametrize(("strength", "rate", "minimum"), [
+        (0.020000000001, 0.02, 1e-12),
+        (0.80000001, 0.8, 1e-8),
+    ])
+    def test_decay_recognises_a_small_remainder_at_the_minimum(self, strength, rate, minimum):
+        net = SocialNetwork()
+        net.add_link("a", "b", strength=strength)
+        assert net.decay_links(decay_rate=rate, min_strength=minimum) == 0
+        assert net.get_link("a", "b").strength == minimum
+
+    def test_decay_does_not_lift_nonpositive_remainders_to_a_tiny_minimum(self):
+        net = SocialNetwork()
+        net.add_link("a", "zero", strength=0.02)
+        net.add_link("a", "negative", strength=0.019999999999999997)
+        assert net.decay_links(decay_rate=0.02, min_strength=1e-18) == 2
+
+    def test_small_decay_still_removes_a_link_crossing_below_the_minimum(self):
+        net = SocialNetwork()
+        net.add_link("a", "b", strength=0.0100000000006)
+        assert net.decay_links(decay_rate=1e-12, min_strength=0.01) == 1
+
+    @pytest.mark.parametrize("rate", [1e-12, 1e-20])
+    def test_slow_decay_still_removes_a_link_at_the_minimum(self, rate):
+        net = SocialNetwork()
+        net.add_link("a", "b", strength=0.01)
+        assert net.decay_links(decay_rate=0.0) == 0
+        assert net.decay_links(decay_rate=rate) == 1
+
+    def test_small_decay_does_not_erase_a_full_step(self):
+        net = SocialNetwork()
+        net.add_link("a", "b", strength=0.010000000002)
+        assert net.decay_links(decay_rate=1e-12) == 0
+        assert net.get_link("a", "b").strength > 0.01
+        assert net.decay_links(decay_rate=1e-12) == 0
+        assert net.get_link("a", "b").strength == 0.01
+
+    def test_zero_minimum_keeps_a_link_that_decays_to_zero(self):
+        net = SocialNetwork()
+        net.add_link("a", "b", strength=0.3)
+        for _ in range(3):
+            assert net.decay_links(decay_rate=0.1, min_strength=0.0) == 0
+        assert net.get_link("a", "b").strength == 0.0
+        assert net.decay_links(decay_rate=0.1, min_strength=0.0) == 1
+
+    def test_nonboundary_strength_uses_ordinary_subtraction(self):
+        net = SocialNetwork()
+        net.add_link("a", "b", strength=0.05)
+        net.decay_links()
+        assert net.get_link("a", "b").strength == 0.05 - 0.02
+
     def test_network_statistics_keys(self):
         net = SocialNetwork()
         net.add_link("a", "b", strength=0.5)

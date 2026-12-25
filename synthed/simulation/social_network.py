@@ -12,6 +12,7 @@ constants below are SynthEd's own:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import ulp
 from typing import Any
 
 
@@ -36,6 +37,8 @@ class SocialNetwork:
     """
 
     _MAX_DEGREE: int = 25  # hard cap on unique neighbors per node
+    # Numerical allowance used to size the effect in #229, at unit strength.
+    _DECAY_REL_TOL: float = 1e-12
 
     def __init__(self) -> None:
         self._link_count: int = 0
@@ -75,16 +78,25 @@ class SocialNetwork:
 
     def decay_links(self, decay_rate: float = 0.02, min_strength: float = 0.01) -> int:
         """
-        Decay all link strengths by decay_rate. Remove links below min_strength.
+        Decay all link strengths by decay_rate. Keep links at min_strength.
         Returns count of removed links.
         """
+        # Scale accumulated roundoff to the target. For a zero target the
+        # final subtraction is between two values close to the decay amount.
+        tolerance = self._DECAY_REL_TOL * (min_strength or decay_rate)
         removed = 0
         for source_id in list(self._adjacency.keys()):
             neighbors = self._adjacency[source_id]
             to_remove = []
             for target_id, link in neighbors.items():
                 new_strength = link.strength - decay_rate
-                if new_strength < min_strength:
+                if link.strength > min_strength and decay_rate > 0 and (new_strength > 0 or min_strength == 0):
+                    # Cancellation can cost one representable step of the input
+                    # even when the minimum is tiny. Keep decay steps distinct.
+                    roundoff = min(max(tolerance, ulp(link.strength)), decay_rate / 2)
+                    if abs(new_strength - min_strength) <= roundoff:
+                        new_strength = min_strength
+                if new_strength < min_strength or (link.strength == min_strength and decay_rate > 0):
                     to_remove.append(target_id)
                     removed += 1
                 else:

@@ -130,6 +130,10 @@ versions, resolved default settings and generating-source hashes. The Git revisi
 and the hashes identify the Python files used. Each four-semester run supplies its earlier prefixes;
 regression tests compare those prefixes with standalone shorter runs.
 
+The curves and holdout results predate the [peer link decay correction](https://github.com/theaiagent/SynthEd/issues/229).
+It can change dropout even in a single semester. The lookup table awaits
+[remeasurement](https://github.com/theaiagent/SynthEd/issues/142).
+
 These curves were re-measured after the Community of Inquiry changes of the
 engagement term, of the semester break and of the weekly decay, and after `base_dropout_risk` was held at
 its first-semester value (Python 3.14.6, numpy 2.5.5, scipy 1.18.1). The recorded
