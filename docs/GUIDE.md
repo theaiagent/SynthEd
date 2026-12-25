@@ -171,6 +171,8 @@ with open("config.json", "w") as f:
 
 Legacy keyword arguments still work but emit a `DeprecationWarning`. Migrate by wrapping kwargs in `PipelineConfig(...)`.
 
+When you supply `persona_config`, `environment`, `institutional_config`, `grading_config`, `engine_config` or `reference_stats` directly to `PipelineConfig(...)`, use an instance of the corresponding class, for example `grading_config=GradingConfig(grade_floor=0.4)`. A wrong type, including a dictionary or `None`, raises `TypeError` naming the field. Omit a field to use its default.
+
 With `output_dir=None` a run writes no file and creates no directory: `run()` returns the same report, with an empty `exported_files` and without `report_path`.
 
 Reload a saved configuration through the same API. `PipelineConfig.from_dict()` restores integer event-week keys and reconstructs custom carry-over settings automatically:
@@ -184,7 +186,7 @@ with open("config.json", encoding="utf-8") as f:
 config = PipelineConfig.from_dict(data)
 ```
 
-Each nested block (`persona_config`, `environment`, `institutional_config`, `grading_config`, `engine_config`, `reference_stats`) must be a mapping or an object of its class, and `carry_over_config` a mapping, a `SemesterCarryOverConfig` or `null`; a list, string or number in their place raises `TypeError` naming the key. Event calendars accept positive integer keys and canonical decimal strings such as `"7"`; booleans, zero, negative weeks, `"07"`, `"7.0"` and normalization collisions are rejected. Positive weeks beyond the current horizon remain valid, and input dictionaries are not modified. This serialization format differs from the CLI's `--config` profile format described under [Customization](#custom-institution-profile-json).
+`from_dict()` also accepts a mapping for each of the six blocks. It accepts a mapping, a `SemesterCarryOverConfig` or `null` for `carry_over_config`. A list, string or number in place of a block raises `TypeError` naming the key. Event calendars accept positive integer keys and canonical decimal strings such as `"7"`. Booleans, zero, negative weeks, `"07"`, `"7.0"` and normalization collisions are rejected. Positive weeks beyond the current horizon remain valid, and input dictionaries are not modified. This serialization format differs from the CLI's `--config` profile format described under [Customization](#custom-institution-profile-json).
 
 Entries in `scheduled_events` are descriptive labels: they fill the week context's `event` key, which no model component reads, so changing them does not change results. Assignment and exam timing comes from the course definitions. `positive_events` entries do affect students: any non-empty entry slightly raises that week's recovery from academic exhaustion, and entries with a known event name also change engagement, social integration, cost-benefit or teaching presence. The withdrawal-deadline trigger of the Baulke process is computed as `int(total_weeks * 0.70)` (week 9 of 14) and does not follow the `registration_withdrawal_deadline` label, which is in week 10 of the default calendar.
 

@@ -291,8 +291,29 @@ class TestPipelineConfigEquality:
         assert PipelineConfig(seed=1) != PipelineConfig(seed=2)
 
 
+_REQUIRED_BLOCKS = (
+    "persona_config", "environment", "institutional_config", "grading_config",
+    "engine_config", "reference_stats",
+)
+
+
 class TestNestedBlockTypes:
-    """A saved configuration holds a mapping for every nested block."""
+    """Only from_dict() converts mappings to nested configuration objects."""
+
+    @pytest.mark.parametrize("key", _REQUIRED_BLOCKS)
+    @pytest.mark.parametrize("value", [[1], "x", 3, None, {}])
+    def test_constructor_rejects_wrong_block_type_by_name(self, key, value):
+        from synthed.pipeline_config import PipelineConfig
+
+        with pytest.raises(TypeError, match=key):
+            PipelineConfig(**{key: value})
+
+    def test_constructor_checks_block_class_before_oulad_export_settings(self):
+        from synthed.pipeline_config import PipelineConfig
+        from synthed.simulation.grading import GradingConfig
+
+        with pytest.raises(TypeError, match="environment"):
+            PipelineConfig(environment=GradingConfig(), export_oulad=True)
 
     @pytest.mark.parametrize("key", [
         "persona_config", "environment", "institutional_config", "grading_config",
@@ -305,10 +326,7 @@ class TestNestedBlockTypes:
         with pytest.raises(TypeError, match=key):
             PipelineConfig.from_dict({key: value})
 
-    @pytest.mark.parametrize("key", [
-        "persona_config", "environment", "institutional_config", "grading_config",
-        "engine_config", "reference_stats",
-    ])
+    @pytest.mark.parametrize("key", _REQUIRED_BLOCKS)
     def test_missing_block_is_rejected_by_name(self, key):
         from synthed.pipeline_config import PipelineConfig
 

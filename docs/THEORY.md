@@ -239,7 +239,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2962 pytest tests across 93 files
+├── tests/                       # 2993 pytest tests across 93 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -312,7 +312,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2962 pytest tests across 93 files:
+2993 pytest tests across 93 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -384,7 +384,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_parameter_space_reads.py` | 11 | Every constant offered for sensitivity analysis is read by the simulation |
 | `test_pareto_utils.py` | 20 | Pareto dominance, front extraction, utilities |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
-| `test_pipeline_config.py` | 98 | PipelineConfig frozen dataclass |
+| `test_pipeline_config.py` | 129 | PipelineConfig frozen dataclass |
 | `test_pipeline_integration.py` | 70 | SynthEdPipeline |
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
