@@ -194,7 +194,7 @@ Entries in `scheduled_events` are descriptive labels: they fill the week context
 
 - With fewer than 14 weeks no final lies inside the run, so in the `"mixed"` and `"exam_only"` modes the course outcomes of students who do not withdraw stay empty (`final_not_offered`) and the OULAD export stops with a `ValueError`.
 - With more than 14 weeks the additional weeks contain no assignment or exam.
-- With 7 weeks or fewer at most three of the four default positive events remain, because the orientation event shares week 1 with the next event and is replaced by it.
+- The default positive events are orientation in week 1, then financial aid, a semester break and a peer study group at 25%, 50% and 75% of the term (rounded down to whole weeks). Each event must follow the previous one by at least a week. For example, a seven-week term places them in weeks 1, 2, 3 and 5. Terms shorter than four weeks take the first events in order, one per week. A custom `positive_events` calendar keeps the weeks you supply.
 
 If you change `total_weeks`, supply `courses` whose weeks fit the term. `ODLEnvironment` raises `ValueError` when it is built, also by `PipelineConfig.from_dict()`, if:
 

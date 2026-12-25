@@ -201,17 +201,26 @@ class ODLEnvironment:
         }
 
     def _default_positive_events(self) -> dict[int, str]:
-        """Positive events scaled to semester length.
+        """Keep one event per week, in order, for as many events as fit.
 
-        For 7 weeks or fewer, orientation shares week 1 with the next event and is lost.
+        If a scaled week is taken, shift the later event to the next free week.
         """
         w = self.total_weeks
-        return {
-            1: "orientation_welcome",
-            max(1, int(w * 0.25)): "financial_aid_disbursement",
-            max(1, int(w * 0.50)): "semester_break",
-            max(1, int(w * 0.75)): "peer_study_group",
-        }
+        events = (
+            (1, "orientation_welcome"),
+            (int(w * 0.25), "financial_aid_disbursement"),
+            (int(w * 0.50), "semester_break"),
+            (int(w * 0.75), "peer_study_group"),
+        )
+        calendar = {}
+        previous = 0
+        for week, event in events:
+            week = max(week, previous + 1)
+            if week > w:
+                break
+            calendar[week] = event
+            previous = week
+        return calendar
 
     def get_week_context(self, week: int) -> dict:
         """Get the environmental context for a given week."""
