@@ -65,6 +65,27 @@ class TestCalibrationMap:
         assert 0.35 <= result.estimated_dropout_base_rate <= 0.55
         assert result.confidence == "high"
 
+    @pytest.mark.parametrize("horizon", [1, 2, 3, 4])
+    def test_risk_floor_segment_has_low_coverage_only_between_measurements(self, horizon):
+        cal = CalibrationMap()
+        grid = {p.dropout_base_rate: p.observed_dropout_rate for p in CALIBRATION_DATA
+                if p.n_semesters == horizon}
+        result = cal.estimate_from_range((grid[0.010], grid[0.025]), horizon)
+        assert result.confidence == "low"
+        assert result.mapping_status == "risk_floor_interpolation"
+        assert not result.clamped
+        assert result.estimated_dropout_base_rate == pytest.approx((0.010 + 0.025) / 2)
+        assert result.candidate_base_rates == (result.estimated_dropout_base_rate,)
+
+        for base_rate in (0.010, 0.025):
+            measured = cal.estimate(grid[base_rate], horizon)
+            assert measured.mapping_status == "measured"
+            assert measured.confidence == "high"
+
+        adjacent = cal.estimate_from_range((grid[0.025], grid[0.050]), horizon)
+        assert adjacent.mapping_status == "interpolated"
+        assert adjacent.confidence == "high"
+
     def test_estimate_monotonic(self):
         """Higher target dropout should produce higher estimated base_rate."""
         low = self.cal.estimate(0.30, n_semesters=1)

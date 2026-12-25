@@ -29,7 +29,7 @@ class CalibrationEstimate:
     estimated_dropout_base_rate: float
     validation_dropout_rate: float  # midpoint of target range
     validation_tolerance: float     # half-width of target range
-    confidence: str                 # legacy coverage label; low on clamping/ambiguity
+    confidence: str                 # coverage of the estimate by the measurements
     n_semesters: int
     source_data_points: int
     observed_dropout_range: tuple[float, float] | None = None
@@ -115,6 +115,10 @@ CALIBRATION_DATA: tuple[CalibrationPoint, ...] = (
 _MIN_BASE_RATE = 0.01  # PersonaConfig's validated lower bound
 _MAX_BASE_RATE = 1.0  # PersonaConfig's validated upper bound
 
+# Grid points bracketing the region where all individual risks can be on
+# the 0.02 floor. The actual end of the plateau depends on the cohort.
+_RISK_FLOOR_SEGMENT = (0.010, 0.025)
+
 
 class CalibrationMap:
     """Maps target dropout rates to simulation parameters.
@@ -182,9 +186,15 @@ class CalibrationMap:
             mapping_status = "clamped"
         else:
             estimated_rate = min(candidates)
-            mapping_status = ("multiple_matches" if len(candidates) > 1
-                              else "measured" if exact_match else "interpolated")
-        confidence = "low" if clamped or len(candidates) > 1 else "high"
+            if len(candidates) > 1:
+                mapping_status = "multiple_matches"
+            elif exact_match:
+                mapping_status = "measured"
+            elif _RISK_FLOOR_SEGMENT[0] < estimated_rate < _RISK_FLOOR_SEGMENT[1]:
+                mapping_status = "risk_floor_interpolation"
+            else:
+                mapping_status = "interpolated"
+        confidence = "high" if mapping_status in ("measured", "interpolated") else "low"
 
         if clamped:
             logger.warning(

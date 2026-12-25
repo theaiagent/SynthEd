@@ -38,11 +38,15 @@ does not make every target attainable.
 With the default population, every persona is on that floor for base rates below
 about 0.014 (the exact value depends on the cohort), so the parameter has no effect
 there. The map still interpolates linearly between the measured points 0.010 and
-0.025. Targets mapped into this segment therefore tend to come out below the
-requested midpoint, although they are reported as `interpolated` with high coverage.
-Example: the target (0.25, 0.35) over four semesters maps to a base rate of 0.0176.
-With 500 students it gave 0.274, 0.228 and 0.270 at seeds 42, 7 and 123 (mean 0.257)
-against the midpoint 0.300; one of the three runs lies below the requested range.
+0.025. When a unique interpolation falls strictly inside this interval, the map
+reports `mapping_status=risk_floor_interpolation`, `confidence=low` and
+`clamped=false`. Exact measurements keep their usual status. This flag uses the
+grid interval because there is no single cutoff for every cohort. Actual dropout
+can fall below the requested midpoint.
+For example, the target (0.25, 0.35) over four semesters maps to a base rate of 0.0176.
+With 500 students at revision `aec5f04`, dropout was 0.234, 0.262 and 0.296
+at seeds 42, 7 and 123 (mean 0.264) against the midpoint 0.300. One of the
+three runs fell below the requested range.
 Part of the difference is variation between seeds and the seeds used for the curve.
 
 The individual risk is also capped at 0.90, so the parameter saturates at the upper end.
