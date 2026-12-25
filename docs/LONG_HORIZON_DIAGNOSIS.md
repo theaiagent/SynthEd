@@ -9,7 +9,7 @@ The measurements behind the shipped lookup are in
 comparisons are retained separately below.
 
 The validation counts and grades in these archived measurements are preserved
-as recorded. Current reports use assessed checks as the grade denominator and
+as recorded. Current reports count over assessed checks, carry no letter grade and
 emit two visible unassessed backstory rows when text is absent, bringing the
 default total to 24 with temporal assessment. Pipeline validation also forwards
 the course outcomes for configured pass/distinction checks. The archived
@@ -218,7 +218,7 @@ these counts are diagnostic information, not external validity scores.
    new seeds and, when available, a held-out institutional cohort. Report all
    risk sets, failed checks and undefined statistics. Check exact reproducibility,
    persona immutability and shorter-run/prefix equivalence. Do not accept a model
-   solely because total dropout or its validation letter grade improved.
+   solely because total dropout or its count of passed checks improved.
 5. **Publish any behavior change separately.** Explain each changed mechanism,
    its evidence and compatibility impact. Re-measure targeting curves and their
    holdout checks after model changes, update documentation, then obtain Python,

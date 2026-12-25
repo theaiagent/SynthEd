@@ -675,7 +675,7 @@ These utilities are **not** invoked by `run_calibration.py`. Use them standalone
 
 #### TraitCalibrator — single-objective Bayesian optimization
 
-Weighted composite loss (default: 50% dropout + 30% GPA + 20% engagement) minimized by Optuna TPE. Use this when you want a quick single-solution fit and do not need the Pareto-front trade-off view.
+Weighted composite loss (default: 40% dropout + 40% GPA + 20% engagement) minimized by Optuna TPE. Use this when you want a quick single-solution fit and do not need the Pareto-front trade-off view.
 
 ```python
 from synthed.analysis.trait_calibrator import TraitCalibrator, select_top_parameters
@@ -988,7 +988,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 ))
 ```
 
-`EngineConfig` raises `ValueError` for a value that is not a finite number and for a negative value of any constant except `_MISSED_IMPACT`. `_EXAM_TAKE_HIGH_ENG_PROB`, `_LIVE_EMPLOYED_PENALTY` and `_NETWORK_DECAY_RATE` must not exceed 1, `_MISSED_STREAK_CAP` must be a positive integer and `_GPA_SCALE` must be 4.0, the scale of `prior_gpa`. It also checks the order of three pairs of constants, the sums of the assignment-quality and exam-quality weights and the upper limit of 1 for the sum of the submission weights. Other large values are accepted. `_ENGAGEMENT_CLIP_LO` and `_ENGAGEMENT_CLIP_HI` bound the individual weekly engagement update only: the peer step that follows uses fixed bounds of 0.01 and 0.99, so recorded engagement can lie outside a narrower range set here. The same two constants are also applied to Community of Inquiry social presence after the peer step.
+`EngineConfig` raises `ValueError` for a value that is not a finite number and for a negative value of any constant except `_MISSED_IMPACT`. `_EXAM_TAKE_HIGH_ENG_PROB`, `_LIVE_EMPLOYED_PENALTY` and `_NETWORK_DECAY_RATE` must not exceed 1, `_MISSED_STREAK_CAP` must be a positive integer and `_GPA_SCALE` must be 4.0, the scale of `prior_gpa`. It also checks the order of three pairs of constants, the sums of the assignment-quality and exam-quality weights and the upper limit of 1 for the sum of the submission weights. Other large values are accepted. `_ENGAGEMENT_CLIP_LO` and `_ENGAGEMENT_CLIP_HI` bound the individual weekly engagement update only: the peer step that follows uses its own bounds, the theory constants `epstein._ENGAGEMENT_CLIP_LO` and `_HI` (0.01 and 0.99 by default), so recorded engagement can lie outside a narrower range set here. The same two constants are also applied to Community of Inquiry social presence after the peer step.
 
 ### Parameter Naming Convention
 
@@ -1036,7 +1036,7 @@ Whether a finite single value makes sense for its constant is not checked. A nam
 | Dropout rate too low/high | [Dropout mismatch](#dropout-rate-outside-expectations) |
 | `Unknown PersonaConfig field` | [Sobol typo](#unknown-parameter-in-sobol) |
 | `auto_bounds()` returns empty | [Auto bounds edge case](#auto_bounds-returns-empty) |
-| `openai.AuthenticationError` | [API key missing](#openai-api-key-missing) |
+| `openai.OpenAIError: Missing credentials` | [API key missing](#openai-api-key-missing) |
 | `LLM enrichment blocked: cost exceeds threshold` | [Cost threshold](#llm-cost-threshold) |
 | `base_url must use http or https scheme` | [Ollama URL](#ollama-base_url-validation) |
 | `studentInfo.csv missing columns` | [OULAD columns](#oulad-csv-missing-columns) |
@@ -1135,7 +1135,7 @@ config = PersonaConfig(
 
 #### Failed validation checks
 
-**Symptom:** `Validation: 8/20 assessed tests passed; 2 not assessed; 22 total`
+**Symptom:** `Validation: 8/22 assessed tests passed; 2 not assessed; 24 total`
 
 **Context:** Population too small for reliable statistics, or PersonaConfig far from reference defaults.
 
@@ -1164,7 +1164,7 @@ Step 2 does not solve the age row: it compares whole-year, right-skewed ages wit
 3. Too high? Decrease `dropout_base_rate` or increase `self_regulation_mean` (the generated mean moves by half of the change)
 4. N < 100 → high variance between runs
 
-> **Why:** `dropout_base_rate` is a scaling factor, not the literal rate. The built-in grid now covers base rates 0.01–0.95 for each of 1–4 semesters. Check `observed_dropout_range`, `clamped` and `actual_dropout_rate` in the report. These bounds describe observed means on the measured default-model grid, not universal achievable limits. See [calibration measurements](DROPOUT_TARGETING.md).
+> **Why:** `dropout_base_rate` is a scaling factor, not the literal rate. The built-in grid now covers base rates 0.01–0.95 for each of 1–4 semesters. Check `observed_dropout_range`, `clamped` and `actual_dropout_rate` in the report. These bounds describe observed means on the measured default-model grid, not universal achievable limits. Raising the base rate above about 0.8 adds little, because the individual risk is capped at 0.90; see [what the calibration estimates](DROPOUT_TARGETING.md#what-the-calibration-estimates) and [calibration measurements](DROPOUT_TARGETING.md).
 
 ---
 
@@ -1199,7 +1199,7 @@ ValueError: Unknown PersonaConfig field: 'emplyment_rate' in config.emplyment_ra
 
 **Error:**
 ```
-openai.AuthenticationError: No API key provided.
+openai.OpenAIError: Missing credentials. Please pass an `api_key`, [...] or set the `OPENAI_API_KEY` [...] environment variable.
 ```
 
 **Action:**
@@ -1214,7 +1214,7 @@ python run_pipeline.py --llm --base-url http://localhost:11434/v1 --model "<inst
 
 **Error:**
 ```
-LLM enrichment blocked: cost $1.25 exceeds threshold $1.00
+LLM enrichment blocked: cost $1.2500 exceeds threshold $1.00. Pass confirm_callback=lambda _: True to override.
 ```
 
 **Action:**

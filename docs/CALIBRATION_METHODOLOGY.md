@@ -163,6 +163,14 @@ The shared runner obtains these values from `simulation_summary`:
   `NSGAIICalibrationError` with the number of failed trials. `validate_solution()`,
   `reevaluate_pareto_front()` and `validate_against_oulad()` raise `UndefinedMetricError`
   naming the metric and the seed, because a mean over the remaining seeds would describe another design.
+- Mean final engagement is therefore conditional on staying: a parameter that changes who
+  drops out moves it even without a comparable change of engagement itself. Raising
+  `baulke._DECISION_RISK_MULTIPLIER` from 0.10 to 0.50, its Sobol range, changed the mean over
+  retained students by +0.0145, +0.0158 and +0.0261 (mean +0.0188), and the mean of the last
+  observed engagement over all students by -0.0025, -0.0017 and +0.0056 (mean +0.0005), with
+  1,000 students and one semester at seeds 42, 7 and 123 (revision `f433d50`). The Sobol indices for
+  `mean_engagement` and the NSGA-II engagement constraint use the retained-student mean, so
+  they include this selection effect.
 - `TraitCalibrator.run(study=...)` continues a study of an earlier `run()` with the same
   parameters. Before any trial runs, the supplied study must minimize a single value, and every
   completed trial of it must have exactly the calibrator's parameter names, each drawn from a
@@ -326,13 +334,14 @@ metrics; the CLI does not persist the full validation reports.
 
 Validation reports distinguish `passed`, `failed` and `not_assessed`. Undefined
 or ineligible measurements remain visible with a reason and null numeric values;
-they do not count as failures. The quality pass rate is `passed / assessed_tests`,
-where `assessed_tests = passed + failed`; no assessed checks yields 0.0 and
-`N/A (Not assessed)`. Always report `total_tests`, `assessed_tests` and
-`not_assessed` alongside quality. `assessment_complete` is false when any emitted
-check is unassessed. A grade with partial coverage describes only the assessed
-subset. Historical summary-only reports keep their original grades; their total
-is treated as assessed. Compare coverage before comparing old and new grades.
+they do not count as failures. The pass rate is `passed / assessed_tests`,
+where `assessed_tests = passed + failed`; it is `null` when no check was assessed.
+Always report `total_tests`, `assessed_tests` and `not_assessed` alongside it.
+`assessment_complete` is false when any emitted check is unassessed, and the
+pass rate then describes only the assessed subset. Reports carry no letter grade.
+A summary-only report of an earlier version keeps the pass rate it stored, its
+total is treated as assessed and its grade is not shown. Compare coverage before
+comparing old and new counts.
 This reporting change does not alter simulation parameters, optimization
 objectives, correlation directions or hypothesis-test thresholds.
 

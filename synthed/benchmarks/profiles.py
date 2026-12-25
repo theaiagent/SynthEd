@@ -1,8 +1,8 @@
 """
 Pre-defined benchmark profiles for different ODL contexts.
 
-Each profile represents a typical institutional setting with calibrated
-parameters. Profiles can be used to generate reproducible benchmark
+Each profile describes an institutional setting with hand-set parameters;
+they were not fitted to data. Profiles can be used to generate reproducible benchmark
 datasets for research comparison.
 """
 
