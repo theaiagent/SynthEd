@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, fields
+from numbers import Integral
 
 import numpy as np
 from SALib.analyze import sobol as sobol_analyze
@@ -458,7 +459,7 @@ class SobolAnalyzer:
         With calc_second_order=False, total = n_samples * (D + 2).
         Default: 128 * (68 + 2) = 8,960 simulations.
         """
-        if type(n_samples) is not int or n_samples < 1:
+        if not isinstance(n_samples, Integral) or isinstance(n_samples, bool) or n_samples < 1:
             raise ValueError(f"n_samples must be a positive integer, got {n_samples!r}")
         return sobol_sample.sample(self._problem, n_samples, calc_second_order=False)
 

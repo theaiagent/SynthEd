@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2405 pytest tests across 83 files
+├── tests/                       # 2412 pytest tests across 83 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -298,7 +298,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2405 pytest tests across 83 files:
+2412 pytest tests across 83 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -327,7 +327,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
 | `test_engine_grading.py` | 17 | GradingConfig |
 | `test_environment.py` | 7 | ODLEnvironment |
-| `test_environment_checks.py` | 62 | Weeks, course ids and calendars that ODLEnvironment refuses or reports when it is built |
+| `test_environment_checks.py` | 65 | Weeks, course ids and calendars that ODLEnvironment refuses or reports when it is built |
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
 | `test_exam_context_scope.py` | 13 | Exam-week effects are limited to each student's active courses |
 | `test_factory.py` | 26 | StudentFactory population generation |
@@ -362,7 +362,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_oulad_outcomes.py` | 39 | OULAD final_result: each course row carries the outcome of that course |
 | `test_oulad_target_scope.py` | 35 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_oulad_values.py` | 28 | Exported values: OULAD score scale, late submissions, and times that are not simulated |
-| `test_override_checks.py` | 159 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |
+| `test_override_checks.py` | 163 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |
 | `test_pareto_utils.py` | 19 | Pareto dominance, front extraction, utilities |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_pipeline_config.py` | 40 | PipelineConfig frozen dataclass |

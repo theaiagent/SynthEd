@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 
+import numpy as np
 import pytest
 
 from synthed.agents.persona import StudentPersona
@@ -56,6 +57,16 @@ class TestCourseWeeks:
         late = [w for w in (value if isinstance(value, list) else [value]) if w > 14]
         assert "'A'" in message and name in message and "14" in message
         assert all(str(week) in message for week in late)
+
+    def test_other_integer_types_and_sequences_are_accepted(self):
+        courses = [
+            _course("RANGE", assignment_weeks=range(2, 14)),
+            _course("NUMPY", assignment_weeks=list(np.arange(2, 14)), final_week=np.int64(14)),
+            _course("TUPLE", assignment_weeks=(3, 6)),
+        ]
+        environment = ODLEnvironment(total_weeks=np.int64(14), courses=courses)
+        _, states, _ = SimulationEngine(environment, seed=42).run([StudentPersona(id="s")])
+        assert set(states["s"].courses_enrolled) == {"RANGE", "NUMPY", "TUPLE"}
 
     def test_default_environment_is_not_reported(self, caplog):
         with caplog.at_level(logging.WARNING):
@@ -112,6 +123,11 @@ class TestCalendars:
     def test_invalid_event_week_is_rejected(self, name, week):
         with pytest.raises(ValueError, match=name):
             ODLEnvironment(**{name: {week: "event"}})
+
+    @pytest.mark.parametrize("name", ["scheduled_events", "positive_events"])
+    def test_calendar_that_is_not_a_dictionary_is_rejected(self, name):
+        with pytest.raises(ValueError, match=f"{name} must be a dictionary"):
+            ODLEnvironment(**{name: [3]})
 
     @pytest.mark.parametrize("weeks", [0, -5, 13.5, True, "14", None])
     def test_invalid_horizon_is_rejected(self, weeks):

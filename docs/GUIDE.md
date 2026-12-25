@@ -617,7 +617,7 @@ for r in rankings[:20]:
 
 To vary other parameters, pass a non-empty selection as `parameters`. Only `parameters=None` (the default) selects the full default space; an empty tuple or list raises `ValueError` before anything is sampled. `TraitCalibrator` follows the same rule.
 
-`run()` takes a positive integer `n_samples` or your own `sample_matrix`. The matrix needs one column per parameter in the order of `analyzer.parameters`, and `n * (D + 2)` rows for `D` parameters. The whole matrix is checked before the first simulation: another shape, a cell that is not a finite number, or theory limits that are out of order raise `ValueError`.
+`run()` takes a positive integer `n_samples` or your own `sample_matrix`. The matrix needs one column per parameter in the order of `analyzer.parameters`, and `n * (D + 2)` rows for `D` parameters. The rows must be a Saltelli design in the order that `analyzer.generate_samples()` gives; this is not checked, and other rows give meaningless indices. The whole matrix is checked before the first simulation: another shape, a cell that is not a finite number, or theory limits that are out of order raise `ValueError`.
 
 #### 2. NSGA-II Multi-Objective Calibration
 

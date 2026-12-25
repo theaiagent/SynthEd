@@ -5,7 +5,8 @@ Sobol and Optuna draw every parameter independently, but some constants must
 stay in a fixed order or inside a fixed range. Ranges that allow an invalid
 combination would stop a study in the middle, or change its results without an
 error, so they are settled before sampling: generated ranges are narrowed,
-supplied ranges are rejected. Single values get the same checks for the theory
+supplied ranges are rejected. This covers engine and theory constants and the
+grade floor; other configuration ranges are not compared here. Single values get the same checks for the theory
 constants, which no configuration class validates.
 """
 

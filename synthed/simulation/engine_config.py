@@ -29,7 +29,7 @@ def engine_field_range(name: str) -> tuple[float, float]:
     return 0.0, 1.0 if name in _UNIT_INTERVAL_FIELDS else math.inf
 
 
-def _check_engine_field(name: str, value: object) -> None:
+def check_engine_field(name: str, value: object) -> None:
     """Raise ValueError unless value is a finite number in the range of the field."""
     if not is_finite_number(value):
         raise ValueError(f"{name} must be a finite number, got {value!r}")
@@ -37,10 +37,10 @@ def _check_engine_field(name: str, value: object) -> None:
     if lowest <= value <= highest:
         return
     if name == "_GPA_SCALE":
-        raise ValueError(f"{name} must be {_PRIOR_GPA_SCALE}, the scale of prior_gpa, got {value}")
+        raise ValueError(f"{name} must be {_PRIOR_GPA_SCALE}, the scale of prior_gpa, got {value!r}")
     if highest == math.inf:
-        raise ValueError(f"{name} must be non-negative, got {value}")
-    raise ValueError(f"{name} must be between {lowest} and {highest}, got {value}")
+        raise ValueError(f"{name} must be non-negative, got {value!r}")
+    raise ValueError(f"{name} must be between {lowest} and {highest}, got {value!r}")
 
 
 @dataclass(frozen=True)
@@ -138,7 +138,7 @@ class EngineConfig:
 
     def __post_init__(self) -> None:
         for f in fields(self):
-            _check_engine_field(f.name, getattr(self, f.name))
+            check_engine_field(f.name, getattr(self, f.name))
         # Ordering constraints
         if self._ENGAGEMENT_CLIP_LO >= self._ENGAGEMENT_CLIP_HI:
             raise ValueError(

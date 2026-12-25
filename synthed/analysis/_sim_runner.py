@@ -16,7 +16,7 @@ from dataclasses import fields, replace
 
 from ..agents.persona import PersonaConfig
 from ..pipeline import SynthEdPipeline
-from ..simulation.engine_config import EngineConfig
+from ..simulation.engine_config import EngineConfig, check_engine_field
 from ..simulation.grading import GradingConfig
 from ..simulation.institutional import InstitutionalConfig
 from .parameter_constraints import validate_theory_values
@@ -250,6 +250,8 @@ def _apply_engine_overrides(
         filtered = {}
         for attr, value in engine_overrides.items():
             if attr in _ENGINE_FIELDS:
+                # Before the weights are rescaled, so the message shows the given value.
+                check_engine_field(attr, value)
                 filtered[attr] = value
             else:
                 logger.warning("engine override '%s' not in EngineConfig — ignored", attr)

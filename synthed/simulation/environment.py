@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import datetime
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from numbers import Integral
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +60,7 @@ def reject_repeated_ids(course_ids: Iterable[str], owner: str) -> None:
 
 def _check_week(week: object, name: str, first: int) -> None:
     """Raise ValueError unless week is an integer of at least ``first``."""
-    if type(week) is not int or week < first:
+    if not isinstance(week, Integral) or isinstance(week, bool) or week < first:
         raise ValueError(f"{name} must be an integer of at least {first}, got {week!r}")
 
 
@@ -68,7 +69,7 @@ def _check_course_weeks(course: Course) -> None:
     owner = f"course {course.id!r}"
     _check_week(course.midterm_week, f"{owner}: midterm_week", first=0)
     _check_week(course.final_week, f"{owner}: final_week", first=0)
-    if not isinstance(course.assignment_weeks, (list, tuple)):
+    if not isinstance(course.assignment_weeks, Sequence) or isinstance(course.assignment_weeks, str):
         raise ValueError(f"{owner}: assignment_weeks must be a list, got {course.assignment_weeks!r}")
     for week in course.assignment_weeks:
         _check_week(week, f"{owner}: assignment_weeks", first=1)
@@ -136,7 +137,10 @@ class ODLEnvironment:
         for course in self.courses:
             _check_course_weeks(course)
         for name in ("scheduled_events", "positive_events"):
-            for week in getattr(self, name):
+            calendar = getattr(self, name)
+            if not isinstance(calendar, dict):
+                raise ValueError(f"{name} must be a dictionary of week -> event, got {calendar!r}")
+            for week in calendar:
                 _check_week(week, name, first=1)
 
     def _warn_about_weeks_after_the_term(self) -> None:

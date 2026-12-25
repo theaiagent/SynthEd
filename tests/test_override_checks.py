@@ -99,6 +99,14 @@ class TestTheoryValues:
             NSGAIICalibrator(n_students=10).validate_solution(solution, "default", n_students=10)
 
 
+class TestEngineValues:
+    @pytest.mark.parametrize("value", [NAN, INF, -0.05, "a"])
+    def test_message_names_the_weight_and_the_value_that_were_set(self, value):
+        with pytest.raises(ValueError, match="_ASSIGN_READING_WEIGHT") as raised:
+            _run({"engine._ASSIGN_READING_WEIGHT": value})
+        assert str(raised.value).endswith(f"got {value!r}")
+
+
 class TestPairedLimits:
     @pytest.mark.parametrize("low,high,low_default,high_default", _CLIP_PAIRS)
     def test_reversed_or_equal_clip_limits_are_rejected(
