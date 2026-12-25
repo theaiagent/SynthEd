@@ -116,6 +116,39 @@ class TestSummary:
 
 
 class TestExport:
+    def test_students_csv_reports_the_simulated_load_in_a_short_catalogue(self, tmp_path):
+        student = StudentPersona(id="s", enrolled_courses=6)
+        environment = ODLEnvironment(courses=ODLEnvironment().courses[:1])
+        records, states, network = SimulationEngine(environment, seed=42).run([student])
+
+        paths = DataExporter(str(tmp_path)).export_all([student], records, states, network)
+        row, = _rows(paths["students"])
+        assert len(states["s"].courses_enrolled) == 1
+        assert int(row["enrolled_courses"]) == len(states["s"].courses_enrolled)
+        assert row["requested_courses"] == "6"
+
+    def test_students_csv_uses_initial_enrollment_across_semesters(self, tmp_path):
+        student = StudentPersona(id="s", enrolled_courses=4)
+        first = {"s": SimulationState("s", courses_enrolled=("A", "B"), courses_active=[])}
+        last = {"s": SimulationState("s", courses_enrolled=("C",), courses_active=["C"])}
+        paths = DataExporter(str(tmp_path)).export_all(
+            [student], [], last, semester_states=[first, last],
+        )
+        assert _rows(paths["students"])[0]["enrolled_courses"] == "2"
+
+    def test_students_csv_distinguishes_empty_and_unknown_enrollment(self, tmp_path):
+        students = [StudentPersona(id=sid, enrolled_courses=3) for sid in ("empty", "unknown", "absent")]
+        states = {
+            "empty": SimulationState("empty", courses_enrolled=()),
+            "unknown": SimulationState("unknown", courses_enrolled=None),
+        }
+        exporter = DataExporter(str(tmp_path))
+        paths = exporter.export_all(students, [], states)
+        assert [r["enrolled_courses"] for r in _rows(paths["students"])] == ["0", "", ""]
+
+        standalone = _rows(exporter.export_students(students))
+        assert all(r["enrolled_courses"] == "" and r["requested_courses"] == "3" for r in standalone)
+
     def test_missing_grade_is_blank_and_counts_cover_all_semesters(self, tmp_path):
         semesters = _two_semesters()
         students = [StudentPersona(id=sid) for sid in ("s1", "s2", "s3")]
@@ -167,6 +200,9 @@ class TestSeededRuns:
         by_student: dict[str, list[dict]] = {}
         for row in _rows(report["exported_files"]["course_outcomes"]):
             by_student.setdefault(row["student_id"], []).append(row)
+        for row in _rows(report["exported_files"]["students"]):
+            courses = by_student[row["student_id"]]
+            assert int(row["enrolled_courses"]) == sum(c["semester"] == "1" for c in courses)
         students = _rows(report["exported_files"]["outcomes"])
 
         means = []

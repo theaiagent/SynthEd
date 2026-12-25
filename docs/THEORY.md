@@ -73,7 +73,7 @@ flowchart TD
 
 The environment produces one institution-wide context per week. The `TheoryContext` built for each student holds a copy whose `is_exam_week` flag is true only when a course in that student's current `courses_active` list has its midterm or final that week, whether or not the student sits the exam. Exam-week stress and Kember's cost-benefit recalculation both read this flag. The collective network step keeps the institution-wide context, and events such as `positive_event` still apply to every student.
 
-In a normal run, the pipeline exports the five standard CSV files, validates dictionaries prepared from the in-memory personas and states, and returns a report dictionary (also saved as `pipeline_report.json` when an output directory is configured). With `output_dir=None` neither the CSV files nor the report file are written, and the report dictionary is returned all the same. Validation does not read the exported CSVs. `students.csv` contains initial persona values; evolved values are in `outcomes.csv`.
+In a normal run, the pipeline exports the five standard CSV files, validates dictionaries prepared from the in-memory personas and states, and returns a report dictionary (also saved as `pipeline_report.json` when an output directory is configured). With `output_dir=None` neither the CSV files nor the report file are written, and the report dictionary is returned all the same. Validation does not read the exported CSVs. `students.csv` contains initial persona values, including the requested load (`requested_courses`), and the count of courses recorded at first-semester entry (`enrolled_courses`). Evolved values are in `outcomes.csv`.
 
 `CalibrationMap` estimates `dropout_base_rate` from the requested cumulative dropout range and simulation horizon. Its built-in curves describe the default model; changing the institution, grading, population configuration, or environment can invalidate that transfer. The pipeline reports whether observed dropout falls within the requested range. Targeting is an estimate, and checking that same target range is not independent empirical validation of the model.
 
@@ -239,7 +239,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2997 pytest tests across 93 files
+├── tests/                       # 3000 pytest tests across 93 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -312,7 +312,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2997 pytest tests across 93 files:
+3000 pytest tests across 93 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -394,7 +394,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 132 | Sobol sensitivity analysis |
 | `test_social_network.py` | 25 | SocialNetwork |
-| `test_student_courses.py` | 35 | Courses taken, passed and graded per student, which replace a student-level label |
+| `test_student_courses.py` | 38 | Courses taken, passed and graded per student, which replace a student-level label |
 | `test_summary_engagement.py` | 10 | A retained student without a simulated week has no final engagement, not 0 |
 | `test_test_badge.py` | 20 | The CI badge counts a test as passed only when it ran and did not fail |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
