@@ -16,6 +16,7 @@ def mock_openai():
     """Mock OpenAI client with a successful response."""
     with patch("openai.OpenAI") as mock_cls:
         mock_client = MagicMock()
+        mock_client.base_url = "https://api.openai.com/v1/"
         mock_cls.return_value = mock_client
 
         # Build a realistic response
@@ -154,7 +155,7 @@ class TestLLMClientBaseUrl:
     def test_base_url_none_default(self):
         """OpenAI() called with base_url=None when not provided."""
         with patch("openai.OpenAI") as mock_cls:
-            mock_cls.return_value = MagicMock()
+            mock_cls.return_value = MagicMock(base_url="https://api.openai.com/v1/")
             LLMClient(api_key="test-key")
             mock_cls.assert_called_once_with(
                 api_key="test-key",
@@ -164,7 +165,7 @@ class TestLLMClientBaseUrl:
     def test_base_url_custom(self):
         """OpenAI() called with the provided base URL."""
         with patch("openai.OpenAI") as mock_cls:
-            mock_cls.return_value = MagicMock()
+            mock_cls.return_value = MagicMock(base_url="http://localhost:11434/v1/")
             url = "http://localhost:11434/v1"
             LLMClient(api_key="test-key", base_url=url)
             mock_cls.assert_called_once_with(
@@ -175,7 +176,7 @@ class TestLLMClientBaseUrl:
     def test_unknown_model_with_base_url_logs_info(self, caplog):
         """Info message logged for non-standard model with custom base_url."""
         with patch("openai.OpenAI") as mock_cls:
-            mock_cls.return_value = MagicMock()
+            mock_cls.return_value = MagicMock(base_url="http://localhost:11434/v1/")
             with caplog.at_level(logging.INFO, logger="synthed.utils.llm"):
                 LLMClient(
                     api_key="test-key",
@@ -202,7 +203,7 @@ class TestLLMClientBaseUrlValidation:
     def test_http_with_api_key_warns(self, caplog):
         """Plain HTTP base_url with API key logs a warning."""
         with patch("openai.OpenAI") as mock_cls:
-            mock_cls.return_value = MagicMock()
+            mock_cls.return_value = MagicMock(base_url="http://localhost:11434/v1/")
             with caplog.at_level(logging.WARNING, logger="synthed.utils.llm"):
                 LLMClient(api_key="test-key", base_url="http://localhost:11434/v1")
             assert "plain HTTP" in caplog.text
