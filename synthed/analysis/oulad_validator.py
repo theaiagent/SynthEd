@@ -19,7 +19,7 @@ import logging
 from dataclasses import dataclass
 
 from .oulad_targets import extract_targets
-from ._sim_runner import run_simulation_with_overrides
+from ._sim_runner import require_metrics, run_simulation_with_overrides
 from ..agents.persona import PersonaConfig
 
 logger = logging.getLogger(__name__)
@@ -117,6 +117,8 @@ def validate_against_oulad(
             ``extract_targets``), or if the OULAD mean GPA or engagement CV of the
             selection is 0, so that no relative error exists; raised before the
             simulation runs.
+        UndefinedMetricError: If the simulation has no mean GPA or no mean
+            engagement to compare (a ``ValueError``); no report is returned.
     """
     val_modules = VALIDATION_MODULES if validation_modules is None else validation_modules
 
@@ -144,9 +146,10 @@ def validate_against_oulad(
     )
 
     synthed_dropout = metrics["dropout_rate"]
-    synthed_gpa = metrics["mean_gpa"]
-    synthed_mean_eng = metrics["mean_engagement"]
-    synthed_std_eng = metrics["std_engagement"]
+    synthed_gpa, synthed_mean_eng, synthed_std_eng = require_metrics(
+        metrics, ("mean_gpa", "mean_engagement", "std_engagement"),
+        f"the OULAD comparison (seed {seed}, {n_students} students)",
+    )
     synthed_cv = synthed_std_eng / synthed_mean_eng if synthed_mean_eng > 0 else 0.0
 
     # Build validation metrics

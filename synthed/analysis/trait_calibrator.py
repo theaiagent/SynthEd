@@ -21,7 +21,7 @@ import optuna
 from ..agents.persona import PersonaConfig
 from .oulad_targets import OuladTargets
 from .sobol_sensitivity import SobolParameter, SOBOL_PARAMETER_SPACE, resolve_parameters
-from ._sim_runner import run_simulation_with_overrides
+from ._sim_runner import UndefinedMetricError, require_metrics, run_simulation_with_overrides
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +63,7 @@ class CalibrationResult:
     target_gpa: float                   # OULAD target
     achieved_gpa: float                 # best trial's GPA
     parameter_names: tuple[str, ...]    # names in order
+    n_failed_trials: int = 0            # trials without a defined mean, not optimized on
 
 
 # ─────────────────────────────────────────────
@@ -137,12 +138,27 @@ class TraitCalibrator:
             len(self.parameters), n_trials, self.n_students,
         )
 
+        # A trial whose simulation has no retained student or no graded item has
+        # no loss. It is recorded as failed and takes no part in the search.
         study.optimize(
             self._objective,
             n_trials=n_trials,
             timeout=timeout,
+            catch=(UndefinedMetricError,),
         )
 
+        failed = sum(t.state == optuna.trial.TrialState.FAIL for t in study.trials)
+        if failed:
+            logger.warning(
+                "%d of %d trials had an undefined mean and were recorded as failed",
+                failed, len(study.trials),
+            )
+        if not any(t.state == optuna.trial.TrialState.COMPLETE for t in study.trials):
+            raise UndefinedMetricError(
+                f"trait calibration has no completed trial: {failed} of "
+                f"{len(study.trials)} trials had an undefined mean. Use more "
+                f"students per trial or narrower bounds."
+            )
         best = study.best_trial
         logger.info(
             "Calibration complete: loss=%.4f after %d trials",
@@ -166,10 +182,16 @@ class TraitCalibrator:
             target_gpa=self.targets.gpa_mean,
             achieved_gpa=best.user_attrs.get("achieved_gpa", 0.0),
             parameter_names=tuple(p.name for p in self.parameters),
+            n_failed_trials=failed,
         )
 
     def _objective(self, trial: optuna.Trial) -> float:
-        """Optuna objective: weighted composite loss vs OULAD targets."""
+        """Optuna objective: weighted composite loss vs OULAD targets.
+
+        Raises:
+            UndefinedMetricError: If the simulation has no mean GPA or no mean
+                engagement. ``run()`` records such a trial as failed.
+        """
         overrides: dict[str, float] = {}
         for p in self.parameters:
             if p.log_scale:
@@ -184,18 +206,18 @@ class TraitCalibrator:
             overrides, self.n_students, self.seed, self._default_config,
         )
 
+        mean_gpa, mean_eng, std_eng = require_metrics(
+            metrics, ("mean_gpa", "mean_engagement", "std_engagement"),
+            f"trait calibration trial {trial.number}",
+        )
         dropout_loss = normalized_squared_error(
             metrics["dropout_rate"], self.targets.overall_dropout_rate,
         )
-        gpa_loss = normalized_squared_error(
-            metrics["mean_gpa"], self.targets.gpa_mean,
-        )
+        gpa_loss = normalized_squared_error(mean_gpa, self.targets.gpa_mean)
 
         # Engagement: compare CV (coefficient of variation) — scale-independent.
         # SynthEd engagement is 0-1 probability, OULAD is clicks/day.
         # Absolute values are incomparable; CV captures distribution shape.
-        mean_eng = metrics["mean_engagement"]
-        std_eng = metrics["std_engagement"]
         synthed_cv = std_eng / mean_eng if mean_eng > 0 else 0.0
         engagement_loss = normalized_squared_error(
             synthed_cv, self.targets.engagement_cv,
@@ -211,13 +233,13 @@ class TraitCalibrator:
         trial.set_user_attr("gpa_loss", round(gpa_loss, 6))
         trial.set_user_attr("engagement_loss", round(engagement_loss, 6))
         trial.set_user_attr("achieved_dropout", round(metrics["dropout_rate"], 4))
-        trial.set_user_attr("achieved_gpa", round(metrics["mean_gpa"], 3))
+        trial.set_user_attr("achieved_gpa", round(mean_gpa, 3))
 
         if trial.number % 10 == 0:
             logger.info(
                 "  Trial %d: loss=%.4f (dropout=%.3f, gpa=%.3f)",
                 trial.number, composite,
-                metrics["dropout_rate"], metrics["mean_gpa"],
+                metrics["dropout_rate"], mean_gpa,
             )
 
         return composite

@@ -250,6 +250,20 @@ def _approximate_weekly_dropouts(
     return weekly
 
 
+def _summary_mean(report: dict, key: str) -> float | None:
+    """Return a mean of the simulation summary, or None when it is undefined.
+
+    A run without a retained student has no mean engagement and a run without
+    a graded item has no mean GPA; neither is 0.
+    """
+    return report.get("simulation_summary", {}).get(key)
+
+
+def _format_mean(value: float | None, digits: int) -> str:
+    """Format a summary mean, with a dash for an undefined one."""
+    return "—" if value is None else f"{value:.{digits}f}"
+
+
 def _get_validation_results(report: dict) -> tuple[list[dict], int]:
     """Extract normalized validation results + count of non-dict entries dropped.
 
@@ -534,8 +548,7 @@ def server(input, output, session):
         report = sim_results.get()
         if not report:
             return "—"
-        val = report.get("simulation_summary", {}).get("mean_final_engagement", 0)
-        return f"{val:.3f}"
+        return _format_mean(_summary_mean(report, "mean_final_engagement"), 3)
 
     @render.text
     def mean_engagement_sub():
@@ -546,8 +559,7 @@ def server(input, output, session):
         report = sim_results.get()
         if not report:
             return "—"
-        val = report.get("simulation_summary", {}).get("mean_final_gpa", 0)
-        return f"{val:.2f}"
+        return _format_mean(_summary_mean(report, "mean_final_gpa"), 2)
 
     @render.text
     def mean_gpa_sub():
@@ -626,10 +638,10 @@ def server(input, output, session):
         if not report:
             return ui.div()
         summary = report.get("simulation_summary", {})
-        mean_eng = summary.get("mean_final_engagement", 0)
-        std_eng = summary.get("std_final_engagement", 0.05)
+        mean_eng = _summary_mean(report, "mean_final_engagement")
+        std_eng = summary.get("std_final_engagement")
         n = summary.get("retained_students", 50)
-        if mean_eng == 0:
+        if mean_eng is None or std_eng is None:
             return ui.div("No engagement data", class_="text-secondary")
         # Approximate distribution from summary stats
         rng = np.random.default_rng(0)
@@ -643,9 +655,9 @@ def server(input, output, session):
         if not report:
             return ui.div()
         summary = report.get("simulation_summary", {})
-        mean_gpa = summary.get("mean_final_gpa", 0)
+        mean_gpa = _summary_mean(report, "mean_final_gpa")
         n = summary.get("total_students", 100)
-        if mean_gpa == 0:
+        if mean_gpa is None:
             return ui.div("No GPA data", class_="text-secondary")
         # Approximate GPA distribution from summary stats
         std_gpa = summary.get("std_final_gpa", 0.6)

@@ -55,23 +55,55 @@ _ASSIGN_SUBMIT_WEIGHTS = (
 )
 
 
+class UndefinedMetricError(ValueError):
+    """Raised when a consumer needs a summary metric that the run does not define.
+
+    A mean over no observations has no value: mean engagement when every
+    student withdrew, mean GPA when no student has a graded item. It is not 0.
+    Re-running the same seeded simulation gives the same result.
+    """
+
+
+def require_metrics(
+    metrics: dict[str, float | None], names: tuple[str, ...], context: str,
+) -> tuple[float, ...]:
+    """Return the named metrics, or raise when one of them is undefined.
+
+    Args:
+        metrics: Result of :func:`run_simulation_with_overrides`.
+        names: Metrics the caller is about to compute with.
+        context: Where the values are needed, for the message.
+
+    Raises:
+        UndefinedMetricError: Naming every undefined metric and the context.
+    """
+    undefined = [name for name in names if metrics[name] is None]
+    if undefined:
+        raise UndefinedMetricError(
+            f"{', '.join(undefined)} undefined in {context}: the run has no "
+            f"observation to average (no retained student, or no graded item)"
+        )
+    return tuple(metrics[name] for name in names)
+
+
 def _extract_metrics(summary: dict) -> dict[str, float | None]:
-    """Extract standard metrics from a pipeline simulation_summary dict."""
-    engagement = summary.get("mean_final_engagement")
-    gpa = summary.get("mean_final_gpa")
-    engagement_std = summary.get("std_final_engagement")
-    if engagement is None:
-        logger.warning("mean_final_engagement missing from summary; defaulting to 0.0")
-        engagement = 0.0
-    if gpa is None:
-        logger.warning("mean_final_gpa missing from summary; defaulting to 0.0")
-        gpa = 0.0
+    """Extract standard metrics from a pipeline simulation_summary dict.
+
+    A mean or deviation that the summary reports as ``None`` stays ``None``:
+    it must not enter an analysis as an observed 0.0.
+    """
+    def optional(key: str) -> float | None:
+        value = summary[key]
+        return None if value is None else float(value)
+
     enrollments = summary["course_outcomes"]["total"]
     return {
         "dropout_rate": summary["dropout_rate"],
-        "mean_engagement": float(engagement),
-        "mean_gpa": float(gpa),
-        "std_engagement": float(engagement_std) if engagement_std is not None else 0.0,
+        # Over retained students; None when every student withdrew.
+        "mean_engagement": optional("mean_final_engagement"),
+        "std_engagement": optional("std_final_engagement"),
+        # Over students with a graded item; None when there is none.
+        "mean_gpa": optional("mean_final_gpa"),
         # Per course enrollment; None when no enrollment has an outcome.
         "course_pass_rate": enrollments["pass_rate"],
         "course_distinction_rate": enrollments["distinction_rate"],
@@ -102,6 +134,9 @@ def run_simulation_with_overrides(
         Dict with keys: dropout_rate, mean_engagement, mean_gpa, std_engagement,
         course_pass_rate, course_distinction_rate, course_fail_rate. The three rates
         are shares of course enrollments, or None when no enrollment has an outcome.
+        mean_engagement and std_engagement are None when no student is retained,
+        and mean_gpa is None when no student has a graded item; use
+        :func:`require_metrics` before computing with them.
 
     Raises:
         ValueError: Before the simulation starts, if a value is invalid for its
