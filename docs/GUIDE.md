@@ -1027,7 +1027,19 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 ))
 ```
 
-`EngineConfig` raises `ValueError` for a value that is not a finite number and for a negative value of any constant except `_MISSED_IMPACT`. `_EXAM_TAKE_HIGH_ENG_PROB`, `_LIVE_EMPLOYED_PENALTY` and `_NETWORK_DECAY_RATE` must not exceed 1, `_MISSED_STREAK_CAP` must be a positive integer and `_GPA_SCALE` must be 4.0, the scale of `prior_gpa`. It also checks the order of three pairs of constants, the sums of the assignment-quality and exam-quality weights and the upper limit of 1 for the sum of the submission weights. Other large values are accepted. `_ENGAGEMENT_CLIP_LO` and `_ENGAGEMENT_CLIP_HI` bound the individual weekly engagement update only: the peer step that follows uses its own bounds, the theory constants `epstein._ENGAGEMENT_CLIP_LO` and `_HI` (0.01 and 0.99 by default), so recorded engagement can lie outside a narrower range set here. The same two constants are also applied to Community of Inquiry social presence after the peer step.
+`EngineConfig` raises `ValueError` for a value that is not a finite number and for a negative value of any constant except `_MISSED_IMPACT`. `_EXAM_TAKE_HIGH_ENG_PROB`, `_LIVE_EMPLOYED_PENALTY` and `_NETWORK_DECAY_RATE` must not exceed 1, `_MISSED_STREAK_CAP` must be a positive integer and `_GPA_SCALE` must be 4.0, the scale of `prior_gpa`. It also checks the order of three pairs of constants, the sums of the assignment-quality and exam-quality weights and the upper limit of 1 for the sum of the submission weights. Other large values are accepted.
+
+The engine applies each student's engagement floor and then the configured range
+(`_ENGAGEMENT_CLIP_LO` to `_ENGAGEMENT_CLIP_HI`) after the individual update and
+after peer influence. The configured upper bound takes precedence over a higher
+personal floor. The dropout decision and weekly history use the bounded value.
+
+The peer step also clips the pull toward the peer mean before subtracting the
+dropout contagion penalty. It uses the engine range by default. An explicit
+override of either `epstein._ENGAGEMENT_CLIP_LO` or `epstein._ENGAGEMENT_CLIP_HI`
+selects the theory's pair for these intermediate calculations. The final engine
+bounds still apply. Community of Inquiry social presence uses the Garrison
+presence limits after the network degree boost (0.01 to 0.95 by default).
 
 ### Parameter Naming Convention
 

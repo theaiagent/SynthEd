@@ -104,6 +104,78 @@ class TestSimulationEngine:
             for eng in state.weekly_engagement_history:
                 assert 0.01 <= eng <= 0.99, f"Engagement {eng} out of bounds"
 
+    @staticmethod
+    def _with_withdrawn_peer(engine, starting):
+        from synthed.agents.persona import StudentPersona
+
+        students = [StudentPersona(id=sid) for sid in ("learner", "peer")]
+        network = SocialNetwork()
+        network.add_link("learner", "peer")
+        # A withdrawn peer retains its previous engagement, even outside the new bounds.
+        _, states, _ = engine.run(students, weeks=1, initial_network=network, initial_state_overrides={
+            "learner": {"current_engagement": starting},
+            "peer": {"current_engagement": starting, "has_dropped_out": True, "dropout_phase": 5},
+        })
+        return students[0], states["learner"], network.dropout_contagion("learner", states)
+
+    @pytest.mark.parametrize("lo, hi, starting", [(0.2, 0.6, 0.01), (0.2, 0.6, 0.99), (0.0, 1.0, 1.0)])
+    def test_peer_step_respects_engine_engagement_bounds(self, lo, hi, starting):
+        from synthed.simulation.engine_config import EngineConfig
+
+        config = EngineConfig(_ENGAGEMENT_CLIP_LO=lo, _ENGAGEMENT_CLIP_HI=hi)
+        engine = SimulationEngine(ODLEnvironment(), engine_config=config)
+        _, state, penalty = self._with_withdrawn_peer(engine, starting)
+        # The peer pull is clipped before subtracting the contagion penalty.
+        expected = lo if starting < lo else hi - penalty
+        assert state.weekly_engagement_history == [expected]
+        assert state.current_engagement == expected
+
+    def test_explicit_peer_clip_is_still_used(self):
+        engine = SimulationEngine(ODLEnvironment())
+        engine.epstein_axtell._ENGAGEMENT_CLIP_HI = 0.5
+        _, state, penalty = self._with_withdrawn_peer(engine, 1.0)
+        assert state.current_engagement == 0.5 - penalty
+
+    def test_configured_ceiling_takes_precedence_over_a_higher_personal_floor(self):
+        from synthed.simulation.engine_config import EngineConfig
+
+        config = EngineConfig(_ENGAGEMENT_CLIP_HI=0.05)
+        engine = SimulationEngine(ODLEnvironment(), engine_config=config)
+        student, state, _ = self._with_withdrawn_peer(engine, 0.01)
+        assert engine.rovai.engagement_floor(student) > config._ENGAGEMENT_CLIP_HI
+        assert state.weekly_engagement_history == [config._ENGAGEMENT_CLIP_HI]
+
+    def test_personal_floor_holds_after_peer_contagion(self, monkeypatch):
+        engine = SimulationEngine(ODLEnvironment())
+        engine.rovai._FLOOR_SCALE = 0.7
+        seen = []
+        advance = engine.baulke.on_post_peer_step
+
+        def record_engagement(ctx):
+            seen.append(ctx.state.current_engagement)
+            advance(ctx)
+
+        monkeypatch.setattr(engine.baulke, "on_post_peer_step", record_engagement)
+        student, state, _ = self._with_withdrawn_peer(engine, 0.01)
+        assert seen == state.weekly_engagement_history == [engine.rovai.engagement_floor(student)]
+
+    def test_social_presence_uses_garrison_bounds_after_degree_boost(self):
+        from synthed.agents.persona import StudentPersona
+        from synthed.simulation.engine_config import EngineConfig
+        from synthed.simulation.state import CommunityOfInquiryState
+
+        config = EngineConfig(_ENGAGEMENT_CLIP_LO=0.5, _ENGAGEMENT_CLIP_HI=0.6)
+        engine = SimulationEngine(ODLEnvironment(), engine_config=config)
+        engine.garrison._PRESENCE_CLIP_HI = 0.9
+        network = SocialNetwork()
+        network.add_link("learner", "peer")
+        students = [StudentPersona(id=sid) for sid in ("learner", "peer")]
+        _, states, _ = engine.run(students, weeks=1, initial_network=network, initial_state_overrides={
+            "learner": {"coi_state": CommunityOfInquiryState(social_presence=0.95)},
+        })
+        assert states["learner"].coi_state.social_presence == 0.9
+        assert states["learner"].social_integration < config._ENGAGEMENT_CLIP_LO
+
     def test_dropout_phase_max_5(self):
         _, _, states, _, _ = self._run_sim(n=20)
         for state in states.values():
