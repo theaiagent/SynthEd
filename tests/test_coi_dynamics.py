@@ -127,6 +127,26 @@ class TestPresencesMoveTowardTheNewStudentValuesAtTheBreak:
         with pytest.raises(ValueError, match=field):
             SemesterCarryOverConfig(**{field: value})
 
+    @pytest.mark.parametrize("baseline", [0.0, 1.0])
+    def test_zero_retention_restarts_at_an_extreme_institutional_baseline(self, baseline):
+        """Both ends are valid baselines, and a new student starts exactly there."""
+        state = SimulationState("s", coi_state=CommunityOfInquiryState(0.3, 0.4, 0.6))
+
+        coi = _build_state_overrides(
+            state, SemesterCarryOverConfig(coi_teaching_retention=0.0),
+            CommunityOfInquiryState(teaching_presence=baseline))["coi_state"]
+
+        assert coi.teaching_presence == baseline
+
+    def test_full_retention_keeps_a_social_presence_above_the_weekly_bound(self):
+        """The weekly network boost can leave social presence above 0.95 (up to 0.99)."""
+        state = SimulationState("s", coi_state=CommunityOfInquiryState(0.98, 0.4, 0.5))
+
+        coi = _build_state_overrides(
+            state, SemesterCarryOverConfig(coi_social_retention=1.0))["coi_state"]
+
+        assert coi.social_presence == pytest.approx(0.98)
+
     def test_teaching_presence_returns_toward_the_institutional_starting_value(self):
         """The reference is what a new student of this institution starts with."""
         engine = SimulationEngine(

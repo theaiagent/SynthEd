@@ -423,21 +423,23 @@ def _build_state_overrides(
 
     # CoI state resets partially (new semester, new course interactions): each
     # presence keeps a share of its distance from the value of a new student
+    # The result lies between the two values, so the limits are those of a presence
+    # and not the narrower ones of the weekly update.
     coi = state.coi_state
     new_social_presence = float(np.clip(
         start.social_presence
         + config.coi_social_retention * (coi.social_presence - start.social_presence),
-        0.01, 0.95,
+        0.0, 1.0,
     ))
     new_cognitive_presence = float(np.clip(
         start.cognitive_presence
         + config.coi_cognitive_retention * (coi.cognitive_presence - start.cognitive_presence),
-        0.01, 0.95,
+        0.0, 1.0,
     ))
     new_teaching_presence = float(np.clip(
         start.teaching_presence
         + config.coi_teaching_retention * (coi.teaching_presence - start.teaching_presence),
-        0.01, 0.95,
+        0.0, 1.0,
     ))
 
     # Build new nested objects (immutable creation, no mutation)
