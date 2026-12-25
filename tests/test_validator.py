@@ -751,7 +751,8 @@ class TestSyntheticDataValidator:
         assert "results" in report
         assert "total_tests" in report["summary"]
         assert "passed" in report["summary"]
-        assert "overall_quality" in report["summary"]
+        assert "overall_quality" not in report["summary"]
+        assert {row["level"] for row in report["results"]} == {1, 2, 4, 5}
 
     def test_proportion_z_test_symmetric(self):
         z1, p1 = SyntheticDataValidator._proportion_z_test(0.55, 0.50, 100)
@@ -759,12 +760,8 @@ class TestSyntheticDataValidator:
         assert abs(abs(z1) - abs(z2)) < 1e-6
         assert abs(p1 - p2) < 1e-6
 
-    def test_quality_grade_thresholds(self):
-        assert "A" in SyntheticDataValidator._quality_grade(0.95)
-        assert "B" in SyntheticDataValidator._quality_grade(0.80)
-        assert "C" in SyntheticDataValidator._quality_grade(0.65)
-        assert "D" in SyntheticDataValidator._quality_grade(0.45)
-        assert "F" in SyntheticDataValidator._quality_grade(0.20)
+    def test_no_letter_grade_helper(self):
+        assert not hasattr(SyntheticDataValidator, "_quality_grade")
 
     def test_effective_alpha_small_n_unchanged(self):
         assert self.validator._effective_alpha(200) == 0.05

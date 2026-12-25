@@ -172,7 +172,6 @@ class ReportGenerator:
         val_results = [dict(row, status=result_status(row)) for row in val.get("results", [])]
         val_passed = val_summary.get("passed", 0)
         val_total = val_summary.get("total_tests", 0)
-        val_grade = val_summary.get("overall_quality", _EM_DASH)
 
         # KPI formatting
         dropout_rate = sim.get("dropout_rate")
@@ -203,12 +202,16 @@ class ReportGenerator:
             "dropout_rate": f"{dropout_rate:.1%}" if dropout_rate is not None else _EM_DASH,
             "mean_engagement": f"{mean_eng:.3f}" if mean_eng is not None else _EM_DASH,
             "mean_gpa": f"{mean_gpa:.2f}" if mean_gpa is not None else _EM_DASH,
-            "validation_grade_value": val_grade,
+            "validation_passed_value": (
+                f"{val_passed} / {val_summary['assessed_tests']}"
+                if val_summary["assessed_tests"] else _EM_DASH
+            ),
             # Validation
             "validation_passed": val_passed,
             "validation_total": val_total,
             "validation_assessed": val_summary["assessed_tests"],
             "validation_not_assessed": val_summary["not_assessed"],
+            "validation_levels": val_summary["by_level"],
             "validation_results": val_results,
             # Charts (base64)
             **chart_data,

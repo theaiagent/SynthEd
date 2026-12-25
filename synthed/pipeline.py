@@ -554,8 +554,8 @@ class SynthEdPipeline:
         report["timing"]["validation_sec"] = round(time.time() - t0, 2)
         report["validation"] = validation_report
         coverage = validation_summary(validation_report)
-        logger.info("      Done. Quality: %s (%d/%d assessed tests passed; %d not assessed; %d total)",
-                    coverage['overall_quality'], coverage['passed'], coverage['assessed_tests'],
+        logger.info("      Done. Validation: %d/%d assessed tests passed; %d not assessed; %d total",
+                    coverage['passed'], coverage['assessed_tests'],
                     coverage['not_assessed'], coverage['total_tests'])
 
         # Save full report (skipped in calibration mode when no output dir)

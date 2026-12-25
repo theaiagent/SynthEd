@@ -32,6 +32,21 @@ def test_summary_counts_the_exported_csv_files(tmp_path, options, expected):
     assert "files exported" not in result.stdout
 
 
+def test_summary_states_validation_counts_per_level_and_no_letter(tmp_path):
+    result = _run_cli(tmp_path, "--n", "30", "--seed", "42")
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines = result.stdout.splitlines()
+    total = next(line for line in lines if line.startswith("  Validation: "))
+    assert total.endswith(" not assessed; 24 total")
+    levels = [line for line in lines if line.startswith("    Level ")]
+    assert [line.split(":")[0] for line in levels] == [
+        "    Level 1 (Marginal distributions)", "    Level 2 (Correlation structure)",
+        "    Level 3 (Temporal coherence)", "    Level 4 (Privacy)", "    Level 5 (Backstory)",
+    ]
+    assert levels[-1].endswith(": 0/0 passed; 2 not assessed; 2 total")
+    assert not any("Quality" in line or "(Excellent)" in line or "(Good)" in line for line in lines)
+
+
 def _run_cli(tmp_path, *options):
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONWARNINGS", "PYTHONSAFEPATH")}
     return subprocess.run(

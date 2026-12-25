@@ -32,7 +32,7 @@ def summary_cards_row() -> ui.Tag:
         ui.column(6, summary_card("dropout_rate", "Dropout Rate", "text-danger", "summary-card--dropout")),
         ui.column(6, summary_card("mean_engagement", "Engagement", "text-warning", "summary-card--warning")),
         ui.column(6, summary_card("mean_gpa", "Mean GPA", "text-info", "summary-card--info"), class_="mt-2"),
-        ui.column(6, summary_card("validation_grade", "Validation", "text-success", "summary-card--success"), class_="mt-2"),
+        ui.column(6, summary_card("validation_passed", "Validation", "text-success", "summary-card--success"), class_="mt-2"),
     )
 
 

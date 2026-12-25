@@ -202,9 +202,12 @@ def main():
         actual = sim.get("dropout_rate", 0)
         in_range = lo <= actual <= hi
         print(f"  Target range: {lo:.0%}-{hi:.0%} ({'HIT' if in_range else 'MISS'})")
-    print(f"  Validation: {val.get('overall_quality', 'N/A')}")
-    print(f"  Tests: {val.get('passed', 0)}/{val['assessed_tests']} passed; "
+    print(f"  Validation: {val.get('passed', 0)}/{val['assessed_tests']} assessed tests passed; "
           f"{val['not_assessed']} not assessed; {val.get('total_tests', 0)} total")
+    for level in val["by_level"]:
+        print(f"    Level {level['level']} ({level['name']}): "
+              f"{level['passed']}/{level['assessed_tests']} passed; "
+              f"{level['not_assessed']} not assessed; {level['total_tests']} total")
     timing = report.get("timing", {})
     total_time = sum(timing.values())
     print(f"  Total time: {total_time:.1f}s")

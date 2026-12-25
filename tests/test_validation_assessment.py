@@ -28,7 +28,8 @@ def test_empty_population_reports_no_assessed_checks():
     """An empty cohort must return coverage without pretending to assess it."""
     report = SyntheticDataValidator().validate_all([], [], {})
     assert report["summary"]["assessed_tests"] == 0
-    assert report["summary"]["overall_quality"] == "N/A (Not assessed)"
+    assert "overall_quality" not in report["summary"]
+    assert all(level["assessed_tests"] == 0 for level in report["summary"]["by_level"])
     assert report["summary"]["not_assessed"] == report["summary"]["total_tests"]
     json.dumps(report, allow_nan=False)
 
@@ -81,7 +82,9 @@ def test_undefined_correlation_output_retains_pair_count(monkeypatch):
     """Undefined library output must disclose how much evidence was attempted."""
     from synthed.validation import validator
 
-    monkeypatch.setattr(validator.stats, "pearsonr", lambda *args: (float("nan"), float("nan")))
+    monkeypatch.setattr(
+        validator.stats, "pearsonr", lambda *args, **kwargs: (float("nan"), float("nan")),
+    )
     row = SyntheticDataValidator()._paired_correlation(
         list(range(20)), list(range(20)), "pairs", "positive", 0.3, "pairs",
     )
@@ -94,7 +97,9 @@ def test_undefined_sdt_output_retains_both_group_counts(monkeypatch):
     """Eligible motivation groups remain documented if their t statistic fails."""
     from synthed.validation import validator
 
-    monkeypatch.setattr(validator.stats, "ttest_ind", lambda *args: (float("nan"), float("nan")))
+    monkeypatch.setattr(
+        validator.stats, "ttest_ind", lambda *args, **kwargs: (float("nan"), float("nan")),
+    )
     students = [{"student_id": str(i), "motivation_type": "intrinsic" if i < 5 else "amotivation"}
                 for i in range(10)]
     outcomes = [{"student_id": str(i), "final_engagement": (i + 1) / 12} for i in range(10)]

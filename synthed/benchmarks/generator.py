@@ -143,7 +143,6 @@ class BenchmarkGenerator:
             in_range = bv.get("in_expected_range", False)
             gpa = sim.get("mean_final_gpa")
             engagement = sim.get("mean_final_engagement")
-            quality = val.get("overall_quality", "N/A")
 
             gpa_str = f"{gpa:.2f}" if gpa is not None else "-"
             eng_str = f"{engagement:.2f}" if engagement is not None else "-"
@@ -152,8 +151,8 @@ class BenchmarkGenerator:
                 f"| {dropout:.1%} | {lo:.0%}-{hi:.0%} "
                 f"| {'YES' if in_range else 'NO'} "
                 f"| {gpa_str} | {eng_str} "
-                f"| {quality} ({val.get('passed', 0)}/{val['assessed_tests']} passed; "
-                f"{val['not_assessed']} not assessed; {val.get('total_tests', 0)} total) | {total_time:.1f} |"
+                f"| {val.get('passed', 0)}/{val['assessed_tests']} passed; "
+                f"{val['not_assessed']} not assessed; {val.get('total_tests', 0)} total | {total_time:.1f} |"
             )
 
         lines.append("")
@@ -188,9 +187,12 @@ class BenchmarkGenerator:
             lines.append(f"- **Retained:** {sim.get('retained_students', '?')}")
             mean_dw = sim.get("mean_dropout_week")
             lines.append(f"- **Mean dropout week:** {mean_dw:.1f}" if mean_dw is not None else "- **Mean dropout week:** N/A")
-            lines.append(f"- **Validation:** {val.get('overall_quality', 'N/A')} "
-                         f"({val.get('passed', 0)}/{val['assessed_tests']} passed; "
-                         f"{val['not_assessed']} not assessed; {val.get('total_tests', 0)} total)")
+            lines.append(f"- **Validation:** {val.get('passed', 0)}/{val['assessed_tests']} passed; "
+                         f"{val['not_assessed']} not assessed; {val.get('total_tests', 0)} total")
+            for level in val["by_level"]:
+                lines.append(f"  - Level {level['level']} ({level['name']}): "
+                             f"{level['passed']}/{level['assessed_tests']} passed; "
+                             f"{level['not_assessed']} not assessed; {level['total_tests']} total")
             lines.append("")
 
         # Footer

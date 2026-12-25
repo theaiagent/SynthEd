@@ -249,7 +249,7 @@ class TestBenchmarkReport:
                     <= PROFILES[profile_name].expected_dropout_range[1]
                 ),
             },
-            "validation": {"summary": {"overall_quality": "GOOD", "passed": 18, "total_tests": 21}},
+            "validation": {"summary": {"passed": 18, "total_tests": 21}},
             "timing": {"generation_sec": 0.5, "simulation_sec": 1.2, "export_sec": 0.1, "validation_sec": 0.3},
         }
 

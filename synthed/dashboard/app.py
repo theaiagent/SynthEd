@@ -298,7 +298,7 @@ def _get_validation_results(report: dict) -> tuple[list[dict], int]:
 
 
 def _get_validation_summary(report: dict, results: list[dict]) -> dict:
-    """Summarize normalized rows while retaining historical summary-only grades."""
+    """Summarize normalized rows while retaining historical summary-only counts."""
     validation = report.get("validation", {})
     if isinstance(validation, dict):
         if isinstance(validation.get("results"), list):
@@ -566,22 +566,25 @@ def server(input, output, session):
         return "cumulative"
 
     @render.text
-    def validation_grade():
+    def validation_passed():
         report = sim_results.get()
         if not report:
             return "—"
         results, _ = _get_validation_results(report)
-        return _get_validation_summary(report, results)["overall_quality"].split(" ", 1)[0]
+        summary = _get_validation_summary(report, results)
+        if not summary["assessed_tests"]:
+            return "—"
+        return f"{summary['passed']}/{summary['assessed_tests']}"
 
     @render.text
-    def validation_grade_sub():
+    def validation_passed_sub():
         report = sim_results.get()
         if not report:
             return ""
         results, _ = _get_validation_results(report)
         summary = _get_validation_summary(report, results)
-        return (f"{summary['passed']}/{summary['assessed_tests']} passed; "
-                f"{summary['not_assessed']} not assessed; {summary['total_tests']} total")
+        return (f"assessed checks passed; {summary['not_assessed']} not assessed; "
+                f"{summary['total_tests']} total")
 
     # ── Chart settings helper ──
     def _get_chart_settings() -> charts.ChartSettings:
