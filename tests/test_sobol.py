@@ -425,6 +425,33 @@ def _analyzer_returning(
 class TestMetricValidity:
     """Sobol indices exist only for finite outputs that vary between rows."""
 
+    @pytest.mark.parametrize("seed", [0, 42])
+    def test_bootstrap_repeats_with_the_same_seed_and_matrix(self, monkeypatch, seed):
+        outputs = _varying_outputs()
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+        analyzer.seed = seed
+        samples = np.ones((N_METRIC_ROWS, 1))
+        results = analyzer.run(sample_matrix=samples)
+        assert results == analyzer.run(sample_matrix=samples)
+        for result in results:
+            expected = sobol_sensitivity.sobol_analyze.analyze(
+                analyzer._problem, np.array([row[result.metric] for row in outputs]),
+                calc_second_order=False, seed=np.random.default_rng(seed),
+            )
+            assert result.s1_conf == tuple(expected["S1_conf"])
+            assert result.st_conf == tuple(expected["ST_conf"])
+
+    def test_constant_resampled_base_rows_stop_the_run(self, monkeypatch):
+        # Only the first base pair varies. Some resamples omit it, leaving
+        # identical A and B values even though the AB rows still vary.
+        outputs = _varying_outputs()
+        for i, row in enumerate(outputs):
+            if i % 3 != 1:
+                row["dropout_rate"] = 1.0 if i == 0 else 0.0
+        analyzer = _analyzer_returning(monkeypatch, outputs)
+        with pytest.raises(InvalidSobolMetricError, match="dropout_rate.*zero_variance.*bootstrap"):
+            analyzer.run(sample_matrix=np.ones((N_METRIC_ROWS, 1)))
+
     @pytest.mark.parametrize("metric", ["dropout_rate", "mean_engagement", "mean_gpa"])
     @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
     def test_non_finite_output_stops_the_run(self, monkeypatch, metric, bad):
@@ -623,18 +650,9 @@ def test_calibration_script_stops_before_optimization(monkeypatch, tmp_path):
 
 @pytest.fixture
 def seeded_salib(monkeypatch):
-    """Fix SALib's design and bootstrap seeds for one test.
-
-    Unseeded, a tiny design can yield a bootstrap resample without variance,
-    whose confidence interval is undefined and stops the run.
-    """
-    for module, function_name in (
-        (sobol_sensitivity.sobol_sample, "sample"),
-        (sobol_sensitivity.sobol_analyze, "analyze"),
-    ):
-        monkeypatch.setattr(
-            module, function_name, partial(getattr(module, function_name), seed=42),
-        )
+    """Fix the scrambled design. Production code seeds the bootstrap."""
+    sampling = sobol_sensitivity.sobol_sample
+    monkeypatch.setattr(sampling, "sample", partial(sampling.sample, seed=42))
 
 
 class TestSobolIntegration:

@@ -637,6 +637,12 @@ To vary other parameters, pass a non-empty selection as `parameters`. Only `para
 
 `run()` takes a positive integer `n_samples` or your own `sample_matrix`. The matrix needs one column per parameter in the order of `analyzer.parameters`, and `n * (D + 2)` rows for `D` parameters. The rows must be a Saltelli design in the order that `analyzer.generate_samples()` gives; this is not checked, and other rows give meaningless indices. The whole matrix is checked before the first simulation: another shape, a cell that is not a finite number, or theory limits that are out of order raise `ValueError`.
 
+To repeat a Sobol analysis, save the matrix from `analyzer.generate_samples()`
+and pass it to `run(sample_matrix=...)` with the same seed and settings. The seed
+controls simulation and bootstrap resampling. A fresh sample matrix is scrambled
+independently. If a resample has constant base outputs, increase the number of
+base samples or students. See [calibration methodology](CALIBRATION_METHODOLOGY.md).
+
 #### 2. NSGA-II Multi-Objective Calibration
 
 NSGA-II explores dropout and GPA errors jointly. The [knee-point rule](CALIBRATION_METHODOLOGY.md#strengthening-re-evaluation-and-replication) selects the non-dominated solution with the largest signed distance toward the ideal corner after scaling both errors. Ties favor lower dropout error, then input order. Full CLI runs recompute the front and knee after averaging across seeds.
