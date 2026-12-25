@@ -46,6 +46,8 @@ _INDEX_FIELDS = ("s1", "s1_conf", "st", "st_conf")
 
 # SALib adds the A and the B row of a base sample to its one AB row per parameter.
 _BASE_ROWS_PER_SAMPLE = 2
+# SALib's default, explicit so the variance check covers exactly its resamples.
+_BOOTSTRAP_RESAMPLES = 100
 
 # Why and where a metric was rejected (InvalidSobolMetricError messages).
 _REASON_MISSING = "missing"
@@ -267,7 +269,7 @@ def _invalid_metric(metric: str, reason: str, stage: str, detail: str) -> Invali
     )
 
 
-def _describe_indices(indices: Sequence[int]) -> str:
+def _describe_indices(indices: Sequence[int] | np.ndarray) -> str:
     """List the first bad indices and the total, so long lists stay readable."""
     shown = [int(i) for i in indices[:_MAX_REPORTED_INDICES]]
     return f"bad indices {shown} ({len(indices)} in total)"
@@ -322,6 +324,26 @@ def _validate_metric_values(
             metric, _REASON_ZERO_VARIANCE, _STAGE_INPUT,
             f"all {base_values.size} base rows (A and B) equal {base_values[0]}, "
             f"so sensitivity is undefined although other rows vary",
+        )
+
+
+def _validate_bootstrap(
+    metric: str, values: np.ndarray, n_parameters: int, seed: np.random.SeedSequence,
+) -> None:
+    """Reject a constant A/B resample even if SALib returns finite intervals."""
+    blocks = values.reshape(-1, n_parameters + _BASE_ROWS_PER_SAMPLE)
+    a, b = blocks[:, 0], blocks[:, -1]
+    # SALib draws one column of paired base indices per bootstrap replicate.
+    # Compare extrema directly. Variance can round above zero for identical inputs.
+    indices = np.random.default_rng(seed).integers(len(a), size=(len(a), _BOOTSTRAP_RESAMPLES))
+    minimum = np.minimum(a, b)[indices].min(axis=0)
+    maximum = np.maximum(a, b)[indices].max(axis=0)
+    constant = np.flatnonzero(minimum == maximum)
+    if constant.size:
+        raise _invalid_metric(
+            metric, _REASON_ZERO_VARIANCE, _STAGE_INPUT,
+            f"constant bootstrap base rows (A and B), {_describe_indices(constant)}. "
+            "Increase the number of base samples or students.",
         )
 
 
@@ -483,7 +505,7 @@ class SobolAnalyzer:
                 integer or the sample matrix has another shape, a cell that is not a
                 finite number, or theory limits that are out of order.
             InvalidSobolMetricError: If any metric is missing, non-finite or
-                constant over all rows or over the base (A and B) rows, or
+                constant over all rows, base rows or a bootstrap resample, or
                 any computed index is non-finite.
                 Every metric is checked before the first one is analysed.
         """
@@ -506,8 +528,13 @@ class SobolAnalyzer:
             )
             for metric in _ANALYSED_METRICS
         }
+        # SALib treats integer zero as unseeded. A SeedSequence also lets
+        # validation and each metric replay the same draws independently.
+        seed = np.random.SeedSequence(self.seed)
+        for metric, values in metric_values.items():
+            _validate_bootstrap(metric, values, self._problem["num_vars"], seed)
         return [
-            self._analyze_metric(metric, values, n_total)
+            self._analyze_metric(metric, values, n_total, seed)
             for metric, values in metric_values.items()
         ]
 
@@ -533,9 +560,14 @@ class SobolAnalyzer:
             except ValueError as exc:
                 raise ValueError(f"sample_matrix row {i}: {exc}") from exc
 
-    def _analyze_metric(self, metric: str, values: np.ndarray, n_total: int) -> SobolResult:
+    def _analyze_metric(
+        self, metric: str, values: np.ndarray, n_total: int, seed: np.random.SeedSequence,
+    ) -> SobolResult:
         """Compute the Sobol indices of one validated metric."""
-        si = sobol_analyze.analyze(self._problem, values, calc_second_order=False)
+        si = sobol_analyze.analyze(
+            self._problem, values, calc_second_order=False,
+            num_resamples=_BOOTSTRAP_RESAMPLES, seed=seed,
+        )
         result = SobolResult(
             metric=metric,
             parameter_names=tuple(self._problem["names"]),

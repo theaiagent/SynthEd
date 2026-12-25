@@ -427,19 +427,24 @@ their intervals must be finite too, and `rank()` applies the same check; finite
 negative estimates are still clipped to zero. This error is not retried, and
 `run_calibration.py` stops before NSGA-II, so such a run has no result to report.
 A small design can produce a constant metric legitimately; use more students per
-simulation, more base samples or wider bounds. Very few base samples can also
-leave a bootstrap interval undefined, which stops the run in the same way; with
-very few base samples or a very rare outcome an interval can also be finite but
-meaninglessly large, which is not rejected.
+simulation, more base samples or wider bounds.
 
-The analyzer's `seed` controls the simulator seed for each Sobol row (its effect on
-weak indices is described under [`n_samples`](#parameter-n_samples--512)), but the
-SALib sampling/bootstrap calls do not pass a seed, so intervals differ between
-runs even for the same sample matrix. The CLI does not save a sample
-matrix, so `--seed` alone does not reproduce the full screening/ranking process.
-The API accepts `sample_matrix` for callers that retain one.
+The analyzer checks all 100 paired bootstrap resamples (SALib's default) before
+computing indices. If every A and B value in any one resample is identical,
+the interval is undefined. The run stops with `zero_variance` even if the
+library would return a finite half-width. The check uses exact equality of
+the extrema. Small designs and rare outcomes are particularly susceptible.
+Large intervals from genuinely varying resamples remain possible.
 
-In full mode `--seed` changes the Sobol simulation seed only; optimizer/trial
+The analyzer's `seed` controls both the simulator seed for each Sobol row and
+the bootstrap, including when the seed is zero. Each metric uses the same
+resampled row pairs. Reusing a `sample_matrix` with the same seed, model,
+configuration and dependencies reproduces the indices and confidence half-widths.
+The scrambled sample design is still drawn without a seed. The CLI does not
+save this matrix, so `--seed` alone cannot reproduce the full ranking.
+For the effect of simulator noise see [`n_samples`](#parameter-n_samples--512).
+
+In full mode `--seed` changes the Sobol simulation and bootstrap seeds. Optimizer/trial
 seeds remain (42, 2024). In quick mode it also selects the optimizer/trial seed.
 `--workers` is clamped to [1, CPU count] (fallback ceiling 8). The CLI has no
 semester-count, output-directory, trial-count or saved-matrix option. Its only
