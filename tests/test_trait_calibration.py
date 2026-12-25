@@ -707,6 +707,44 @@ class TestSuppliedStudy:
         assert "\n" not in message and "and 3 more" in message
         assert len(message) < 1000
 
+    @pytest.mark.parametrize("kind", ["categorical", "integer", "log"])
+    def test_trials_drawn_from_another_kind_of_distribution_are_rejected_before_any_trial(
+        self, calibrator, kind,
+    ):
+        """Once the sampler reads such trials the new trial fails on the mismatch."""
+        import optuna
+
+        distribution, value = {
+            "categorical": (optuna.distributions.CategoricalDistribution([0.6, 0.7]), 0.7),
+            "integer": (optuna.distributions.IntDistribution(0, 1), 1),
+            "log": (optuna.distributions.FloatDistribution(0.5, 0.9, log=True), 0.7),
+        }[kind]
+        attrs = {"dropout_loss": 0.1, "gpa_loss": 0.1, "engagement_loss": 0.1,
+                 "achieved_dropout": 0.3, "achieved_gpa": 2.5}
+        study = optuna.create_study(direction="minimize", sampler=optuna.samplers.TPESampler(seed=42))
+        for number in range(12):
+            study.add_trial(optuna.trial.create_trial(
+                params={"config.dropout_base_rate": value},
+                distributions={"config.dropout_base_rate": distribution},
+                value=0.5 + number / 100, user_attrs=attrs,
+            ))
+        with pytest.raises(ValueError, match="was not written by this calibrator.*distribution"):
+            calibrator.run(n_trials=1, study=study)
+        assert len(study.trials) == 12
+        assert calibrator.simulations == []
+
+    def test_linear_trial_of_a_log_scale_parameter_is_rejected(self, monkeypatch):
+        monkeypatch.setattr(
+            trait_calibrator, "run_simulation_with_overrides", lambda *a, **k: dict(_STUDY_METRICS),
+        )
+        parameters = (SobolParameter("config.dropout_base_rate", 0.5, 0.9, "test", log_scale=True),)
+        calibrator = TraitCalibrator(_STUDY_TARGETS, n_students=5, parameters=parameters)
+        attrs = {"dropout_loss": 0.1, "gpa_loss": 0.1, "engagement_loss": 0.1,
+                 "achieved_dropout": 0.3, "achieved_gpa": 2.5}
+        study = self._study_with({"config.dropout_base_rate": 0.7}, attrs)
+        with pytest.raises(ValueError, match="distribution"):
+            calibrator.run(n_trials=0, study=study)
+
     def test_study_of_an_earlier_run_is_resumed(self, calibrator):
         import optuna
 

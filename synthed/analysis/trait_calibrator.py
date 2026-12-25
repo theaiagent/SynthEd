@@ -146,8 +146,9 @@ class TraitCalibrator:
 
         Raises:
             ValueError: If ``study`` does not minimize a single value, or a
-                completed trial of it has other parameters or lacks a finite
-                number for a result this objective records. No trial runs.
+                completed trial of it has other parameters, draws one from
+                another kind of distribution or lacks a finite number for a
+                result this objective records. No trial runs.
         """
         if study is None:
             study = optuna.create_study(
@@ -217,7 +218,9 @@ class TraitCalibrator:
 
         Such a trial has no measured loss, dropout rate or GPA to report, and it
         would steer the search over parameters the calibrator does not have.
-        Checked before any trial runs.
+        A parameter drawn from another kind of distribution, or on the other
+        of the linear and log scales, is rejected too. Checked before any
+        trial runs.
         """
         directions = [direction.name.lower() for direction in study.directions]
         if directions != ["minimize"]:
@@ -226,6 +229,7 @@ class TraitCalibrator:
                 f"directions are {directions}"
             )
         expected = {p.name for p in self.parameters}
+        log_scale = {p.name: p.log_scale for p in self.parameters}
         for trial in study.trials:
             if trial.state != optuna.trial.TrialState.COMPLETE:
                 continue
@@ -236,6 +240,21 @@ class TraitCalibrator:
             foreign = sorted(set(trial.params) - expected)
             if foreign:
                 problems.append("has the parameters " + _name_list(foreign) + " of another search")
+            # The objective draws every parameter from a float distribution.
+            # Optuna fails a new trial on another kind or another log setting
+            # once its sampler reads the older trials. Bounds are not compared.
+            other_kind = sorted(
+                name for name in expected & set(trial.params)
+                if not isinstance(
+                    trial.distributions.get(name), optuna.distributions.FloatDistribution,
+                )
+                or trial.distributions[name].log != log_scale[name]
+            )
+            if other_kind:
+                problems.append(
+                    "draws the parameters " + ", ".join(other_kind)
+                    + " from another kind of distribution"
+                )
             unmeasured = [
                 name for name in _TRIAL_RESULTS if not _is_finite_number(trial.user_attrs.get(name))
             ]
