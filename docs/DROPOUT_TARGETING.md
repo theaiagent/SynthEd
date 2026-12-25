@@ -228,17 +228,19 @@ pre-fix analysis, records the workload and Kember corrections' before/after
 comparisons, and specifies the remaining mechanism audit and empirical
 calibration steps.
 
-## What an A/B validation grade means
+## What the validation counts mean
 
-Current grades summarize the unweighted fraction of **assessed** checks passing;
-`not_assessed` rows are excluded. Compare assessment coverage as well as grades.
-The archived measurements below predate the current reporting contract. Their
-counts and grades are retained as recorded; they are not external validation of
-a multi-year dropout trajectory.
+Current reports state how many checks passed, failed and were not assessed, in
+total and per validation level; `not_assessed` rows are counted separately from
+failures. They carry no letter grade. The archived measurements below predate
+this reporting contract. Their counts and A to F grades are retained as recorded;
+they are not external validation of a multi-year dropout trajectory.
 
-The thresholds are A ≥90%, B ≥75%, C ≥60%, D ≥40%, and F below 40%. With
-22 executed checks, A needs at least 20 passes and B at least 17. This denominator
-is observed in these N=500 measurements, not a fixed promise for every run.
+Those archived grades used the cut-offs A ≥90%, B ≥75%, C ≥60%, D ≥40%, and F
+below 40% of the executed checks, which have no source and were removed in 2.0.
+With 22 executed checks, A needed at least 20 passes and B at least 17. Their
+relationship rows passed on sign alone, so their counts are not comparable with
+current ones.
 
 Current default runs emit 24 rows when temporal assessment is requested,
 including two unassessed backstory rows when no text is supplied. Configured
@@ -254,14 +256,15 @@ prevalence at most 50%, and early attrition expects at least 30% of departures i
 the first half of the run. Such checks may disagree with a high cumulative target.
 In single-semester runs of 14 weeks with the shipped references, the age, prior-GPA
 and early-attrition rows failed in every measured run, so such a run reaches at most
-19 of 22 checks and grade B; see [Validation Suite](THEORY.md#-validation-suite).
-Read individual results and their assumptions; a lower letter grade across
+19 of 22 checks; see [Validation Suite](THEORY.md#-validation-suite).
+Read individual results and their assumptions; a lower count across
 horizons does not by itself demonstrate lower empirical validity.
 
 The standard correlations use Pearson r for continuous outcomes and
 point-biserial r for dropout. They need more than ten usable observations and
-usually pass on **sign alone**. Reported reference coefficients and p-values
-are not magnitude-matching or significance gates. The coefficients are modeling
+pass when the coefficient has the expected sign and its one-sided test is
+significant at the validator's level; the archived runs passed them on **sign
+alone**. Reported reference coefficients are not magnitude-matching gates. The coefficients are modeling
 expectations without a literature source, and the author-year labels name the
 framework behind the expected sign, not a study that measured the coefficient. The engagement–GPA check
 compares each learner's mean engagement over observed weeks with their

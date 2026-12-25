@@ -154,8 +154,14 @@ The shared runner obtains these values from `simulation_summary`:
   course grade. Default grade floor is **0.45**; absolute classification
   applies the floor to the course grade separately.
 - Mean final engagement is computed over **retained students** using their last
-  observed engagement; this aggregate excludes dropouts. If no GPA or engagement aggregate is available,
-  `_extract_metrics()` logs a warning and substitutes **0.0**; inspect such runs.
+  observed engagement; this aggregate excludes dropouts. A run with no retained student has no
+  mean engagement and a run with no graded item has no mean GPA: the runner returns `None`,
+  never 0.0. Sobol analysis then stops with `InvalidSobolMetricError`; `TraitCalibrator` and
+  NSGA-II record that trial as failed, log it and leave it out of the search (the result's
+  `n_failed_trials` counts them for `TraitCalibrator`); a search without one completed trial,
+  `validate_solution()`, `reevaluate_pareto_front()` and `validate_against_oulad()` raise
+  `UndefinedMetricError` (a `ValueError`) naming the metric and the seed, because a mean over
+  the remaining seeds would describe another design.
 
 `course_pass_rate` and `course_distinction_rate`, shares of course enrollments, are
 recorded as Optuna trial attributes, but are not objectives or constraints.
@@ -382,10 +388,10 @@ any index is computed, `SobolAnalyzer.run()` checks dropout, mean engagement and
 mean GPA and raises `InvalidSobolMetricError` (a `ValueError`) if a metric is
 absent from a row's output, has a non-finite value or has exactly zero
 variance. The message names the metric, the reason and the stage, and for missing
-or non-finite values the affected rows. A mean that cannot be computed is not
-rejected: the simulation runner reports mean engagement without a surviving
-student, or mean GPA without a graded item, as 0.0 with a warning, and the row is
-analysed as 0.0. A metric that is constant over all rows or over the base (A and
+or non-finite values the affected rows. A mean that cannot be computed is rejected in the same way: the
+simulation runner reports mean engagement without a surviving student, or mean
+GPA without a graded item, as `None`, which is a non-finite value for the
+analysis and never a 0.0. A metric that is constant over all rows or over the base (A and
 B) rows stops the run, because SALib normalises the indices by the variance of the
 base rows only and would return zero for every parameter. Computed indices and
 their intervals must be finite too, and `rank()` applies the same check; finite
@@ -542,12 +548,12 @@ scope. Marginal fit does not establish correlation fidelity, privacy, predictive
 utility, institutional transportability, or multi-semester retention validity.
 The production defaults are not automatically replaced by either saved knee.
 
-The normal validator's A/B/C/D/F grade is an unweighted fraction of assessed
-checks (`passed + failed`); `not_assessed` rows are excluded. Several correlation checks require only the expected sign, with p-values
-reported but not used as pass gates; their reference magnitudes are not matching
+The normal validator reports counts of passed, failed and unassessed checks, in
+total and per level, and no letter grade. Twelve relationship checks require the expected sign and a
+significant one-sided test at the validator's level; their reference magnitudes are not matching
 tolerances. Passing them does not show that correlations are preserved across
 code revisions. Read the individual checks and population/horizon definitions in
-[Dropout Targeting](DROPOUT_TARGETING.md#what-an-ab-validation-grade-means).
+[Dropout Targeting](DROPOUT_TARGETING.md#what-the-validation-counts-mean).
 
 The GPA distribution check uses two-sample KS against an equally sized normal
 reference clipped to [0, 4]. For a fixed integer validator seed (default 42),

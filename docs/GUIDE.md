@@ -133,7 +133,8 @@ report = pipeline.run(n_students=300)
 
 print(f"Dropout: {report['simulation_summary']['dropout_rate']:.1%}")
 print(f"GPA: {report['simulation_summary']['mean_final_gpa']:.2f}")
-print(f"Quality: {report['validation']['summary']['overall_quality']}")
+summary = report['validation']['summary']
+print(f"Validation: {summary['passed']}/{summary['assessed_tests']} assessed checks passed")
 ```
 
 ```python
@@ -827,7 +828,7 @@ python run_pipeline.py --n 100 --llm
 - **Persona-grounded:** Prompts are built from the generated persona attributes via `to_prompt_description()`. The LLM is asked to reflect those attributes. Pipeline validation forwards persona text and reports whole-cohort text coverage plus keyword relevance among non-empty backstories. Without text, both checks are `not_assessed`; this does not establish whether enrichment was attempted. Keyword matches do not establish narrative fidelity.
 - **Providers:** OpenAI, Ollama (`--base-url`), any OpenAI-compatible API
 - **Cost control:** `--cost-threshold 2.0` prompts if the pre-run estimate exceeds $2. Without a confirmation callback, library mode skips enrichment above the estimate threshold. This is not a hard spending cap; built-in pricing and token estimates may differ from the provider's actual billing, especially for custom models
-- **Cache:** 7-day TTL, 10K-entry LRU eviction
+- **Cache:** 7-day TTL, 10K-entry LRU eviction. A cached answer is reused only for the same endpoint, model, messages and sampling settings. The endpoint is the effective base URL with scheme and host in lower case, a default port and one trailing slash removed; path and query are kept as given. A base URL with a user name, password or fragment, or without `http`/`https` and a host, is rejected when the client is built, and the message does not repeat the URL. Two deployments behind one URL that must not share answers can be separated with `LLMClient(cache_namespace="...")`. The API key is not part of the cache key. Entries written before 2.0 are not read any more: they are neither migrated nor deleted, so the first calls after the upgrade are sent to the provider and billed again
 - **Current scope:** Backstories do not feed back into simulation mechanics. Dropout, engagement, and GPA are computed from persona attributes and theory modules. Enabling enrichment nevertheless changes the numeric cohort for a given seed, even if every LLM call fails, because the prompt templates are chosen with the persona generator's random numbers. A run with `--llm` and a run without it at the same seed are different cohorts and must not be compared as a pair. A run whose enrichment was skipped by the cost check has the cohort of a run without `--llm`. Future LLM-augmented mode will use backstories as agent context for generating forum posts and assignment text.
 
 ---
@@ -877,14 +878,14 @@ For multi-semester runs, validation uses concatenated observed engagement histor
 
 Earlier versions summarised only the students who held a link: `isolates` was always 0, `total_nodes` and `mean_degree` left out the students without links, `unique_edges`, `link_type_distribution` and `dropout_neighbor_overlap` counted a pair once per direction, and an empty network returned other keys (`total_edges`). To read an earlier report, take `isolates`, `mean_degree` and `max_degree` from the `network_degree` column of the same run's `outcomes.csv`. An earlier `unique_edges` is the sum of that column; the number of pairs is between half of it and all of it, and the exact value needs a new run.
 
-**Validation input coverage:** Pipeline and dashboard validation receive persona `backstory` and the outcomes of every course enrollment (`course_outcomes`, one list per student over all semesters). The optional references `ReferenceStatistics.pass_rate` and `distinction_rate` are shares of enrollments, the unit of OULAD, and give the checks `course_pass_rate` and `course_distinction_rate`; before 2.0 they were compared with shares of students, so re-derive references that were set for students. Pass excludes Distinction, and both rates include Fail/Withdrawn in the denominator. Any enrollment without an outcome (final outside the simulated weeks), an unknown label, a student without the list or an empty input produces `not_assessed` with counts, not a measured 0%: in a run that ends before a final only the students who stayed lack an outcome, so the rest would consist mostly of withdrawals. The rates in `simulation_summary["course_outcomes"]` still leave such enrollments out; read them with `enrollments_without_outcome`. The enrollments of one student are not independent, and the checks compare with a fixed tolerance, not with a significance test. Backstory checks are always visible: no text produces two N/A rows, while partial text coverage uses all student rows and relevance uses only non-empty texts. See [Validation Suite](THEORY.md#-validation-suite) for thresholds and grading criteria.
+**Validation input coverage:** Pipeline and dashboard validation receive persona `backstory` and the outcomes of every course enrollment (`course_outcomes`, one list per student over all semesters). The optional references `ReferenceStatistics.pass_rate` and `distinction_rate` are shares of enrollments, the unit of OULAD, and give the checks `course_pass_rate` and `course_distinction_rate`; before 2.0 they were compared with shares of students, so re-derive references that were set for students. Pass excludes Distinction, and both rates include Fail/Withdrawn in the denominator. Any enrollment without an outcome (final outside the simulated weeks), an unknown label, a student without the list or an empty input produces `not_assessed` with counts, not a measured 0%: in a run that ends before a final only the students who stayed lack an outcome, so the rest would consist mostly of withdrawals. The rates in `simulation_summary["course_outcomes"]` still leave such enrollments out; read them with `enrollments_without_outcome`. The enrollments of one student are not independent, and the checks compare with a fixed tolerance, not with a significance test. Backstory checks are always visible: no text produces two N/A rows, while partial text coverage uses all student rows and relevance uses only non-empty texts. See [Validation Suite](THEORY.md#-validation-suite) for thresholds and pass criteria.
 
 ### Optional HTML/PDF Reports
 
-`ReportGenerator` is separate from the default pipeline export. Install its dependencies explicitly; a `report` package extra is not currently defined:
+`ReportGenerator` is separate from the default pipeline export. Install its dependencies with the `report` extra, and the browser once:
 
 ```bash
-pip install jinja2 plotly playwright
+pip install "synthedu[report]"        # from a source checkout: pip install -e ".[report]"
 python -m playwright install chromium
 ```
 
@@ -898,9 +899,11 @@ document.save_pdf("output/report.pdf")
 
 Chromium is used for chart images as well as PDF rendering. The `detailed` option is reserved for future use.
 
+Rendering is strict. If a chart or the PDF cannot be rendered, for example because Playwright or its Chromium browser is missing, `render_html()`, `render_pdf()`, `save_html()` and `save_pdf()` raise `synthed.report.ReportRenderingError` with the original error as its cause; no report with empty images is returned. The browser is never downloaded at run time. `save_html()` and `save_pdf()` render the whole document first and then replace the target file in one step, so a failed run leaves an existing file as it was and writes no partial file.
+
 Read the figures of the report with these limits in mind. The first three also apply to the dashboard:
 
-- **Mean Engagement** is the final-week engagement averaged over students who did not drop out. Their mean over the whole term is about twice as high in default runs.
+- **Mean Engagement** is the final-week engagement averaged over students who did not drop out. A retained student without a simulated week has no final engagement; such students are left out of the mean and counted in `simulation_summary["retained_without_engagement"]` (0 in pipeline runs). A run without a retained student has no mean, shown as a dash. Their mean over the whole term is about twice as high in default runs.
 - **Distribution charts:** the engagement and GPA histograms and the report's age histogram are random draws from a normal distribution with a mean and an SD, using a fixed seed. The dropout timeline is a normal curve computed from the mean and SD of the dropout week. None of them shows the simulated students. The GPA histogram uses a fixed SD of 0.6, about 3.5 times the simulated SD (0.16 to 0.18 in default runs). Use `students.csv`, `outcomes.csv` and `weekly_engagement.csv` for real distributions.
 - **Validation radar:** checks are grouped by fragments of their names, not by the levels in the [Validation Suite](THEORY.md#-validation-suite). The fragment `age` also matches `engagement`, so with the default checks the "Demographics" axis contains ten correlation and trajectory checks and no "Correlations" axis is drawn. "Temporal" holds only the early-attrition check, k-anonymity is under "Other", and a "Privacy" axis appears only with backstories and then holds the backstory checks. Use the results table for the individual checks.
 - **Semesters:** the header is derived from the length of one term divided by 14 weeks, so it shows 1 for every run with 14-week terms, whatever `n_semesters` is. The dropout timeline is likewise compressed into the weeks of one term. For multi-semester timing use `dropout_week` in `outcomes.csv`, which counts weeks over the whole run.
@@ -931,7 +934,7 @@ Save this CLI profile as `institution.json`, then run `python run_pipeline.py --
 
 `--config` reads `persona_config`, `reference_statistics` and selected `simulation` fields (`n_students`, `seed`, `use_llm`, `llm_model`). A value given on the command line (`--n`, `--seed`, `--llm` or `--no-llm`, `--model`) overrides the file; the file overrides the built-in defaults (200 students, seed 42, no LLM, `gpt-4o-mini`). A `simulation.semester_weeks` key is not read: the run prints a warning that it has no effect, and the term length is set through `ODLEnvironment.total_weeks` in the Python API. It does not load a full `PipelineConfig.to_dict()` export; use the Python API for institutional, grading, engine, carry-over or multi-semester configuration. The dashboard's own JSON import/export format is also separate.
 
-The age row of the validation fails for this example: the generated ages start at 22, while the reference is a normal distribution with mean 32 and the default SD of 8. See [Low validation grade](#low-validation-grade).
+The age row of the validation fails for this example: the generated ages start at 22, while the reference is a normal distribution with mean 32 and the default SD of 8. See [Failed validation checks](#failed-validation-checks).
 
 ### Override Engine Constants
 
@@ -1009,7 +1012,7 @@ Whether a finite single value makes sense for its constant is not checked. A nam
 | `{name} must sum to 1.0` | [Distribution sum](#distribution-does-not-sum-to-1) |
 | `ModuleNotFoundError: No module named 'synthed'` | [Missing package](#missing-package) |
 | Import/type errors on an older Python | [Python version](#python-version-mismatch) |
-| Validation grade D or F | [Low validation grade](#low-validation-grade) |
+| Many validation checks fail | [Failed validation checks](#failed-validation-checks) |
 | Dropout rate too low/high | [Dropout mismatch](#dropout-rate-outside-expectations) |
 | `Unknown PersonaConfig field` | [Sobol typo](#unknown-parameter-in-sobol) |
 | `auto_bounds()` returns empty | [Auto bounds edge case](#auto_bounds-returns-empty) |
@@ -1110,22 +1113,24 @@ config = PersonaConfig(
 
 ### Simulation Issues
 
-#### Low validation grade
+#### Failed validation checks
 
-**Symptom:** `Quality: D (8/20 assessed tests passed; 2 not assessed; 22 total)`
+**Symptom:** `Validation: 8/20 assessed tests passed; 2 not assessed; 22 total`
 
 **Context:** Population too small for reliable statistics, or PersonaConfig far from reference defaults.
 
 **Action:**
 1. Use N >= 200 (N=500 recommended)
 2. If using custom config, provide matching `ReferenceStatistics`
-3. Check `pipeline_report.json` for per-test details and assessment coverage. `not_assessed` checks carry a reason and null measurements; they are excluded from the grade. With no assessed checks the grade is N/A.
+3. Check `pipeline_report.json` for per-test details and assessment coverage. `not_assessed` checks carry a reason and null measurements; they are counted separately from failures. `summary["by_level"]` gives the passed, failed and unassessed counts of each validation level. Reports carry no letter grade: since 2.0 the summary states counts only, because the checks are of different kinds and an unweighted share of them has no sourced cut-off.
 
-With the shipped references, single-semester runs of 14 weeks fail three rows for reasons that neither step 1 nor your cohort size changes: `age_distribution`, `gpa_distribution` and `dropout_early_attrition`. They failed in all nine default runs (N=200, 500 and 1,000, seeds 42, 7 and 123) and in all six runs of the `default` benchmark profile (N=200 and 1,000, same seeds). At most 19 of the 22 assessed checks then pass, which is grade B. Setting the prior-GPA reference to the generator's values (`gpa_mean=2.3`, `gpa_std=0.8`) gave 20 of 22 and grade A at N=200 for the three seeds.
+With the shipped references, single-semester runs of 14 weeks fail three rows for reasons that neither step 1 nor your cohort size changes: `age_distribution`, `gpa_distribution` and `dropout_early_attrition`. They failed in all nine default runs (N=200, 500 and 1,000, seeds 42, 7 and 123) and in all six runs of the `default` benchmark profile (N=200 and 1,000, same seeds). At most 19 of the 22 assessed checks then pass. Default runs passed 19, 17 and 18 checks with 200 students, 19, 19 and 19 with 500 and 19, 18 and 19 with 1,000 (seeds 42, 7 and 123; mean 18.0, 19.0 and 18.7). Setting the prior-GPA reference to the generator's values (`gpa_mean=2.3`, `gpa_std=0.8`) gave 20, 18 and 19 of 22 at N=200 (mean 19.0).
+
+The twelve relationship rows of level 2 (the nine trait rows, the SDT group comparison, GPA and dropout, engagement and GPA) pass only when the relationship has the expected sign and a one-sided test at the validator's `significance_level` (0.05 by default) rejects "no relationship". The expected sign alone is met about half the time by chance. With 200 students the default model passed 12, 10 and 11 of these rows and with 1,000 students all 12 at each seed, so a weak relationship can fail in a small cohort for lack of power; the reported `p_value` of these rows is one-sided.
 
 Step 2 does not solve the age row: it compares whole-year, right-skewed ages with a normal distribution. A reference with the generator's own mean and SD (28.07 and 5.9) was still rejected at all three seeds with 500 and with 1,000 students; with 200 students it passed at seed 42 only. See [Validation Suite](THEORY.md#-validation-suite).
 
-> **Why:** With N < 100, stochastic variance dominates. The validator uses scale-adjusted alpha for N > 500 to prevent overpowered tests.
+> **Why:** With N < 100, stochastic variance dominates and the relationship rows have little power. The validator uses scale-adjusted alpha for N > 500 in the distribution checks to prevent overpowered tests; the relationship rows use `significance_level` unchanged.
 
 `ReferenceStatistics` requires finite numeric rates in [0, 1] for employment, dropout, pass and distinction. Only pass/distinction may be `None`. A 0% or 100% employment reference (or dropout reference with `dropout_range=None`) passes only when the observed proportion agrees exactly; the report labels this `Exact binomial boundary`. Empty employment/dropout samples are unassessed. Interior references retain the existing Z-test, and configured dropout ranges retain the range check. See [validation methods](THEORY.md#-validation-suite).
 
@@ -1250,7 +1255,7 @@ The validator now checks for constant inputs before computing correlations and e
 
 UUIDv7 embeds wall-clock time. The same seed at different times produces different IDs. Use `display_id` (S-0001) to match participants by generation order. With the same source revision, dependencies, configuration, seed and participant order, simulation trajectories are reproducible after normalizing identifier labels. LLM text, UUIDs and timing metadata are outside that guarantee.
 
-This holds for a newly constructed pipeline or engine. A second `run()` on the same `SynthEdPipeline` or `SimulationEngine` continues the random stream and returns a different dataset, so build a new pipeline for each dataset. The persona factory, the simulation engine and the OULAD exporter are each seeded with the same value and start from the same generator state. The first activity draws of week 1 therefore reuse random numbers that also generated the first personas and are not statistically independent of them.
+`SynthEdPipeline.run()` restarts the persona and simulation random streams from the configured seed, so a second `run()` on the same pipeline with the same arguments returns the same dataset as the first and as a newly built pipeline (identifiers and timing aside). `SimulationEngine.run()` and `StudentFactory` used directly keep continuing their stream between calls; call their `reset_random_state()` to start again from the seed. SynthEd does not seed or read Python's global `random` module, so creating an engine leaves the caller's own `random` stream untouched. The persona factory, the simulation engine and the OULAD exporter are each seeded with the same value and start from the same generator state. The first activity draws of week 1 therefore reuse random numbers that also generated the first personas and are not statistically independent of them.
 
 #### Calibration data staleness
 

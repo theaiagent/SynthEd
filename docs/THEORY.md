@@ -235,7 +235,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 2450 pytest tests across 84 files
+├── tests/                       # 2642 pytest tests across 88 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   └── THEORY.md                # This file
@@ -253,7 +253,7 @@ SynthEd/
 | Level | Tests | Method |
 |-------|-------|--------|
 | **L1: Distributions** | age, gender, employment, prior GPA, dropout | KS-test, chi-squared, proportion Z-test, exact binomial boundary, range check |
-| **L2: Correlations and outcomes** | conscientiousness-dropout, self-efficacy-engagement, self-regulation-engagement, financial-stress-dropout, goal-commitment-engagement, autonomy-engagement, CoI-engagement, network-engagement, cost-benefit-engagement, final GPA-dropout, engagement-final GPA, SDT motivation, Baulke phases; optional pass/distinction rates per course enrollment | Point-biserial r, Pearson r, t-test, phase-proportion and outcome-rate checks |
+| **L2: Correlations and outcomes** | conscientiousness-dropout, self-efficacy-engagement, self-regulation-engagement, financial-stress-dropout, goal-commitment-engagement, autonomy-engagement, CoI-engagement, network-engagement, cost-benefit-engagement, final GPA-dropout, engagement-final GPA, SDT motivation, Baulke phases; optional pass/distinction rates per course enrollment | One-sided point-biserial r, Pearson r and t-test at the validator's significance level; phase-proportion and outcome-rate checks |
 | **L3: Temporal** | engagement divergence, negative trend, early attrition | Mean difference, proportion, timing |
 | **L4: Privacy** | k-anonymity approximation | Grouping by age, gender and socioeconomic level; an informational check, not a general privacy guarantee |
 | **L5: Backstory** | non-empty rate, attribute relevance | Whole-cohort text coverage and keyword relevance among non-empty texts; N/A when no text is available |
@@ -264,9 +264,9 @@ SynthEd/
 
 A student counts as employed when `employment_intensity > 0.05`. The lowest value the generator gives an employed student is exactly 0.05, so 0.6%, 0.3% and 0.3% of the students (mean 0.4%; populations of 5,000 at seeds 42, 7 and 123) are employed but not counted. Because a reference of 1.0 needs complete agreement, a population generated with `employment_rate=1.0` can fail it for this reason.
 
-Backstory coverage uses all student rows, including missing, whitespace-only and non-text values. Keyword relevance uses only non-empty strings. Existing passing thresholds remain 50% coverage and 30% relevance; the displayed reference values are 80% and 50%, respectively. These checks describe text coverage and keyword matches, not narrative fidelity or enrichment success. Adding visible N/A rows changes total counts without increasing assessed counts; passing text checks can change the assessed grade.
+Backstory coverage uses all student rows, including missing, whitespace-only and non-text values. Keyword relevance uses only non-empty strings. Existing passing thresholds remain 50% coverage and 30% relevance; the displayed reference values are 80% and 50%, respectively. These checks describe text coverage and keyword matches, not narrative fidelity or enrichment success. Adding visible N/A rows changes total counts without increasing assessed counts; passing text checks change the assessed counts.
 
-Quality grades: **A** (90%+), **B** (75%+), **C** (60%+), **D** (40%+), **F** (<40%) of assessed checks (`passed + failed`). `not_assessed` is separate from failure and excluded from the pass-rate denominator. With no assessed checks, quality is **N/A (Not assessed)** and `pass_rate` is 0.0. Reports expose `total_tests`, `assessed_tests`, `passed`, `failed`, `not_assessed` and `assessment_complete`; the latter is false whenever an emitted check is unassessed. Tables and radar charts disclose coverage, and radar scores exclude unassessed checks. Historical rows without a status derive it from their boolean `passed`; summary-only historical reports retain their original grade and treat their total as assessed. New pipeline JSON forbids NaN/Infinity.
+**Summary:** the report states counts and no letter grade. `summary` exposes `total_tests`, `assessed_tests`, `passed`, `failed`, `not_assessed`, `pass_rate` (passed over assessed, 0.0 with no assessed check), `assessment_complete` (false whenever an emitted check is unassessed) and `by_level`, one entry per level with the same five counts; every row carries its `level`. `not_assessed` is separate from failure. The checks are of different kinds: four rows pass when a null hypothesis is not rejected, twelve pass when a relationship is significant in the expected direction, and the rest meet a fixed heuristic. An unweighted share of such rows has no sourced cut-off, so the A to F grade of earlier versions (cut-offs 90, 75, 60 and 40%) was removed in 2.0 together with `overall_quality` and `quality_grade()`. Tables and radar charts disclose coverage, and radar scores exclude unassessed checks. Historical rows without a status derive it from their boolean `passed` and have no level; summary-only historical reports keep their counts, treat their total as assessed, and their stored letter is not shown. New pipeline JSON forbids NaN/Infinity.
 
 GPA validation keeps the two-sample KS comparison against an equally sized normal reference clipped to [0, 4]. Each call recreates the reference from the constructor's fixed integer seed, mean, standard deviation and observed count. Repeated calls, intervening sample sizes and input reordering therefore preserve the decision for unchanged inputs; a fresh validator with the same seed produces the same first result. The default validator seed remains 42. The row discloses `reference=clipped_normal`, seed and reference count. This preserves the first-call numeric result, KS method and effective alpha. The benefit is independence from call history; the cost is repeating the same finite-reference sampling error. Different seeds or sample sizes can change results. Clipping creates endpoint masses and ties, so this repair does not establish continuous-distribution KS p-value calibration or empirical model validity.
 
@@ -276,9 +276,9 @@ GPA validation keeps the two-sample KS comparison against an equally sized norma
 - **Prior GPA:** the check compares pre-enrolment prior GPA with a reference mean and SD that were derived from OULAD assessment scores, that is, from in-course results. `ReferenceStatistics.gpa_mean` has a second use: in a benchmark profile it is also the NSGA-II target for mean *final* GPA, so changing it there changes the calibration target. `gpa_std` is used by this check only, and a `ReferenceStatistics` passed through `PipelineConfig.reference_stats` does not reach NSGA-II. Raising `PersonaConfig.prior_gpa_mean` to make the check pass changes the simulated grades, because prior GPA enters assignment and exam quality.
 - **Final GPA:** no check compares the distribution of simulated final GPA with a reference. In default runs its SD was 0.17, 0.16 and 0.17 with 200 students and 0.16, 0.17 and 0.17 with 1,000 students (seeds 42, 7 and 123), against 0.75 in the reference.
 
-In single-semester runs of 14 weeks with the shipped references, `dropout_early_attrition` failed as well in every measured run, with the defaults (N=200, 500 and 1,000) and with the `default` benchmark profile (N=200 and 1,000), at seeds 42, 7 and 123. At most 19 of the 22 assessed checks then pass (86.4%), which is grade B. The early-attrition row reflects the timing of simulated dropout, not a reference mismatch, and it can pass in longer or multi-semester runs.
+In single-semester runs of 14 weeks with the shipped references, `dropout_early_attrition` failed as well in every measured run, with the defaults (N=200, 500 and 1,000) and with the `default` benchmark profile (N=200 and 1,000), at seeds 42, 7 and 123. At most 19 of the 22 assessed checks then pass. The early-attrition row reflects the timing of simulated dropout, not a reference mismatch, and it can pass in longer or multi-semester runs.
 
-Correlation checks pass on the expected sign, and the SDT comparison passes on the expected ordering of group means; reported p-values and reference magnitudes are not their pass criteria. The reference coefficients in the report are modeling expectations without a literature source. The author-year labels name the framework that motivates the expected sign; three of them do not study the stated relationship: Poropat (2009) analyzes academic performance, not dropout, Rovai (2003) does not list self-regulation as a component, and Epstein and Axtell (1996) do not study student engagement. A high grade therefore summarizes these implemented checks, not comprehensive empirical or literature validation. Grades from older reports that counted undefined checks as failures are not directly comparable to the new assessed-only grades; compare coverage as well.
+The twelve relationship rows (the nine trait correlations, final GPA and dropout, engagement and final GPA, and the SDT group comparison) pass when the correlation or the difference of group means has the expected sign **and** the one-sided test in that direction gives p below the validator's `significance_level` (0.05 by default, not scaled with N). Their `p_value` is that one-sided p, and the row's details say so; the point-biserial rows are computed as the Pearson correlation of the 0/1 outcome, which is the same statistic. Before 2.0 the sign alone decided, which independent data meet about half the time. Reference magnitudes are still not pass criteria. In two controls built from default runs (personas permuted across students; real personas with outcomes drawn independently of them), 300 replicates per seed at N=200 and 100 at N=1,000, the default model passed 19, 17 and 18 of 22 rows at N=200 and 19, 18 and 19 at N=1,000 (seeds 42, 7 and 123), the permuted-persona control 9.44, 9.54 and 9.49 on average at N=200 and 9.59, 8.47 and 9.32 at N=1,000, and the independent-outcome control 7.74, 7.65 and 7.52, and 7.63, 6.93 and 7.61; no control replicate reached the default model's count (largest 14). Of the twelve relationship rows the controls passed 2.3 to 2.6 and 0.5 to 0.7 on average: two of the twelve relate one outcome to another and are untouched by permuting personas. A relationship that exists can fail in a small cohort for lack of power: the default model passed 12, 10 and 11 of the twelve rows at N=200 and all twelve at N=1,000. The reference coefficients in the report are modeling expectations without a literature source. The author-year labels name the framework that motivates the expected sign; three of them do not study the stated relationship: Poropat (2009) analyzes academic performance, not dropout, Rovai (2003) does not list self-regulation as a component, and Epstein and Axtell (1996) do not study student engagement. A high count therefore summarizes these implemented checks, not comprehensive empirical or literature validation. Counts from older reports are not directly comparable: reports before 2.0 passed the relationship rows on sign alone, and still older ones counted undefined checks as failures; compare coverage as well.
 
 **Dropout engagement trend:** `dropout_negative_trend_rate` counts declines only among dropout outcome rows with at least four finite engagement observations; a retained group is not required. A decline means the second half's mean is strictly below the first half's mean, splitting odd-length histories at `len(history) // 2`; ties are not declines. The reported reference and inclusive passing threshold are both 0.50, preserving the existing decision policy and correcting the former displayed 0.60. Four observations and 0.50 are model consistency policies, not empirical population estimates. Details expose `total_dropout`, `with_history`, `assessable`, `short_or_missing`, `invalid_history`, `negative`, `coverage=assessable/total_dropout` and the threshold. Missing histories remain in the total cohort; unmatched history IDs are excluded. Short histories, including short non-finite ones, are unassessable. Any history of at least four observations containing a non-finite value makes the whole trend row `not_assessed` (`reason=non_finite_history`); valid-history counts remain visible but no rate is reported. With no assessable history, the row is `not_assessed` with `reason=no_assessable_history`; zero dropout rows have zero coverage. This conditional rate can pass with low coverage and must not be read as a rate for all dropout students. Compared with older reports, the corrected denominator can change trend decisions and validation grades without changing simulation outcomes; compare coverage and the trend row alongside the grade. Divergence and dropout-timing policies are unchanged.
 
@@ -298,7 +298,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-2450 pytest tests across 84 files:
+2642 pytest tests across 88 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -308,7 +308,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 23 | CalibrationMap interpolation and estimation |
-| `test_cli_summary.py` | 2 | The command-line summary reports the number of exported files as files |
+| `test_cli_summary.py` | 18 | The command-line summary reports the number of exported files as files |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |
 | `test_continuous_grading.py` | 28 | Continuous grading gives each course its full weighted component aggregate |
 | `test_course_calendar.py` | 16 | Course definitions the engine refuses to run: exam order and repeated ids |
@@ -344,7 +344,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_interaction_scores.py` | 17 | Standard interactions CSV: a score cell is present for scored event types, including zero |
 | `test_kember_events.py` | 18 | Kember current-week missed events, persistent feedback and engine integration |
 | `test_kember_zero_scores.py` | 16 | Kember cost-benefit feedback counts a graded score of zero as a score |
-| `test_llm_cache.py` | 9 | LLM cache TTL expiry and LRU eviction |
+| `test_llm_cache.py` | 50 | LLM cache TTL expiry and LRU eviction |
 | `test_llm_client.py` | 28 | LLMClient with mocked OpenAI API |
 | `test_llm_cost_warning.py` | 11 | LLM cost estimation and warning system |
 | `test_llm_enrichment.py` | 12 | LLM enrichment feature: backstory generation, export, and error handling |
@@ -367,24 +367,28 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_pareto_utils.py` | 20 | Pareto dominance, front extraction, utilities |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_pipeline_config.py` | 47 | PipelineConfig frozen dataclass |
-| `test_pipeline_integration.py` | 61 | SynthEdPipeline |
+| `test_pipeline_integration.py` | 64 | SynthEdPipeline |
+| `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
-| `test_report.py` | 11 | SynthEd report generation module |
+| `test_report.py` | 32 | SynthEd report generation module |
 | `test_semester.py` | 26 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 2 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 132 | Sobol sensitivity analysis |
 | `test_social_network.py` | 25 | SocialNetwork |
 | `test_student_courses.py` | 35 | Courses taken, passed and graded per student, which replace a student-level label |
+| `test_summary_engagement.py` | 10 | A retained student without a simulated week has no final engagement, not 0 |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |
 | `test_trait_calibration.py` | 61 | OULAD target extraction and trait-based calibration |
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
+| `test_undefined_metrics.py` | 37 | A mean over no observations is undefined: no analysis may read it as 0 |
 | `test_utils.py` | 17 | shared utility modules: validation and log_config |
 | `test_validation_assessment.py` | 11 | Regression checks for undefined validation measurements and coverage |
-| `test_validation_consumers.py` | 16 | Regression tests for assessment coverage in rendered reports and exports |
-| `test_validation_report_contract.py` | 7 | Coverage and legacy compatibility for the shared validation report contract |
+| `test_validation_consumers.py` | 21 | Regression tests for assessment coverage in rendered reports and exports |
+| `test_validation_report_contract.py` | 15 | Coverage and legacy compatibility for the shared validation report contract |
+| `test_validation_sign_rows.py` | 25 | Sign rows need a significant relationship, and the summary carries no letter |
 | `test_validation_types.py` | 94 | synthed.validation.types dataclasses |
 | `test_validator.py` | 159 | SyntheticDataValidator |
 <!-- END:test_inventory -->
