@@ -172,7 +172,7 @@ with open("config.json", "w") as f:
 
 Legacy keyword arguments still work but emit a `DeprecationWarning`. Migrate by wrapping kwargs in `PipelineConfig(...)`.
 
-When you supply `persona_config`, `environment`, `institutional_config`, `grading_config`, `engine_config` or `reference_stats` directly to `PipelineConfig(...)`, use an instance of the corresponding class, for example `grading_config=GradingConfig(grade_floor=0.4)`. A wrong type, including a dictionary or `None`, raises `TypeError` naming the field. Omit a field to use its default. `carry_over_config` takes a `SemesterCarryOverConfig` or `None`; anything else raises the same error.
+When you supply `persona_config`, `environment`, `institutional_config`, `grading_config`, `engine_config`, `enrollment_config` or `reference_stats` directly to `PipelineConfig(...)`, use an instance of the corresponding class, for example `grading_config=GradingConfig(grade_floor=0.4)`. A wrong type, including a dictionary or `None`, raises `TypeError` naming the field. Omit a field to use its default. `carry_over_config` takes a `SemesterCarryOverConfig` or `None`; anything else raises the same error.
 
 With `output_dir=None` a run writes no file and creates no directory: `run()` returns the same report, with an empty `exported_files` and without `report_path`.
 
@@ -187,7 +187,7 @@ with open("config.json", encoding="utf-8") as f:
 config = PipelineConfig.from_dict(data)
 ```
 
-`from_dict()` also accepts a mapping for each of the six blocks. It accepts a mapping, a `SemesterCarryOverConfig` or `null` for `carry_over_config`. A list, string or number in place of a block raises `TypeError` naming the key. Event calendars accept positive integer keys and canonical decimal strings such as `"7"`. Booleans, zero, negative weeks, `"07"`, `"7.0"` and normalization collisions are rejected. Positive weeks beyond the current horizon remain valid, and input dictionaries are not modified. This serialization format differs from the CLI's `--config` profile format described under [Customization](#custom-institution-profile-json).
+`from_dict()` also accepts a mapping for each of the seven blocks. It accepts a mapping, a `SemesterCarryOverConfig` or `null` for `carry_over_config`. A list, string or number in place of a block raises `TypeError` naming the key. Event calendars accept positive integer keys and canonical decimal strings such as `"7"`. Booleans, zero, negative weeks, `"07"`, `"7.0"` and normalization collisions are rejected. Positive weeks beyond the current horizon remain valid, and input dictionaries are not modified. This serialization format differs from the CLI's `--config` profile format described under [Customization](#custom-institution-profile-json).
 
 Entries in `scheduled_events` are descriptive labels: they fill the week context's `event` key, which no model component reads, so changing them does not change results. Assignment and exam timing comes from the course definitions. `positive_events` entries do affect students: any non-empty entry slightly raises that week's recovery from academic exhaustion, and entries with a known event name also change engagement, social integration, cost-benefit or teaching presence. The withdrawal-deadline trigger of the Baulke process is computed as `int(total_weeks * 0.70)` (week 9 of 14) and does not follow the `registration_withdrawal_deadline` label, which is in week 10 of the default calendar.
 
@@ -251,7 +251,7 @@ report = pipeline.run(n_students=300)
 In `population` mode the three values above specify the moments of the population **after clipping and rounding to two decimals**. Individual samples fluctuate. For example, a target self-regulation SD of 0.20 gives a wider population than the old input of 0.20, which produced an SD near 0.125.
 
 - **New Python configurations** use population targets. To reproduce the old default inputs explicitly, use `PersonaConfig(parameter_semantics="legacy", self_regulation_mean=0.42, self_regulation_std=0.20, financial_stress_mean=0.55)`. In legacy mode the first two inputs define the normal component averaged with conscientiousness. The third is the stress location before socioeconomic and family adjustments.
-- **Saved settings** carry `persona_config.parameter_semantics`. An unmarked file, including v2.0.0 JSON, warns and restores legacy meanings and omitted defaults in the CLI, `PipelineConfig.from_dict` and dashboard validation. The dashboard's flat fallback uses `persona_parameter_semantics`. Save with `"legacy"` to keep these inputs without a warning. For `"population"`, replace all three numbers with the desired population values or omit them to get the new defaults. Changing only the marker changes what the numbers mean. Dashboard import validates the file without applying its contents to the form. Keep the original file for rollback. Older readers reject the new marker, and removing it from a population file would reinterpret its numbers.
+- **Saved settings** carry `persona_config.parameter_semantics`. An unmarked file, including v2.0.0 JSON, warns and restores legacy meanings and omitted defaults in the CLI, `PipelineConfig.from_dict` and dashboard validation. The dashboard's flat fallback uses `persona_parameter_semantics`. Save with `"legacy"` to keep these inputs without a warning. For `"population"`, replace all three numbers with the desired population values or omit them to get the new defaults. Changing only the marker changes what the numbers mean. Dashboard import validates the population settings and leaves those controls unchanged. It applies only enrollment settings, semester count and seed. Keep the original file for rollback. Older readers reject the new marker, and removing it from a population file would reinterpret its numbers.
 - **Limits** depend on the mean. At a self-regulation mean of 0.50 the SD must stay below 0.45. At 0.10 it must stay below about 0.20616. An SD of zero requires an exact hundredth. Stress means must be strictly between 0 and 1. Unreachable or numerically unresolved targets raise an error. See the [equations and numerical guard](THEORY.md#population-model).
 
 The benchmark and dashboard [preset values and search ranges](CALIBRATION_METHODOLOGY.md#population-parameters) preserve their original inputs at the stated family rates. Enter the full values to reproduce a preset. The changes to education apply in both modes.
@@ -531,7 +531,7 @@ Multiple curve matches are reported; the lowest candidate base rate is selected.
 The legacy `confidence` label describes mapping coverage, not a statistical
 confidence level or the probability that a run will meet its target.
 
-For multi-semester runs, `semester_summary` separates dropout among students who
+With enrollment modeling off, in multi-semester runs, `semester_summary` separates dropout among students who
 entered each semester from cumulative dropout relative to the initial cohort.
 The cumulative rate cannot decrease; the conditional semester rate can rise or fall.
 
@@ -627,8 +627,30 @@ final network or to a snapshot, do not alter the other snapshots. Use
 
 ### Enrollment history preview
 
-The engine option `model_enrollment` defaults to `False`. Enable it directly
-to inspect a cohort before using any reporting or export code.
+The default is `model_enrollment=False`. Old settings files keep the same
+results, CSV columns and file list. To enable registration history, set the
+switch in the pipeline, in a [CLI profile](#custom-institution-profile-json)
+or under **Pipeline Controls** on the dashboard.
+
+```python
+from synthed.pipeline import SynthEdPipeline
+from synthed.pipeline_config import PipelineConfig
+from synthed.simulation.enrollment import EnrollmentConfig
+
+config = PipelineConfig(
+    model_enrollment=True, n_semesters=4, seed=42, output_dir="./enrollment",
+    enrollment_config=EnrollmentConfig(return_threshold=0.40, removal_after=4),
+)
+restored = PipelineConfig.from_dict(config.to_dict())
+report = SynthEdPipeline(config=restored).run(n_students=1000)
+terms = report["semester_summary"]
+```
+
+The dashboard saves and loads the switch, both policy values, semester count
+and seed. Importing an older file resets missing enrollment settings to
+their defaults. The dashboard accepts one to eight terms. Other controls
+retain their form values on import. For direct inspection of a simulation,
+use the engine and semester runner.
 
 ```python
 from synthed.pipeline import SynthEdPipeline
@@ -695,13 +717,68 @@ cohort size as the denominator for both current and ever-away shares.
 The [return comparison](THEORY.md#return-rule-comparison) gives observed
 timing, repeat departures and the limits of the reference data.
 
-The option is available only on the engine. Pipeline reports, validation input,
-dropout summaries, network summaries, targeting and standard or OULAD outcome
-exports reject enrollment-aware runs. Direct calls to
-`DataExporter.export_course_outcomes()` check every term before creating
-the output directory or opening the CSV. Use `course_outcome_summary()`
-to count actual course registrations in memory. Do not use the existing
-targeting curve for this preview.
+**Reading the files.** With enrollment modeling enabled, `outcomes.csv`
+adds `enrollment_status` and `ever_left`. The existing `has_dropped_out`
+is 1 exactly when the student is outside enrollment at the final observation.
+`courses_active_count` is then zero. Academic fields describe the last
+attended term. Enrollment status, a course outcome and a behavioral phase
+are separate observations.
+
+`enrollment_history.csv` has one row per student per semester, including
+semesters without attendance. Join it on `student_id` within a run.
+`display_id` identifies the initial position across seeded runs.
+
+| Fields | Interpretation |
+| --- | --- |
+| `semester`, `enrollment_status` | Semester number starting at 1 and status at its close |
+| `returned`, `ever_left` | Return in this semester and any departure through this semester, each coded 0 or 1 |
+| `consecutive_misses`, `pending_nonrenewal` | Current streak of missed registrations and a 0/1 flag for a decision awaiting the next registration |
+| `departure_reason`, `departure_semester` | Event and its semester, both empty without a new event. Reasons are `behavioral_withdrawal`, a recorded life event, `nonrenewal` on the first missed registration after enrollment, or `removal` at the limit. |
+
+A gap after a life event keeps the original reason in its event row. With
+a limit of one, the first missed registration records removal. No gap
+adds course, grade or interaction rows. `weekly_engagement.csv` uses
+calendar weeks across terms and leaves missed weeks blank. If a later run
+with the option off reuses the directory, it warns about the older history
+file and leaves it untouched. Use the current report's `exported_files` list.
+
+**Reconciling the counts.** Group history by semester. The four status counts
+add up to the original cohort size. The sum of the three statuses other than
+`enrolled` gives `dropouts`. Sum the two event and history flags separately
+to get `returned` and `ever_left`. Divide current dropout and ever-left
+counts by the initial cohort size for `dropout_rate` and `ever_left_rate`.
+Only the former can decrease. The report and dashboard show these results
+for every term, including a one-term run. `semester_summary` also records
+`entrants`, the number who began the term. `simulation_summary` repeats
+the final row, with `dropout_count` equal to `dropouts`. Final engagement
+covers students currently enrolled with observations. GPA still covers
+everyone with graded evidence. Network dropout overlap uses current status.
+`unavoidable_withdrawal_count` and its reason breakdown describe last attended
+states. Count life-event rows in the history for all such events, including
+those preceding a return.
+
+**Validation scope.** The checks keep their references, thresholds and
+tolerances. The report flags affected groups in `details` and
+`enrollment_scope`. The default single-term reference does not establish
+a target for this definition or for a longer horizon.
+
+| Check | Population or interpretation with enrollment enabled |
+| --- | --- |
+| `dropout_rate` | Currently outside enrollment divided by the entire cohort |
+| `tinto_conscientiousness_dropout`, `bean_metzner_financial_stress_dropout`, `gpa_dropout_correlation` | Complete pairs use current dropout. The GPA check requires an observed GPA. |
+| `engagement_trajectory_divergence` | Last observed engagement in nonempty histories grouped by current enrollment |
+| `dropout_negative_trend_rate` | Assessable histories of current non-enrollees, using observed weeks only |
+| `dropout_early_attrition` | Current non-enrollees with an observed withdrawal week. The result states the coverage. No week is inferred for a missed registration or removal. |
+| `baulke_phase_distribution` | Unchanged last observed phase across the cohort. A student with a pending phase 5 decision can still be enrolled. The dropout reference does not measure phase 5. |
+
+Course pass and distinction checks continue to count actual course registrations.
+Direct calls to `DataExporter.export_all()` need `semester_states` and
+`enrollment_history` in term order and, for multiple terms, `weeks_per_semester`.
+Direct summary calls need the final `enrollment` snapshot alongside
+`result.final_states`. The in-memory `course_outcome_summary()` only needs
+the attended states. OULAD supports one semester. A multi-semester OULAD
+request fails before any file is written. Dropout targeting, fixed benchmark
+profiles and calibration cannot use this option until the curve is remeasured.
 
 ---
 
@@ -1063,6 +1140,7 @@ python run_pipeline.py --n 100 --llm
 | `students.csv` | Initial persona attributes and enrollment | student_id, display_id, age, personality traits, requested_courses, enrolled_courses |
 | `interactions.csv` | LMS events by week; only logins have a time within the week | student_id, week, interaction_type, quality_score |
 | `outcomes.csv` | Final state and course totals (see [Courses per student](#courses-per-student)) | student_id, has_dropped_out, final_gpa, final_engagement, courses_passed, mean_course_grade |
+| `enrollment_history.csv` | [Only with enrollment enabled](#enrollment-history-preview), one status per student and term | student_id, semester, enrollment_status, returned, ever_left, departure_reason, departure_semester |
 | `weekly_engagement.csv` | Time series | student_id, week-by-week scores |
 | `course_outcomes.csv` | Grade, outcome and reason per student, course and semester (see [Course outcomes](#course-outcomes)) | student_id, semester, course_id, course_grade, outcome, reason |
 | `pipeline_report.json` | Configuration summary, simulation metrics and executed validation results | |
@@ -1086,7 +1164,7 @@ In `interactions.csv`, the `quality_score` cell is filled for the three scored e
 
 `duration_minutes` is never negative and a `forum_post` has a `post_length` of at least 1. Forum-post duration, live-session duration and `post_length` are normal draws; a draw below the limit is written as the limit (`0.0` minutes, a length of `1`) and nothing is drawn again, so the random stream is the same as without the limit. The rest of the run is the same too: `post_length` is also read by the deep-post rule of the Community of Inquiry module, and a length of `1` stays below its default threshold of 100. Only a run that sets this threshold below 1, which a custom `garrison._DEEP_POST_MIN_LENGTH` parameter can do, differs: there a post written with length `1` counts as a deep post. For `forum_post` and `live_session` a duration of `0.0` means a draw under 0.05 minutes or below zero; for `forum_read` it means a draw under 0.05 minutes. For `assignment_submit` and `exam` rows the cell is empty, because no duration is simulated for them; earlier versions wrote `0.0`. Earlier versions wrote the draw as it was, so a default `interactions.csv` could hold negative forum-post durations and post lengths below 1: 0.43%, 0.51% and 0.62% of the forum posts with 1,000 students (mean 0.52%) and 1.49%, 1.04% and 0.73% with 200 students (mean 1.09%), at seeds 42, 7 and 123. Existing files are not corrected; in them, treat a negative `duration_minutes` as `0.0` and a `post_length` below 1 as `1` to obtain the values now written.
 
-For multi-semester runs, validation uses concatenated observed engagement histories across terms. The standard `weekly_engagement.csv` and `engagement_trend` in `outcomes.csv` instead use each student's last simulated semester history; `week_1` is local to that history. The internal validation field `mean_engagement` is not an `outcomes.csv` column. Interactions and dropout weeks use the global simulation timeline. The returned report also contains `report_path` and, when applicable, `llm_costs`, which are added after the JSON file is written.
+For multi-semester runs, validation uses concatenated observed engagement histories across terms. `engagement_trend` in `outcomes.csv` uses each student's last attended term. With enrollment off, `weekly_engagement.csv` also starts at that term's first week. With enrollment on it follows the full calendar, with blanks for gaps. The internal validation field `mean_engagement` is not an `outcomes.csv` column. Interactions and dropout weeks use the global simulation timeline. The returned report also contains `report_path` and, when applicable, `llm_costs`, which are added after the JSON file is written.
 
 `network_summary` in `pipeline_report.json` describes the peer network at the end of the run over every student of the run, including students who withdrew and students without a link. In multi-semester runs it is the network at the end of the last semester.
 
@@ -1157,7 +1235,7 @@ Read the figures of the report as follows. The dashboard shows the same cards an
 - **Cumulative GPA chart:** cumulative GPA is the mean of a student's graded items on the 0-4 scale. A course outcome is set by other rules (the weighted course grade, an exam hurdle or a relative scale), so no GPA value is a pass or distinction boundary and the chart draws none. `synthed.dashboard.charts.gpa_distribution()` still draws a marker where a caller passes `pass_threshold` or `distinction_threshold`, which are positions in GPA units (0 to 4) and are not converted.
 - **Employment chart:** the bars are `population_summary["employed_count"]` and the remaining students. A student counts as employed with an `employment_intensity` of at least `employment_status_threshold` (0.05, the lowest intensity the generator gives an employed student); `employment_rate` in the same summary is that count over all students. This is a marker inside the model, not a measure of real employment status. `employment_intensity_mean` is the mean intensity over all students and is not a share of students.
 - **Validation radar:** one axis per validation level of the [Validation Suite](THEORY.md#-validation-suite), showing the share of that level's assessed checks that passed. A level without an assessed check has no axis; a check that is in no level, such as one of a report from another tool, is under "Other". For a report whose rows record their level, the values equal `passed / assessed_tests` of `validation["summary"]["by_level"]`; rows of an earlier version are placed by their check name.
-- **Semesters:** the header shows `config["n_semesters"]` of the report, and the dropout timeline covers all weeks of the run (`semester_weeks` times `n_semesters`); a run without a dropout has a line at 0%. A report of an earlier version shows the number of entries of its `semester_summary`, and a dash when it has neither.
+- **Semester timeline.** With enrollment enabled, the report plots current dropout and the share who ever left at each semester close. Otherwise the timeline covers the full run week by week. The header uses `config["n_semesters"]` or the length of `semester_summary`, and shows a dash when neither is available.
 - **Gender chart:** one bar per gender category of the population.
 
 ---
@@ -1185,15 +1263,24 @@ Save this CLI profile as `institution.json`, then run `python run_pipeline.py --
 
 This example explicitly supplies `age_mean`, so it emits a warning. The age check uses whole years from the configured range [22, 60). The report shows the supplied mean of 32 alongside the observed mean and states that the descriptive values do not affect the decision. See [Failed validation checks](#failed-validation-checks).
 
-`--config` reads `persona_config`, `reference_statistics`, `carry_over_config` and selected `simulation` fields (`n_students`, `seed`, `use_llm`, `llm_model`, `n_semesters`). Command-line options (`--n`, `--seed`, `--llm` or `--no-llm`, `--model`) override their corresponding file values. The defaults are 200 students, seed 42, no LLM, `gpt-4o-mini` and one semester.
+`--config` reads `persona_config`, `reference_statistics`, `carry_over_config`, `enrollment_config` and selected `simulation` fields (`n_students`, `seed`, `use_llm`, `llm_model`, `n_semesters`, `model_enrollment`). Command-line options (`--n`, `--seed`, `--llm` or `--no-llm`, `--model`) override their corresponding file values. The defaults are 200 students, seed 42, no LLM, `gpt-4o-mini` and one semester.
 
-The CLI does not support `model_enrollment`. If the key appears at the top
-level or inside `simulation`, even with `false` or `null`, the command exits
-with code 2 before writing output. This also applies with `--benchmark`,
-which checks supplied profiles for this key but still uses its own settings.
-A supplied profile must be a readable JSON object.
-Omit the key for a standard run or use the [enrollment history preview](#enrollment-history-preview)
-directly.
+To record [enrollment history](#enrollment-history-preview), save this
+profile as `enrollment.json` and run `python run_pipeline.py --config enrollment.json`.
+
+```json
+{
+  "persona_config": {"parameter_semantics": "population"},
+  "simulation": {"model_enrollment": true, "n_semesters": 4, "seed": 42},
+  "enrollment_config": {"return_threshold": 0.40, "removal_after": 4}
+}
+```
+
+The CLI also accepts `model_enrollment` at the top level and
+`enrollment_config` inside `simulation`. Specify each key only once.
+Put both policy values inside `enrollment_config`. The switch must be a
+JSON boolean. Omission means off. An enabled profile cannot be combined
+with `--target-dropout` or `--benchmark`.
 
 For a four-semester run, use this profile with `python run_pipeline.py --config institution.json`. The example shows the existing break assumptions explicitly.
 

@@ -7,7 +7,7 @@ from typing import Any
 from ...agents.education import education_plan
 from ...agents.persona import PersonaConfig
 from ...utils.validation import sums_to_one
-from ..config_bridge import POPULATION_INPUTS, check_warning
+from ..config_bridge import POPULATION_INPUTS, check_warning, enrollment_from_values, validate_dashboard_run
 
 _OULAD_SUPPORTED_SEMESTERS = 1
 
@@ -93,6 +93,14 @@ def validate_config(values: dict[str, Any]) -> list[dict[str, str]]:
         })
 
     issues.extend(_oulad_scope_issues(values))
+    try:
+        validate_dashboard_run(values.get("n_semesters", 1), values.get("seed", 0))
+    except ValueError as exc:
+        issues.append({"field": "Pipeline controls", "message": str(exc), "level": "error"})
+    try:
+        enrollment_from_values(values)
+    except ValueError as exc:
+        issues.append({"field": "Enrollment", "message": str(exc), "level": "error"})
 
     # Distribution sums must equal 1.0
     from ..config_bridge import DISTRIBUTION_FIELDS

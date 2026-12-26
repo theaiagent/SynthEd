@@ -10,7 +10,7 @@ import tempfile
 from shiny import App, reactive, render, ui
 
 from ..pipeline import SynthEdPipeline
-from ..pipeline_config import PipelineConfig
+from ..pipeline_config import EnrollmentTargetingError, PipelineConfig
 from ..utils.validation import sums_to_one
 from ..report import chart_data
 from ..validation.report_contract import (
@@ -23,11 +23,13 @@ from ..validation.report_contract import (
 from ..agents.education import InfeasibleEducationError
 from .theme import CUSTOM_CSS
 from .config_bridge import (
+    DashboardRunError,
     config_to_dict,
     dashboard_config_from_dict,
     dict_to_config,
     validate_output_dir,
     DISTRIBUTION_FIELDS,
+    ENROLLMENT_INPUTS,
     PRESETS,
     POPULATION_INPUTS,
     MAX_IMPORT_SIZE_BYTES,
@@ -350,7 +352,9 @@ def server(input, output, session):
     @render.text
     def status_text():
         n = input.n_students() or 200
-        seed = input.seed() or 42
+        seed = input.seed()
+        if seed is None:
+            seed = 42
         sem = input.n_semesters() or 1
         return f"N={n}, seed={seed}, {sem} sem"
 
@@ -539,7 +543,9 @@ def server(input, output, session):
                 ),
                 style="min-height:400px;display:flex;align-items:center;justify-content:center;",
             )
-        return results_layout()
+        terms = chart_data.enrollment_terms(report)
+        note = report.get("validation", {}).get("enrollment_note") if terms else None
+        return results_layout(terms, note)
 
     # ── Summary card renders ──
     @render.text
@@ -557,7 +563,7 @@ def server(input, output, session):
             return ""
         summary = report.get("simulation_summary", {})
         n = summary.get("total_students", 0)
-        dropped = int(n * summary.get("dropout_rate", 0))
+        dropped = summary["dropouts"] if chart_data.enrollment_terms(report) else int(n * summary.get("dropout_rate", 0))
         return f"{dropped} / {n}"
 
     @render.text
@@ -636,6 +642,9 @@ def server(input, output, session):
         report = sim_results.get()
         if not report:
             return ui.div()
+        if terms := chart_data.enrollment_terms(report):
+            fig = charts.enrollment_timeline(terms, settings=_get_chart_settings())
+            return ui.div(ui.HTML(fig.to_html(full_html=False, include_plotlyjs=False)))
         data = chart_data.weekly_dropouts(report)
         if not data.values:
             return ui.div(_NO_CHART_TEXT["dropout"][data.reason], class_="text-secondary")
@@ -721,14 +730,18 @@ def server(input, output, session):
             if "n_students" in config_dict:
                 config_dict["n_students"] = min(config_dict["n_students"], MAX_N_STUDENTS)
             loaded = dashboard_config_from_dict(config_dict)
-            # TODO Phase 2: apply imported values to UI inputs via session.send_input_message
+            # Apply the enrollment controls, including defaults for older files.
+            ui.update_checkbox("model_enrollment", value=loaded.model_enrollment)
+            for key in ENROLLMENT_INPUTS:
+                ui.update_numeric(key, value=getattr(loaded.enrollment_config, key))
+            for key in ("n_semesters", "seed"):
+                ui.update_numeric(key, value=getattr(loaded, key))
             ui.notification_show(
-                f"Config validated with {loaded.persona_config.parameter_semantics} persona "
-                "settings (UI update deferred to Phase 2)",
+                "Applied enrollment settings, semesters and seed. Other controls are unchanged.",
                 type="message",
                 duration=3,
             )
-        except InfeasibleEducationError as exc:
+        except (InfeasibleEducationError, EnrollmentTargetingError, DashboardRunError) as exc:
             ui.notification_show(str(exc), type="error", duration=10)
         except Exception:
             logger.exception("Config import failed")
@@ -745,7 +758,9 @@ def server(input, output, session):
         merged = {**defaults, **overrides}
         for key, val in merged.items():
             try:
-                if key in POPULATION_INPUTS:
+                if key == "model_enrollment":
+                    ui.update_checkbox(key, value=val)
+                elif key in POPULATION_INPUTS or key in ENROLLMENT_INPUTS:
                     ui.update_numeric(key, value=val)
                 elif isinstance(val, (int, float)):
                     ui.update_slider(key, value=val)
@@ -781,7 +796,7 @@ def server(input, output, session):
         for key in list(vals.keys()):
             try:
                 input_val = input[key]()
-                if input_val is not None or key in POPULATION_INPUTS:
+                if input_val is not None or key in POPULATION_INPUTS or key in ENROLLMENT_INPUTS:
                     vals[key] = input_val
             except Exception:
                 pass
@@ -821,7 +836,11 @@ def server(input, output, session):
                 ),
                 icon="bi-rocket-takeoff",
             )
-        return scorecard_table(*_get_validation_results(report))
+        card = scorecard_table(*_get_validation_results(report))
+        if chart_data.enrollment_terms(report):
+            note = report.get("validation", {}).get("enrollment_note")
+            return ui.div(ui.p(note) if note else None, card)
+        return card
 
 
 # ── App ──

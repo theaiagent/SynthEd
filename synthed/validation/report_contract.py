@@ -27,8 +27,53 @@ def display_reference(row: Mapping[str, Any]) -> float | str | None:
 
 
 def show_result_details(row: Mapping[str, Any]) -> bool:
-    """Keep missing-data reasons and the scope of age and GPA checks visible."""
-    return row.get("status") == "not_assessed" or row.get("test") in ("age_distribution", "gpa_distribution")
+    """Keep missing-data reasons and scope restrictions visible."""
+    return (row.get("status") == "not_assessed" or "enrollment_scope" in row
+            or row.get("test") in ("age_distribution", "gpa_distribution"))
+
+
+def describe_enrollment_checks(report: dict, outcomes: Sequence[dict], semesters: int) -> None:
+    """Explain the changed groups without changing any reference or pass decision."""
+    absent = [o for o in outcomes if o["has_dropped_out"]]
+    timed = sum(o["dropout_week"] is not None for o in absent)
+    note = (
+        f"Dropout counts everyone outside enrollment at the end of semester {semesters} "
+        f"({len(absent)} of {len(outcomes)}). The unchanged reference was not validated "
+        "for this definition."
+    )
+    if semesters > 1:
+        note += " The default single-term reference does not match this multi-term horizon."
+    report["enrollment_note"] = note
+    binary = "Uses current non-enrollment for each student with a complete pair."
+    scope = {
+        "dropout_rate": note,
+        "tinto_conscientiousness_dropout": binary,
+        "bean_metzner_financial_stress_dropout": binary,
+        "gpa_dropout_correlation": binary + " Only students with a GPA enter this check.",
+        "engagement_trajectory_divergence": (
+            "Groups use current enrollment and the last observed engagement in each nonempty history."
+        ),
+        "dropout_negative_trend_rate": (
+            "Uses assessable histories of current non-enrollees. Missed terms add no observations."
+        ),
+        "dropout_early_attrition": (
+            f"Timing covers {timed} of {len(absent)} current non-enrollees with an observed withdrawal "
+            "week. Nonrenewal and removal do not create withdrawal weeks."
+        ),
+        "baulke_phase_distribution": (
+            "Phase 5 uses the last attended term. A pending decision can coexist with enrollment. "
+            "The displayed dropout reference is not a benchmark for phase 5."
+        ),
+    }
+    for row in report["results"]:
+        if row["test"] in scope:
+            explanation = scope[row["test"]]
+            if row["test"] == "dropout_early_attrition" and row["synthetic"] is not None:
+                row["details"] = (
+                    f"{row['synthetic']:.0%} of observed withdrawal weeks fall in the first half of the run."
+                )
+            row["enrollment_scope"] = explanation
+            row["details"] += " " + explanation
 
 
 def result_status(row: Mapping[str, Any]) -> str:

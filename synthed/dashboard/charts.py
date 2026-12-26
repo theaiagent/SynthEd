@@ -59,6 +59,31 @@ def _base_layout(**overrides: Any) -> dict:
     return layout
 
 
+def enrollment_timeline(terms: list[dict], settings: ChartSettings | None = None) -> go.Figure:
+    """Plot status at semester close, including decreases after returns."""
+    s = settings or ChartSettings()
+    fig = go.Figure()
+    semesters = [row["semester"] for row in terms]
+    for key, name, color, line in (
+        ("dropout_rate", "Current dropout", ACCENT, "solid"),
+        ("ever_left_rate", "Ever left", WARNING, "dash"),
+    ):
+        fig.add_trace(go.Scatter(
+            x=semesters, y=[row[key] for row in terms],
+            mode="lines+markers", name=name,
+            line=dict(color=color, width=s.line_width, dash=line),
+            marker=dict(size=s.marker_size, symbol="circle-open" if key == "ever_left_rate" else "circle"),
+            cliponaxis=False,
+            hovertemplate="Semester %{x} · %{y:.1%}",
+        ))
+    fig.update_layout(**_base_layout(
+        xaxis_title="Semester", xaxis_tickmode="array", xaxis_tickvals=semesters,
+        yaxis_title="Starting cohort", yaxis_tickformat=".0%", yaxis_range=[0, 1],
+        showlegend=True, legend=dict(orientation="h", y=1.03),
+    ))
+    return fig
+
+
 def dropout_timeline(
     weekly_dropouts: list[int],
     n_students: int,

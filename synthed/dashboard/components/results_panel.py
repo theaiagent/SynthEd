@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from shiny import ui
 
+from ...report import chart_data
+
 
 GPA_CHART_NOTE = (
     "Cumulative GPA is the mean of the graded items of students who have at least one. "
@@ -42,7 +44,23 @@ def summary_cards_row() -> ui.Tag:
     )
 
 
-def _chart_settings_offcanvas() -> ui.Tag:
+def enrollment_table(terms: list[dict]) -> ui.Tag:
+    """Keep the four statuses separate from return events and departure history."""
+    return ui.div(
+        ui.tags.table(
+            ui.tags.caption("Enrollment at semester close", class_="caption-top"),
+            ui.tags.thead(ui.tags.tr(*(ui.tags.th(label, scope="col") for label in chart_data.ENROLLMENT_COLUMNS))),
+            ui.tags.tbody(*(
+                ui.tags.tr(*(ui.tags.td(cell) for cell in chart_data.enrollment_cells(row))) for row in terms
+            )),
+            class_="table table-sm align-middle",
+        ),
+        ui.tags.small(chart_data.ENROLLMENT_NOTE, class_="text-secondary"),
+        class_="table-responsive my-3",
+    )
+
+
+def _chart_settings_offcanvas(*, enrollment: bool = False) -> ui.Tag:
     """Offcanvas panel with chart customization controls."""
     return ui.TagList(
         ui.tags.button(
@@ -86,8 +104,8 @@ def _chart_settings_offcanvas() -> ui.Tag:
                     ui.h6("Dropout Timeline"),
                     ui.input_slider("chart_line_width", "Line Width", min=1, max=5, value=3, step=1),
                     ui.input_slider("chart_marker_size", "Marker Size", min=3, max=12, value=7, step=1),
-                    ui.input_text("chart_dropout_x_label", "X Axis Label", value="Week"),
-                    ui.input_text("chart_dropout_y_label", "Y Axis Label", value="Cumulative Dropout %"),
+                    None if enrollment else ui.input_text("chart_dropout_x_label", "X Axis Label", value="Week"),
+                    None if enrollment else ui.input_text("chart_dropout_y_label", "Y Axis Label", value="Cumulative Dropout %"),
                     ui.hr(style="border-color:var(--border);"),
                     # General
                     ui.h6("General"),
@@ -104,15 +122,16 @@ def _chart_settings_offcanvas() -> ui.Tag:
     )
 
 
-def results_layout() -> ui.Tag:
+def results_layout(terms: list[dict] | None = None, enrollment_reference: str | None = None) -> ui.Tag:
     """Full results panel layout."""
     return ui.div(
         ui.div(
             ui.h5("Results", style="display:inline;"),
-            ui.span(_chart_settings_offcanvas(), class_="float-end"),
+            ui.span(_chart_settings_offcanvas(enrollment=bool(terms)), class_="float-end"),
             class_="mb-3",
         ),
         summary_cards_row(),
+        enrollment_table(terms) if terms else None,
         ui.hr(class_="my-3", style="border-color:var(--border,#1E2130);"),
         # Charts
         ui.div(
@@ -141,6 +160,7 @@ def results_layout() -> ui.Tag:
         ),
         ui.div(
             ui.h6("Validation Radar"),
+            ui.p(enrollment_reference, class_="small") if enrollment_reference else None,
             ui.output_ui("chart_validation"),
             class_="mb-3",
         ),

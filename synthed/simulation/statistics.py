@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from ..utils.histogram import value_histogram
-from .enrollment import require_legacy_states
+from .enrollment import EnrollmentRecord, current_dropouts
 
 if TYPE_CHECKING:
     from .state import SimulationState
@@ -124,7 +124,29 @@ def course_outcome_summary(
     }
 
 
-def summary_statistics(states: dict[str, SimulationState]) -> dict[str, Any]:
+def enrollment_summary(
+    semester: int, entrants: int, enrollment: dict[str, EnrollmentRecord],
+) -> dict[str, int | float]:
+    """Count mutually exclusive statuses and overlapping events separately."""
+    counts: Counter[str] = Counter(row.status for row in enrollment.values())
+    total = len(enrollment)
+    dropouts = total - counts["enrolled"]
+    ever_left = sum(row.ever_left for row in enrollment.values())
+    return {
+        "semester": semester,
+        "entrants": entrants,
+        **{key: counts[key] for key in ("enrolled", "not_registered", "withdrawn", "removed")},
+        "returned": sum(row.returned for row in enrollment.values()),
+        "dropouts": dropouts,
+        "dropout_rate": dropouts / total,
+        "ever_left": ever_left,
+        "ever_left_rate": ever_left / total,
+    }
+
+
+def summary_statistics(
+    states: dict[str, SimulationState], *, enrollment: dict[str, EnrollmentRecord] | None = None,
+) -> dict[str, Any]:
     """Compute aggregate statistics from simulation states.
 
     Course results are not part of it: see :func:`course_outcome_summary` and
@@ -147,11 +169,13 @@ def summary_statistics(states: dict[str, SimulationState]) -> dict[str, Any]:
     ``final_engagement_histogram`` and ``final_gpa_histogram`` count the same
     students as the means above (see :func:`synthed.utils.histogram.value_histogram`).
     """
-    require_legacy_states(states)
+    # Academic results are from the last attended term. Only the full snapshot
+    # identifies retained students after a gap, return or removal.
+    dropout_ids = current_dropouts(states, enrollment)
     total = len(states)
-    dropouts = sum(1 for s in states.values() if s.has_dropped_out)
+    dropouts = len(dropout_ids)
     dropout_weeks = [s.dropout_week for s in states.values() if s.dropout_week]
-    retained = [s for s in states.values() if not s.has_dropped_out]
+    retained = [s for sid, s in states.items() if sid not in dropout_ids]
     # A retained student without a simulated week has no final engagement;
     # such a student is counted separately instead of entering the mean as 0.
     final_engagements = [
