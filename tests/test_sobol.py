@@ -648,16 +648,9 @@ def test_calibration_script_stops_before_optimization(monkeypatch, tmp_path):
 # Integration test (small-scale)
 # ─────────────────────────────────────────────
 
-@pytest.fixture
-def seeded_salib(monkeypatch):
-    """Fix the scrambled design. Production code seeds the bootstrap."""
-    sampling = sobol_sensitivity.sobol_sample
-    monkeypatch.setattr(sampling, "sample", partial(sampling.sample, seed=42))
-
-
 class TestSobolIntegration:
     @pytest.mark.slow
-    def test_full_run_with_minimal_params(self, seeded_salib):
+    def test_full_run_with_minimal_params(self):
         """
         End-to-end Sobol with 2 parameters, N=16, n_students=15.
 
@@ -691,7 +684,7 @@ class TestSobolIntegration:
         assert rankings[1].rank == 2
 
     @pytest.mark.slow
-    def test_parallel_run_matches_sequential_structure(self, seeded_salib):
+    def test_parallel_run_matches_sequential_structure(self):
         """
         Parallel branch (`n_workers=2`) must produce the same dict structure
         and result count as sequential. Uses real ProcessPoolExecutor — mocking

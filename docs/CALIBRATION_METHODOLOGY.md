@@ -20,7 +20,7 @@ Before optimization, we must identify which of the 66 tunable parameters meaning
 
 Two of the 66 entries have indices of exactly zero for all three analyzed metrics (dropout rate, mean engagement, mean GPA): `grading.pass_threshold` and `grading.distinction_threshold` change only the outcome labels.
 
-Earlier versions had 68 entries. `kember._TIME_DISCOUNT_FACTOR` and `gonzalez._DROPOUT_THRESHOLD` were removed because neither changed a simulation result: nothing read the first, and the second was read only in a method that nothing called ([#185](https://github.com/theaiagent/SynthEd/issues/185)); the exhaustion threshold that acts on dropout is `baulke._EXHAUSTION_THRESHOLD`, which is not screened. A Sobol run with the 66-entry space does not repeat the rows of a 68-entry run: the sample matrix is scrambled and drawn without a seed, so no two runs share a matrix in any case, and the Saltelli design also depends on the number of parameters.
+Earlier versions had 68 entries. `kember._TIME_DISCOUNT_FACTOR` and `gonzalez._DROPOUT_THRESHOLD` were removed because neither changed a simulation result ([#185](https://github.com/theaiagent/SynthEd/issues/185)). The exhaustion threshold that acts on dropout is `baulke._EXHAUSTION_THRESHOLD`, which is outside the screen. The Saltelli design depends on the number and order of parameters. A fixed seed cannot make the 66-entry design reproduce a 68-entry run.
 
 ### Why Sobol over alternatives?
 
@@ -60,7 +60,8 @@ not verified detection or confidence guarantees.
 dropout, mean engagement and mean GPA. A fixed sample count does not establish
 a half-width of 0.065 or reliable detection at ST=0.05. The previous table used
 an assumed c=0.75, not measured intervals. Inspect actual intervals and ranking
-stability for a new study; the CLI currently does not persist those results.
+stability for a new study. The CLI saves the dropout ranking. Use the Python
+results for the unrounded indices and confidence half-widths.
 
 All rows share one simulator seed. This does not hold the random draws fixed: once a
 parameter changes a single draw or the number of draws, later draws and peer
@@ -439,15 +440,28 @@ library would return a finite half-width. The check uses exact equality of
 the extrema. Small designs and rare outcomes are particularly susceptible.
 Large intervals from genuinely varying resamples remain possible.
 
-The analyzer's `seed` controls both the simulator seed for each Sobol row and
-the bootstrap, including when the seed is zero. Each metric uses the same
-resampled row pairs. Reusing a `sample_matrix` with the same seed, model,
-configuration and dependencies reproduces the indices and confidence half-widths.
-The scrambled sample design is still drawn without a seed. The CLI does not
-save this matrix, so `--seed` alone cannot reproduce the full ranking.
+By default the analyzer's `seed` controls the scrambled sample design, the
+simulator for each row and the bootstrap. An explicit `sample_seed` changes
+only the design. Zero is valid for either seed. Each metric uses the same
+resampled row pairs. A supplied `sample_matrix` bypasses sampling, so
+`SobolResult.sample_seed` is then `None`. Otherwise it records the design
+seed used. `SobolResult.seed` identifies the simulator and bootstrap seed.
+
+The recorded design seed initializes a separate random stream for scrambling.
+Each call creates a fresh generator from `SeedSequence(sample_seed, spawn_key=(2,))`.
+The simulator and bootstrap use the root stream, and the first two children
+are reserved for names and backstories. This separation keeps the scramble
+from reusing the bootstrap draws even when both recorded seeds are equal.
+
+With the same model, dependencies and settings, `--seed` alone now reproduces
+the design and ranking across processes. This establishes repeatability for one
+design. To assess ranking reliability, hold `--seed` constant and repeat with
+different `--sample-seed` values. Compare parameter order and membership near
+the selection cutoff. To study simulator noise separately, hold the design
+seed constant while varying the simulation seed.
 For the effect of simulator noise see [`n_samples`](#parameter-n_samples--512).
 
-In full mode `--seed` changes the Sobol simulation and bootstrap seeds. Optimizer/trial
+In full mode `--seed` sets the Sobol simulation, bootstrap and default design seeds. Optimizer/trial
 seeds remain (42, 2024). In quick mode it also selects the optimizer/trial seed.
 `--workers` is clamped to [1, CPU count] (fallback ceiling 8). The CLI has no
 semester-count, output-directory, trial-count or saved-matrix option. Its only
@@ -493,20 +507,22 @@ reducing dimensions nor increasing trials guarantees validity or convergence.
 The CLI writes `nsga2_<profile>_seed<seed>.json` and a combined
 `nsga2_all_profiles.json`. Successful summaries contain the original Pareto size,
 attempted evaluation count, search duration, selected knee, parameter names,
-hypervolume history, and aggregate final evaluation statistics. The combined
-file adds the optimizer seed; failed profiles instead have `seed`, `profile`
-and `error`.
+hypervolume history, and aggregate final evaluation statistics. Each new summary
+contains a `sobol` object with `seed`, effective `sample_seed` and
+`dropout_ranking`. The combined file adds the optimizer seed under the existing
+top-level `seed` key. Failed profile entries keep `seed`, `profile`, `sobol` and
+`error`. Copy the files before varying the design seed to avoid overwriting them.
 
 | Diagnostic | What the current CLI actually preserves |
 |------------|----------------------------------------|
 | HV trace | `hv_history`; both archived seeds contain 310 entries |
-| Sobol S1/ST, confidence intervals, sample matrix | Computed in memory; not saved by the CLI |
+| Sobol results | The dropout ranking includes rounded S1, ST, interaction and rank. Raw indices, intervals and the matrix remain in memory |
 | Full Pareto scatter / front overlay | JSON saves the original front size and the selected knee, which in full mode comes from the re-evaluated front |
 | Seed stability boxplot | Individual evaluation observations are not saved; only means and SDs |
 | Knee parameter comparison | Can be computed from the two saved parameter dictionaries |
 | Complete validation scorecard / correlations | Evaluated inside the runner, not retained in these NSGA-II summaries |
 
-An ST ranking plot requires retained Sobol results; a cumulative sum of ST must
+Use the saved dropout ranking for an ST plot. A cumulative sum of ST must
 not be labeled explained variance. The existing summary files cannot reconstruct
 full fronts, per-seed boxplots, trial failures, or effect-size uncertainty. Future
 runs need explicit persistence for those diagnostics. Do not regenerate historical
@@ -522,9 +538,9 @@ The tracked `calibration_output/nsga2_default_seed42.json` and
 with the individual summaries. They were produced with the 68-entry Sobol space
 that still held `kember._TIME_DISCOUNT_FACTOR` and `gonzalez._DROPOUT_THRESHOLD`;
 neither name is among the 20 parameters of either file. The files cannot be
-reproduced one to one: the Sobol sample matrix is scrambled and drawn without a
-seed, as described above, and the current 66-entry space has a different Saltelli
-design as well. These are historical candidate evaluations:
+reproduced one to one. Those runs used an unseeded scrambled matrix and
+the current 66-entry space has a different Saltelli design. The historical files
+also predate the `sobol` output block.
 
 | Optimizer seed | Pareto size | Knee dropout / GPA | Final dropout mean / SD | Final GPA mean / SD |
 |----------------|------------:|--------------------|-------------------------|---------------------|
