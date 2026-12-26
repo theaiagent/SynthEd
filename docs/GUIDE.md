@@ -634,6 +634,7 @@ to inspect a cohort before using any reporting or export code.
 from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
 from synthed.simulation.engine import SimulationEngine
+from synthed.simulation.enrollment import EnrollmentConfig
 from synthed.simulation.semester import MultiSemesterRunner
 
 setup = SynthEdPipeline(config=PipelineConfig(seed=42, output_dir=None))
@@ -642,20 +643,25 @@ engine = SimulationEngine(
     setup.environment, seed=42, model_enrollment=True,
     unavoidable_withdrawal_rate=setup.persona_config.unavoidable_withdrawal_rate,
 )
-result = MultiSemesterRunner(engine, n_semesters=4).run(students)
+policy = EnrollmentConfig(return_threshold=0.40, removal_after=4)
+result = MultiSemesterRunner(engine, n_semesters=4, enrollment_config=policy).run(students)
 history = [term.enrollment[students[0].id] for term in result.semester_results]
 current = result.semester_results[-1].enrollment
+currently_out = sum(r.status != "enrolled" for r in current.values())
+ever_out = sum(r.ever_left for r in current.values())
+returned_this_term = sum(r.returned for r in current.values())
 ```
 
 Each `term.enrollment` covers the original cohort, even in an empty term.
-Each record has a `status` and a `pending_nonrenewal` flag.
+Each record has one `status`. A `pending_nonrenewal` flag alone does not
+count as a departure.
 
 | Status | Meaning at term close |
 | --- | --- |
 | `enrolled` | Completed this term. A pending decision takes effect only at the next registration. |
 | `not_registered` | Missed registration. No courses, interactions or grades are created for the gap. |
 | `withdrawn` | Left during the term or remains permanently withdrawn. The event term retains its reason and week. |
-| `removed` | Reserved for administrative removal. This preview never assigns it. |
+| `removed` | Reached the consecutive missed-registration limit. No re-entry after removal is modeled. |
 
 Use `term.states` for the students who entered that term. `result.final_states`
 holds each student's **last attended term**, which may precede the current one.
@@ -670,8 +676,25 @@ withdrawal or any unavoidable withdrawal still gives `Withdrawn` in every
 course. A partial run stops before registration decisions. The engine rejects
 weeks beyond its calendar and the runner requires complete terms.
 
-This preview has no returns or administrative removals. See the
-[transition assumptions](THEORY.md#registration-at-term-close).
+Both values in `EnrollmentConfig` are configurable assumptions. The threshold
+must be finite and in [0, 1]. The removal limit must be a positive integer.
+Supplying these settings alone leaves the feature off.
+
+The first missed registration starts the gap. After each **completed** term
+away, the runner applies one ordinary recovery step. It checks for return
+**before** counting another missed registration. A cost-benefit value of
+exactly 0.40 does not clear the default threshold. After three consecutive
+misses, a qualifying student returns with `consecutive_misses=0`. Otherwise
+the fourth miss produces `removed` immediately. A limit of one makes the
+first miss terminal.
+
+`returned` records an event in the term of return only. A student who
+returns and withdraws again that term has both `returned=True` and
+`status="withdrawn"`. Once true, `ever_left` stays true. Use the original
+cohort size as the denominator for both current and ever-away shares.
+The [return comparison](THEORY.md#return-rule-comparison) gives observed
+timing, repeat departures and the limits of the reference data.
+
 The option is available only on the engine. Pipeline reports, validation input,
 dropout summaries, network summaries, targeting and standard or OULAD outcome
 exports reject enrollment-aware runs. Counts of actual course registrations

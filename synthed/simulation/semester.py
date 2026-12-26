@@ -3,8 +3,8 @@ MultiSemesterRunner: Orchestrates multi-semester simulations with carry-over.
 
 Between semesters, surviving students receive partial recovery of engagement
 and exhaustion, and peer-link strengths are reduced by a fixed amount.
-By default withdrawals are permanent. With model_enrollment the next
-registration also reflects pending decisions from the previous term.
+By default withdrawals are permanent. With model_enrollment each registration
+also accounts for pending decisions, return after a gap and removal.
 
 The break rules are SynthEd's own modeling assumptions. Each acts on a construct
 associated with an anchor, but the cited works do not state these rules:
@@ -33,7 +33,7 @@ import numpy as np
 from ..agents.persona import StudentPersona
 from ..utils.validation import is_finite_number
 from .engine import SimulationEngine
-from .enrollment import EnrollmentRecord, EnrollmentRoster, enrollment_snapshot
+from .enrollment import EnrollmentConfig, EnrollmentRecord, EnrollmentRoster, EnrollmentState, enrollment_snapshot
 from .state import CommunityOfInquiryState, InteractionRecord, SimulationState
 from .social_network import SocialNetwork
 from .theories import ExhaustionState
@@ -172,8 +172,8 @@ class MultiSemesterRunner:
     For each semester:
     1. Run SimulationEngine.run() with the active student population
     2. Collect records and tag them with semester metadata
-    3. Exclude withdrawals and, with model_enrollment, nonrenewers
-    4. Apply carry-over adjustments to surviving students
+    3. Apply carry-over to continuing students
+    4. With model_enrollment, resolve absences, returns and removal
     5. Pass adjusted state into the next semester
 
     The single-semester case (n_semesters=1) is never routed here;
@@ -193,16 +193,21 @@ class MultiSemesterRunner:
         weeks_per_semester: int | None = None,
         carry_over: SemesterCarryOverConfig | None = None,
         target_dropout_range: tuple[float, float] | None = None,
+        *,
+        enrollment_config: EnrollmentConfig | None = None,
     ):
         if n_semesters < 2:
             raise ValueError(
                 f"MultiSemesterRunner requires n_semesters >= 2, got {n_semesters}"
             )
+        if enrollment_config is not None and not isinstance(enrollment_config, EnrollmentConfig):
+            raise TypeError("enrollment_config must be an EnrollmentConfig or None")
         self.engine = engine
         self.n_semesters = n_semesters
         self.weeks_per_semester = weeks_per_semester or engine.env.total_weeks
         self.carry_over = carry_over or SemesterCarryOverConfig()
         self.target_dropout_range = target_dropout_range
+        self.enrollment_config = EnrollmentConfig() if enrollment_config is None else enrollment_config
 
     def run(
         self, students: list[StudentPersona],
@@ -224,6 +229,7 @@ class MultiSemesterRunner:
         total_students = len(students)
 
         active_students = list(students)
+        registration = _Registration(active_students, self.enrollment_config) if self.engine.model_enrollment else None
         state_overrides: dict[str, dict[str, Any]] | None = None
         network: SocialNetwork | None = None
 
@@ -249,15 +255,19 @@ class MultiSemesterRunner:
                 record.week += week_offset
                 record.metadata["semester"] = semester_num
 
-            # Offset dropout_week in states
+            enrollment = None
+            if registration is not None:
+                previous = semester_results[-1] if semester_results else None
+                enrollment = enrollment_snapshot(states, previous, config=self.enrollment_config)
+
+            # Finalize only this term's states. Reading a snapshot never rewrites history.
             for state in states.values():
                 if state.dropout_week is not None:
                     state.dropout_week += week_offset
+                if enrollment is not None:
+                    assert isinstance(state, EnrollmentState)
+                    state.enrollment = enrollment[state.student_id]
 
-            enrollment = None
-            if self.engine.model_enrollment:
-                previous = semester_results[-1] if semester_results else None
-                enrollment = enrollment_snapshot(states, previous)
             semester_results.append(SemesterResult(
                 semester_index=sem_idx,
                 records=list(records),
@@ -287,14 +297,16 @@ class MultiSemesterRunner:
                 break
 
             # Apply carry-over for next semester
-            if enrollment is not None:
-                active_students = [
-                    s for s in active_students if not enrollment[s.id].pending_nonrenewal
-                ]
+            coi_start = self._new_student_coi()
+            if registration is not None and enrollment is not None:
+                active_students = registration.continuing(active_students, states, enrollment)
             active_students, state_overrides, network = self._apply_carry_over(
-                active_students, states, sem_network, self.carry_over,
-                coi_start=self._new_student_coi(),
+                active_students, states, sem_network, self.carry_over, coi_start=coi_start,
             )
+            if registration is not None and enrollment is not None:
+                registration.resolve_absences(
+                    enrollment, active_students, state_overrides, self.carry_over, coi_start,
+                )
 
             logger.info(
                 "  Carry-over: %d students continuing to semester %d",
@@ -302,8 +314,7 @@ class MultiSemesterRunner:
             )
 
         # Build final aggregated states: include ALL students across semesters.
-        # Earlier semesters' states are used for students who dropped out then;
-        # later semesters override for students who survived.
+        # Each entry is the last attended term. Registration history is separate.
         final_states: dict[str, SimulationState] = EnrollmentRoster() if self.engine.model_enrollment else {}
         for sem_result in semester_results:
             for sid, state in sem_result.states.items():
@@ -368,7 +379,59 @@ class MultiSemesterRunner:
 
         return surviving_students, overrides, carried_network
 
-    # summary_statistics helper removed — engine.summary_statistics handles it
+
+class _Registration:
+    """Registration decisions for one run. No academic state is created for a gap."""
+
+    def __init__(self, students: list[StudentPersona], config: EnrollmentConfig):
+        self.config = config
+        self.order = {s.id: i for i, s in enumerate(students)}
+        self.away: dict[str, tuple[StudentPersona, SimulationState]] = {}
+
+    def continuing(
+        self, students: list[StudentPersona], states: dict[str, SimulationState],
+        enrollment: dict[str, EnrollmentRecord],
+    ) -> list[StudentPersona]:
+        """Separate new absences before the ordinary break for continuing students."""
+        continuing = []
+        for student in students:
+            sid = student.id
+            record = enrollment[sid]
+            state = states[sid]
+            if record.starts_absence(state):
+                self.away[sid] = student, state
+            elif record.status == "enrolled":
+                continuing.append(student)
+        return continuing
+
+    def resolve_absences(
+        self, enrollment: dict[str, EnrollmentRecord], entrants: list[StudentPersona],
+        overrides: dict[str, dict[str, Any]], carry: SemesterCarryOverConfig,
+        coi_start: CommunityOfInquiryState,
+    ) -> None:
+        """Recover once per full term away. A return prevents the next miss."""
+        waiting = {}
+        for sid, (student, state) in self.away.items():
+            record = enrollment[sid]
+            if record.status == "removed":
+                continue
+            if record.status == "not_registered":
+                student = _create_carry_over_persona(student, state, carry)
+                changes = _build_state_overrides(state, carry, coi_start)
+                if student.perceived_cost_benefit > self.config.return_threshold:
+                    changes["dropout_phase"] = 0
+                    overrides[sid] = changes
+                    entrants.append(student)
+                    continue
+                # Keep recovery separate from the last term's graded state.
+                state = replace(
+                    state, academic_integration=student.academic_integration,
+                    social_integration=student.social_integration,
+                    perceived_cost_benefit=student.perceived_cost_benefit, **changes,
+                )
+            waiting[sid] = student, state
+        self.away = waiting
+        entrants.sort(key=lambda s: self.order[s.id])
 
 
 # ─────────────────────────────────────────────
