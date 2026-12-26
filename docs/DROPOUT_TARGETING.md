@@ -25,6 +25,15 @@ to force the requested result. A run outside the range emits a warning and
 reports `target_achieved=false`; there is no automatic retry, seed selection,
 or adjustment between semesters.
 
+The pipeline log displays the mean `base_dropout_risk` as a percentage.
+This index keeps its entry value across semesters. It scales the weekly
+phase 4 → 5 decision when triggers fire. It does not predict the fraction
+of the cohort that will leave. Earlier transitions use other inputs.
+For example, phase 3 → 4 requires both engagement below its threshold and
+`perceived_cost_benefit` below 0.40, an assumed threshold. Financial stress contributes
+to the index and lowers the initial cost-benefit value, which can then
+change with weekly experience. Scaling the index leaves these gates intact.
+
 Interim reports place the cumulative dropout so far against the range for the end of
 the run in `final_range_position`: `below`, `within` or `above`. The value is a
 position, not a forecast. Cumulative dropout cannot fall, so before the last semester
@@ -87,9 +96,10 @@ For a one-semester CLI run:
 python run_pipeline.py --n 500 --seed 47 --target-dropout 0.30 0.45
 ```
 
-The bounds must satisfy `0 < lower < upper < 1`; `PipelineConfig` rejects any
-other range when it is built or loaded. For multiple semesters, use
-the configuration API; `run_pipeline.py` has no semester-count option:
+`PipelineConfig` requires `0 < lower < upper < 1`. For a multi-semester
+CLI run, set `simulation.n_semesters` in the file passed to `--config`
+and supply the range with `--target-dropout`. There is no separate
+semester-count flag. The Python API also supports a four-semester target.
 
 ```python
 from synthed.pipeline import SynthEdPipeline
@@ -103,9 +113,10 @@ report = SynthEdPipeline(config=config).run(n_students=500)
 ```
 
 `run_pipeline.py --config` reads its legacy `persona_config`,
-`reference_statistics`, and selected `simulation` settings. It does not load
-an arbitrary `PipelineConfig.to_dict()` export or forward `n_semesters` and
-targeting from that JSON. Use `PipelineConfig.from_dict()` through the Python
+`reference_statistics`, selected `simulation` settings and a top-level
+`carry_over_config` object. Omitting that object or setting it to `null`
+keeps the default semester break rules. The CLI does not load an arbitrary
+`PipelineConfig.to_dict()` export. Use `PipelineConfig.from_dict()` through the Python
 API for the full configuration schema, with the event-week key and carry-over
 normalization shown in the [JSON loading example](GUIDE.md#pipelineconfig-recommended).
 
@@ -253,9 +264,9 @@ presence stopped decaying in weeks with coursework or a forum post, and
 carried between semesters, and the Community of Inquiry term of the engagement
 update became zero at a new student's default presences;
 before these four changes the four values were 35.60%, 63.48%, 80.28% and 88.60%.
-The retention shares of the break, and the rules by which cost-benefit, engagement
-and the dropout phase are carried, remain model choices without an empirical
-source. These fixes do not impose a decreasing hazard or retune theory coefficients
+The [semester break rules](THEORY.md#semester-breaks) and their default values
+remain modeling assumptions without an empirical source. These fixes do not
+impose a decreasing hazard or retune theory coefficients
 to obtain an attractive curve. Real institutional cohort data and a justified
 calibration objective are needed before making such claims.
 
@@ -289,8 +300,13 @@ With targeting enabled, the dropout reference is the user's requested range.
 Meeting that cumulative target leaves the timing of departures unconstrained.
 The `dropout_early_attrition` row failed in all nine measured default 14-week
 runs because fewer than 30% of departures occurred by the end of week 7.
-Longer or multi-semester runs can pass because the cutoff is halfway through
-the entire run. The separate `baulke_phase_distribution` check requires
+New entrants start in phase 0 and can advance at most one phase each week.
+The earliest behavioral exit is therefore week 5. Unavoidable withdrawal
+can occur from week 1. Returning students can resume above phase 0 and reach
+phase 5 sooner in their next term. The check uses the midpoint of the entire
+run, so with four 14-week terms it counts departures through week 28.
+Passing then says little about departures in the first seven weeks.
+The separate `baulke_phase_distribution` check requires
 terminal-phase prevalence of at most 50%.
 
 The revised checks use the configured whole-year age distribution and a

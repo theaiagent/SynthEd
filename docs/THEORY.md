@@ -125,7 +125,7 @@ Clipping C, clipping the result and rounding can change observed correlations. A
 
 For target mean μ between two neighboring hundredths a and b, the lowest possible variance on that grid is `(μ − a)(b − μ)` (zero on a grid point). The upper bound is `(μ − 0.05)(0.95 − μ)`. Both are strict bounds for a positive finite input SD. The upper SD is approached only as s tends to infinity. The solver rejects positive targets within `MIN_SD_CLEARANCE = sqrt(machine epsilon)` (about 1.49 × 10⁻⁸ score units) of either SD limit. A separate constant-score case permits SD zero at a grid point. `MOMENT_ATOL = 1e-10` is the absolute acceptance tolerance for each stored moment, one hundred-millionth of a stored step. The solver rejects unresolved residuals. These numerical safeguards do not change validation thresholds.
 
-**Financial stress.** For the configured socioeconomic mix and family rate, solve for the normal location giving the requested stored mean. The model keeps SD 0.18, offsets +0.25/0/−0.20 for low/middle/high socioeconomic status and +0.10 times the recorded family responsibility level. This level is zero without family duties. Otherwise it follows Beta(2,4) with a floor of 0.05 and rounding to hundredths. The solver averages over these discrete offsets and the rounding thresholds after clipping stress to [0, 1]. Normal tails exclude exact population means of 0 and 1.
+**Financial stress.** For the configured socioeconomic mix and family rate, solve for the normal location giving the requested stored mean. The SD of 0.18, offsets of +0.25/0/−0.20 for low/middle/high socioeconomic status and addition of 0.10 times the recorded family responsibility level are modeling assumptions. This level is zero without family duties. Otherwise it follows Beta(2,4) with a floor of 0.05 and rounding to hundredths. The solver averages over these discrete offsets and the rounding thresholds after clipping stress to [0, 1]. Normal tails exclude exact population means of 0 and 1.
 
 At the defaults, 5.04% of students had recorded stress 1.00 in both versions. Raw draws at or above 1 accounted for 4.84% of all students and rounding from below 1 for 0.20%. The corresponding low-SES shares were 14.82% and 0.59% (15.41% total). These are averages of seed-specific proportions for 5,000 students per seed, 42, 7 and 123. The mass at 1.00 remains part of the model.
 
@@ -144,6 +144,23 @@ Following Bean & Metzner's emphasis on non-traditional students, SynthEd **weigh
 - These are modeling choices for the ODL context. Actual withdrawal emerges from weekly dynamics, the Baulke decision process and the separate unavoidable-withdrawal process.
 - Unavoidable withdrawal and positive events are simulation mechanisms, not theoretical anchors, so their modules are in `synthed/simulation/`, outside `theories/`. The default withdrawal rate (0.003 per semester) and the weights of the withdrawal reasons are modeling assumptions without a cited source.
 
+**Ongoing pressure and shocks.** Coping reduces the weekly engagement loss from ongoing pressures. A temporary shock adds a separate loss, independent of coping. Employment, family responsibilities and financial stress influence how often shocks start. The model draws a duration and magnitude without assigning a specific cause. The default severity threshold for the phase 2 → 3 shortcut (magnitude above 0.70) is an assumption. An active shock can reduce engagement without causing a phase transition.
+
+**Scheduled events.** The four default events in a 14-week term give each participating student the same nominal increments. Across all four, these total +0.08 engagement, +0.035 social integration, +0.03 perceived cost-benefit and +0.03 teaching presence. These are assumptions before clipping. Students who leave early miss later events. Each event also contributes to exhaustion recovery. An empty `positive_events` mapping disables the schedule.
+
+### Semester breaks
+
+The following `SemesterCarryOverConfig` defaults are modeling assumptions. The changes apply once per break to students continuing into the next term.
+
+| Setting | Effect |
+|---|---|
+| `cost_benefit_recovery` | Add 0.03 to perceived cost-benefit and clip to [0.01, 0.95]. |
+| `engagement_recovery`, `engagement_recovery_cap` | Add 0.05 up to 0.80, preserving engagement already above the cap. The lower bound is 0.01. |
+| `dropout_phase_regression` | Move back one phase, stopping at phase 0. |
+| `social_integration_decay`, `coping_retention` | Keep 70% of each value before clipping. |
+| `exhaustion_recovery` | Remove 60% of exhaustion. Recovery capacity carries over unchanged. |
+| `network_link_decay` | Subtract 0.30 from each link strength in absolute units. Remove links that fall below 0.01. |
+
 ---
 
 ## 🌐 Emergent Properties
@@ -157,6 +174,8 @@ SynthEd implements peer mechanisms inspired by Epstein & Axtell's ABSS framework
 **Random streams.** Persona draws retain the root stream. Child paths separate names, backstory selection, the screening design, simulation and OULAD export. Weekly simulation uses one network path and stable student paths indexed by absolute week across terms. This isolates draw positions. An earlier outcome can still affect later behavior through state and ties.
 
 **Timing of peer influence.** The engine processes individual behavior first, then forms the network in stable display-label order. Immediately before peer influence it copies engagement and dropout phase once for the entire cohort. Both peer channels read those values for the whole step. Each student's own subsequent dropout update sees that student's new bounded engagement. This synchronous model replaces the earlier sequential exposure to already updated neighbors. It is a separate modeling assumption. See the [measured changes](RANDOM_STREAMS.md).
+
+**Attendance and bounds.** At full employment, `_LIVE_EMPLOYED_PENALTY` is the fraction of live-session attendance probability retained. Its assumed default is 0.40. Raising it increases attendance probability for employed students, all else equal. Peer updates use `EngineConfig`'s `_ENGAGEMENT_CLIP_LO` and `_ENGAGEMENT_CLIP_HI` (default assumptions 0.01 and 0.99). When called without the engine configuration or with an explicit peer override, the module uses its own pair. The engine still enforces its bounds after peer changes.
 
 ---
 
@@ -172,7 +191,9 @@ Institutional conditions are represented as configurable influences on student d
 | `technology_quality` | Scales literacy-floor terms in LMS-login and forum-reading rates |
 | `curriculum_flexibility` | Inversely scales exhaustion from assignments due in active courses |
 
-Each parameter ranges 0-1 with 0.5 as neutral. The `scale_by()` function multiplies a constant by `low + (high - low) * inst_param` (default bounds 0.7 and 1.3). Call sites can invert the parameter or use different bounds; the direction of the effect depends on the mechanism. Teaching presence initialization uses the baseline directly. Neutral settings preserve the unmodulated constants, but do not guarantee that historical calibration results survive other model changes.
+Each parameter ranges from 0 to 1. The `scale_by()` function multiplies a constant by `low + (high - low) * inst_param`. At 0.5 the multiplier is `(low + high) / 2`, which equals 1 for the assumed default bounds of 0.7 and 1.3. Changing only one of `_INST_QUALITY_SCALE_LOW` and `_INST_QUALITY_SCALE_HIGH` therefore changes assignment and exam quality weights even at 0.5. Teaching presence initialization uses the baseline directly.
+
+Technology quality can affect engagement through forum reading and Tinto's social integration update. Curriculum flexibility changes the exhaustion attributed to assignments due in active courses. Exhaustion is a deterministic index given that schedule, the student's traits, prior state, institutional settings and positive events. It ignores actual weekly activity records, including whether the student submitted the assignments. These indirect paths alone do not establish the size of any effect on dropout.
 
 ---
 
@@ -267,7 +288,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3533 pytest tests across 110 files
+├── tests/                       # 3541 pytest tests across 110 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -326,7 +347,7 @@ Read these rows with four limits. (1) Significant is not large: with a fixed lev
 
 **Expected directions.** The nine standard correlation rows report the observed coefficient, a one-sided p-value and a direction chosen as a modeling assumption. JSON stores `reference: null` and `expected_direction` as `positive` or `negative`. A missing coefficient stays empty. Historical row identifiers are stable for downstream readers. [Bean and Metzner (1985, pp. 502–503)](https://doi.org/10.3102/00346543055004485) discuss reported financial difficulty and attrition, including mixed findings. This gives context for the expected positive direction only. Sourcing comparable effect sizes remains open in [#143](https://github.com/theaiagent/SynthEd/issues/143).
 
-**Early attrition.** `dropout_early_attrition` measures the share of departures that occur on or before the midpoint of the planned simulation. The row displays a reference of 50% and passes at 30% or more. In all nine default single-semester runs, too few students who left did so by week 7 of 14. The table gives the reported shares and their arithmetic means across seeds.
+**Early attrition.** `dropout_early_attrition` measures the share of departures that occur on or before the midpoint of the planned simulation. The displayed reference of 50% and the passing threshold of 30% are modeling assumptions. In all nine default single-semester runs, too few students who left did so by week 7 of 14. The [phase progression and the run length](DROPOUT_TARGETING.md#what-the-validation-counts-mean) affect how to interpret this check. The table gives the reported shares and their arithmetic means across seeds.
 
 | Students | Seed 42 | Seed 7 | Seed 123 | Mean |
 |---|---:|---:|---:|---:|
@@ -354,7 +375,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3533 pytest tests across 110 files:
+3541 pytest tests across 110 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -368,7 +389,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |
 | `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
-| `test_cli_summary.py` | 21 | The command-line summary reports the number of exported files as files |
+| `test_cli_summary.py` | 29 | The command-line summary reports the number of exported files as files |
 | `test_coi_dynamics.py` | 52 | Community of Inquiry dynamics within a term and across the semester break |
 | `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |

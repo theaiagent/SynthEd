@@ -564,7 +564,9 @@ report = pipeline.run(n_students=300)
 | CoI social/cognitive/teaching presence (60%/70%/80% of the distance from a new student's value is kept) | |
 | Exhaustion recovery capacity (unchanged) | |
 
-`SemesterCarryOverConfig` validates the break settings when constructed, including when loaded from a saved configuration. An invalid value raises `ValueError` naming the field. The limits below follow the units of the state variables. They express model constraints, without fitting any new values to data.
+The break adjustments, limits and retention fractions are modeling assumptions. In particular, `social_integration_decay` means the share retained, `exhaustion_recovery` means the share removed and `network_link_decay` is an absolute subtraction. See [Semester breaks](THEORY.md#semester-breaks).
+
+`SemesterCarryOverConfig` validates the break settings when constructed, including when loaded from a saved configuration. An invalid value raises `ValueError` naming the field. The limits below follow the units of the state variables.
 
 | Settings | Accepted values |
 |---|---|
@@ -1086,9 +1088,28 @@ Save this CLI profile as `institution.json`, then run `python run_pipeline.py --
 }
 ```
 
-`--config` reads `persona_config`, `reference_statistics` and selected `simulation` fields (`n_students`, `seed`, `use_llm`, `llm_model`). A value given on the command line (`--n`, `--seed`, `--llm` or `--no-llm`, `--model`) overrides the file; the file overrides the built-in defaults (200 students, seed 42, no LLM, `gpt-4o-mini`). A `simulation.semester_weeks` key is not read: the run prints a warning that it has no effect, and the term length is set through `ODLEnvironment.total_weeks` in the Python API. It does not load a full `PipelineConfig.to_dict()` export; use the Python API for institutional, grading, engine, carry-over or multi-semester configuration. The dashboard's own JSON import/export format is also separate.
-
 This example explicitly supplies `age_mean`, so it emits a warning. The age check uses whole years from the configured range [22, 60). The report shows the supplied mean of 32 alongside the observed mean and states that the descriptive values do not affect the decision. See [Failed validation checks](#failed-validation-checks).
+
+`--config` reads `persona_config`, `reference_statistics`, `carry_over_config` and selected `simulation` fields (`n_students`, `seed`, `use_llm`, `llm_model`, `n_semesters`). Command-line options (`--n`, `--seed`, `--llm` or `--no-llm`, `--model`) override their corresponding file values. The defaults are 200 students, seed 42, no LLM, `gpt-4o-mini` and one semester.
+
+For a four-semester run, use this profile with `python run_pipeline.py --config institution.json`. The example shows the existing break assumptions explicitly.
+
+```json
+{
+  "persona_config": {"parameter_semantics": "population"},
+  "simulation": {"n_semesters": 4},
+  "carry_over_config": {
+    "cost_benefit_recovery": 0.03,
+    "engagement_recovery": 0.05,
+    "engagement_recovery_cap": 0.80,
+    "dropout_phase_regression": 1
+  }
+}
+```
+
+`simulation.n_semesters` must be a positive integer. The optional top-level `carry_over_config` object accepts the fields of `SemesterCarryOverConfig`. Missing fields keep their defaults. Omitting the object or setting it to `null` keeps all defaults. The settings apply only between semesters. Earlier CLI versions ignored both settings. OULAD export supports one semester only.
+
+The CLI warns if `simulation.semester_weeks` is present and ignores it. Use `ODLEnvironment.total_weeks` in the Python API to set term length. The CLI profile, a full `PipelineConfig.to_dict()` export and the dashboard JSON format are separate formats.
 
 ### Override Engine Constants
 

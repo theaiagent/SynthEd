@@ -117,6 +117,61 @@ class TestCommandLineOverridesConfigFile:
         assert "Traceback" not in result.stderr
 
 
+class TestSemesterSettings:
+    def test_profile_applies_settings_to_the_second_semester(self, tmp_path):
+        from synthed.pipeline import SynthEdPipeline
+        from synthed.pipeline_config import PipelineConfig
+        from synthed.simulation.semester import SemesterCarryOverConfig
+
+        settings = {
+            "cost_benefit_recovery": 0.0, "engagement_recovery": 0.0,
+            "engagement_recovery_cap": 0.6, "dropout_phase_regression": 0,
+        }
+        path = tmp_path / "profile.json"
+        path.write_text(json.dumps({
+            "persona_config": {"parameter_semantics": "population"},
+            "simulation": {"n_students": 30, "seed": 7, "n_semesters": 2},
+            "carry_over_config": settings,
+        }), encoding="utf-8")
+        result = _run_cli(tmp_path, "--config", str(path))
+        assert result.returncode == 0, result.stdout + result.stderr
+        report = json.loads((tmp_path / "out" / "pipeline_report.json").read_text())
+        assert report["config"]["n_semesters"] == 2
+        expected = SynthEdPipeline(config=PipelineConfig(
+            seed=7, n_semesters=2, output_dir=None,
+            carry_over_config=SemesterCarryOverConfig(**settings),
+        )).run(n_students=30)
+        assert report["semester_summary"] == expected["semester_summary"]
+        assert report["simulation_summary"] == expected["simulation_summary"]
+
+    @pytest.mark.parametrize(("profile", "key"), [
+        ({"simulation": {"n_semesters": 0}}, "n_semesters"),
+        ({"simulation": {"n_semesters": True}}, "n_semesters"),
+        ({"simulation": {"n_semesters": 1.5}}, "n_semesters"),
+        ({"carry_over_config": []}, "carry_over_config"),
+        ({"carry_over_config": {"unknown": 0}}, "unknown"),
+        ({"carry_over_config": {"dropout_phase_regression": -1}}, "dropout_phase_regression"),
+    ])
+    def test_invalid_semester_settings_are_usage_errors(self, tmp_path, monkeypatch, capsys, profile, key):
+        path = tmp_path / "profile.json"
+        path.write_text(json.dumps({"persona_config": {"parameter_semantics": "population"}, **profile}), encoding="utf-8")
+        monkeypatch.setattr(sys, "argv", [str(_SCRIPT), "--config", str(path), "--output", str(tmp_path / "out")])
+        script = _load_script()
+        monkeypatch.setattr(script, "configure_logging", lambda **kwargs: None)
+        with pytest.raises(SystemExit) as exc:
+            script.main()
+        assert exc.value.code == 2
+        assert key in capsys.readouterr().err
+        assert not (tmp_path / "out").exists()
+
+    def test_multiple_semesters_reject_oulad_before_export(self, tmp_path):
+        config = _config_file(tmp_path, n_semesters=2)
+        result = _run_cli(tmp_path, "--config", config, "--oulad")
+        assert result.returncode == 2
+        assert "--oulad requires simulation.n_semesters=1" in result.stderr
+        assert not (tmp_path / "out").exists()
+
+
 class TestSemesterWeeksKey:
     def test_default_profile_does_not_carry_the_unused_key(self):
         default = json.loads((_SCRIPT.parent / "configs" / "default.json").read_text())

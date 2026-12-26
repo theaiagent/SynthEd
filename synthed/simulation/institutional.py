@@ -45,8 +45,8 @@ def scale_by(
 ) -> float:
     """Scale a theory constant by an institutional parameter in [0, 1].
 
-    At *inst_param* = 0.5 the return value equals *constant* exactly,
-    preserving backward compatibility (0.7 + 0.6 * 0.5 = 1.0 in IEEE 754).
+    At *inst_param* = 0.5 the multiplier is the midpoint of *low* and
+    *high*. The default bounds give 1.0. Custom bounds can change it.
 
     Parameters
     ----------
