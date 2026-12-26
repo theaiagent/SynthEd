@@ -292,7 +292,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3548 pytest tests across 110 files
+├── tests/                       # 3549 pytest tests across 110 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -379,7 +379,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3548 pytest tests across 110 files:
+3549 pytest tests across 110 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -393,7 +393,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |
 | `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
-| `test_cli_summary.py` | 29 | The command-line summary reports the number of exported files as files |
+| `test_cli_summary.py` | 30 | The command-line summary reports the number of exported files as files |
 | `test_coi_dynamics.py` | 52 | Community of Inquiry dynamics within a term and across the semester break |
 | `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |

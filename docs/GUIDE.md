@@ -1126,6 +1126,8 @@ For a four-semester run, use this profile with `python run_pipeline.py --config 
 
 `simulation.n_semesters` must be a positive integer. The optional top-level `carry_over_config` object accepts the fields of `SemesterCarryOverConfig`. Missing fields keep their defaults. Omitting the object or setting it to `null` keeps all defaults. The settings apply only between semesters. Earlier CLI versions ignored both settings. OULAD export supports one semester only.
 
+If you put `n_semesters` at the top level or `carry_over_config` inside `simulation`, the CLI warns on stderr and ignores the misplaced value. Move `n_semesters` into `simulation` and `carry_over_config` to the top level, as shown above. If both locations contain a value, the CLI uses the one in the correct location.
+
 The CLI warns if `simulation.semester_weeks` is present and ignores it. Use `ODLEnvironment.total_weeks` in the Python API to set term length. The CLI profile, a full `PipelineConfig.to_dict()` export and the dashboard JSON format are separate formats.
 
 ### Override Engine Constants

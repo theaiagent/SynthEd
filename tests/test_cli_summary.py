@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -118,6 +119,29 @@ class TestCommandLineOverridesConfigFile:
 
 
 class TestSemesterSettings:
+    def test_misplaced_semester_settings_warn_and_are_ignored(self, tmp_path, monkeypatch, capsys):
+        path = tmp_path / "profile.json"
+        path.write_text(json.dumps({
+            "persona_config": {"parameter_semantics": "population"},
+            "n_semesters": 4,
+            "simulation": {"carry_over_config": {"engagement_recovery": 0.0}},
+        }), encoding="utf-8")
+        script = _load_script()
+        monkeypatch.setattr(sys, "argv", [str(_SCRIPT), "--config", str(path)])
+        monkeypatch.setattr(script, "configure_logging", lambda **kwargs: None)
+        pipeline = Mock()
+        pipeline.return_value.run.return_value = {}
+        monkeypatch.setattr(script, "SynthEdPipeline", pipeline)
+
+        script.main()
+
+        config = pipeline.call_args.kwargs["config"]
+        assert config.n_semesters == 1
+        assert config.carry_over_config is None
+        err = capsys.readouterr().err
+        assert "Ignoring top-level n_semesters. Use simulation.n_semesters" in err
+        assert "Ignoring simulation.carry_over_config. Use top-level carry_over_config" in err
+
     def test_profile_applies_settings_to_the_second_semester(self, tmp_path):
         from synthed.pipeline import SynthEdPipeline
         from synthed.pipeline_config import PipelineConfig
@@ -135,6 +159,8 @@ class TestSemesterSettings:
         }), encoding="utf-8")
         result = _run_cli(tmp_path, "--config", str(path))
         assert result.returncode == 0, result.stdout + result.stderr
+        assert "n_semesters" not in result.stderr
+        assert "carry_over_config" not in result.stderr
         report = json.loads((tmp_path / "out" / "pipeline_report.json").read_text())
         assert report["config"]["n_semesters"] == 2
         expected = SynthEdPipeline(config=PipelineConfig(
