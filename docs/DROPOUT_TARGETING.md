@@ -285,9 +285,9 @@ passing that check demonstrates target compliance. Other checks retain fixed
 heuristics: for example, `baulke_phase_distribution` requires terminal-phase
 prevalence at most 50%, and early attrition expects at least 30% of departures in
 the first half of the run. Such checks may disagree with a high cumulative target.
-In single-semester runs of 14 weeks with the shipped references, the age, prior-GPA
-and early-attrition rows failed in every measured run, so such a run reaches at most
-19 of 22 checks; see [Validation Suite](THEORY.md#-validation-suite).
+The revised checks use the configured whole-year age distribution and a
+separate pre-enrolment GPA reference. Historical validation totals retain their
+original meaning. See [Validation Suite](THEORY.md#-validation-suite).
 Read individual results and their assumptions; a lower count across
 horizons does not by itself demonstrate lower empirical validity.
 
@@ -295,9 +295,8 @@ The standard correlations use Pearson r for continuous outcomes and
 point-biserial r for dropout. They need more than ten usable observations and
 pass when the coefficient has the expected sign and its one-sided test is
 significant at the validator's level; the archived runs passed them on **sign
-alone**. Reported reference coefficients are not magnitude-matching gates. The coefficients are modeling
-expectations without a literature source, and the author-year labels name the
-framework behind the expected sign, not a study that measured the coefficient. The engagement–GPA check
+alone**. Nine standard correlation rows now give an expected direction as a
+modeling assumption and leave the numeric reference empty. The engagement–GPA check
 compares each learner's mean engagement over observed weeks with their
 transcript GPA (rounded to two decimals in validation data); no post-dropout
 weeks are imputed. Undefined coefficients must remain visible rather than being

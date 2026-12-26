@@ -15,6 +15,22 @@ from typing import Any
 import numpy as np
 
 
+def display_reference(row: Mapping[str, Any]) -> float | str | None:
+    """Show the expected sign when a correlation has no numeric benchmark."""
+    reference = row.get("reference")
+    if reference is not None:
+        return reference
+    direction = row.get("expected_direction")
+    if isinstance(direction, str):
+        return {"negative": "r < 0", "positive": "r > 0"}.get(direction)
+    return None
+
+
+def show_result_details(row: Mapping[str, Any]) -> bool:
+    """Keep missing-data reasons and the scope of age and GPA checks visible."""
+    return row.get("status") == "not_assessed" or row.get("test") in ("age_distribution", "gpa_distribution")
+
+
 def result_status(row: Mapping[str, Any]) -> str:
     """Read a result status without treating unassessed rows as failures."""
     passed = row.get("passed", False)

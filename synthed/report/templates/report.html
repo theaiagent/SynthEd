@@ -357,10 +357,11 @@
                     <td>{{ row.p_value if row.p_value is not none else "—" }}</td>
                     <td class="{{ 'result-not-assessed' if row.status == 'not_assessed' else ('result-pass' if row.passed else 'result-fail') }}">
                         {% if row.status == 'not_assessed' %}
-                        {{ t.not_assessed }}<br><small>{{ row.details }}</small>
+                        {{ t.not_assessed }}
                         {% else %}
                         {{ t.pass if row.passed else t.fail }}
                         {% endif %}
+                        {% if row.show_details and row.details %}<br><small>{{ row.details }}</small>{% endif %}
                     </td>
                 </tr>
                 {% endfor %}

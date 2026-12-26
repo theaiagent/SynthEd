@@ -142,7 +142,7 @@ class SynthEdPipeline:
         self.exporter = DataExporter(
             output_dir=str(self.output_dir) if self.output_dir is not None else None,
         )
-        self.validator = SyntheticDataValidator(reference=self.reference)
+        self.validator = SyntheticDataValidator(reference=self.reference, age_range=self.persona_config.age_range)
 
     # ── @property delegates to self.config ──────────────────────────────
 
@@ -371,6 +371,8 @@ class SynthEdPipeline:
         """
         if not isinstance(n_students, int) or n_students <= 0:
             raise ValueError(f"n_students must be a positive integer, got {n_students}")
+        # PersonaConfig is mutable, even inside a frozen PipelineConfig.
+        self.validator.age_range = self.persona_config.age_range
         self._reset_random_streams()
 
         # Rejected here, ahead of every stage: the standard export writes its

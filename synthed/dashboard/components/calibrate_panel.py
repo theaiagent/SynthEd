@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from shiny import ui
 
-from ...validation.report_contract import result_status, summarize_results
+from ...validation.report_contract import display_reference, result_status, show_result_details, summarize_results
 
 
 def empty_state(*, title: str, body: str, icon: str):
@@ -85,11 +85,11 @@ def _scorecard_row(r: dict):
         ui.tags.td(r.get("test", "—")),
         ui.tags.td(r.get("metric", "—")),
         ui.tags.td(_fmt_num(r.get("synthetic"))),
-        ui.tags.td(_fmt_num(r.get("reference"))),
+        ui.tags.td(_fmt_num(display_reference(r))),
         ui.tags.td(_fmt_num(r.get("statistic"))),
         ui.tags.td(_fmt_num(r.get("p_value"))),
         ui.tags.td(mark, ui.tags.small(details, class_="d-block text-secondary")
-                   if status == "not_assessed" else None),
+                   if show_result_details(r) and details else None),
         **extra,
     )
 
