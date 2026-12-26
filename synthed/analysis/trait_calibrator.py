@@ -22,6 +22,7 @@ import optuna
 from .. import __version__
 from ..agents.persona import PersonaConfig
 from .oulad_targets import OuladTargets
+from ._seeds import checked_seeds
 from .sobol_sensitivity import SobolParameter, SOBOL_PARAMETER_SPACE, resolve_parameters
 from ._sim_runner import UndefinedMetricError, require_metrics, run_simulation_with_overrides
 
@@ -66,6 +67,8 @@ class CalibrationResult:
     achieved_gpa: float                 # best trial's GPA
     parameter_names: tuple[str, ...]    # names in order
     n_failed_trials: int = 0            # trials without a defined mean, not optimized on
+    calibration_seeds: tuple[int, ...] | None = None
+    calibration_modules: tuple[str, ...] | None = None
 
 
 # ─────────────────────────────────────────────
@@ -127,6 +130,14 @@ class TraitCalibrator:
         self.gpa_weight = gpa_weight
         self.engagement_weight = engagement_weight
         self._default_config = PersonaConfig()
+
+    @property
+    def seed(self) -> int:
+        return self._seed
+
+    @seed.setter
+    def seed(self, value: int) -> None:
+        self._seed, = checked_seeds((value,), "seed")
 
     def run(
         self,
@@ -213,11 +224,14 @@ class TraitCalibrator:
             achieved_gpa=best.user_attrs["achieved_gpa"],
             parameter_names=tuple(p.name for p in self.parameters),
             n_failed_trials=failed,
+            calibration_seeds=(self.seed,),
+            calibration_modules=tuple(sorted(self.targets.module_dropout_rates)) or None,
         )
 
-    def _study_settings(self) -> dict[str, float | bool | str | None]:
-        """Store the inputs to the objective, its search space and the SynthEd version as JSON scalars."""
-        settings: dict[str, float | bool | str | None] = {
+    def _study_settings(self) -> dict[str, float | bool | str | list[str] | None]:
+        """Store the inputs, target provenance, search space and version as JSON."""
+        settings: dict[str, float | bool | str | list[str] | None] = {
+            "calibration_modules": sorted(self.targets.module_dropout_rates) or None,
             "overall_dropout_rate": self.targets.overall_dropout_rate,
             "gpa_mean": self.targets.gpa_mean,
             "engagement_cv": self.targets.engagement_cv,
@@ -298,6 +312,12 @@ class TraitCalibrator:
             ]
             if unmeasured:
                 problems.append("has no finite number for the results " + ", ".join(unmeasured))
+            # A completed trial can be copied into a different study.
+            if trial.user_attrs.get("calibration_seed") != self.seed:
+                problems.append("has a missing or different calibration seed")
+            if ("calibration_modules" not in trial.user_attrs
+                    or trial.user_attrs["calibration_modules"] != settings["calibration_modules"]):
+                problems.append("has missing or different calibration modules")
             if problems:
                 raise ValueError(
                     f"study trial {trial.number} was not written by this calibrator: it "
@@ -358,6 +378,8 @@ class TraitCalibrator:
             + self.engagement_weight * engagement_loss
         )
 
+        trial.set_user_attr("calibration_seed", self.seed)
+        trial.set_user_attr("calibration_modules", sorted(self.targets.module_dropout_rates) or None)
         trial.set_user_attr("dropout_loss", round(dropout_loss, 6))
         trial.set_user_attr("gpa_loss", round(gpa_loss, 6))
         trial.set_user_attr("engagement_loss", round(engagement_loss, 6))

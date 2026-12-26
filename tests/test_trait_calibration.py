@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
-from dataclasses import replace
+from dataclasses import asdict, replace
 
 import pytest
 
@@ -19,6 +19,8 @@ from synthed.analysis.trait_calibrator import (
 )
 from synthed.analysis.oulad_validator import (
     CALIBRATION_MODULES,
+    SeedIndependence,
+    SeedOverlapError,
     VALIDATION_MODULES,
     ValidationReport,
     validate_against_oulad,
@@ -610,7 +612,115 @@ class TestValidationReportQuantities:
         assert "rel_err=30.0%" in line
 
 
+class TestValidationSeeds:
+    @pytest.fixture
+    def simulated_seeds(self, monkeypatch):
+        calls = []
+
+        def simulate(overrides, n_students, seed, default_config):
+            calls.append(seed)
+            return dict(_STUDY_METRICS)
+
+        monkeypatch.setattr("synthed.analysis.oulad_validator.run_simulation_with_overrides", simulate)
+        return calls
+
+    @pytest.mark.parametrize("seed", [None, 42])
+    def test_plain_parameters_do_not_invent_calibration_modules(self, mock_oulad_dir, simulated_seeds, seed):
+        with pytest.warns(UserWarning, match="unverified"):
+            report = validate_against_oulad(
+                {}, str(mock_oulad_dir), seed=seed, validation_modules=frozenset({"AAA"}),
+            )
+        assert report.calibration_modules is None
+        assert report.calibration_modules_label == "unknown"
+        assert report.calibration_seeds is None
+        assert report.seed_independence == "unverified"
+        assert simulated_seeds == ([42] if seed == 42 else [0, 1, 2])
+
+    @pytest.mark.parametrize("seed", [42, 7, 123, 0])
+    def test_validation_follows_actual_fitted_modules_and_seed(self, mock_oulad_dir, monkeypatch, simulated_seeds, seed):
+        monkeypatch.setattr(trait_calibrator, "run_simulation_with_overrides", lambda *args: dict(_STUDY_METRICS))
+        # A requested module that has no matching enrollments cannot be attributed to the fit.
+        targets = extract_targets(mock_oulad_dir, modules={"AAA", "ZZZ"})
+        result = TraitCalibrator(targets, parameters=_STUDY_PARAMETERS, seed=seed).run(n_trials=1)
+        report = validate_against_oulad(result, str(mock_oulad_dir), validation_modules=frozenset({"BBB", "ZZZ"}))
+        assert report.validation_modules == frozenset({"BBB"})
+        assert report.calibration_modules == frozenset({"AAA"})
+        assert report.calibrated_params == result.best_params
+        assert report.calibration_seeds == (seed,)
+        assert report.seed_independence == SeedIndependence.VERIFIED
+        assert seed not in simulated_seeds
+        assert len(set(simulated_seeds)) == len(simulated_seeds) == 3
+        assert report.validation_seeds == tuple(simulated_seeds)
+        simulated_seeds.clear()
+        with pytest.raises(SeedOverlapError, match=rf"\b{seed}\b") as exc:
+            validate_against_oulad(result, str(mock_oulad_dir), seed=seed)
+        assert exc.value.seed_independence == "overlap"
+        with pytest.raises(ValueError, match="calibration_seeds"):
+            validate_against_oulad(result, str(mock_oulad_dir), calibration_seeds=(999,))
+        assert simulated_seeds == []
+
+    def test_dictionary_with_known_calibration_seeds(self, mock_oulad_dir, simulated_seeds):
+        params = {"config.dropout_base_rate": 0.70}
+        report = validate_against_oulad(
+            params, str(mock_oulad_dir), calibration_seeds=(0, 2, 42), validation_modules=frozenset({"AAA"}),
+        )
+        params.clear()
+        assert report.calibrated_params == {"config.dropout_base_rate": 0.70}
+        assert report.calibration_seeds == (0, 2, 42)
+        assert report.calibration_modules_label == "unknown"
+        assert report.seed_independence == "verified"
+        assert simulated_seeds == [1, 3, 4]
+
+    @pytest.mark.parametrize(("kwargs", "message"), [
+        ({"seed": 0, "validation_seeds": (7,)}, "either"),
+        ({"calibration_seeds": (7, 123), "validation_seeds": (0, 123)}, "123"),
+        ({"validation_seeds": ()}, "validation_seeds"),
+        ({"validation_seeds": (42, 42)}, "validation_seeds"),
+        ({"validation_seeds": (True,)}, "validation_seeds"),
+        ({"validation_seeds": (-1,)}, "validation_seeds"),
+        ({"calibration_seeds": ()}, "calibration_seeds"),
+        ({"calibration_seeds": (0.0,)}, "calibration_seeds"),
+        ({"calibration_seeds": {42: 7}}, "calibration_seeds"),
+        ({"validation_seeds": bytearray(b"abc")}, "validation_seeds"),
+    ])
+    def test_bad_seed_selection_precedes_simulation(self, simulated_seeds, kwargs, message):
+        with pytest.raises(ValueError, match=message):
+            validate_against_oulad({}, "unused", **kwargs)
+        assert simulated_seeds == []
+
+    @pytest.mark.parametrize("name", ["mean_engagement", "std_engagement", "mean_gpa", "dropout_rate"])
+    def test_nonfinite_input_never_enters_the_mean(self, name, mock_oulad_dir, monkeypatch):
+        def simulate(overrides, n_students, seed, default_config):
+            return {**_STUDY_METRICS, name: float("nan")} if seed == 7 else dict(_STUDY_METRICS)
+
+        monkeypatch.setattr("synthed.analysis.oulad_validator.run_simulation_with_overrides", simulate)
+        with pytest.raises(ValueError, match=rf"{name}.*seed 7"):
+            validate_against_oulad(
+                {}, str(mock_oulad_dir), validation_modules=frozenset({"AAA"}),
+                validation_seeds=(0, 7), calibration_seeds=(42,),
+            )
+
+    def test_three_checks_use_unrounded_means_of_seed_level_quantities(self, mock_oulad_dir, monkeypatch):
+        # The raw dropout mean is just above 0.30 + 0.10. Rounding before
+        # comparing would incorrectly pass it. Mean CV differs from pooled CV.
+        def simulate(overrides, n_students, seed, default_config):
+            dropout, engagement = {7: (0.35, 0.25), 123: (0.45004, 0.50)}[seed]
+            return dict(_STUDY_METRICS, dropout_rate=dropout, mean_engagement=engagement)
+
+        monkeypatch.setattr("synthed.analysis.oulad_validator.run_simulation_with_overrides", simulate)
+        report = validate_against_oulad(
+            {}, str(mock_oulad_dir), validation_modules=frozenset({"AAA", "BBB"}),
+            calibration_seeds=(42,), validation_seeds=(7, 123),
+        )
+        assert report.validation_seeds == (7, 123)
+        assert [r.metrics[0].passed for r in report.seed_results] == [True, False]
+        assert report.total_count == 3
+        assert not report.metrics[0].passed
+        assert report.metrics[2].synthed_value == 0.3
+
+
 class TestValidationIntegration:
+
     @pytest.mark.slow
     def test_validate_with_default_params(self, mock_oulad_dir):
         """Validation runs end-to-end with mock OULAD data."""
@@ -668,6 +778,55 @@ class TestSuppliedStudy:
             value=0.0, user_attrs=user_attrs,
         ))
         return study
+
+    @pytest.mark.parametrize("modules", ["AAA", (1,), ("",)])
+    def test_invalid_saved_module_names_stop_before_validation(self, calibrator, modules):
+        result = replace(calibrator.run(n_trials=1), calibration_modules=modules)
+        with pytest.raises(ValueError, match="calibration_modules"):
+            validate_against_oulad(result, "unused")
+
+    def test_invalid_seed_after_initialization_never_reaches_a_trial(self, calibrator):
+        with pytest.raises(ValueError, match="seed"):
+            calibrator.seed = True
+            calibrator.run(n_trials=1)
+        assert calibrator.simulations == []
+
+    def test_result_with_known_modules_remains_json_serializable(self, calibrator):
+        calibrator.targets = replace(_STUDY_TARGETS, module_dropout_rates={"BBB": 0.31, "AAA": 0.31})
+        result = calibrator.run(n_trials=1)
+        saved = json.loads(json.dumps(asdict(result), allow_nan=False))
+        assert saved["calibration_modules"] == ["AAA", "BBB"]
+        assert saved["calibration_seeds"] == [42]
+
+    @pytest.mark.parametrize("changed", ["seed", "calibration_modules", "missing"])
+    def test_imported_trials_cannot_borrow_study_provenance(self, calibrator, changed):
+        import optuna
+
+        first = optuna.create_study(direction="minimize")
+        calibrator.targets = replace(_STUDY_TARGETS, module_dropout_rates={"AAA": 0.31})
+        calibrator.run(n_trials=1, study=first)
+        imported = first.best_trial
+        if changed == "seed":
+            calibrator.seed = 7
+        elif changed == "calibration_modules":
+            calibrator.targets = replace(_STUDY_TARGETS, module_dropout_rates={"BBB": 0.31})
+        else:
+            imported.user_attrs.pop("calibration_modules", None)
+        second = optuna.create_study(direction="minimize")
+        calibrator.run(n_trials=1, study=second)
+        second.add_trial(imported)
+        with pytest.raises(ValueError, match="trial 1.*calibration"):
+            calibrator.run(n_trials=0, study=second)
+
+    def test_same_scalar_targets_cannot_relabel_modules_on_resume(self, calibrator):
+        import optuna
+
+        study = optuna.create_study(direction="minimize")
+        calibrator.targets = replace(_STUDY_TARGETS, module_dropout_rates={"AAA": 0.31})
+        calibrator.run(n_trials=1, study=study)
+        calibrator.targets = replace(_STUDY_TARGETS, module_dropout_rates={"BBB": 0.31})
+        with pytest.raises(ValueError, match="calibration_modules"):
+            calibrator.run(n_trials=0, study=study)
 
     @pytest.mark.parametrize("n_trials", [0, 2])
     def test_trial_of_another_objective_is_not_reported_as_a_result(self, calibrator, n_trials):

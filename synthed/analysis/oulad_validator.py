@@ -9,17 +9,24 @@ Pipeline:
   2. Run SynthEd with calibrated parameters
   3. Compare the output with the selected OULAD modules (this module)
 
-Only the OULAD side can be held out. With the default n_students and seed, step 2
-replays the simulation that TraitCalibrator selected.
+Simulator seed separation and separation of OULAD enrollments are distinct.
+Pass the calibration result to check the seeds and report the fitted modules.
 """
 
 from __future__ import annotations
 
 import logging
+import math
+import warnings
 from dataclasses import dataclass
+from enum import StrEnum
+from itertools import count, islice
+from statistics import fmean
 
-from .oulad_targets import extract_targets, sorted_selection
+from .oulad_targets import OuladTargets, extract_targets, sorted_selection
+from ._seeds import checked_seeds
 from ._sim_runner import require_metrics, run_simulation_with_overrides
+from .trait_calibrator import CalibrationResult
 from ..agents.persona import PersonaConfig
 
 logger = logging.getLogger(__name__)
@@ -40,21 +47,50 @@ class ValidationMetric:
     passed: bool                  # within the tolerance of this check
 
 
+class SeedIndependence(StrEnum):
+    """Whether the validation seeds are disjoint from the calibration seeds."""
+
+    VERIFIED = "verified"
+    UNVERIFIED = "unverified"
+    OVERLAP = "overlap"
+
+
+class SeedOverlapError(ValueError):
+    """A known overlap stops validation before any simulation can be graded."""
+
+    seed_independence = SeedIndependence.OVERLAP
+
+
+@dataclass(frozen=True)
+class SeedComparison:
+    """The three checks for one validation population."""
+
+    seed: int
+    metrics: tuple[ValidationMetric, ...]
+
+
 @dataclass(frozen=True)
 class ValidationReport:
-    """Comparison of a calibrated SynthEd run with the selected OULAD modules.
-
-    ``calibration_modules`` is always the constant ``CALIBRATION_MODULES``; it does not
-    record which modules the calibration targets came from.
-    """
+    """Checks on the means of the seed-level quantities, with individual results."""
     metrics: tuple[ValidationMetric, ...]
     passed_count: int
     total_count: int
     pass_rate: float
     calibrated_params: dict[str, float]
-    calibration_modules: frozenset[str]
+    calibration_modules: frozenset[str] | None
     validation_modules: frozenset[str]
     n_students: int
+    calibration_seeds: tuple[int, ...] | None = None
+    seed_results: tuple[SeedComparison, ...] = ()
+    seed_independence: SeedIndependence = SeedIndependence.UNVERIFIED
+
+    @property
+    def validation_seeds(self) -> tuple[int, ...]:
+        return tuple(row.seed for row in self.seed_results)
+
+    @property
+    def calibration_modules_label(self) -> str:
+        return ", ".join(sorted(self.calibration_modules)) if self.calibration_modules else "unknown"
 
     @property
     def grade(self) -> str:
@@ -80,30 +116,34 @@ _ENGAGEMENT_CV_TOLERANCE: float = 0.30       # relative error of at most 30%
 
 
 def validate_against_oulad(
-    calibrated_params: dict[str, float],
+    calibrated_params: dict[str, float] | CalibrationResult,
     oulad_dir: str,
     n_students: int = 200,
-    seed: int = 42,
+    seed: int | None = None,
     validation_modules: frozenset[str] | None = None,
     *,
     validation_presentations: frozenset[str] | None = None,
+    validation_seeds: tuple[int, ...] | None = None,
+    calibration_seeds: tuple[int, ...] | None = None,
 ) -> ValidationReport:
     """
     Run calibrated SynthEd and compare against the selected OULAD modules.
 
-    The defaults ``n_students=200`` and ``seed=42`` are those of ``TraitCalibrator``, so
-    a default call replays the selected calibration trial. Pass a seed that was not
-    used in calibration.
+    By default use the first three nonnegative seeds outside calibration.
+    The overall grade uses the three checks on unrounded means across runs.
 
     A module or presentation split separates enrollments, not people: the same
     student can appear on both sides, so it does not make the samples
     independent.
 
     Args:
-        calibrated_params: Optimized parameter dict from TraitCalibrator.
+        calibrated_params: TraitCalibrator result, or a parameter dictionary
+            without provenance. Only the full result can identify the modules.
         oulad_dir: Path to OULAD CSV directory.
         n_students: Population size for validation simulation.
-        seed: RNG seed.
+        seed: Explicit single simulation seed. Cannot accompany validation_seeds.
+        validation_seeds: Distinct seeds for repeated simulations.
+        calibration_seeds: Seeds used to fit a plain parameter dictionary.
         validation_modules: OULAD modules to validate against. ``None`` uses
             ``VALIDATION_MODULES``; an empty set selects nothing.
         validation_presentations: OULAD presentations to validate against.
@@ -120,12 +160,50 @@ def validate_against_oulad(
         UndefinedMetricError: If the simulation has no mean GPA or no mean
             engagement to compare (a ``ValueError``); no report is returned.
     """
+    modules = None
+    if isinstance(calibrated_params, CalibrationResult):
+        recorded = calibrated_params.calibration_modules
+        if recorded is not None:
+            if not isinstance(recorded, (list, tuple)) or not all(
+                isinstance(name, str) and name.strip() for name in recorded
+            ):
+                raise ValueError("calibration_modules must contain nonempty module names")
+            modules = frozenset(recorded) or None
+        if calibrated_params.calibration_seeds is not None:
+            if calibration_seeds is not None:
+                raise ValueError("calibration_seeds are already recorded on the calibration result")
+            calibration_seeds = calibrated_params.calibration_seeds
+        calibrated_params = calibrated_params.best_params
+
+    if calibration_seeds is not None:
+        calibration_seeds = checked_seeds(calibration_seeds, "calibration_seeds")
+    if seed is not None:
+        if validation_seeds is not None:
+            raise ValueError("supply either seed or validation_seeds")
+        validation_seeds = (seed,)
+    if validation_seeds is None:
+        # Match the three replicates in validate_solution. Select seeds
+        # before simulating, independently of any outcome.
+        excluded = set(calibration_seeds or (42,))
+        validation_seeds = tuple(islice((s for s in count() if s not in excluded), 3))
+    validation_seeds = checked_seeds(validation_seeds, "validation_seeds")
+    if calibration_seeds is not None:
+        overlap = sorted(set(validation_seeds).intersection(calibration_seeds))
+        if overlap:
+            raise SeedOverlapError(f"validation_seeds overlap calibration_seeds at {overlap}")
+    else:
+        warnings.warn(
+            f"Calibration seeds unknown. Independence of validation_seeds={validation_seeds} "
+            "is unverified. Pass the calibration result or supply calibration_seeds.",
+            UserWarning, stacklevel=2,
+        )
     val_modules = VALIDATION_MODULES if validation_modules is None else validation_modules
 
     # Extract targets of the selected OULAD modules
     oulad_targets = extract_targets(
         oulad_dir, modules=val_modules, presentations=validation_presentations,
     )
+    val_modules = frozenset(oulad_targets.module_dropout_rates)
     logger.info(
         "Validation targets (modules %s, presentations %s): "
         "dropout=%.1f%%, GPA=%.3f, n=%d enrollments",
@@ -140,41 +218,26 @@ def validate_against_oulad(
     ):
         _require_reference(name, reference)
 
-    # Run SynthEd with calibrated parameters
     default_config = PersonaConfig()
-    metrics = run_simulation_with_overrides(
-        calibrated_params, n_students, seed, default_config,
-    )
+    observations = []
+    seed_results = []
+    for validation_seed in validation_seeds:
+        metrics = run_simulation_with_overrides(
+            calibrated_params, n_students, validation_seed, default_config,
+        )
+        names = ("dropout_rate", "mean_gpa", "mean_engagement", "std_engagement")
+        context = f"the OULAD comparison (seed {validation_seed}, {n_students} students)"
+        observed = require_metrics(metrics, names, context)
+        for name, value in zip(names, observed, strict=True):
+            if not math.isfinite(value):
+                raise ValueError(f"{name} is non-finite in {context}")
+        dropout, gpa, mean_eng, std_eng = observed
+        values = (dropout, gpa, std_eng / mean_eng if mean_eng > 0 else 0.0)
+        observations.append(values)
+        seed_results.append(SeedComparison(validation_seed, _checks(oulad_targets, *values)))
 
-    synthed_dropout = metrics["dropout_rate"]
-    synthed_gpa, synthed_mean_eng, synthed_std_eng = require_metrics(
-        metrics, ("mean_gpa", "mean_engagement", "std_engagement"),
-        f"the OULAD comparison (seed {seed}, {n_students} students)",
-    )
-    synthed_cv = synthed_std_eng / synthed_mean_eng if synthed_mean_eng > 0 else 0.0
-
-    # Build validation metrics
-    validation_metrics: list[ValidationMetric] = []
-
-    # Dropout rate
-    validation_metrics.append(_compare(
-        "dropout_rate", synthed_dropout, oulad_targets.overall_dropout_rate,
-        _DROPOUT_RATE_TOLERANCE, absolute=True,
-    ))
-
-    # GPA mean
-    validation_metrics.append(_compare(
-        "gpa_mean", synthed_gpa, oulad_targets.gpa_mean,
-        _GPA_MEAN_TOLERANCE,
-    ))
-
-    # Engagement CV (scale-independent)
-    validation_metrics.append(_compare(
-        "engagement_cv", synthed_cv, oulad_targets.engagement_cv,
-        _ENGAGEMENT_CV_TOLERANCE,
-    ))
-
-    metrics_tuple = tuple(validation_metrics)
+    means = (fmean(column) for column in zip(*observations, strict=True))
+    metrics_tuple = _checks(oulad_targets, *means)
     passed = sum(1 for m in metrics_tuple if m.passed)
 
     report = ValidationReport(
@@ -182,15 +245,21 @@ def validate_against_oulad(
         passed_count=passed,
         total_count=len(metrics_tuple),
         pass_rate=passed / len(metrics_tuple),
-        calibrated_params=calibrated_params,
-        calibration_modules=CALIBRATION_MODULES,
+        calibrated_params=dict(calibrated_params),
+        calibration_modules=modules,
         validation_modules=val_modules,
         n_students=n_students,
+        calibration_seeds=calibration_seeds,
+        seed_results=tuple(seed_results),
+        seed_independence=(
+            SeedIndependence.VERIFIED if calibration_seeds is not None else SeedIndependence.UNVERIFIED
+        ),
     )
 
     logger.info(
-        "Validation: %d/%d passed (grade %s)",
+        "Validation: %d/%d passed (grade %s), calibration modules %r, validation seeds %s, seed independence %s",
         report.passed_count, report.total_count, report.grade,
+        report.calibration_modules_label, report.validation_seeds, report.seed_independence,
     )
     for m in metrics_tuple:
         status = "PASS" if m.passed else "FAIL"
@@ -201,6 +270,17 @@ def validate_against_oulad(
         )
 
     return report
+
+
+def _checks(
+    targets: OuladTargets, dropout: float, gpa: float, engagement_cv: float,
+) -> tuple[ValidationMetric, ...]:
+    """Apply identical checks to individual observations and the aggregate."""
+    return (
+        _compare("dropout_rate", dropout, targets.overall_dropout_rate, _DROPOUT_RATE_TOLERANCE, absolute=True),
+        _compare("gpa_mean", gpa, targets.gpa_mean, _GPA_MEAN_TOLERANCE),
+        _compare("engagement_cv", engagement_cv, targets.engagement_cv, _ENGAGEMENT_CV_TOLERANCE),
+    )
 
 
 def _require_reference(name: str, reference: float) -> None:

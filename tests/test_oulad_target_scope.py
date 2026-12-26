@@ -359,7 +359,10 @@ class TestValidatorForwarding:
         assert self._oulad_values(report) == {
             "dropout_rate": 0.0, "gpa_mean": 3.2, "engagement_cv": 0.5,
         }
-        assert len(simulation_calls) == 1
+        used = [args[2] for args, kwargs in simulation_calls]
+        assert 42 not in used
+        assert len(set(used)) == len(used) >= 2
+        assert tuple(used) == report.validation_seeds
 
     def test_log_lists_the_selected_modules_in_sorted_order(self, tmp_path, simulation_calls, caplog):
         tables = _with_extra_rows(_base_tables(), "studentInfo", ("GGG", "2026J", 2, "F", "N", "Pass"))
