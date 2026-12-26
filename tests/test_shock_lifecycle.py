@@ -101,6 +101,23 @@ def test_phase_four_draws_only_from_shock_arrival_through_last_active_week(durat
                 assert state.env_shock_remaining == 0
 
 
+def test_phase_four_counts_an_active_shock_as_exactly_one_trigger():
+    engine = _engine()
+    student = _pressure_free_student()
+    state = SimulationState(student_id="s", dropout_phase=4, current_engagement=0.25,
+                            perceived_cost_benefit=0.30, env_shock_active_week=1,
+                            env_shock_magnitude=0.8)
+    rng = Mock()
+    # A draw halfway between the one- and two-trigger probabilities detects double counting.
+    single_trigger = student.base_dropout_risk * engine.baulke._DECISION_RISK_MULTIPLIER
+    rng.random.return_value = 1.5 * single_trigger
+
+    engine.baulke.advance_phase(student, state, 1, engine.env, lambda *_: 0.0, rng)
+
+    assert state.dropout_phase == 4
+    rng.random.assert_called_once_with()
+
+
 def test_high_financial_stress_and_a_past_shock_do_not_trigger_a_decision():
     engine = _engine()
     student = StudentPersona(id="s", financial_stress=0.9)

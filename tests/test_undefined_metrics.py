@@ -134,8 +134,9 @@ class TestRealRuns:
         monkeypatch.setattr(ODLEnvironment, "_default_courses", lambda self: [ungraded])
         assert self._run(4)["mean_gpa"] is None
 
-    def test_both_can_be_undefined(self):
+    def test_both_can_be_undefined(self, first_week_withdrawal):
         metrics = self._run(9)
+        assert metrics["dropout_rate"] == 1.0
         assert metrics["mean_engagement"] is None
         assert metrics["mean_gpa"] is None
 
@@ -348,7 +349,7 @@ class TestDashboardCards:
         from synthed.dashboard import app
         return app
 
-    def test_real_report_without_a_mean_shows_a_dash(self, dashboard, tmp_path):
+    def test_real_report_without_a_mean_shows_a_dash(self, dashboard, tmp_path, first_week_withdrawal):
         from synthed.pipeline import SynthEdPipeline
         from synthed.pipeline_config import PipelineConfig
 

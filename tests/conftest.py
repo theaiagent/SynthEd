@@ -5,10 +5,32 @@ import pytest
 from synthed.agents.persona import StudentPersona, BigFiveTraits
 from synthed.agents.factory import StudentFactory
 from synthed.simulation.environment import ODLEnvironment
+from synthed.simulation.unavoidable_withdrawal import UnavoidableWithdrawal
 
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "slow: marks tests as slow (deselect with '-k not slow')")
+
+
+@pytest.fixture
+def first_week_withdrawal(monkeypatch):
+    """Force the first withdrawal in week one and keep all other checks real."""
+    check_withdrawal = UnavoidableWithdrawal.check_withdrawal
+    forced = False
+
+    def withdraw_one(self, student, state, week, rng):
+        nonlocal forced
+        if week != 1 or forced:
+            return check_withdrawal(self, student, state, week, rng)
+        forced = True
+        state.has_dropped_out = True
+        state.dropout_week = week
+        state.withdrawal_reason = "family_emergency"
+        return True
+
+    monkeypatch.setattr(UnavoidableWithdrawal, "check_withdrawal", withdraw_one)
+    yield
+    assert forced, "The simulation never checked for a withdrawal in week one"
 
 
 @pytest.fixture

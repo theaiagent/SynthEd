@@ -292,7 +292,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3547 pytest tests across 110 files
+├── tests/                       # 3548 pytest tests across 110 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -379,7 +379,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3547 pytest tests across 110 files:
+3548 pytest tests across 110 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -471,7 +471,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_report.py` | 68 | SynthEd report generation module |
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 29 | sensitivity analysis module |
-| `test_shock_lifecycle.py` | 19 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
+| `test_shock_lifecycle.py` | 20 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 135 | Sobol sensitivity analysis |
 | `test_sobol_cross_estimator.py` | 10 | Exact reference functions and resampling checks for the cross-seed screen |
 | `test_sobol_cross_screen.py` | 25 | Seed noise, signed ranks and selection in the Sobol screen |
