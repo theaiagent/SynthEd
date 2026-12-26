@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from ..agents.persona import StudentPersona
+from ..simulation.enrollment import require_legacy_states
 from ..simulation.state import InteractionRecord, SimulationState
 from ..simulation.statistics import student_course_totals
 from ..simulation.social_network import SocialNetwork
@@ -87,8 +88,9 @@ class DataExporter:
         pass the states of every semester, in order, as ``semester_states``;
         without it ``states`` is taken as the only semester.
         """
-        self._ensure_output_dir()
         by_semester = [states] if semester_states is None else list(semester_states)
+        require_legacy_states(states, by_semester)
+        self._ensure_output_dir()
         paths = {}
         display_id_map = {s.id: s.display_id for s in students}
         paths["students"] = self.export_students(
@@ -248,9 +250,10 @@ class DataExporter:
         Raises:
             ValueError: If ``semester_states`` has no state of an exported student.
         """
+        by_semester = [states] if semester_states is None else list(semester_states)
+        require_legacy_states(states, by_semester)
         self._ensure_output_dir()
         filepath = self.output_dir / "outcomes.csv"
-        by_semester = [states] if semester_states is None else list(semester_states)
         # Built before the file is opened, so a rejected call leaves no partial file.
         course_totals = {}
         for student in students:
@@ -328,6 +331,7 @@ class DataExporter:
     def export_weekly_engagement(
         self, students: list[StudentPersona], states: dict[str, SimulationState],
     ) -> str:
+        require_legacy_states(states)
         self._ensure_output_dir()
         filepath = self.output_dir / "weekly_engagement.csv"
         max_weeks = max((len(s.weekly_engagement_history) for s in states.values()), default=0)

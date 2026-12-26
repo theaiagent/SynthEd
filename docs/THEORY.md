@@ -152,6 +152,31 @@ Financial stress above 0.70 used to contribute a trigger every eligible week. Th
 
 **Scheduled events.** The four default events in a 14-week term give each participating student the same nominal increments. Across all four, these total +0.08 engagement, +0.035 social integration, +0.03 perceived cost-benefit and +0.03 teaching presence. These are assumptions before clipping. Students who leave early miss later events. Each event also contributes to exhaustion recovery. An empty `positive_events` mapping disables the schedule.
 
+### Registration at term close
+
+The [enrollment preview](GUIDE.md#enrollment-history-preview) uses a separate
+registration record for each student and term. The following transitions are
+modeling assumptions. With the option off, phase 5 still means immediate
+withdrawal, including in the last week.
+
+With the option on, both a student finishing in phase 4 and one making a
+behavioral phase 5 decision in the last calendar week finish the term with
+ordinary grades. The latter is an exception to [#170 K6](https://github.com/theaiagent/SynthEd/issues/170).
+The term's `dropout_phase` stays at 5 for that decision and `dropout_week`
+stays empty. A decision remains pending until the next registration is
+observed. Earlier behavioral withdrawals remain
+permanent. All unavoidable events retain their withdrawal in the event term.
+Death is permanent. Serious illness, family emergency, forced relocation,
+career change, military deployment and legal issues lead to `not_registered`
+in the next term. Eligibility to return after those six events is an assumption.
+
+Returns and administrative removal are outside this preview. The proposed
+four consecutive missed registrations before removal are a configurable
+modeling assumption. [Law 7243, Article 6](https://www.resmigazete.gov.tr/eskiler/2020/04/20200417-1.htm)
+added a four-term provision to Article 44(c) of Law 2547. [Law 7592, Article 4](https://cdn.tbmm.gov.tr/KKBSPublicFile/D28/Y4/KanunMetni/81749a04-458e-49bb-98cc-05c41e246d67.htm)
+subsequently replaced that sentence. The model makes no claim that the
+four-term rule is a current legal requirement.
+
 ### Semester breaks
 
 The following `SemesterCarryOverConfig` defaults are modeling assumptions. The changes apply once per break to students continuing into the next term.
@@ -230,6 +255,7 @@ SynthEd/
 │   │   └── backstory_templates.py  # 7 templates, 12 life events, 8 contexts
 │   ├── simulation/
 │   │   ├── engine.py            # Orchestrator (delegates to theories/)
+│   │   ├── enrollment.py        # Registration status and pending nonrenewal
 │   │   ├── engine_config.py     # EngineConfig frozen dataclass (70 constants)
 │   │   ├── grading.py           # GradingConfig + outcome classification
 │   │   ├── course_grading.py    # Grade, outcome and reason of each course enrollment
@@ -292,7 +318,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3549 pytest tests across 110 files
+├── tests/                       # 3566 pytest tests across 112 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -379,7 +405,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3549 pytest tests across 110 files:
+3566 pytest tests across 112 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -415,6 +441,8 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_engine.py` | 30 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
 | `test_engine_grading.py` | 19 | GradingConfig |
+| `test_enrollment_output_guards.py` | 8 | Legacy dropout consumers reject enrollment-aware states before producing output |
+| `test_enrollment_status.py` | 9 | Term-end decisions, registration history and withdrawals under model_enrollment |
 | `test_environment.py` | 22 | ODLEnvironment |
 | `test_environment_checks.py` | 77 | Weeks, course ids and calendars that ODLEnvironment refuses or reports at build and run time |
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |

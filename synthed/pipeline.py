@@ -27,6 +27,7 @@ from .pipeline_config import PipelineConfig
 from .simulation.environment import ODLEnvironment
 from .simulation.engine import SimulationEngine
 from .simulation.engine_config import EngineConfig
+from .simulation.enrollment import require_legacy_states
 from .simulation.grading import GradingConfig
 from .simulation.institutional import InstitutionalConfig
 from .simulation.statistics import course_outcome_summary, student_course_summary
@@ -375,6 +376,11 @@ class SynthEdPipeline:
         """
         if not isinstance(n_students, int) or n_students <= 0:
             raise ValueError(f"n_students must be a positive integer, got {n_students}")
+        if self.engine.model_enrollment:
+            raise ValueError(
+                "Pipeline reports do not yet support model_enrollment. "
+                "Use SimulationEngine or MultiSemesterRunner directly."
+            )
         self._reset_random_streams()
 
         # Rejected here, ahead of every stage: the standard export writes its
@@ -603,6 +609,7 @@ class SynthEdPipeline:
         callers supply full histories and the states of every semester separately
         from semester-local theory state.
         """
+        require_legacy_states(states, semester_states)
         students_data = []
         for s in students:
             d = {

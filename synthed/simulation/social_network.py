@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from math import ulp
 from typing import Any
 
+from .enrollment import require_legacy_states
+
 _PEER_PULL_FACTOR = 0.1
 _DROPOUT_CONTAGION_PENALTY = 0.02
 
@@ -217,6 +219,7 @@ class SocialNetwork:
         and attempts refused by the degree cap. An empty network
         returns the same keys.
         """
+        require_legacy_states(states)
         population = set(states)
         pair_types: dict[frozenset[str], set[str]] = {}
         for source_id, targets in self._adjacency.items():

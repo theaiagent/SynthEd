@@ -17,6 +17,7 @@ from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..simulation.enrollment import require_legacy_states
 from ..simulation.grading import GradingConfig
 from ..utils import random_streams
 from .oulad_mappings import (
@@ -286,6 +287,7 @@ class OuladExporter:
 
         Writes nothing. Returns the OULAD integer id of every student id.
         """
+        require_legacy_states(states)
         semester_to_presentation(environment.semester_name)
         self._validate_single_term(records, states, environment)
         id_map = _build_student_id_map(students)
