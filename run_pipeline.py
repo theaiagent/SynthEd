@@ -19,6 +19,7 @@ from pathlib import Path
 from synthed.utils.log_config import configure_logging
 
 from synthed.agents.persona import PersonaConfig
+from synthed.simulation.semester import SemesterCarryOverConfig
 from synthed.validation import ReferenceStatistics
 from synthed.validation.report_contract import validation_summary
 from synthed.pipeline import SynthEdPipeline
@@ -129,6 +130,7 @@ def main():
         return
 
     # Load config if provided
+    carry_over = None
     if args.config:
         config_data = json.loads(Path(args.config).read_text())
         config_kwargs = config_data.get("persona_config", {})
@@ -139,6 +141,14 @@ def main():
         sim_config = config_data.get("simulation", {})
         if not isinstance(sim_config, dict):
             parser.error(f"--config: 'simulation' must be an object, got {type(sim_config).__name__}")
+        settings = config_data.get("carry_over_config")
+        if settings is not None:
+            if not isinstance(settings, dict):
+                parser.error("--config: 'carry_over_config' must be an object or null")
+            try:
+                carry_over = SemesterCarryOverConfig(**settings)
+            except (TypeError, ValueError) as exc:
+                parser.error(f"--config: carry_over_config: {exc}")
         if "semester_weeks" in sim_config:
             print(
                 f"WARNING: {args.config}: simulation.semester_weeks is not read and has no "
@@ -150,6 +160,11 @@ def main():
         persona_config = PersonaConfig(generate_names=args.names)
         reference_stats = ReferenceStatistics()
         sim_config = {}
+    n_semesters = sim_config.get("n_semesters", 1)
+    if isinstance(n_semesters, bool) or not isinstance(n_semesters, int) or n_semesters < 1:
+        parser.error("--config: simulation.n_semesters must be a positive integer")
+    if args.oulad and n_semesters != 1:
+        parser.error("--oulad requires simulation.n_semesters=1")
     n_students = _resolve_setting(args.n, sim_config, "n_students", _DEFAULT_N_STUDENTS)
     seed = _resolve_setting(args.seed, sim_config, "seed", _DEFAULT_SEED)
     use_llm = _resolve_setting(args.llm, sim_config, "use_llm", False)
@@ -182,6 +197,8 @@ def main():
         llm_base_url=args.base_url,
         use_llm=use_llm,
         seed=seed,
+        n_semesters=n_semesters,
+        carry_over_config=carry_over,
         target_dropout_range=target_dropout_range,
         cost_threshold=args.cost_threshold,
         export_oulad=args.oulad,
