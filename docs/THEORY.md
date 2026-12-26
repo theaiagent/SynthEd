@@ -241,7 +241,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3349 pytest tests across 103 files
+├── tests/                       # 3365 pytest tests across 104 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -328,7 +328,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3349 pytest tests across 103 files:
+3365 pytest tests across 104 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -408,6 +408,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_pipeline_integration.py` | 70 | SynthEdPipeline |
 | `test_prior_gpa_reference.py` | 24 | Regression tests for pre-enrolment GPA validation and transcript targets |
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
+| `test_random_streams.py` | 16 | Component streams and stable per-student simulation weeks |
 | `test_reference_warnings.py` | 12 | Migration warnings for legacy GPA settings and descriptive age references |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 68 | SynthEd report generation module |

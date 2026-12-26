@@ -112,7 +112,7 @@ class TestExtractedMetrics:
 
 
 class TestRealRuns:
-    """One-student runs found on the public path: seed 8 withdraws, seed 4 is ungraded."""
+    """Exercise missing means on the public one-student simulation path."""
 
     @staticmethod
     def _run(seed: int) -> dict:
@@ -124,7 +124,14 @@ class TestRealRuns:
         assert metrics["mean_engagement"] is None
         assert metrics["std_engagement"] is None
 
-    def test_no_graded_student_has_no_mean_gpa(self):
+    def test_no_graded_student_has_no_mean_gpa(self, monkeypatch):
+        from synthed.simulation.environment import Course, ODLEnvironment
+
+        # Seed 4 can now submit work. Use a real course with no graded events
+        # to keep this missing-value check independent of random attendance.
+        ungraded = Course("audit", "Audit", num_assignments=0, assignment_weeks=[],
+                          midterm_week=0, final_week=0)
+        monkeypatch.setattr(ODLEnvironment, "_default_courses", lambda self: [ungraded])
         assert self._run(4)["mean_gpa"] is None
 
     def test_both_can_be_undefined(self):

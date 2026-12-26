@@ -67,9 +67,10 @@ class StudentFactory:
         A population generated after it equals the first population of a new
         factory with that seed and configuration.
         """
-        self.rng = np.random.default_rng(self._seed)
-        # Keep the first child for names so existing seeded names stay the same.
-        name_seed, backstory_seed = np.random.SeedSequence(self._seed).spawn(2)
+        # Keep persona draws on the root and preserve the existing child keys.
+        root = np.random.SeedSequence(self._seed)
+        self.rng = np.random.default_rng(root)
+        name_seed, backstory_seed = root.spawn(2)
         self._name_rng = np.random.default_rng(name_seed)
         self._backstory_rng = np.random.default_rng(backstory_seed)
 
