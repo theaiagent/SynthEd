@@ -21,13 +21,19 @@ from ..agents.persona import PersonaConfig
 from ..utils.validation import is_finite_number
 
 
-class _BuiltInAge(float):
-    """Distinguish descriptive defaults from explicitly supplied numbers of equal value."""
+class _BuiltInReference(float):
+    """Distinguish built-in settings from supplied values without extra JSON fields."""
 
 
 _AGE_NOTICE = (
     "age_mean and age_std are descriptive only and are not used for the age test. "
     "The check uses the generator's whole-year distribution and configured age_range."
+)
+
+_GPA_NOTICE = (
+    "Custom gpa_mean or gpa_std no longer affects gpa_distribution. "
+    "Only prior_gpa_mean and prior_gpa_std set the reference for this check. "
+    "The default prior GPA parameters will be used."
 )
 
 
@@ -50,8 +56,8 @@ class ReferenceStatistics:
     the target population.
     """
     # Demographics
-    age_mean: float = _BuiltInAge(28.0)
-    age_std: float = _BuiltInAge(8.0)
+    age_mean: float = 28.0
+    age_std: float = 8.0
     gender_distribution: dict[str, float] = field(
         default_factory=lambda: {"male": 0.55, "female": 0.45}
     )
@@ -75,21 +81,34 @@ class ReferenceStatistics:
 
     # Pre-enrolment normal parameters before clipping and rounding. Defaults
     # check consistency with the shipped generator, without fitting the cohort.
-    prior_gpa_mean: float = PersonaConfig.prior_gpa_mean
-    prior_gpa_std: float = PersonaConfig.prior_gpa_std
+    prior_gpa_mean: float = _BuiltInReference(PersonaConfig.prior_gpa_mean)
+    prior_gpa_std: float = _BuiltInReference(PersonaConfig.prior_gpa_std)
+
+    def _uses_default_prior_gpa(self) -> bool:
+        return (isinstance(self.prior_gpa_mean, _BuiltInReference)
+                and isinstance(self.prior_gpa_std, _BuiltInReference))
 
     def __setattr__(self, name: str, value: Any) -> None:
         if name in {"age_mean", "age_std"}:
             if not is_finite_number(value) or (name == "age_std" and float(value) < 0):
                 raise ValueError(f"{name} must be finite and age_std must be nonnegative")
-            if name in vars(self):  # Direct edits after construction.
+            if name in vars(self) and value != getattr(self, name):
                 warnings.warn(_AGE_NOTICE, UserWarning, stacklevel=2)
+        elif name in {"gpa_mean", "gpa_std"} and name in vars(self):
+            if value != getattr(self, name) and self._uses_default_prior_gpa():
+                warnings.warn(_GPA_NOTICE, UserWarning, stacklevel=2)
         super().__setattr__(name, value)
 
     def __post_init__(self):
         """Validate configured probability references without clipping inputs."""
-        if not all(isinstance(value, _BuiltInAge) for value in (self.age_mean, self.age_std)):
+        if any(not isinstance(value, _BuiltInReference) and value != default for value, default in (
+            (self.age_mean, ReferenceStatistics.age_mean), (self.age_std, ReferenceStatistics.age_std),
+        )):
             warnings.warn(_AGE_NOTICE, UserWarning, stacklevel=3)
+        if self._uses_default_prior_gpa() and (
+            self.gpa_mean != ReferenceStatistics.gpa_mean or self.gpa_std != ReferenceStatistics.gpa_std
+        ):
+            warnings.warn(_GPA_NOTICE, UserWarning, stacklevel=3)
         self._validate_gender_reference()
         self._validate_prior_gpa_reference()
         for name in ("employment_rate", "dropout_rate", "pass_rate", "distinction_rate"):

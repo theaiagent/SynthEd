@@ -239,7 +239,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3181 pytest tests across 97 files
+├── tests/                       # 3193 pytest tests across 98 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -298,6 +298,16 @@ Read these rows with four limits. (1) Significant is not large: with a fixed lev
 
 **Expected directions.** The nine standard correlation rows report the observed coefficient, a one-sided p-value and a direction chosen as a modeling assumption. JSON stores `reference: null` and `expected_direction` as `positive` or `negative`. A missing coefficient stays empty. Historical row identifiers are stable for downstream readers. [Bean and Metzner (1985, pp. 502–503)](https://doi.org/10.3102/00346543055004485) discuss reported financial difficulty and attrition, including mixed findings. This gives context for the expected positive direction only. Sourcing comparable effect sizes remains open in [#143](https://github.com/theaiagent/SynthEd/issues/143).
 
+**Early attrition.** `dropout_early_attrition` measures the share of departures that occur on or before the midpoint of the planned simulation. The row displays a reference of 50% and passes at 30% or more. In all nine default single-semester runs, too few students who left did so by week 7 of 14. The table gives the reported shares and their arithmetic means across seeds.
+
+| Students | Seed 42 | Seed 7 | Seed 123 | Mean |
+|---|---:|---:|---:|---:|
+| 200 | 10.61% | 12.31% | 16.25% | 13.06% |
+| 500 | 13.75% | 11.95% | 12.21% | 12.64% |
+| 1,000 | 11.33% | 13.17% | 11.40% | 11.97% |
+
+The check can pass over a longer horizon. With two 14-week semesters, for example, the first half includes all departures through week 14.
+
 **Dropout engagement trend:** `dropout_negative_trend_rate` counts declines only among dropout outcome rows with at least four finite engagement observations; a retained group is not required. A decline means the second half's mean is strictly below the first half's mean, splitting odd-length histories at `len(history) // 2`; ties are not declines. The reported reference and inclusive passing threshold are both 0.50, preserving the existing decision policy and correcting the former displayed 0.60. Four observations and 0.50 are model consistency policies, not empirical population estimates. Details expose `total_dropout`, `with_history`, `assessable`, `short_or_missing`, `invalid_history`, `negative`, `coverage=assessable/total_dropout` and the threshold. Missing histories remain in the total cohort; unmatched history IDs are excluded. Short histories, including short non-finite ones, are unassessable. Any history of at least four observations containing a non-finite value makes the whole trend row `not_assessed` (`reason=non_finite_history`); valid-history counts remain visible but no rate is reported. With no assessable history, the row is `not_assessed` with `reason=no_assessable_history`; zero dropout rows have zero coverage. This conditional rate can pass with low coverage and must not be read as a rate for all dropout students. Compared with older reports, the corrected denominator can change trend decisions and the count of passed checks without changing simulation outcomes; compare coverage and the trend row alongside that count. Divergence and dropout-timing policies are unchanged.
 
 ---
@@ -316,7 +326,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3181 pytest tests across 97 files:
+3193 pytest tests across 98 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -394,6 +404,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_pipeline_integration.py` | 70 | SynthEdPipeline |
 | `test_prior_gpa_reference.py` | 24 | Regression tests for pre-enrolment GPA validation and transcript targets |
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
+| `test_reference_warnings.py` | 12 | Migration warnings for legacy GPA settings and descriptive age references |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 68 | SynthEd report generation module |
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |

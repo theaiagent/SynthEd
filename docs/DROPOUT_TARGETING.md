@@ -280,11 +280,14 @@ archived files hold rates per student, which are no longer computed. These repor
 repairs do not change the stored targeting curves or regrade archived evidence;
 see [Validation Suite](THEORY.md#-validation-suite).
 
-With targeting enabled, the dropout reference is the user's requested range;
-passing that check demonstrates target compliance. Other checks retain fixed
-heuristics: for example, `baulke_phase_distribution` requires terminal-phase
-prevalence at most 50%, and early attrition expects at least 30% of departures in
-the first half of the run. Such checks may disagree with a high cumulative target.
+With targeting enabled, the dropout reference is the user's requested range.
+Meeting that cumulative target leaves the timing of departures unconstrained.
+The `dropout_early_attrition` row failed in all nine measured default 14-week
+runs because fewer than 30% of departures occurred by the end of week 7.
+Longer or multi-semester runs can pass because the cutoff is halfway through
+the entire run. The separate `baulke_phase_distribution` check requires
+terminal-phase prevalence of at most 50%.
+
 The revised checks use the configured whole-year age distribution and a
 separate pre-enrolment GPA reference. Historical validation totals retain their
 original meaning. See [Validation Suite](THEORY.md#-validation-suite).

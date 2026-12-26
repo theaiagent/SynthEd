@@ -18,7 +18,9 @@ def _row(reference, values, seed=42):
 def test_prior_grade_does_not_use_final_transcript_target():
     ref = ReferenceStatistics()
     values = [0.0, 2.75, 3.0, 4.0]
-    assert _row(ref, values) == _row(replace(ref, gpa_mean=1.5, gpa_std=0.1), values)
+    with pytest.warns(UserWarning, match="gpa_distribution"):
+        changed = replace(ref, gpa_mean=1.5, gpa_std=0.1)
+    assert _row(ref, values) == _row(changed, values)
 
 
 @pytest.mark.parametrize("replace_reference", [False, True])

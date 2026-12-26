@@ -93,7 +93,7 @@ def test_internal_age_check_explained_in_rendered_reports(monkeypatch, consumer)
     assert "not used" in html
 
 
-@pytest.mark.parametrize("kwargs", [{"age_mean": 28.0}, {"age_std": 8.0}, {"age_mean": 32, "age_std": 7}])
+@pytest.mark.parametrize("kwargs", [{"age_mean": 32.0}, {"age_std": 7.0}, {"age_mean": 32, "age_std": 7}])
 def test_supplied_age_references_warn_and_remain_descriptive(kwargs):
     ages = [20, 30] * 100
     with pytest.warns(UserWarning, match="age_mean.*age_std.*not used"):
