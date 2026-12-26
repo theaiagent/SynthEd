@@ -26,7 +26,7 @@ SynthEd 2 requires Python 3.14. The 1.x releases remain on PyPI for older interp
 
 Record both the SynthEd and the Python version with published results.
 
-The repository scripts and development setup are shown in [Quick Start](#quick-start). The `main` branch can contain changes beyond the latest published package; see [Unreleased](CHANGELOG.md#unreleased) before reproducing results across versions.
+The repository scripts and development setup are shown in [Quick Start](#quick-start). The `main` branch can contain changes beyond the latest published package; see [Unreleased](CHANGELOG.md#unreleased) before reproducing results across versions. Since 2.0.0, changes on `main` to the peer network, weekly engagement and the semester break alter simulation results, so the same seed gives other values than 2.0.0. The [dropout targeting curves](docs/DROPOUT_TARGETING.md) predate part of these changes and await [remeasurement](https://github.com/theaiagent/SynthEd/issues/142).
 
 SynthEd models each student's evolving motivations, decisions, and life context. Calibration fits selected aggregate outcomes; passing validation checks does not establish that every simulated trajectory matches a real learner.
 
@@ -188,7 +188,6 @@ If you use SynthEd in your research, please cite using the [CITATION.cff](CITATI
 |-------------|------|
 | [Halis Aykut Cosgun](https://orcid.org/0000-0003-0166-6237) | Lead Developer, Data Scientist & AI Engineer, Researcher -- Yozgat Bozok University |
 | [Evrim Genc Kumtepe](https://orcid.org/0000-0002-2568-8054) | Research Advisor -- Anadolu University |
-| [Claude](https://claude.ai) (Anthropic) | AI pair programmer -- implementation, testing, code review |
 
 ## Acknowledgments
 

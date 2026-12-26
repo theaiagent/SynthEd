@@ -171,7 +171,7 @@ with open("config.json", "w") as f:
 
 Legacy keyword arguments still work but emit a `DeprecationWarning`. Migrate by wrapping kwargs in `PipelineConfig(...)`.
 
-When you supply `persona_config`, `environment`, `institutional_config`, `grading_config`, `engine_config` or `reference_stats` directly to `PipelineConfig(...)`, use an instance of the corresponding class, for example `grading_config=GradingConfig(grade_floor=0.4)`. A wrong type, including a dictionary or `None`, raises `TypeError` naming the field. Omit a field to use its default.
+When you supply `persona_config`, `environment`, `institutional_config`, `grading_config`, `engine_config` or `reference_stats` directly to `PipelineConfig(...)`, use an instance of the corresponding class, for example `grading_config=GradingConfig(grade_floor=0.4)`. A wrong type, including a dictionary or `None`, raises `TypeError` naming the field. Omit a field to use its default. `carry_over_config` takes a `SemesterCarryOverConfig` or `None`; anything else raises the same error.
 
 With `output_dir=None` a run writes no file and creates no directory: `run()` returns the same report, with an empty `exported_files` and without `report_path`.
 
@@ -553,21 +553,21 @@ a semester at the starting values therefore begins the next one there, like a ne
 student, instead of below them.
 
 `network_link_decay` is an absolute amount, not a percentage. In
-default runs measured before the Community of Inquiry change above (N=200, seeds 42, 7 and 123) every link was weaker than 0.30 at the
+default runs measured before the Community of Inquiry change above and before the changes to peer ties and
+link decay ([#228](https://github.com/theaiagent/SynthEd/issues/228), [#229](https://github.com/theaiagent/SynthEd/issues/229)) (N=200, seeds 42, 7 and 123) every link was weaker than 0.30 at the
 semester break, so the break removed all of them and the next semester started with an empty peer network.
 The same was measured with 500 and 1,000 students. The largest strength at the first
 break was 0.08, 0.05 and 0.05 with 200 students (mean 0.06), 0.11, 0.08 and 0.10 with 500 (mean 0.10)
 and 0.17, 0.10 and 0.12 with 1,000 (mean 0.13). Strengths tend to grow with cohort size, so
 links could survive in larger cohorts.
 
-The SDT needs and the current motivation type are initialized again from the
-carried-over persona, and the persona's `base_engagement_probability` is recomputed
+The SDT needs are initialized again from the carried-over persona, and the current
+motivation type is classified from them, as described under
+[Output Files](#-output-files). Both are updated every week. The persona's `base_engagement_probability` is recomputed
 from its updated attributes. `base_dropout_risk` keeps the value of the first
 semester: it is a risk at entry and feeds the probability of the dropout decision,
 which would otherwise change with the integration and cost-benefit values carried
-over the break. The
-motivation type is then replaced in week 1 of every semester by the rule described
-under [Output Files](#-output-files).
+over the break.
 
 Validation concatenates observed engagement histories across terms separately and
 uses the full simulation horizon for global dropout weeks. Theory state continues
@@ -705,7 +705,7 @@ print(f"GPA: {result.target_gpa:.3f} -> {result.achieved_gpa:.3f}")
 
 `run(study=...)` accepts a fresh Optuna study or resumes an earlier `run()`. The study must minimize a single value. Completed trials must contain the same parameters, use float distributions on the same linear or log scales and have a finite value for each recorded result.
 
-Keep the loss targets and weights, parameter bounds and steps, simulation seed and number of students the same. The first call saves these settings on the study. A change raises `ValueError` before any new trial or even a read of the best result with `n_trials=0`. Start a fresh study if an earlier version already ran trials without recording these settings. You can change the trial budget and timeout when resuming.
+Keep the loss targets and weights, parameter bounds and steps, simulation seed, number of students and SynthEd version the same. The first call saves these settings on the study. A change raises `ValueError` before any new trial or even a read of the best result with `n_trials=0`. Start a fresh study if an earlier version already ran trials without recording these settings. You can change the trial budget and timeout when resuming. The version is the installed package version (`synthed.__version__`). An editable install keeps the version of its last installation, so reinstall it or start a fresh study after you change the source.
 
 #### validate_against_oulad — reference comparison
 

@@ -308,6 +308,21 @@ class TestNestedBlockTypes:
         with pytest.raises(TypeError, match=key):
             PipelineConfig(**{key: value})
 
+    @pytest.mark.parametrize("value", [[1], "x", 3, True, {}, {"engagement_recovery": 0.1}])
+    def test_constructor_rejects_wrong_carry_over_type_by_name(self, value):
+        from synthed.pipeline_config import PipelineConfig
+
+        with pytest.raises(TypeError, match="carry_over_config.*SemesterCarryOverConfig or None"):
+            PipelineConfig(n_semesters=2, carry_over_config=value)
+
+    def test_constructor_accepts_carry_over_instance_and_none(self):
+        from synthed.pipeline_config import PipelineConfig
+        from synthed.simulation.semester import SemesterCarryOverConfig
+
+        carry_over = SemesterCarryOverConfig()
+        assert PipelineConfig(carry_over_config=carry_over).carry_over_config is carry_over
+        assert PipelineConfig(carry_over_config=None).carry_over_config is None
+
     def test_constructor_checks_block_class_before_oulad_export_settings(self):
         from synthed.pipeline_config import PipelineConfig
         from synthed.simulation.grading import GradingConfig

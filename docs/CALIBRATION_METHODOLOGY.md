@@ -179,13 +179,16 @@ The shared runner obtains these values from `simulation_summary`:
   reported in its place.
 - On first use, `run()` records the three loss targets (`overall_dropout_rate`, `gpa_mean`,
   `engagement_cv`), their weights, each parameter's name, bounds, step and log scale,
-  the simulation seed and the number of students in the Optuna study's
+  the simulation seed, the number of students and the installed SynthEd version
+  (`synthed.__version__`) in the Optuna study's
   `synthed.trait_calibrator.settings` user attribute. Each subsequent call checks those
   settings before optimizing or returning an earlier result, even for `n_trials=0`.
   A mismatch raises `ValueError` naming the changed settings. This keeps losses comparable
-  across calls. Trial budgets and timeouts can change. If a study has already started any
-  trial and lacks the record, start a new study. This includes studies saved by older
-  releases. Queued trials still waiting for their first evaluation are allowed.
+  across calls. The version is checked because a model change can give the same parameters
+  another loss; an editable install reports the version of its last installation, so source
+  changes made after it are not detected. Trial budgets and timeouts can change. If a study
+  has already started any trial and lacks the record, start a new study. This includes
+  studies saved by older releases. Queued trials still waiting for their first evaluation are allowed.
 
 `course_pass_rate` and `course_distinction_rate`, shares of course enrollments, are
 recorded as Optuna trial attributes, but are not objectives or constraints.

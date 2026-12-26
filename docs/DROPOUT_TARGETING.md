@@ -134,8 +134,15 @@ versions, resolved default settings and generating-source hashes. The Git revisi
 and the hashes identify the Python files used. Each four-semester run supplies its earlier prefixes;
 regression tests compare those prefixes with standalone shorter runs.
 
-The curves and holdout results predate the [peer link decay correction](https://github.com/theaiagent/SynthEd/issues/229).
-It can change dropout even in a single semester. The lookup table awaits
+The curves and holdout results also predate three changes to the peer network and the weekly
+engagement update. Each can change dropout even in a single semester:
+
+- the [peer link decay correction](https://github.com/theaiagent/SynthEd/issues/229),
+- the 25-peer limit that holds for [both students of a tie](https://github.com/theaiagent/SynthEd/issues/228),
+- the personal floor and configured bounds of engagement, and the limits of social presence,
+  that also hold [after the peer step](https://github.com/theaiagent/SynthEd/issues/227).
+
+The lookup table awaits
 [remeasurement](https://github.com/theaiagent/SynthEd/issues/142).
 
 These curves were re-measured after the Community of Inquiry changes of the
