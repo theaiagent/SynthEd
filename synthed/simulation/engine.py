@@ -23,6 +23,7 @@ Engagement and dropout mechanics map to established theoretical frameworks:
 from __future__ import annotations
 
 import logging
+from copy import copy
 from typing import Any
 
 import numpy as np
@@ -337,6 +338,10 @@ class SimulationEngine:
         if not continuing or not states.keys() <= self._student_keys.keys():
             self._student_keys = random_streams.student_keys(students)
 
+        # Map collective draws to a stable order without changing the caller's
+        # individual record order. Ambiguous labels already use entry positions.
+        network_order = [s.id for s in sorted(students, key=lambda s: s.display_id or "")]
+
         for week in range(1, weeks + 1):
             self._weeks_elapsed += 1
             # Reserve position zero for collective draws. Positional student
@@ -376,19 +381,26 @@ class SimulationEngine:
 
             # ── Phase 2: Social network + peer influence (Epstein & Axtell) ──
             self.network.decay_links(decay_rate=self.cfg._NETWORK_DECAY_RATE)
+            week_records_by_student = {
+                sid: week_records_by_student[sid] for sid in network_order if sid in week_records_by_student
+            }
             # Network-level step (collective, student=None)
             net_ctx = self._make_ctx(None, None, None, week, week_context,
                                      states, week_records_by_student)
             for theory in self.theories:
                 if hasattr(theory, "on_network_step"):
                     theory.on_network_step(net_ctx)
+            # Freeze peer exposure once, immediately before the first peer
+            # update. Both contagion channels read scalars (engagement and
+            # dropout phase). Later hooks still see the student's live state.
+            peer_states = {sid: copy(state) for sid, state in states.items()}
             # Per-student post-peer step
             for student in students:
                 state = states[student.id]
                 if state.has_dropped_out:
                     continue
                 peer_ctx = self._make_ctx(student, state, week_records_by_student.get(student.id, []),
-                                          week, week_context, states, week_records_by_student)
+                                          week, week_context, peer_states, week_records_by_student)
                 for theory in self.theories:
                     if hasattr(theory, "on_post_peer_step"):
                         previous_engagement = state.current_engagement
