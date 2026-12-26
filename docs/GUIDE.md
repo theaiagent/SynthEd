@@ -625,6 +625,58 @@ the break decay. The simulation continues on one live network, which is returned
 final network or to a snapshot, do not alter the other snapshots. Use
 `SocialNetwork.snapshot()` to take such a copy yourself.
 
+### Enrollment history preview
+
+The engine option `model_enrollment` defaults to `False`. Enable it directly
+to inspect a cohort before using any reporting or export code.
+
+```python
+from synthed.pipeline import SynthEdPipeline
+from synthed.pipeline_config import PipelineConfig
+from synthed.simulation.engine import SimulationEngine
+from synthed.simulation.semester import MultiSemesterRunner
+
+setup = SynthEdPipeline(config=PipelineConfig(seed=42, output_dir=None))
+students = setup.factory.generate_population(n=1000)
+engine = SimulationEngine(
+    setup.environment, seed=42, model_enrollment=True,
+    unavoidable_withdrawal_rate=setup.persona_config.unavoidable_withdrawal_rate,
+)
+result = MultiSemesterRunner(engine, n_semesters=4).run(students)
+history = [term.enrollment[students[0].id] for term in result.semester_results]
+current = result.semester_results[-1].enrollment
+```
+
+Each `term.enrollment` covers the original cohort, even in an empty term.
+Each record has a `status` and a `pending_nonrenewal` flag.
+
+| Status | Meaning at term close |
+| --- | --- |
+| `enrolled` | Completed this term. A pending decision takes effect only at the next registration. |
+| `not_registered` | Missed registration. No courses, interactions or grades are created for the gap. |
+| `withdrawn` | Left during the term or remains permanently withdrawn. The event term retains its reason and week. |
+| `removed` | Reserved for administrative removal. This preview never assigns it. |
+
+Use `term.states` for the students who entered that term. `result.final_states`
+holds each student's **last attended term**, which may precede the current one.
+For one term use a fresh engine and read `states[student.id].enrollment` from
+`records, states, network = engine.run(students)`. With the option off, ordinary
+states are unchanged and `term.enrollment` is `None`.
+
+Ending in phase 4 or making a behavioral decision in the final calendar week
+leaves the student enrolled with ordinary grades and a pending nonrenewal.
+This applies even when there is no later term in the run. An earlier behavioral
+withdrawal or any unavoidable withdrawal still gives `Withdrawn` in every
+course. A partial run stops before registration decisions. The engine rejects
+weeks beyond its calendar and the runner requires complete terms.
+
+This preview has no returns or administrative removals. See the
+[transition assumptions](THEORY.md#registration-at-term-close).
+The option is available only on the engine. Pipeline reports, validation input,
+dropout summaries, network summaries, targeting and standard or OULAD outcome
+exports reject enrollment-aware runs. Counts of actual course registrations
+remain available. Do not use the existing targeting curve for this preview.
+
 ---
 
 ## 🏛️ Benchmark Profiles

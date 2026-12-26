@@ -3,7 +3,8 @@ MultiSemesterRunner: Orchestrates multi-semester simulations with carry-over.
 
 Between semesters, surviving students receive partial recovery of engagement
 and exhaustion, and peer-link strengths are reduced by a fixed amount.
-Dropped-out students (Bäulke phase 5) are permanently removed.
+By default withdrawals are permanent. With model_enrollment the next
+registration also reflects pending decisions from the previous term.
 
 The break rules are SynthEd's own modeling assumptions. Each acts on a construct
 associated with an anchor, but the cited works do not state these rules:
@@ -32,6 +33,7 @@ import numpy as np
 from ..agents.persona import StudentPersona
 from ..utils.validation import is_finite_number
 from .engine import SimulationEngine
+from .enrollment import EnrollmentRecord, EnrollmentRoster, enrollment_snapshot
 from .state import CommunityOfInquiryState, InteractionRecord, SimulationState
 from .social_network import SocialNetwork
 from .theories import ExhaustionState
@@ -118,6 +120,8 @@ class SemesterResult:
     records: list[InteractionRecord]
     states: dict[str, SimulationState]
     network: SocialNetwork
+    # Covers the original cohort. Only actual entrants have academic states.
+    enrollment: dict[str, EnrollmentRecord] | None = None
 
 
 @dataclass(frozen=True)
@@ -168,7 +172,7 @@ class MultiSemesterRunner:
     For each semester:
     1. Run SimulationEngine.run() with the active student population
     2. Collect records and tag them with semester metadata
-    3. Filter out permanently dropped students (Bäulke phase 5)
+    3. Exclude withdrawals and, with model_enrollment, nonrenewers
     4. Apply carry-over adjustments to surviving students
     5. Pass adjusted state into the next semester
 
@@ -209,6 +213,11 @@ class MultiSemesterRunner:
         Returns:
             MultiSemesterResult with per-semester and aggregated data.
         """
+        if self.engine.model_enrollment:
+            if self.target_dropout_range is not None:
+                raise ValueError("Dropout targeting does not yet support model_enrollment")
+            if self.weeks_per_semester != self.engine.env.total_weeks:
+                raise ValueError("model_enrollment requires complete semesters between registrations")
         semester_results: list[SemesterResult] = []
         all_records: list[InteractionRecord] = []
         interim_reports: list[SemesterInterimReport] = []
@@ -245,11 +254,16 @@ class MultiSemesterRunner:
                 if state.dropout_week is not None:
                     state.dropout_week += week_offset
 
+            enrollment = None
+            if self.engine.model_enrollment:
+                previous = semester_results[-1] if semester_results else None
+                enrollment = enrollment_snapshot(states, previous)
             semester_results.append(SemesterResult(
                 semester_index=sem_idx,
                 records=list(records),
-                states=dict(states),
+                states=states if self.engine.model_enrollment else dict(states),
                 network=sem_network.snapshot(),
+                enrollment=enrollment,
             ))
             all_records.extend(records)
 
@@ -273,6 +287,10 @@ class MultiSemesterRunner:
                 break
 
             # Apply carry-over for next semester
+            if enrollment is not None:
+                active_students = [
+                    s for s in active_students if not enrollment[s.id].pending_nonrenewal
+                ]
             active_students, state_overrides, network = self._apply_carry_over(
                 active_students, states, sem_network, self.carry_over,
                 coi_start=self._new_student_coi(),
@@ -286,7 +304,7 @@ class MultiSemesterRunner:
         # Build final aggregated states: include ALL students across semesters.
         # Earlier semesters' states are used for students who dropped out then;
         # later semesters override for students who survived.
-        final_states: dict[str, SimulationState] = {}
+        final_states: dict[str, SimulationState] = EnrollmentRoster() if self.engine.model_enrollment else {}
         for sem_result in semester_results:
             for sid, state in sem_result.states.items():
                 final_states[sid] = state

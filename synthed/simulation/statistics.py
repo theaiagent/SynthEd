@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from ..utils.histogram import value_histogram
+from .enrollment import require_legacy_states
 
 if TYPE_CHECKING:
     from .state import SimulationState
@@ -146,6 +147,7 @@ def summary_statistics(states: dict[str, SimulationState]) -> dict[str, Any]:
     ``final_engagement_histogram`` and ``final_gpa_histogram`` count the same
     students as the means above (see :func:`synthed.utils.histogram.value_histogram`).
     """
+    require_legacy_states(states)
     total = len(states)
     dropouts = sum(1 for s in states.values() if s.has_dropped_out)
     dropout_weeks = [s.dropout_week for s in states.values() if s.dropout_week]

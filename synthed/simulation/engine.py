@@ -31,6 +31,7 @@ import numpy as np
 from ..agents.persona import StudentPersona
 from .course_grading import assign_course_outcomes
 from .engine_config import EngineConfig
+from .enrollment import EnrollmentRoster, EnrollmentState
 from .environment import ODLEnvironment, reject_repeated_ids
 from .grading import GradingConfig
 from .institutional import InstitutionalConfig, scale_by
@@ -63,7 +64,7 @@ logger = logging.getLogger(__name__)
 _ENGINE_OWNED_FIELDS = (
     "courses_enrolled", "final_courses_expected", "final_scores_by_course",
     "env_shock_active_week", "env_shock_last_processed_week", "course_records",
-    "course_outcomes",
+    "course_outcomes", "enrollment",
 )
 
 # Student-level fields removed in favour of the course records and outcomes.
@@ -126,7 +127,12 @@ class SimulationEngine:
         institutional_config: InstitutionalConfig | None = None,
         grading_config: GradingConfig | None = None,
         engine_config: EngineConfig | None = None,
+        *,
+        model_enrollment: bool = False,
     ):
+        if not isinstance(model_enrollment, bool):
+            raise TypeError("model_enrollment must be a boolean")
+        self.model_enrollment = model_enrollment
         self.env = environment
         self.cfg = engine_config or EngineConfig()
         self.inst = institutional_config or InstitutionalConfig()
@@ -254,13 +260,15 @@ class SimulationEngine:
                 carry forward evolved values from a previous semester.
                 ``courses_enrolled``, ``final_courses_expected``,
                 ``final_scores_by_course``, ``env_shock_active_week``,
-                ``env_shock_last_processed_week``, ``course_records`` and
-                ``course_outcomes`` are recorded in each run and cannot be overridden.
+                ``env_shock_last_processed_week``, ``course_records``,
+                ``course_outcomes`` and ``enrollment`` are engine-owned fields.
             initial_network: Pre-existing social network to continue from
                 (e.g., carried over from a previous semester).
 
         Returns:
             Tuple of (interaction records, final states, social network).
+            With model_enrollment, each state also records the status at
+            term close and any pending nonrenewal for the next registration.
 
         Raises:
             ValueError: Before the first week, if ``ODLEnvironment.validate()`` rejects
@@ -271,15 +279,18 @@ class SimulationEngine:
         """
         self.env.validate()
         weeks = weeks or self.env.total_weeks
+        if self.model_enrollment and weeks > self.env.total_weeks:
+            raise ValueError("model_enrollment cannot run beyond the calendar's total_weeks")
+        state_type = EnrollmentState if self.model_enrollment else SimulationState
         all_records: list[InteractionRecord] = []
-        states: dict[str, SimulationState] = {}
+        states: dict[str, SimulationState] = EnrollmentRoster() if self.model_enrollment else {}
         self.network = initial_network or SocialNetwork()
 
         for student in students:
             if student.id in states:
                 raise ValueError(f"Duplicate student ID: {student.id!r}")
             course_ids = [c.id for c in self.env.courses[:student.enrolled_courses]]
-            states[student.id] = SimulationState(
+            states[student.id] = state_type(
                 student_id=student.id,
                 current_engagement=student.base_engagement_probability,
                 academic_integration=student.academic_integration,
@@ -424,6 +435,10 @@ class SimulationEngine:
 
         self._weekly_rngs.clear()
         # ── End-of-run: grade and outcome of every course enrollment ──
+        if self.model_enrollment:
+            for state in states.values():
+                assert isinstance(state, EnrollmentState)
+                state.close_term(self.env.total_weeks, completed=weeks == self.env.total_weeks)
         assign_course_outcomes(states, self.grading_config)
 
         return all_records, states, self.network
@@ -723,4 +738,6 @@ class SimulationEngine:
 
     def summary_statistics(self, states: dict[str, SimulationState]) -> dict[str, Any]:
         """Compute aggregate statistics from simulation states."""
+        if self.model_enrollment:
+            raise ValueError("Summary statistics do not yet support model_enrollment")
         return _summary_statistics(states)
