@@ -80,6 +80,24 @@ def test_oulad_preflight_refuses_enrollment_states(tmp_path, enrollment_run):
     assert not output.exists()
 
 
+def test_direct_course_export_checks_every_term_before_creating_output(tmp_path, enrollment_run):
+    students, _, _, states, _ = enrollment_run
+    _, legacy, _ = SimulationEngine(ODLEnvironment(), seed=42).run(students)
+    output = tmp_path / "output"
+    with pytest.raises(ValueError, match="model_enrollment"):
+        DataExporter(str(output)).export_course_outcomes(students, [legacy, states])
+    assert not output.exists()
+
+
+def test_direct_course_export_preserves_an_existing_file(tmp_path, enrollment_run):
+    students, _, _, states, _ = enrollment_run
+    path = tmp_path / "course_outcomes.csv"
+    path.write_bytes(b"previous results")
+    with pytest.raises(ValueError, match="model_enrollment"):
+        DataExporter(str(tmp_path)).export_course_outcomes(students, [states])
+    assert path.read_bytes() == b"previous results"
+
+
 def test_per_course_statistics_still_count_actual_registrations(enrollment_run):
     _, _, _, states, _ = enrollment_run
     expected = sum(len(s.courses_enrolled) for s in states.values())

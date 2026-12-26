@@ -53,7 +53,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 - **TheoryModule Protocol** -- 4-phase dispatch (individual, network, post-peer, engagement). Phase-method classes with no-argument constructors are auto-discovered; engagement-only classes require engine instantiation and inclusion in the engagement dispatch list
 - **Continuous Persona Spectrum** -- Employment intensity, family responsibility and internet reliability use [0,1] scales. Employment and family responsibility combine zero-valued groups with Beta-distributed positive levels; the model also retains categorical states and decision thresholds
 - **Multi-Semester Simulation** -- Carry engagement, GPA, coping and dropout phases across terms. Set `simulation.n_semesters` and optional `carry_over_config` in a [CLI profile](docs/GUIDE.md#custom-institution-profile-json).
-- **Enrollment history preview** -- The [engine and semester runner](docs/GUIDE.md#enrollment-history-preview) can model missed registrations, returns and removal. A final-week behavioral decision keeps ordinary grades. The option is off by default. Reports and exports for this preview are still pending.
+- **Enrollment history preview** -- The [engine and semester runner](docs/GUIDE.md#enrollment-history-preview) can model missed registrations, returns and removal. A final-week behavioral decision keeps ordinary grades. The option is off by default. CLI profiles containing `model_enrollment` are rejected until reporting and export support is available.
 - **Grade Feedback Loop** -- Raw perceived mastery informs cost-benefit, non-fit perception and competence beliefs; transcript GPA separately applies the configured grade floor
 
 ### Calibration & Validation

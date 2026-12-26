@@ -697,8 +697,11 @@ timing, repeat departures and the limits of the reference data.
 
 The option is available only on the engine. Pipeline reports, validation input,
 dropout summaries, network summaries, targeting and standard or OULAD outcome
-exports reject enrollment-aware runs. Counts of actual course registrations
-remain available. Do not use the existing targeting curve for this preview.
+exports reject enrollment-aware runs. Direct calls to
+`DataExporter.export_course_outcomes()` check every term before creating
+the output directory or opening the CSV. Use `course_outcome_summary()`
+to count actual course registrations in memory. Do not use the existing
+targeting curve for this preview.
 
 ---
 
@@ -1183,6 +1186,14 @@ Save this CLI profile as `institution.json`, then run `python run_pipeline.py --
 This example explicitly supplies `age_mean`, so it emits a warning. The age check uses whole years from the configured range [22, 60). The report shows the supplied mean of 32 alongside the observed mean and states that the descriptive values do not affect the decision. See [Failed validation checks](#failed-validation-checks).
 
 `--config` reads `persona_config`, `reference_statistics`, `carry_over_config` and selected `simulation` fields (`n_students`, `seed`, `use_llm`, `llm_model`, `n_semesters`). Command-line options (`--n`, `--seed`, `--llm` or `--no-llm`, `--model`) override their corresponding file values. The defaults are 200 students, seed 42, no LLM, `gpt-4o-mini` and one semester.
+
+The CLI does not support `model_enrollment`. If the key appears at the top
+level or inside `simulation`, even with `false` or `null`, the command exits
+with code 2 before writing output. This also applies with `--benchmark`,
+which checks supplied profiles for this key but still uses its own settings.
+A supplied profile must be a readable JSON object.
+Omit the key for a standard run or use the [enrollment history preview](#enrollment-history-preview)
+directly.
 
 For a four-semester run, use this profile with `python run_pipeline.py --config institution.json`. The example shows the existing break assumptions explicitly.
 
