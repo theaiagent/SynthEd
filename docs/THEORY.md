@@ -355,9 +355,9 @@ Read these rows with four limits. (1) Significant is not large: with a fixed lev
 
 | Students | Seed 42 | Seed 7 | Seed 123 | Mean |
 |---|---:|---:|---:|---:|
-| 200 | 10.61% | 12.31% | 16.25% | 13.06% |
-| 500 | 13.75% | 11.95% | 12.21% | 12.64% |
-| 1,000 | 11.33% | 13.17% | 11.40% | 11.97% |
+| 200 | 16.00% | 12.00% | 14.00% | 14.00% |
+| 500 | 11.29% | 8.62% | 13.19% | 11.04% |
+| 1,000 | 10.04% | 8.78% | 12.87% | 10.56% |
 
 The check can pass over a longer horizon. With two 14-week semesters, for example, the first half includes all departures through week 14.
 
