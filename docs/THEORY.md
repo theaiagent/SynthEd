@@ -167,15 +167,61 @@ stays empty. A decision remains pending until the next registration is
 observed. Earlier behavioral withdrawals remain
 permanent. All unavoidable events retain their withdrawal in the event term.
 Death is permanent. Serious illness, family emergency, forced relocation,
-career change, military deployment and legal issues lead to `not_registered`
-in the next term. Eligibility to return after those six events is an assumption.
+career change, military deployment and legal issues start an absence at the
+next registration. Eligibility to return after those six events is an assumption.
 
-Returns and administrative removal are outside this preview. The proposed
-four consecutive missed registrations before removal are a configurable
-modeling assumption. [Law 7243, Article 6](https://www.resmigazete.gov.tr/eskiler/2020/04/20200417-1.htm)
+**Return.** Each completed semester away contributes one application of the
+[break rules](#semester-breaks), including engagement, cost-benefit, exhaustion,
+coping and the three presences. There is no extra recovery step on return.
+Return requires cost-benefit strictly above the configurable `return_threshold`
+(default 0.40, an assumption). A return resets the phase to 0 and preserves
+identity, entry `base_dropout_risk`, transcript GPA and raw mastery. Passed
+courses and their grades stay in the original term records. The same course
+catalog can be taken again, as for continuing students. The live peer network
+still decays weekly and once per break. Returning students keep any surviving
+links. No absent weeks are added to academic or engagement histories.
+
+**Removal.** Before another missed registration can count, a qualifying
+student returns and the streak resets. Otherwise the Nth consecutive miss
+ends enrollment. At N = 1 the first miss triggers removal before any full
+term away. There is no return after removal. The institutional setting
+`removal_after` defaults to four as a modeling assumption.
+[Law 7243, Article 6](https://www.resmigazete.gov.tr/eskiler/2020/04/20200417-1.htm)
 added a four-term provision to Article 44(c) of Law 2547. [Law 7592, Article 4](https://cdn.tbmm.gov.tr/KKBSPublicFile/D28/Y4/KanunMetni/81749a04-458e-49bb-98cc-05c41e246d67.htm)
 subsequently replaced that sentence. The model makes no claim that the
 four-term rule is a current legal requirement.
+
+### Return rule comparison
+
+The experiment at `f5dedb4` used 1,000 students, eight 14-week terms and
+the same cohorts for each rule. Percentages are means of the separate rates
+for seeds 42, 7 and 123. Only A is the default rule in the enrollment preview.
+B and C were comparisons. C also required engagement above the existing
+phase 4 to 3 recovery cutoff (0.35 at the default institution).
+
+| Rule | Return after 1 / 2 / 3 missed terms | Total returned | Withdrew in first term back | Out at term 4 | Out at term 8 |
+| --- | --- | --- | --- | --- | --- |
+| A · cost-benefit > 0.40 | 31.46% / 20.11% / 16.46% | 68.03% | 56.67% | 74.40% | 83.47% |
+| B · cost-benefit > 0.45 | 1.05% / 14.50% / 23.35% | 38.90% | 37.46% | 76.60% | 83.47% |
+| C · B plus engagement | 0.65% / 0.14% / 0.26% | 1.04% | 19.44% | 79.00% | 86.63% |
+
+The first two columns of rates follow the students recorded as `not_registered`
+in term 2 through return or removal in term 5. Under A, returns concentrated
+early. Of those who returned in this group, 75.92% did so after one or two
+missed terms. The withdrawal column covers everyone's first return through
+term 8, including later absences. More than half of A's returnees withdrew
+in their first term back. C had just 11 first returnees across the three seeds,
+of whom two withdrew that term. Its seed mean is particularly unstable.
+The last two columns count everyone outside enrollment at term close as a
+share of the original cohort. Different rules admit different students.
+
+For a closer comparison with the [UOC doctoral thesis by Grau-Valldosera
+(2019), pp. 93, 133 and 137](https://openaccess.uoc.edu/server/api/core/bitstreams/5bf95d97-62f2-402a-a153-c5f563ec5359/content#page=137),
+include **all** students who did not enter term 2, including permanent
+withdrawals. Of the September 2014 entrants absent in term 2, 74 of 1,189
+returned to the same program in term 3 (6.22%). This is below A's 16.76%
+for that window (82/466, 81/497 and 78/476). The institutional populations
+and definitions differ. This descriptive comparison is not a calibration target.
 
 ### Semester breaks
 
@@ -318,7 +364,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3566 pytest tests across 112 files
+├── tests/                       # 3607 pytest tests across 113 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -405,7 +451,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3566 pytest tests across 112 files:
+3607 pytest tests across 113 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -419,7 +465,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |
 | `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
-| `test_cli_summary.py` | 30 | The command-line summary reports the number of exported files as files |
+| `test_cli_summary.py` | 38 | The command-line summary reports the number of exported files as files |
 | `test_coi_dynamics.py` | 52 | Community of Inquiry dynamics within a term and across the semester break |
 | `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |
@@ -441,7 +487,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_engine.py` | 30 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
 | `test_engine_grading.py` | 19 | GradingConfig |
-| `test_enrollment_output_guards.py` | 8 | Legacy dropout consumers reject enrollment-aware states before producing output |
+| `test_enrollment_output_guards.py` | 10 | Legacy dropout consumers reject enrollment-aware states before producing output |
 | `test_enrollment_status.py` | 9 | Term-end decisions, registration history and withdrawals under model_enrollment |
 | `test_environment.py` | 22 | ODLEnvironment |
 | `test_environment_checks.py` | 77 | Weeks, course ids and calendars that ODLEnvironment refuses or reports at build and run time |
@@ -495,6 +541,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
 | `test_random_streams.py` | 16 | Component streams and stable per-student simulation weeks |
 | `test_reference_warnings.py` | 12 | Migration warnings for legacy GPA settings and descriptive age references |
+| `test_registration.py` | 31 | Return, missed registrations and academic history across gaps |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 68 | SynthEd report generation module |
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |

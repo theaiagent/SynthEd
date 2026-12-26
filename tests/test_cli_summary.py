@@ -119,6 +119,46 @@ class TestCommandLineOverridesConfigFile:
 
 
 class TestSemesterSettings:
+    @pytest.mark.parametrize(("profile", "options"), [
+        ({"model_enrollment": True}, ()),
+        ({"simulation": {"model_enrollment": True}}, ()),
+        ({"model_enrollment": False}, ("--oulad",)),
+        ({"simulation": {"model_enrollment": None}}, ("--benchmark",)),
+    ])
+    def test_unsupported_enrollment_setting_stops_before_output(
+        self, tmp_path, monkeypatch, capsys, profile, options,
+    ):
+        path = tmp_path / "profile.json"
+        path.write_text(json.dumps(profile), encoding="utf-8")
+        output = tmp_path / "out"
+        script = _load_script()
+        monkeypatch.setattr(sys, "argv", [
+            str(_SCRIPT), "--config", str(path), "--output", str(output), "--n", "20", *options,
+        ])
+        monkeypatch.setattr(script, "configure_logging", lambda **kwargs: None)
+        if "--benchmark" in options:
+            monkeypatch.setattr("synthed.benchmarks.generator.BenchmarkGenerator",
+                                lambda **kwargs: pytest.fail("Benchmark started"))
+
+        with pytest.raises(SystemExit) as error:
+            script.main()
+        assert error.value.code == 2
+        captured = capsys.readouterr()
+        assert "model_enrollment" in captured.err and "not supported" in captured.err
+        assert not captured.out
+        assert not output.exists()
+
+    @pytest.mark.parametrize("contents", [None, "{", "[]", ""])
+    def test_benchmark_cannot_skip_an_unreadable_or_invalid_profile(self, tmp_path, contents):
+        path = tmp_path / "profile.json"
+        if contents:
+            path.write_text(contents, encoding="utf-8")
+        result = _run_cli(tmp_path, "--benchmark", "--config", "" if contents == "" else str(path))
+        assert result.returncode == 2
+        assert "--config" in result.stderr and "Traceback" not in result.stderr
+        assert not result.stdout
+        assert not (tmp_path / "out").exists()
+
     def test_misplaced_semester_settings_warn_and_are_ignored(self, tmp_path, monkeypatch, capsys):
         path = tmp_path / "profile.json"
         path.write_text(json.dumps({

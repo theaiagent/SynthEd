@@ -46,24 +46,27 @@ def test_only_phase_four_and_final_decisions_skip_registration(monkeypatch):
     })
     result = MultiSemesterRunner(engine, 3).run(students)
     first, second, third = result.semester_results
-    assert set(second.states) == set(third.states) == {"stays"}
-    assert {r.student_id for r in second.records + third.records} <= {"stays"}
+    assert set(second.states) == {"stays"}
+    assert {r.student_id for r in second.records} <= {"stays"}
+    assert list(third.states) == ["stays", "phase4", "last"]
+    assert {sid for sid, row in third.enrollment.items() if row.returned} == {"phase4", "last"}
     assert set(first.states) == {s.id for s in students}
     assert first.states["early"].dropout_week == 13
     assert all(c.outcome == "Withdrawn" for c in first.states["early"].course_outcomes.values())
     assert {sid for sid, row in first.enrollment.items() if row.pending_nonrenewal} == {"phase4", "last"}
     assert first.enrollment["early"].status == "withdrawn"
     assert first.enrollment["last"].status == first.enrollment["phase4"].status == "enrolled"
-    for term in (second, third):
-        assert {sid: row.status for sid, row in term.enrollment.items()} == {
-            "stays": "enrolled", "phase4": "not_registered",
-            "last": "not_registered", "early": "withdrawn",
-        }
-        assert not any(row.pending_nonrenewal for row in term.enrollment.values())
+    assert {sid: row.status for sid, row in second.enrollment.items()} == {
+        "stays": "enrolled", "phase4": "not_registered",
+        "last": "not_registered", "early": "withdrawn",
+    }
+    assert not any(row.pending_nonrenewal for row in second.enrollment.values())
+    assert third.enrollment["early"].status == "withdrawn"
+    assert [sum(r.ever_left for r in term.enrollment.values()) for term in (first, second, third)] == [1, 3, 3]
     assert first.enrollment is not second.enrollment
     assert second.enrollment is not third.enrollment
-    assert result.final_states["last"] is first.states["last"]
-    assert len(result.engagement_histories["last"]) == 14
+    assert result.final_states["last"] is third.states["last"]
+    assert len(result.engagement_histories["last"]) == 28
     with pytest.raises(FrozenInstanceError):
         first.enrollment["last"].status = "withdrawn"
 
@@ -83,7 +86,8 @@ def test_final_week_life_events_keep_the_withdrawal_and_reason(monkeypatch):
     monkeypatch.setattr(engine.unavoidable_withdrawal, "check_withdrawal", withdraw)
     result = MultiSemesterRunner(engine, 3).run(students)
     first, second, third = result.semester_results
-    assert not second.states and not third.states
+    assert not second.states
+    assert set(third.states) == set(UnavoidableWithdrawal._EVENT_WEIGHTS) - {"death"}
     for sid, state in first.states.items():
         assert state.has_dropped_out and state.dropout_week == 14
         assert state.withdrawal_reason == sid
@@ -91,7 +95,11 @@ def test_final_week_life_events_keep_the_withdrawal_and_reason(monkeypatch):
         assert first.enrollment[sid].status == "withdrawn"
         assert not first.enrollment[sid].pending_nonrenewal
         expected = "withdrawn" if sid == "death" else "not_registered"
-        assert second.enrollment[sid].status == third.enrollment[sid].status == expected
+        assert second.enrollment[sid].status == expected
+        assert third.enrollment[sid].status == "withdrawn"
+        assert third.enrollment[sid].returned == (sid != "death")
+        if sid != "death":
+            assert third.states[sid].dropout_week == 42
 
 
 def test_off_keeps_phase_four_and_withdraws_last_week_deciders(monkeypatch):

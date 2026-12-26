@@ -359,6 +359,9 @@ class DataExporter:
         rounded, because rounding can move a grade across a threshold. An empty
         cell means that there is no value, never a zero.
         """
+        by_semester = list(semester_states)
+        for states in by_semester:
+            require_legacy_states(states)
         self._ensure_output_dir()
         filepath = self.output_dir / "course_outcomes.csv"
         fieldnames = [
@@ -372,7 +375,7 @@ class DataExporter:
         with open(filepath, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
-            for semester, states in enumerate(semester_states, start=1):
+            for semester, states in enumerate(by_semester, start=1):
                 for student in students:
                     state = states.get(student.id)
                     if state is None:

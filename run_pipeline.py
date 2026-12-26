@@ -94,6 +94,22 @@ def main():
     )
     args = parser.parse_args()
 
+    # Reject unsupported enrollment settings before either run mode can write output.
+    try:
+        config_data = json.loads(Path(args.config).read_text()) if args.config is not None else {}
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        parser.error(f"--config: cannot read JSON profile {args.config!r}: {exc}")
+    if not isinstance(config_data, dict):
+        parser.error("--config must contain a JSON object")
+    sim_config = config_data.get("simulation", {})
+    if "model_enrollment" in config_data or (
+        isinstance(sim_config, dict) and "model_enrollment" in sim_config
+    ):
+        parser.error(
+            "--config: model_enrollment is not supported by the CLI. "
+            "Remove it from the top level and simulation, or use SimulationEngine directly."
+        )
+
     configure_logging(verbose=args.verbose)
 
     # Benchmark mode
@@ -129,16 +145,14 @@ def main():
         print("=" * 60)
         return
 
-    # Load config if provided
+    # Apply profile settings to a standard run.
     carry_over = None
-    if args.config:
-        config_data = json.loads(Path(args.config).read_text())
+    if args.config is not None:
         config_kwargs = config_data.get("persona_config", {})
         if args.names:
             config_kwargs["generate_names"] = True
         persona_config = persona_from_settings(config_kwargs)
         reference_stats = ReferenceStatistics(**config_data.get("reference_statistics", {}))
-        sim_config = config_data.get("simulation", {})
         if not isinstance(sim_config, dict):
             parser.error(f"--config: 'simulation' must be an object, got {type(sim_config).__name__}")
         if "n_semesters" in config_data:
@@ -168,7 +182,6 @@ def main():
     else:
         persona_config = PersonaConfig(generate_names=args.names)
         reference_stats = ReferenceStatistics()
-        sim_config = {}
     n_semesters = sim_config.get("n_semesters", 1)
     if isinstance(n_semesters, bool) or not isinstance(n_semesters, int) or n_semesters < 1:
         parser.error("--config: simulation.n_semesters must be a positive integer")

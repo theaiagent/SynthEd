@@ -2,13 +2,33 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from numbers import Integral
 from typing import TYPE_CHECKING, Literal
 
+import numpy as np
+
+from ..utils.validation import validate_unit_interval
 from .state import SimulationState
 
 if TYPE_CHECKING:
     from .semester import SemesterResult
+
+
+@dataclass(frozen=True)
+class EnrollmentConfig:
+    """Institutional assumptions used only when model_enrollment is enabled."""
+
+    return_threshold: float = 0.40
+    removal_after: int = 4
+
+    def __post_init__(self) -> None:
+        if isinstance(self.return_threshold, np.timedelta64):
+            raise ValueError("return_threshold must be a number between 0 and 1")
+        validate_unit_interval(self.return_threshold, "return_threshold")
+        n = self.removal_after
+        if not isinstance(n, Integral) or isinstance(n, (bool, np.timedelta64)) or n < 1:
+            raise ValueError("removal_after must be a positive integer")
 
 
 class EnrollmentRoster(dict[str, SimulationState]):
@@ -21,6 +41,21 @@ class EnrollmentRecord:
 
     status: Literal["enrolled", "not_registered", "withdrawn", "removed"]
     pending_nonrenewal: bool = False
+    returned: bool = False
+    ever_left: bool = False
+    consecutive_misses: int = 0
+
+    def starts_absence(self, state: SimulationState) -> bool:
+        """Nonfatal life events allow a gap after the original withdrawal term."""
+        return self.pending_nonrenewal or state.withdrawal_reason not in (None, "death")
+
+    def miss_registration(self, limit: int) -> EnrollmentRecord:
+        """Count only registrations actually missed, including the first one."""
+        misses = self.consecutive_misses + 1
+        return EnrollmentRecord(
+            "removed" if misses >= limit else "not_registered",
+            ever_left=True, consecutive_misses=misses,
+        )
 
 
 @dataclass
@@ -40,7 +75,7 @@ class EnrollmentState(SimulationState):
             self.has_dropped_out = False
             self.dropout_week = None
         if self.has_dropped_out:
-            self.enrollment = EnrollmentRecord("withdrawn")
+            self.enrollment = EnrollmentRecord("withdrawn", ever_left=True)
         elif completed and self.dropout_phase in (4, 5):
             self.enrollment = EnrollmentRecord("enrolled", pending_nonrenewal=True)
 
@@ -48,20 +83,32 @@ class EnrollmentState(SimulationState):
 def enrollment_snapshot(
     states: Mapping[str, SimulationState],
     previous: SemesterResult | None,
+    *,
+    config: EnrollmentConfig = EnrollmentConfig(),
 ) -> dict[str, EnrollmentRecord]:
-    """Retain the entire cohort without carrying academic records into gaps."""
-    snapshot: dict[str, EnrollmentRecord] = {}
-    if previous is not None and previous.enrollment is not None:
-        snapshot.update(previous.enrollment)
-        for sid, prior in previous.states.items():
-            # Nonfatal events remain withdrawals in the term they happened.
-            # Treating the next missed registration as temporary is an assumption.
-            if snapshot[sid].pending_nonrenewal or prior.withdrawal_reason not in (None, "death"):
-                snapshot[sid] = EnrollmentRecord("not_registered")
+    """Count a miss only if the student did not enter the new term."""
+    prior = previous.enrollment if previous is not None and previous.enrollment is not None else {}
+    snapshot = dict(prior)
+    if previous is not None:
+        for sid, row in prior.items():
+            if sid in states:
+                continue
+            if row.status == "not_registered" or (
+                sid in previous.states and row.starts_absence(previous.states[sid])
+            ):
+                snapshot[sid] = row.miss_registration(config.removal_after)
+            elif row.returned:
+                # A permanent withdrawal in a return term stays withdrawn.
+                snapshot[sid] = replace(row, returned=False)
     for sid, state in states.items():
         if not isinstance(state, EnrollmentState):
             raise ValueError("model_enrollment requires enrollment-aware student states")
-        snapshot[sid] = state.enrollment
+        record = state.enrollment
+        last = prior.get(sid)
+        if last is not None and last.ever_left:
+            # A return is an event even if the student withdrew again that term.
+            record = replace(record, returned=last.status == "not_registered", ever_left=True)
+        snapshot[sid] = record
     return snapshot
 
 
