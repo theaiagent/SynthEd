@@ -144,7 +144,11 @@ Following Bean & Metzner's emphasis on non-traditional students, SynthEd **weigh
 - These are modeling choices for the ODL context. Actual withdrawal emerges from weekly dynamics, the Baulke decision process and the separate unavoidable-withdrawal process.
 - Unavoidable withdrawal and positive events are simulation mechanisms, not theoretical anchors, so their modules are in `synthed/simulation/`, outside `theories/`. The default withdrawal rate (0.003 per semester) and the weights of the withdrawal reasons are modeling assumptions without a cited source.
 
-**Ongoing pressure and shocks.** Coping reduces the weekly engagement loss from ongoing pressures. A temporary shock adds a separate loss, independent of coping. Employment, family responsibilities and financial stress influence how often shocks start. The model draws a duration and magnitude without assigning a specific cause. The default severity threshold for the phase 2 → 3 shortcut (magnitude above 0.70) is an assumption. An active shock can reduce engagement without causing a phase transition.
+**Ongoing pressure and shocks.** Coping reduces the weekly engagement loss from ongoing pressures. A temporary shock adds a separate loss, independent of coping. Employment, family responsibilities and financial stress influence how often shocks start. The model draws a duration and magnitude without assigning a specific cause. Financial stress also affects initial engagement, entry risk, perceived cost-benefit, ongoing pressure, opportunity cost and academic exhaustion.
+
+**Shock timing in the dropout decision.** The phase 2 → 3 shortcut requires a shock magnitude above 0.70 by default. In phase 4, after the recovery check, an active shock of any magnitude contributes one trigger to the weekly decision. Both rules are modeling assumptions. A three-week shock starting in week 2 counts in weeks 2, 3 and 4, including the final week when the remaining counter has reached zero. A one-week shock counts only on arrival. A new shock may start the following week. The active signal ends at the term boundary.
+
+Financial stress above 0.70 used to contribute a trigger every eligible week. The new rule replaces only that trigger. Low engagement, missed assignments, low cost-benefit, exhaustion, low perceived mastery and the withdrawal deadline still contribute separately. Scheduled positive events and unavoidable withdrawals are separate mechanisms.
 
 **Scheduled events.** The four default events in a 14-week term give each participating student the same nominal increments. Across all four, these total +0.08 engagement, +0.035 social integration, +0.03 perceived cost-benefit and +0.03 teaching presence. These are assumptions before clipping. Students who leave early miss later events. Each event also contributes to exhaustion recovery. An empty `positive_events` mapping disables the schedule.
 
@@ -288,7 +292,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3541 pytest tests across 110 files
+├── tests/                       # 3549 pytest tests across 110 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -351,9 +355,9 @@ Read these rows with four limits. (1) Significant is not large: with a fixed lev
 
 | Students | Seed 42 | Seed 7 | Seed 123 | Mean |
 |---|---:|---:|---:|---:|
-| 200 | 10.61% | 12.31% | 16.25% | 13.06% |
-| 500 | 13.75% | 11.95% | 12.21% | 12.64% |
-| 1,000 | 11.33% | 13.17% | 11.40% | 11.97% |
+| 200 | 16.00% | 12.00% | 14.00% | 14.00% |
+| 500 | 11.29% | 8.62% | 13.19% | 11.04% |
+| 1,000 | 10.04% | 8.78% | 12.87% | 10.56% |
 
 The check can pass over a longer horizon. With two 14-week semesters, for example, the first half includes all departures through week 14.
 
@@ -375,7 +379,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3541 pytest tests across 110 files:
+3549 pytest tests across 110 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -389,7 +393,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |
 | `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
-| `test_cli_summary.py` | 29 | The command-line summary reports the number of exported files as files |
+| `test_cli_summary.py` | 30 | The command-line summary reports the number of exported files as files |
 | `test_coi_dynamics.py` | 52 | Community of Inquiry dynamics within a term and across the semester break |
 | `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |
@@ -450,7 +454,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_oulad_target_scope.py` | 37 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_oulad_values.py` | 28 | Exported values: OULAD score scale, late submissions, and times that are not simulated |
 | `test_override_checks.py` | 164 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |
-| `test_parameter_space_reads.py` | 11 | Every constant offered for sensitivity analysis is read by the simulation |
+| `test_parameter_space_reads.py` | 13 | Every constant offered for sensitivity analysis is read by the simulation |
 | `test_pareto_utils.py` | 26 | Pareto dominance, front extraction, utilities |
 | `test_peer_snapshot.py` | 4 | Synchronous peer exposure after individual behavior and network formation |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
@@ -467,7 +471,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_report.py` | 68 | SynthEd report generation module |
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 29 | sensitivity analysis module |
-| `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
+| `test_shock_lifecycle.py` | 20 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 135 | Sobol sensitivity analysis |
 | `test_sobol_cross_estimator.py` | 10 | Exact reference functions and resampling checks for the cross-seed screen |
 | `test_sobol_cross_screen.py` | 25 | Seed noise, signed ranks and selection in the Sobol screen |

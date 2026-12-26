@@ -1,75 +1,80 @@
 {
-  "git_revision": "0058f088c5fb71be69a55bcdd5c33cb37962520b",
+  "git_revision": "40fd571def8ab9bcd09db1f54ea743f02b5f9e3c",
   "source_sha256": {
     "scripts/measure_dropout_horizons.py": "71c1ec9adfae9e760a0ee4f1035d144ded917f97a5ca5e6c549e00ed14d02daa",
     "synthed/__init__.py": "306f49931c6272c210f397ccc2d93abd1d5953f528badc5babe46f9175461aaa",
     "synthed/agents/__init__.py": "4a8ac78c83080c8ced2507317fffcc66bc776f8eb1e1aff698a04a11cd46d0e0",
     "synthed/agents/backstory_templates.py": "9a2b89f275c78fbf898ae53cc732788f8e55875b89d9c224ffb4a148797cb1f7",
-    "synthed/agents/factory.py": "bad4b74711d6d58b3065a8a68a87af575e7bf36f97dbd958eeea78a402432e53",
+    "synthed/agents/education.py": "2e60941bd55d919c98e28969ea4a419423591ebfbce2e5c541dadeda80fdfc33",
+    "synthed/agents/factory.py": "305720a4067623284ce2efa393ed005107d2f64fda4ac0b97d012ae6e3a621a3",
     "synthed/agents/name_pools.py": "22c7783defaece3d8f7835658cae28a0677fb650222317651b91b93245788ac2",
-    "synthed/agents/persona.py": "413759cab19e85ca3b7b409e92914c268b985910e926174621012f4f08fc74d8",
+    "synthed/agents/persona.py": "6aebef0399ad178544785e00c215fdd631c041ec44f1ebc4d6b192cd2a7ba272",
+    "synthed/agents/population_moments.py": "b6278c0d22013fd36a92dad44a3b5693e7c01c2cfbec0d17aa9c8bdef3847783",
     "synthed/analysis/__init__.py": "250c9edd34a3cd9e9e2c0929a9e7aff996ca2aa0c13ce97e7d6feb5938037a22",
+    "synthed/analysis/_calibration_seeds.py": "4deb238a56506edb9819a29e17bb86adf0ea9e4618dfb0321c2051231330bd02",
+    "synthed/analysis/_seeds.py": "e84a40111c8584f27dd5ada695973b951e33fc634d469ca55f36478957f0b499",
     "synthed/analysis/_sim_runner.py": "761e00fb819b09e9330dd5961b99c0b53368291c05a0d73109be9220e62fdfaf",
-    "synthed/analysis/auto_bounds.py": "2549eb1e0bb26c4757dfefea816cad7c17d21e63f14fc1a13e72413dc46c1e90",
-    "synthed/analysis/nsga2_calibrator.py": "a6c5310ae3f24026fe778aa57b9fc33aa507ba0ed026b135d7f40dca8d55ada9",
+    "synthed/analysis/_sobol_cross.py": "83748f753d042c7ddb24e4c826a02381e83f75a7dd1247d093f86b8dfdb7a281",
+    "synthed/analysis/auto_bounds.py": "b61984e51f984b741eec01358db3c9548335a33c150443984a6d0dddbd063967",
+    "synthed/analysis/nsga2_calibrator.py": "cf0519e035309230009cea8d234de46730cc22d1bf234097f150828e18a2db0b",
     "synthed/analysis/oulad_targets.py": "e5d5ccd4faf6893c6dba94be46b9dae520bf5cf8ee6ad61810276ddcd766f6f9",
-    "synthed/analysis/oulad_validator.py": "bc12cf7f04d7dd475abf80865ec49bbe04ab4dc1edb4656f9003c44d93a49079",
-    "synthed/analysis/parameter_constraints.py": "5dcb4bd7d7f9f55ecc02814569712d273a688e7fc386f507f09d7245941b0ee9",
-    "synthed/analysis/pareto_utils.py": "8f68905aa0f5340f55cd293ab5a258ee67f5d8b51668643ad8b7d091f70c9908",
-    "synthed/analysis/sensitivity.py": "0310a7fca2ba7eda769ffee7b9341f965e1bd97086c8c2e931b15878689ca314",
-    "synthed/analysis/sobol_sensitivity.py": "4012e6bba91785fcf24995b54acd6ae19a2c815dbc072823e93c9ffe06df5648",
-    "synthed/analysis/trait_calibrator.py": "df70547ff933f6b2590815fd4a3ced8a8fcbbe91b79d59ffdfea192a030d09ed",
+    "synthed/analysis/oulad_validator.py": "e339b342720a653f4a2c42cf290a6d943fa0bec3004d0b833e33dd516b34f745",
+    "synthed/analysis/parameter_constraints.py": "bbe2a9374468c3d16e64705e4442ab48451674242a25f16b51a41fa800779605",
+    "synthed/analysis/pareto_utils.py": "2df13fd77a3dd453c4ae31a9fb4c3bf629f666a4e547593997307254070eda93",
+    "synthed/analysis/sensitivity.py": "76a1564c40280c54610bb99b8dc3552a7ed94c1de296ef37e71cfe48fb7518a8",
+    "synthed/analysis/sobol_sensitivity.py": "a756572aa262acda42a9744d451acec39b8df662f69d7c3f43efd269ed685238",
+    "synthed/analysis/trait_calibrator.py": "cc7b9fdf70d9fcaf74327089541321e5b6ea8632e48b0510df6cb4977a062311",
     "synthed/benchmarks/__init__.py": "b053ef8feab053ec9cd08378bd096beed0f50ea35bd98ce4ab07bdb95f5bea8e",
-    "synthed/benchmarks/generator.py": "bd4ab31c33b3f0e60d2a753f9dc13628b20f26ee2841ab7a8b5808935fd98a4e",
-    "synthed/benchmarks/profiles.py": "f41345e3e854cc2955147fb270348a949e925fa3b4069ab9473bc1aa87f84835",
-    "synthed/calibration.py": "49bcd930139d2893425227805b077d8173d9a73906972d312db38e593665474c",
+    "synthed/benchmarks/generator.py": "7f51bb4021dad69d752060dcd30718690454a39b06101d44b99b3a23a69fc685",
+    "synthed/benchmarks/profiles.py": "29cc75de76fc73c0cacf198dd4c794022d87550607b24974ed4ee0a93c0b6991",
+    "synthed/calibration.py": "c3fc85af017cd3cc06a45bd5739439b1ddb437cc8a0d5e576e48d68727bf1606",
     "synthed/dashboard/__init__.py": "1ddc4bfc0fe1cb58ca44573a5693fe8a628cefdd90f6041b2e9de166d7197091",
     "synthed/dashboard/__main__.py": "e7faaf5f4fef5496dc8685e63aa4aac0c8df6e8c8c4da403e33e5898a08db1ab",
-    "synthed/dashboard/app.py": "8bfa6d9ad06e678dca5eb94a19feb77485c05cac203eed204b10e3862f3a7216",
+    "synthed/dashboard/app.py": "b6a1db4bf04222683e0653bc739bb02865a3b232a0a22d997624c73216cdb4a7",
     "synthed/dashboard/charts.py": "9a373d9ddf591b53bc2a7d51c8503039bfa369c8cc91c4598df58324151e3211",
     "synthed/dashboard/components/__init__.py": "ea226d924226df5fa79bb2b578773ffaf04aa401aee6337685ed8d2b611fe903",
-    "synthed/dashboard/components/calibrate_panel.py": "bad5483923220ac466decbba0ce5ab1b1b3e4eed9859379d63a92db233baa429",
+    "synthed/dashboard/components/calibrate_panel.py": "d0921791aa9d8497283a68fbb5d64923e76684a5c62d2485de62ff36b2e1101b",
     "synthed/dashboard/components/distribution_editor.py": "bd3a3a880ab31c0d53deeadd86453e41780cd58bfe6758e9f8d9f580e2899a86",
-    "synthed/dashboard/components/param_panel.py": "50bb019c20374deec33a35373945a30aae3604aa6892b90de11373af5741bb6a",
+    "synthed/dashboard/components/param_panel.py": "32217e949f0af87f629b7b9965d94894c661b36a21b93c6ee1f4ad33fcccb8d6",
     "synthed/dashboard/components/results_panel.py": "c5df6d9c86096a3fe2ec8df18b423947129a68e45224f096d24b951476077325",
-    "synthed/dashboard/components/warnings.py": "cfd9e79231014bbe13e842e48c6fd93a126e9adcfb12922eb7d1c4ceec6f6c26",
-    "synthed/dashboard/config_bridge.py": "eb1166a383ac8aee5931baf126ed2e3fdace432b295cf02ec98c2bd7b24874ab",
+    "synthed/dashboard/components/warnings.py": "fe092afd8e239d7ff515b18e047b612f22a01d9ccb08d9c12e68a024bcb72b0a",
+    "synthed/dashboard/config_bridge.py": "23f408992bba88b0363a37592daff1f9be355b5d76869c08a6eb5cbee07311a2",
     "synthed/dashboard/theme.py": "a6f0537e2d765dd66d94f64aec5d853e91020b1fd54425a066fcc35d8435ea9b",
     "synthed/data_output/__init__.py": "36999e0de7e228397c71e90c9d4791fa79ff2bb0c87787f45f09461a7d20e404",
-    "synthed/data_output/exporter.py": "4fbb68d4840929f4513a353a98fc848137a9fa7c4f0b481ca8ef27b59b9a8561",
-    "synthed/data_output/oulad_exporter.py": "7b331e392d19d9a734a32031cd14231927220708a02bfe539dc1a561a7f7db69",
+    "synthed/data_output/exporter.py": "70ced7741c7588c9a676127fa5caa7e24e7736f87c3e58e1a38fd9e9c6309efa",
+    "synthed/data_output/oulad_exporter.py": "adcb3ddd655ccbf51e296c26fe601af5bc4cdf4b1d1f480c74b56ae46ef0997d",
     "synthed/data_output/oulad_mappings.py": "c57f5b62ebaa47f9f23e1fa0712ad5d5b53d12b00a6cdd8e712de34ad5706bc7",
     "synthed/doc_facts.py": "589e6f6044db35fb66d9b6e220939c37fca6064dc26b08461ccaeb996bbce615",
-    "synthed/pipeline.py": "81baa6598a31aa528cbd3c1113e0a90ded04a98b33bfda7aacb2cc5f978e5d09",
-    "synthed/pipeline_config.py": "f54f8b4170b4d0a051ff3bbb02247b2cd433ce6e33619149afe8e192b2d3bf7a",
+    "synthed/pipeline.py": "01d5669bb4465ee331a3a76a88509a45c9c7600203e470bade2972cdc3efe647",
+    "synthed/pipeline_config.py": "ae4715452ea706bf38659b2d3a66d9793530dd5b06c288c086a975800eb30360",
     "synthed/report/__init__.py": "5fb3d4e4e48b9a5111a64c69f071c27fe34e42552d14486302f3dbb8f2a37132",
     "synthed/report/chart_data.py": "d6d3a280f36ab8fd137e56177d23d028118318d312413c888fd12fbcc7524859",
     "synthed/report/charts.py": "a12e1b6e1858fa3b40639d68cc471938e9a861640b57830988d24a1b5d7a73a1",
     "synthed/report/errors.py": "49e5285e4b77bcee70806e98eb3ed1644c2a6a15adc0154f2cb23fc3ccf8ada6",
-    "synthed/report/generator.py": "0a61e34ae9597d3fffd3974c7055141dba2898cb8b0e12e8776d33d78533f480",
+    "synthed/report/generator.py": "d187050974d92bc0a82b44fbbc8c50da290a2714e1fcd108a1e13be546b67dff",
     "synthed/report/translations.py": "62d5b8d3283520a2bf3ad0dbae0166cad6d99e87af6c6cd030b0e97945dd74d0",
     "synthed/simulation/__init__.py": "5eef48748c1cada68d50e83a1f8c07230554a250c56805ebaa39c51453b988a5",
     "synthed/simulation/course_grading.py": "680f2e44d6628e6e2adc03374e9a82b8b0505d6f52cfe3f98846472407e41366",
-    "synthed/simulation/engine.py": "e884916ea12ffaa6c235a4ea1a92a4d4de6000900877c8948a5e3dce0dab5ec4",
+    "synthed/simulation/engine.py": "c9d653396cbc44845652a9abc761e6e83738615a7723bfa59bddde19b3efd598",
     "synthed/simulation/engine_config.py": "03cea206f625461fa4014ea6a030b90c11426b0d7dcae1f9434766e35dbb0866",
-    "synthed/simulation/environment.py": "7b32eb1ba3119ca90fb7e9bf01a76e520a176abcdf6572ec407e2414c61ffe89",
+    "synthed/simulation/environment.py": "daf8ad0e7edebb695467161f57bcbf14eabc6486f6bcbd0e87d248b8bcf084bf",
     "synthed/simulation/grading.py": "496d35603dc4959104427354925079558145c8ce5bed5e338b02d0dfba8c368c",
-    "synthed/simulation/institutional.py": "db9279c1eb491ce5b2954067445eb4c5134a4f1f87d96e545e4de8c77292c5ff",
-    "synthed/simulation/positive_events.py": "5b518fd14617faf05c21c3aa0f7054bb7006e2410c8ee92be7ebf5334b3a81ef",
-    "synthed/simulation/semester.py": "db23fae204bc56a3a4d95648d21c512db3fa3715635da4422f00cbc3e2603578",
-    "synthed/simulation/social_network.py": "3a0d4b59653542bc2bcd1754cffdf03eaa573cd0d2fe70d2b1e83371df517e46",
+    "synthed/simulation/institutional.py": "ca99078a5a39a4fa0927879f46be7b398b575ae5094026ec1480c875cbce5b4d",
+    "synthed/simulation/positive_events.py": "265c024e39383f17ae872d1572e353be8f1c639cacb614840a3dad6cc5a36730",
+    "synthed/simulation/semester.py": "bc8389a2ecacbd71c4b3e16fd980ae84a1fbef74351d17d150df1207695dead0",
+    "synthed/simulation/social_network.py": "f118dfc18a8fb39b80fd64e1598ba81d48ae9c0046115b1aacdc1ef30df05782",
     "synthed/simulation/state.py": "c0f5dfbd32ea60dd8ac905e4a7e209777035c803eed0f0c66b9ad13fea700c4f",
     "synthed/simulation/statistics.py": "7e52027ee0d004742dac0974c2bf6af2940cc67ebf0ae9f2dfeb3302d6ae1180",
     "synthed/simulation/theories/__init__.py": "975eb67c47183c6ba0bf15d231d8f5f11218b022ef2bd58bdd79c7552dd2d747",
-    "synthed/simulation/theories/academic_exhaustion.py": "d4768aff042fd829348f4a01e03af93bb4988a383d2c5c07b76509781f9b496e",
-    "synthed/simulation/theories/baulke.py": "db4e3f82e846425bf0b929c673dd2b9bdfe61ed3b8965bb057510ad151d400f7",
+    "synthed/simulation/theories/academic_exhaustion.py": "855845e5d70360201fd55c94bc0236a159471ce3b4d6d1819a0466c08dbd0e04",
+    "synthed/simulation/theories/baulke.py": "a22c25fabfbd626bb9348f4fa52560ea4b198680f51c415766ef290153b1286d",
     "synthed/simulation/theories/bean_metzner.py": "4b7f4a909cb5c5bd65fd69746b9266fe60b9e3d6cc65e333b2c13ef175ef62ab",
-    "synthed/simulation/theories/epstein_axtell.py": "5f059c0d781fd67e1549f398fa40d4d397443a2c378f545aec6c844c32b8648b",
+    "synthed/simulation/theories/epstein_axtell.py": "7a9d3e66ee0c334e69d5c3e9f618a689f69ce73cf73e2d16db603ae90930c48a",
     "synthed/simulation/theories/garrison_coi.py": "71c370d7d105a2effcc0222ea8a1e993884505156b5a0d48113b23e96206cb92",
-    "synthed/simulation/theories/kember.py": "5a8567ee796c9d54e1a66e17eb1475da21fbd1be5c90b558386799407e5d0380",
+    "synthed/simulation/theories/kember.py": "54213e59f57e47029e79c71730814e4e8cd9338286308946344eccd57494a932",
     "synthed/simulation/theories/moore_td.py": "71e37347f41d2d7247450ba7991387c389517df0f510ff4f1e5d6463faf12dd2",
-    "synthed/simulation/theories/protocol.py": "e192db5167f3589d9509e6e9d1b114301c51b4ab27a505a57df45cc8c04474f1",
-    "synthed/simulation/theories/rovai.py": "89c1c5a0b9cf634e60dc3a5e7b7eb95e3b03a6a2612883af0c4616eab2bbc475",
+    "synthed/simulation/theories/protocol.py": "c9f6dca40933413a5a2f46a78be5648ad34cab990170d9be94e750fc91953684",
+    "synthed/simulation/theories/rovai.py": "56b14874cc09bb839ac2e1f894d414761160647e3e001a92a062a232d4978e63",
     "synthed/simulation/theories/sdt_motivation.py": "99b752dd3c0eac0891a4d2a5842a805d69023d7a61306322e82cea8ae20fdf6d",
     "synthed/simulation/theories/tinto.py": "468fcb9c5b686098d2d6b9fffe70dc83055a1ab3c9e0ff5ff14d28a63fb50ee3",
     "synthed/simulation/unavoidable_withdrawal.py": "418db7a44111b6f68a1398142626c75f3f8627e38cc4692dbac2cb6e7fd6430a",
@@ -78,20 +83,23 @@
     "synthed/utils/llm.py": "f724f22fa3eb1d3673d98e9f83f8eac22517c290709d3790078862fc16532a6b",
     "synthed/utils/llm_memory.py": "01334bde164cb8676f1bc6992d5451916450bf81ea4c51b728d4ffb69df08e43",
     "synthed/utils/log_config.py": "2f555056c217e887a6e862cc65c29a7fbe67738fa9397ec58d9a5f22b05fa5d9",
+    "synthed/utils/random_streams.py": "4ec41cc2698715a84551d49c04cabb42cc0e41e4059a6f48e010dce67514467e",
     "synthed/utils/validation.py": "9df32da1c92bb87aa4b6e8063b29ef298d07b72d8bc27833aeff1433e5fea6c8",
     "synthed/validation/__init__.py": "84115374dc9587934770806aa7efcca877f7cf775c3ad12d33fb559d3f581c7e",
-    "synthed/validation/report_contract.py": "e7509fffc6185281186fb8c76f7b617473b7311c1fa955415dc6fcb31b8e409c",
-    "synthed/validation/types.py": "7c7494cc5462269acdae59332b147c4b88e8a0b349cfe70a051b3e6f226b28fe",
-    "synthed/validation/validator.py": "2793d9556f60727d6ef7614a47dcecd6f541c2572c08936a169a749bcb8d0220"
+    "synthed/validation/age.py": "44b232f988e817812f742fc899ba8cec713661c7479153250297071e2b3b7c00",
+    "synthed/validation/prior_gpa.py": "271ca20b3e05b002433cb0579d289eee3a6b28f6824c83e9fa10397cca594193",
+    "synthed/validation/report_contract.py": "fc15863aaa8f0a7c599178bffc490d5687349e88f1788e340c564949553cadff",
+    "synthed/validation/types.py": "435d6b96ff59bb507aa5508b0bab4ff69836f7043683f8a4556043c204c6bbed",
+    "synthed/validation/validator.py": "6de3c5815eff80b77c7db607d32f809615a07c6db89f272bc4786118af130bf5"
   },
-  "python": "3.14.6",
+  "python": "3.14.11",
   "dependencies": {
     "numpy": "2.5.5",
     "scipy": "1.18.1",
     "uuid-utils": "1.3.0"
   },
   "curve_evidence": "dropout-horizons.json",
-  "curve_sha256": "b8a5233b67059bf30d086f1b613b6e9a488de9c52b65d4b2460fd26f0cf86b9e",
+  "curve_sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
   "config": {
     "persona_config": {
       "age_range": [
@@ -104,13 +112,13 @@
       },
       "employment_rate": 0.69,
       "has_family_rate": 0.52,
-      "financial_stress_mean": 0.55,
+      "financial_stress_mean": 0.5979364874,
       "prior_gpa_mean": 2.3,
       "prior_gpa_std": 0.8,
       "digital_literacy_mean": 0.5,
       "digital_literacy_std": 0.22,
-      "self_regulation_mean": 0.42,
-      "self_regulation_std": 0.2,
+      "self_regulation_mean": 0.460014563,
+      "self_regulation_std": 0.1248617503,
       "motivation_levels": {
         "intrinsic": 0.25,
         "extrinsic": 0.45,
@@ -146,7 +154,8 @@
       "dropout_base_rate": 0.46,
       "unavoidable_withdrawal_rate": 0.003,
       "disability_rate": 0.1,
-      "generate_names": false
+      "generate_names": false,
+      "parameter_semantics": "population"
     },
     "environment": {
       "semester_name": "Fall 2026",
@@ -406,7 +415,9 @@
       "pass_rate": null,
       "distinction_rate": null,
       "avg_weekly_logins": null,
-      "avg_forum_posts_per_student": null
+      "avg_forum_posts_per_student": null,
+      "prior_gpa_mean": 2.3,
+      "prior_gpa_std": 0.8
     },
     "seed": 42,
     "n_semesters": 1,
@@ -457,40 +468,38 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.59765625,
-        "confidence": "high",
+        "estimated_base_rate": 0.95,
+        "confidence": "low",
         "n_semesters": 1,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.0324,
-          0.42
+          0.0216,
+          0.3616
         ],
-        "clamped": false,
-        "mapping_status": "interpolated",
-        "candidate_base_rates": [
-          0.59765625
-        ],
+        "clamped": true,
+        "mapping_status": "clamped",
+        "candidate_base_rates": [],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.36,
+        "actual_dropout_rate": 0.374,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 18,
-        "failed": 4,
+        "passed": 21,
+        "failed": 1,
         "not_assessed": 2,
-        "pass_rate": 0.8181818181818182,
+        "pass_rate": 0.9545454545454546,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -498,8 +507,8 @@
             "name": "Correlation structure",
             "total_tests": 13,
             "assessed_tests": 13,
-            "passed": 12,
-            "failed": 1,
+            "passed": 13,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -541,40 +550,38 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.59765625,
-        "confidence": "high",
+        "estimated_base_rate": 0.95,
+        "confidence": "low",
         "n_semesters": 1,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.0324,
-          0.42
+          0.0216,
+          0.3616
         ],
-        "clamped": false,
-        "mapping_status": "interpolated",
-        "candidate_base_rates": [
-          0.59765625
-        ],
+        "clamped": true,
+        "mapping_status": "clamped",
+        "candidate_base_rates": [],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.342,
+        "actual_dropout_rate": 0.364,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 19,
-        "failed": 3,
+        "passed": 21,
+        "failed": 1,
         "not_assessed": 2,
-        "pass_rate": 0.8636363636363636,
+        "pass_rate": 0.9545454545454546,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -625,40 +632,38 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.59765625,
-        "confidence": "high",
+        "estimated_base_rate": 0.95,
+        "confidence": "low",
         "n_semesters": 1,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.0324,
-          0.42
+          0.0216,
+          0.3616
         ],
-        "clamped": false,
-        "mapping_status": "interpolated",
-        "candidate_base_rates": [
-          0.59765625
-        ],
+        "clamped": true,
+        "mapping_status": "clamped",
+        "candidate_base_rates": [],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.384,
+        "actual_dropout_rate": 0.386,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 19,
-        "failed": 3,
+        "passed": 20,
+        "failed": 2,
         "not_assessed": 2,
-        "pass_rate": 0.8636363636363636,
+        "pass_rate": 0.9090909090909091,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -666,8 +671,8 @@
             "name": "Correlation structure",
             "total_tests": 13,
             "assessed_tests": 13,
-            "passed": 13,
-            "failed": 0,
+            "passed": 12,
+            "failed": 1,
             "not_assessed": 0
           },
           {
@@ -709,40 +714,38 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.59765625,
-        "confidence": "high",
+        "estimated_base_rate": 0.95,
+        "confidence": "low",
         "n_semesters": 1,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.0324,
-          0.42
+          0.0216,
+          0.3616
         ],
-        "clamped": false,
-        "mapping_status": "interpolated",
-        "candidate_base_rates": [
-          0.59765625
-        ],
+        "clamped": true,
+        "mapping_status": "clamped",
+        "candidate_base_rates": [],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.37,
+        "actual_dropout_rate": 0.388,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 19,
-        "failed": 3,
+        "passed": 21,
+        "failed": 1,
         "not_assessed": 2,
-        "pass_rate": 0.8636363636363636,
+        "pass_rate": 0.9545454545454546,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -793,40 +796,38 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.59765625,
-        "confidence": "high",
+        "estimated_base_rate": 0.95,
+        "confidence": "low",
         "n_semesters": 1,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.0324,
-          0.42
+          0.0216,
+          0.3616
         ],
-        "clamped": false,
-        "mapping_status": "interpolated",
-        "candidate_base_rates": [
-          0.59765625
-        ],
+        "clamped": true,
+        "mapping_status": "clamped",
+        "candidate_base_rates": [],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.3,
-        "target_achieved": true
+        "actual_dropout_rate": 0.292,
+        "target_achieved": false
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 19,
-        "failed": 3,
+        "passed": 20,
+        "failed": 2,
         "not_assessed": 2,
-        "pass_rate": 0.8636363636363636,
+        "pass_rate": 0.9090909090909091,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 4,
+            "failed": 1,
             "not_assessed": 0
           },
           {
@@ -877,40 +878,40 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.13303249097472927,
+        "estimated_base_rate": 0.1782674772036474,
         "confidence": "high",
         "n_semesters": 2,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.0984,
-          0.6328
+          0.0736,
+          0.6096
         ],
         "clamped": false,
         "mapping_status": "interpolated",
         "candidate_base_rates": [
-          0.13303249097472927
+          0.1782674772036474
         ],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.42,
+        "actual_dropout_rate": 0.402,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 20,
-        "failed": 2,
+        "passed": 22,
+        "failed": 0,
         "not_assessed": 2,
-        "pass_rate": 0.9090909090909091,
+        "pass_rate": 1.0,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -961,40 +962,40 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.13303249097472927,
+        "estimated_base_rate": 0.1782674772036474,
         "confidence": "high",
         "n_semesters": 2,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.0984,
-          0.6328
+          0.0736,
+          0.6096
         ],
         "clamped": false,
         "mapping_status": "interpolated",
         "candidate_base_rates": [
-          0.13303249097472927
+          0.1782674772036474
         ],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.382,
+        "actual_dropout_rate": 0.392,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 19,
-        "failed": 3,
+        "passed": 22,
+        "failed": 0,
         "not_assessed": 2,
-        "pass_rate": 0.8636363636363636,
+        "pass_rate": 1.0,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -1002,8 +1003,8 @@
             "name": "Correlation structure",
             "total_tests": 13,
             "assessed_tests": 13,
-            "passed": 12,
-            "failed": 1,
+            "passed": 13,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -1045,40 +1046,40 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.13303249097472927,
+        "estimated_base_rate": 0.1782674772036474,
         "confidence": "high",
         "n_semesters": 2,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.0984,
-          0.6328
+          0.0736,
+          0.6096
         ],
         "clamped": false,
         "mapping_status": "interpolated",
         "candidate_base_rates": [
-          0.13303249097472927
+          0.1782674772036474
         ],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.39,
+        "actual_dropout_rate": 0.408,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 20,
-        "failed": 2,
+        "passed": 21,
+        "failed": 1,
         "not_assessed": 2,
-        "pass_rate": 0.9090909090909091,
+        "pass_rate": 0.9545454545454546,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -1086,8 +1087,8 @@
             "name": "Correlation structure",
             "total_tests": 13,
             "assessed_tests": 13,
-            "passed": 13,
-            "failed": 0,
+            "passed": 12,
+            "failed": 1,
             "not_assessed": 0
           },
           {
@@ -1129,40 +1130,40 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.13303249097472927,
+        "estimated_base_rate": 0.1782674772036474,
         "confidence": "high",
         "n_semesters": 2,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.0984,
-          0.6328
+          0.0736,
+          0.6096
         ],
         "clamped": false,
         "mapping_status": "interpolated",
         "candidate_base_rates": [
-          0.13303249097472927
+          0.1782674772036474
         ],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.418,
+        "actual_dropout_rate": 0.404,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 20,
-        "failed": 2,
+        "passed": 22,
+        "failed": 0,
         "not_assessed": 2,
-        "pass_rate": 0.9090909090909091,
+        "pass_rate": 1.0,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -1213,40 +1214,40 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.13303249097472927,
+        "estimated_base_rate": 0.1782674772036474,
         "confidence": "high",
         "n_semesters": 2,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.0984,
-          0.6328
+          0.0736,
+          0.6096
         ],
         "clamped": false,
         "mapping_status": "interpolated",
         "candidate_base_rates": [
-          0.13303249097472927
+          0.1782674772036474
         ],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.322,
+        "actual_dropout_rate": 0.35,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 20,
-        "failed": 2,
+        "passed": 22,
+        "failed": 0,
         "not_assessed": 2,
-        "pass_rate": 0.9090909090909091,
+        "pass_rate": 1.0,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -1297,40 +1298,40 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.03477470930232558,
+        "estimated_base_rate": 0.04487994350282486,
         "confidence": "high",
         "n_semesters": 4,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.278,
-          0.808
+          0.2116,
+          0.7892
         ],
         "clamped": false,
         "mapping_status": "interpolated",
         "candidate_base_rates": [
-          0.03477470930232558
+          0.04487994350282486
         ],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.378,
+        "actual_dropout_rate": 0.414,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 19,
-        "failed": 3,
+        "passed": 21,
+        "failed": 1,
         "not_assessed": 2,
-        "pass_rate": 0.8636363636363636,
+        "pass_rate": 0.9545454545454546,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -1381,18 +1382,102 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.03477470930232558,
+        "estimated_base_rate": 0.04487994350282486,
         "confidence": "high",
         "n_semesters": 4,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.278,
-          0.808
+          0.2116,
+          0.7892
         ],
         "clamped": false,
         "mapping_status": "interpolated",
         "candidate_base_rates": [
-          0.03477470930232558
+          0.04487994350282486
+        ],
+        "reference_configuration_match": true,
+        "reference_population_size": 500,
+        "population_size_match": true,
+        "actual_dropout_rate": 0.398,
+        "target_achieved": true
+      },
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 22,
+        "failed": 0,
+        "not_assessed": 2,
+        "pass_rate": 1.0,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "n_semesters": 4,
+      "seed": 49,
+      "dropout_targeting": {
+        "target_range": [
+          0.3,
+          0.45
+        ],
+        "estimated_base_rate": 0.04487994350282486,
+        "confidence": "high",
+        "n_semesters": 4,
+        "source_data_points": 15,
+        "observed_dropout_range": [
+          0.2116,
+          0.7892
+        ],
+        "clamped": false,
+        "mapping_status": "interpolated",
+        "candidate_base_rates": [
+          0.04487994350282486
         ],
         "reference_configuration_match": true,
         "reference_population_size": 500,
@@ -1403,18 +1488,18 @@
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 20,
-        "failed": 2,
+        "passed": 22,
+        "failed": 0,
         "not_assessed": 2,
-        "pass_rate": 0.9090909090909091,
+        "pass_rate": 1.0,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -1459,130 +1544,46 @@
     },
     {
       "n_semesters": 4,
-      "seed": 49,
-      "dropout_targeting": {
-        "target_range": [
-          0.3,
-          0.45
-        ],
-        "estimated_base_rate": 0.03477470930232558,
-        "confidence": "high",
-        "n_semesters": 4,
-        "source_data_points": 15,
-        "observed_dropout_range": [
-          0.278,
-          0.808
-        ],
-        "clamped": false,
-        "mapping_status": "interpolated",
-        "candidate_base_rates": [
-          0.03477470930232558
-        ],
-        "reference_configuration_match": true,
-        "reference_population_size": 500,
-        "population_size_match": true,
-        "actual_dropout_rate": 0.402,
-        "target_achieved": true
-      },
-      "validation_summary": {
-        "total_tests": 24,
-        "assessed_tests": 22,
-        "passed": 19,
-        "failed": 3,
-        "not_assessed": 2,
-        "pass_rate": 0.8636363636363636,
-        "by_level": [
-          {
-            "level": 1,
-            "name": "Marginal distributions",
-            "total_tests": 5,
-            "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
-            "not_assessed": 0
-          },
-          {
-            "level": 2,
-            "name": "Correlation structure",
-            "total_tests": 13,
-            "assessed_tests": 13,
-            "passed": 12,
-            "failed": 1,
-            "not_assessed": 0
-          },
-          {
-            "level": 3,
-            "name": "Temporal coherence",
-            "total_tests": 3,
-            "assessed_tests": 3,
-            "passed": 3,
-            "failed": 0,
-            "not_assessed": 0
-          },
-          {
-            "level": 4,
-            "name": "Privacy",
-            "total_tests": 1,
-            "assessed_tests": 1,
-            "passed": 1,
-            "failed": 0,
-            "not_assessed": 0
-          },
-          {
-            "level": 5,
-            "name": "Backstory",
-            "total_tests": 2,
-            "assessed_tests": 0,
-            "passed": 0,
-            "failed": 0,
-            "not_assessed": 2
-          }
-        ],
-        "assessment_complete": false
-      }
-    },
-    {
-      "n_semesters": 4,
       "seed": 50,
       "dropout_targeting": {
         "target_range": [
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.03477470930232558,
+        "estimated_base_rate": 0.04487994350282486,
         "confidence": "high",
         "n_semesters": 4,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.278,
-          0.808
+          0.2116,
+          0.7892
         ],
         "clamped": false,
         "mapping_status": "interpolated",
         "candidate_base_rates": [
-          0.03477470930232558
+          0.04487994350282486
         ],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.402,
+        "actual_dropout_rate": 0.42,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 20,
-        "failed": 2,
+        "passed": 22,
+        "failed": 0,
         "not_assessed": 2,
-        "pass_rate": 0.9090909090909091,
+        "pass_rate": 1.0,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -1633,40 +1634,40 @@
           0.3,
           0.45
         ],
-        "estimated_base_rate": 0.03477470930232558,
+        "estimated_base_rate": 0.04487994350282486,
         "confidence": "high",
         "n_semesters": 4,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.278,
-          0.808
+          0.2116,
+          0.7892
         ],
         "clamped": false,
         "mapping_status": "interpolated",
         "candidate_base_rates": [
-          0.03477470930232558
+          0.04487994350282486
         ],
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.328,
+        "actual_dropout_rate": 0.354,
         "target_achieved": true
       },
       "validation_summary": {
         "total_tests": 24,
         "assessed_tests": 22,
-        "passed": 19,
-        "failed": 3,
+        "passed": 22,
+        "failed": 0,
         "not_assessed": 2,
-        "pass_rate": 0.8636363636363636,
+        "pass_rate": 1.0,
         "by_level": [
           {
             "level": 1,
             "name": "Marginal distributions",
             "total_tests": 5,
             "assessed_tests": 5,
-            "passed": 3,
-            "failed": 2,
+            "passed": 5,
+            "failed": 0,
             "not_assessed": 0
           },
           {
@@ -1674,8 +1675,8 @@
             "name": "Correlation structure",
             "total_tests": 13,
             "assessed_tests": 13,
-            "passed": 12,
-            "failed": 1,
+            "passed": 13,
+            "failed": 0,
             "not_assessed": 0
           },
           {

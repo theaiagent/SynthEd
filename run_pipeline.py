@@ -141,6 +141,15 @@ def main():
         sim_config = config_data.get("simulation", {})
         if not isinstance(sim_config, dict):
             parser.error(f"--config: 'simulation' must be an object, got {type(sim_config).__name__}")
+        if "n_semesters" in config_data:
+            sys.stderr.write(
+                f"WARNING: {args.config}: Ignoring top-level n_semesters. Use simulation.n_semesters.\n"
+            )
+        if "carry_over_config" in sim_config:
+            sys.stderr.write(
+                f"WARNING: {args.config}: Ignoring simulation.carry_over_config. "
+                "Use top-level carry_over_config.\n"
+            )
         settings = config_data.get("carry_over_config")
         if settings is not None:
             if not isinstance(settings, dict):

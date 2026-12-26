@@ -26,7 +26,9 @@ SynthEd 2 requires Python 3.14. The 1.x releases remain on PyPI for older interp
 
 Record both the SynthEd and the Python version with published results.
 
-The repository scripts and development setup are shown in [Quick Start](#quick-start). The `main` branch can contain changes beyond the latest published package; see [Unreleased](CHANGELOG.md#unreleased) before reproducing results across versions. Since 2.0.0, changes on `main` to the peer network, weekly engagement and the semester break alter simulation results, so the same seed gives other values than 2.0.0. The [dropout targeting curves](docs/DROPOUT_TARGETING.md) predate part of these changes and await [remeasurement](https://github.com/theaiagent/SynthEd/issues/142).
+See [Quick Start](#quick-start) for the repository scripts and development setup. The `main` branch can contain changes beyond the latest published package. Since 2.0.0, updates to peer influence, weekly engagement, semester breaks and dropout decisions can change results for the same seed. See [Unreleased](CHANGELOG.md#unreleased) for details.
+
+The final dropout decision now counts environmental shocks during their active weeks. In default runs, fewer students left in the first semester and more left later. The updated [dropout targeting curves](docs/DROPOUT_TARGETING.md) can select a different base rate for the same target.
 
 **Replaying earlier work.** The same seed now gives different results from the previous revision. Student generation, weekly simulation, network formation and OULAD export use separate random streams. A separate model change makes all students read the same pre-update peer values. Pin the revision and dependencies when reproducing earlier results. See the [three-stage comparison](docs/RANDOM_STREAMS.md) and [rules for student IDs](docs/GUIDE.md#student-ids-differ-between-runs).
 

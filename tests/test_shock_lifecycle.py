@@ -1,5 +1,5 @@
 """Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits."""
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import pytest
 from synthed.agents.persona import StudentPersona
 from synthed.simulation.engine import SimulationEngine
@@ -77,6 +77,58 @@ def _shock_weeks(state):
 
 
 # ── matrix rows ─────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("duration", [1, 2, 3])
+def test_phase_four_draws_only_from_shock_arrival_through_last_active_week(duration):
+    engine = _engine()
+    # Neither recovery nor any other trigger applies in weeks 1 through 5.
+    state = SimulationState(student_id="s", dropout_phase=4, current_engagement=0.25,
+                            perceived_cost_benefit=0.30)
+    rng = Mock()
+    rng.random.return_value = 0.0
+    with patch.object(engine.bean_metzner, "stochastic_pressure_event",
+                      side_effect=[(0, 0.0), (duration, 0.3), (0, 0.0)]):
+        for week in range(1, duration + 3):
+            state.dropout_phase = 4
+            _, ctx = _contribute(engine, state, week)
+            rng.reset_mock()
+            engine.baulke.advance_phase(ctx.student, state, week, engine.env, lambda *_: 0.0, rng)
+            active = 2 <= week <= duration + 1
+            assert state.dropout_phase == (5 if active else 4)
+            assert rng.random.call_count == int(active)
+            if week == duration + 1:
+                assert state.env_shock_remaining == 0
+
+
+def test_phase_four_counts_an_active_shock_as_exactly_one_trigger():
+    engine = _engine()
+    student = _pressure_free_student()
+    state = SimulationState(student_id="s", dropout_phase=4, current_engagement=0.25,
+                            perceived_cost_benefit=0.30, env_shock_active_week=1,
+                            env_shock_magnitude=0.8)
+    rng = Mock()
+    # A draw halfway between the one- and two-trigger probabilities detects double counting.
+    single_trigger = student.base_dropout_risk * engine.baulke._DECISION_RISK_MULTIPLIER
+    rng.random.return_value = 1.5 * single_trigger
+
+    engine.baulke.advance_phase(student, state, 1, engine.env, lambda *_: 0.0, rng)
+
+    assert state.dropout_phase == 4
+    rng.random.assert_called_once_with()
+
+
+def test_high_financial_stress_and_a_past_shock_do_not_trigger_a_decision():
+    engine = _engine()
+    student = StudentPersona(id="s", financial_stress=0.9)
+    state = SimulationState(student_id="s", dropout_phase=4, current_engagement=0.25,
+                            perceived_cost_benefit=0.30, env_shock_active_week=1,
+                            env_shock_magnitude=0.8)
+    rng = Mock()
+    rng.random.return_value = 0.0
+    engine.baulke.advance_phase(student, state, 2, engine.env, lambda *_: 0.0, rng)
+    assert state.dropout_phase == 4
+    rng.random.assert_not_called()
 
 
 def test_repeated_week_without_a_shock_draws_no_second_hazard():

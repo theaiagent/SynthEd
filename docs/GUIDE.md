@@ -58,7 +58,7 @@ python run_pipeline.py
 # Custom population
 python run_pipeline.py --n 500
 
-# Target specific dropout range
+# Request a one-semester target above the measured range and inspect the warning
 python run_pipeline.py --n 300 --target-dropout 0.40 0.55
 
 # OULAD-compatible 7-table export
@@ -138,13 +138,14 @@ print(f"Validation: {summary['passed']}/{summary['assessed_tests']} assessed che
 ```
 
 ```python
-# Target a specific dropout range
+# Check what happens when the midpoint exceeds the measured one-semester curve
 pipeline = SynthEdPipeline(config=PipelineConfig(
     output_dir="./targeted",
     seed=42,
-    target_dropout_range=(0.40, 0.55),  # estimate from measured targeting curves
+    target_dropout_range=(0.40, 0.55),
 ))
 report = pipeline.run(n_students=300)
+print(report["dropout_targeting"]["clamped"])
 ```
 
 ### PipelineConfig (Recommended)
@@ -379,7 +380,7 @@ After each semester the engine grades every course a student enrolled in, on tha
 
 `simulation_summary["course_outcomes"]` reports the rates in `total` and `by_semester`. Their unit is the enrollment (student x course x semester), so a student counts once per course and semester, and the enrollments of one student are not independent observations. `enrollments` counts those with an outcome and is the denominator of the rates; `enrollments_without_outcome` counts the rest.
 
-**Reading the default results:** most course failures are finals that were not sat, not low grades. With 200 students, one semester and default settings, the enrollments of students who did not withdraw ended as follows:
+**Historical grading example.** In an earlier one-semester run with 200 students per seed, missed finals accounted for most failures. This example predates the active-shock rule. The table covers enrollments of students who completed the term.
 
 | Seed | Enrollments | Final sat | Distinction or Pass | Fail | of which `final_not_sat` |
 |---:|---:|---:|---:|---:|---:|
@@ -403,7 +404,7 @@ A student has no pass or fail label. `outcomes.csv` reports four columns instead
 
 **Read `mean_course_grade` together with `courses_graded` and `courses_taken`.** A course whose final was not sat has no grade in the modes that need a final. It is left out of the mean and is not a zero, so the mean describes the courses that could be graded, not the whole load, and a student with one good course and three missed finals has a high mean. Comparing the means of students or groups therefore compares selected courses. Equal weighting is a design decision; the model has no course credits. To apply a pass rule of your own, for example a share of courses passed, compute it from these columns or from `course_outcomes.csv`.
 
-`simulation_summary["student_courses"]` averages the columns over all students of the run, withdrawn students included, with the same weight for each student: `students`, `mean_courses_taken`, `mean_courses_passed`, `mean_courses_graded`, `students_without_grade` and `mean_course_grade`, which covers only the students who have a grade. With 200 students, one semester and default settings:
+`simulation_summary["student_courses"]` averages the columns over all students of the run, withdrawn students included, with the same weight for each student: `students`, `mean_courses_taken`, `mean_courses_passed`, `mean_courses_graded`, `students_without_grade` and `mean_course_grade`, which covers only the students who have a grade. The historical grading example above gives the following student averages.
 
 | Seed | Mean courses taken | Mean courses passed | Mean courses graded | Students without a grade | Mean course grade of the others |
 |---:|---:|---:|---:|---:|---:|
@@ -459,7 +460,7 @@ Relative mode turns raw grades into t-scores (mean 50 and SD 10, clipped to 0-10
 
 Midterm and final requirements apply in the same way as in absolute mode, on floor-adjusted component scores, not on t-scores.
 
-Enrollments with `Pass` or `Distinction` among those of students who did not withdraw, with 200 students, one semester and default settings:
+The historical 200-student example compares the share of completed enrollments with `Pass` or `Distinction` under three grading rules.
 
 | Seed | Absolute | Relative, `((0, 64, 73),)` | Relative, default table |
 |---:|---:|---:|---:|
@@ -477,6 +478,7 @@ The table was taken over as published and was not tuned to these results.
 Specify a desired **cumulative dropout range at the end of the run**:
 
 ```python
+from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
 
 pipeline = SynthEdPipeline(config=PipelineConfig(
@@ -484,7 +486,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
     n_semesters=2,
     seed=42,
 ))
-report = pipeline.run(n_students=300)
+report = pipeline.run(n_students=500)
 print(report["dropout_targeting"]["target_achieved"])
 ```
 
@@ -495,23 +497,32 @@ settings makes the default curve a transfer estimate, flagged in the report.
 `population_size_match` separately checks the measured N=500 cohort size; other
 sizes are flagged with low coverage confidence because peer interactions can change.
 Seed variation also affects observed results; targeting is not a guarantee.
-Targets that map to a base rate between 0.010 and 0.025 tend to come out below the
-midpoint, because the individual risk floor makes `dropout_base_rate` inactive below
-about 0.014. The report flags a unique interpolation between 0.010 and 0.025 with
+At the lower end of the grid, the individual risk floor can leave dropout
+unchanged over part of the interval between 0.010 and 0.025. The report flags
+a unique interpolation in this interval with
 `mapping_status=risk_floor_interpolation` and `confidence=low`. See
 [what the calibration estimates](DROPOUT_TARGETING.md#what-the-calibration-estimates).
 
-| Duration | Archived cumulative dropout, no targeting | Archived mean dropout with a 30–45% target |
-|----------|------------------------------------------|----------------------------------|
-| 1 semester (14 weeks) | 33.76% | 35.12% |
-| 2 semesters (28 weeks) | 57.16% | 38.64% |
-| 4 semesters (56 weeks) | 77.36% | 37.96% |
+The final decision now counts a temporary environmental shock on each active
+week, including its first and last. High financial stress alone no longer adds
+a trigger every week. The updated curves can therefore map the same target
+to a different `dropout_base_rate`. At one semester, the 30–45% target used to
+map to 0.597656. Its midpoint of 37.5% exceeds the new highest measured mean
+of 36.16%, so the mapper selects 0.95 and reports `clamped=true`. An individual
+run may still fall inside the requested range.
 
-Both columns use N=500. Archived default means use seeds 42–46; targeting checks use
-held-out seeds 47–51. These are simulation measurements, not real-world retention
-benchmarks. All 15 targeting runs met the range in this check; this does not
-guarantee attainment with other seeds or settings. See
-[measurement evidence and limitations](DROPOUT_TARGETING.md). These are archived results of the source identified by the hashes in the files, not a fresh measurement of current `main`.
+| Duration | Mean cumulative dropout at base rate 0.46 | Mean dropout with a 30–45% target |
+|----------|------------------------------------------|----------------------------------|
+| 1 semester (14 weeks) | 28.20% | 36.08% |
+| 2 semesters (28 weeks) | 54.12% | 39.12% |
+| 4 semesters (56 weeks) | 75.40% | 39.48% |
+
+Both columns use 500 students per seed. The first uses the curve seeds 42–46.
+The second uses independent seeds 47–51. Fourteen of the 15 runs met the
+requested range. The one-term run at seed 51 fell below it both before
+the change (29.4%) and after it (29.2%). Read the [individual runs and
+limitations](DROPOUT_TARGETING.md) before interpreting the means. These checks
+measure simulator behavior and cannot establish real-world retention rates.
 
 `dropout_targeting` reports the measured mean range (`observed_dropout_range`),
 `mapping_status`, `clamped`, `reference_configuration_match`, actual dropout and
@@ -642,6 +653,8 @@ md = gen.generate_report(output_dir="./benchmarks")  # writes benchmark_report.m
 | `default` | Large-scale, diverse student population | 20-45% |
 
 The default profile uses seed 3. `python run_pipeline.py --benchmark --seed 0` or `BenchmarkGenerator(seed=0)` overrides the seed for that invocation. The report and `benchmark_results.json` record the effective value. If you reserved several cohorts with `--benchmark-seeds` in calibration, run the benchmark separately with each seed and a different output directory.
+
+With 1,000 students and seed 3, the default benchmark's dropout rate fell from 34.9% to 30.1% when the final decision began using active shocks. Both results fall within the unchanged 20–45% range. This comparison alone cannot establish whether the new behavior is more realistic.
 
 Both entry points apply the profile's persona, environment, reference, institutional and grading settings. `SynthEdPipeline.from_profile()` enables dropout targeting to the profile's expected range. `BenchmarkGenerator` (including CLI `--benchmark`) uses the profile's seed by default and its population size without targeting. The expected range is only a check on the observed result. Benchmark runs predating this correction omitted institutional/grading settings and used pipeline defaults, so their results must not be presented as measurements of the corrected profile. Profile coefficients and expected ranges are unchanged. Applying the full configuration can change dropout, GPA, engagement and validation results.
 
@@ -862,6 +875,10 @@ recovery capacity thresholds in `academic_exhaustion.py`,
 the opportunity cost multipliers in `kember.py`, the peer pull and contagion
 factors in `social_network.py` and the caps on boosts in `positive_events.py`.
 The default Sobol screen also leaves these values fixed.
+
+The former `baulke._TRIGGER_FINANCIAL_THRESHOLD` has no role in the active-shock
+rule. Remove it from saved parameter lists. `auto_bounds()` no longer offers it,
+and a custom Sobol screen rejects it. The default Sobol parameter list is unchanged.
 
 Some engine constants must stay in order: `_ENGAGEMENT_CLIP_LO` < `_ENGAGEMENT_CLIP_HI`, `_LOW_QUALITY_THRESHOLD` < `_HIGH_QUALITY_THRESHOLD` and `_INST_QUALITY_SCALE_LOW` < `_INST_QUALITY_SCALE_HIGH`. Samples are drawn independently, so `auto_bounds()` cuts a range at the midpoint of the two defaults whenever the range crosses that midpoint, even if the two ranges do not overlap, and logs a warning with the old and new range. If one member is excluded, the other is limited by its default. The narrowing is one-sided, so the default is no longer the centre of an affected range. Sensitivity indices then describe the narrowed ranges, not the full margin.
 
@@ -1109,6 +1126,8 @@ For a four-semester run, use this profile with `python run_pipeline.py --config 
 
 `simulation.n_semesters` must be a positive integer. The optional top-level `carry_over_config` object accepts the fields of `SemesterCarryOverConfig`. Missing fields keep their defaults. Omitting the object or setting it to `null` keeps all defaults. The settings apply only between semesters. Earlier CLI versions ignored both settings. OULAD export supports one semester only.
 
+If you put `n_semesters` at the top level or `carry_over_config` inside `simulation`, the CLI warns on stderr and ignores the misplaced value. Move `n_semesters` into `simulation` and `carry_over_config` to the top level, as shown above. If both locations contain a value, the CLI uses the one in the correct location.
+
 The CLI warns if `simulation.semester_weeks` is present and ignores it. Use `ODLEnvironment.total_weeks` in the Python API to set term length. The CLI profile, a full `PipelineConfig.to_dict()` export and the dashboard JSON format are separate formats.
 
 ### Override Engine Constants
@@ -1319,7 +1338,7 @@ config = PersonaConfig(
 
 **Migrating GPA references.** Older configurations may set `gpa_mean` or `gpa_std` to customize `gpa_distribution`. Only `prior_gpa_mean` and `prior_gpa_std` now set the reference for that row. If either legacy value differs from its default and both prior fields are absent, loading the configuration warns and uses 2.3 and 0.8 for prior GPA. The legacy fields keep their supplied values. If the old values describe pre-enrolment grades, set the corresponding prior fields explicitly in the CLI's `reference_statistics` block or the Python API's `reference_stats`. An omitted prior field keeps its own default. Check the final GPA calibration target separately.
 
-**Reading a report.** In default 14-week runs with one semester, 22 checks were assessed and two backstory checks were unassessed. The counts below compare [the previous checks](https://github.com/theaiagent/SynthEd/commit/32571431ce2d7bbaf7e5861cf146b04fd13656ca) with the new ones on the same simulated students. Age and prior GPA account for both additional passes in each run.
+**Historical validation comparison.** Before the active-shock change, a one-semester comparison of 14-week runs assessed 22 checks and left two backstory checks unassessed. The table compares [the previous checks](https://github.com/theaiagent/SynthEd/commit/32571431ce2d7bbaf7e5861cf146b04fd13656ca) with the revised checks on the same simulated students. Age and prior GPA account for both additional passes in each run.
 
 | Students | Seed 42 | Seed 7 | Seed 123 | Mean passed |
 |---|---|---|---|---|
@@ -1327,7 +1346,7 @@ config = PersonaConfig(
 | 500 | 19 → 21 | 18 → 20 | 19 → 21 | 18.67 → 20.67 |
 | 1,000 | 18 → 20 | 18 → 20 | 19 → 21 | 18.33 → 20.33 |
 
-**Early attrition.** `dropout_early_attrition` still failed in all nine default runs above. Only 10.61% to 16.25% of departures occurred by the end of week 7, below the required 30%. This reflects when students left. Changing the age or prior GPA reference cannot change the timing. A longer run can pass because the midpoint moves with the planned duration.
+**Early attrition.** Repeating the nine default runs with the active-shock rule, `dropout_early_attrition` still failed in every run. Only 8.62% to 16.00% of departures occurred by the end of week 7, below the required 30%. This reflects when students left. Changing the age or prior GPA reference cannot change the timing. A longer run can pass because the midpoint moves with the planned duration.
 
 The twelve level 2 relationship checks require the expected sign and a one-sided p-value below `significance_level` (default 0.05). In nine standard correlation rows the expected direction is a modeling assumption. JSON gives `expected_direction` and a null numeric `reference`. Keep that null distinct from zero. The report and dashboard display the direction. See [Validation Suite](THEORY.md#-validation-suite) for assumptions, measurement units and limitations.
 
@@ -1340,10 +1359,9 @@ The twelve level 2 relationship checks require the expected sign and a one-sided
 **Symptom:** Dropout rate diverges from target.
 
 **Action:**
-1. Use `target_dropout_range`: `python run_pipeline.py --target-dropout 0.40 0.60`
-2. Too low? Increase `dropout_base_rate`
-3. Too high? Decrease `dropout_base_rate` or increase `self_regulation_mean` (check the SD is still feasible)
-4. N < 100 → high variance between runs
+1. Check the horizon and the target midpoint. For example, `python run_pipeline.py --target-dropout 0.40 0.60` requests a one-semester midpoint of 50%, above the measured range.
+2. Inspect `estimated_base_rate`, `observed_dropout_range`, `clamped` and `actual_dropout_rate` in the report. With targeting enabled, the estimate replaces the base rate supplied in the profile.
+3. Check whether your settings and cohort size match the [targeting measurements](#-dropout-targeting). Compare several independent seeds to assess variability.
 
 > **Why:** `dropout_base_rate` is a scaling factor, not the literal rate. The built-in grid now covers base rates 0.01–0.95 for each of 1–4 semesters. Check `observed_dropout_range`, `clamped` and `actual_dropout_rate` in the report. These bounds describe observed means on the measured default-model grid, not universal achievable limits. Raising the base rate above about 0.8 adds little, because the individual risk is capped at 0.90; see [what the calibration estimates](DROPOUT_TARGETING.md#what-the-calibration-estimates) and [calibration measurements](DROPOUT_TARGETING.md).
 
@@ -1467,8 +1485,11 @@ Generated cohorts have unique labels. If any `display_id` is blank, missing or r
 `CALIBRATION_DATA` in `calibration.py` is derived from
 [`measurements/dropout-horizons.json`](measurements/dropout-horizons.json), which
 records raw counts, resolved configuration, dependencies and model source hashes.
-Re-measure after changing model or RNG-consuming code; use
-`python scripts/measure_dropout_horizons.py --output output/dropout-horizons.json`.
+After changes to model behavior or random draws, regenerate the measurements with
+`python -m scripts.measure_dropout_horizons --output output/dropout-horizons.json`.
+Update all 60 lookup means from those counts before repeating the
+[independent-seed checks](DROPOUT_TARGETING.md). The independent runs use the
+table in `calibration.py`, even when a different curve file is supplied as evidence.
 
 ---
 

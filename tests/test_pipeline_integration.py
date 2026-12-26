@@ -131,7 +131,9 @@ def test_course_rate_check_covers_every_semester(tmp_path, seed):
 
 
 @pytest.mark.parametrize("seed", [42, 7, 123])
-def test_run_that_ends_before_the_finals_does_not_assess_course_rates(tmp_path, seed):
+def test_run_that_ends_before_the_finals_does_not_assess_course_rates(
+    tmp_path, seed, first_week_withdrawal,
+):
     """The few withdrawals must not stand in for the courses that were not finished."""
     report = SynthEdPipeline(config=PipelineConfig(
         seed=seed, output_dir=str(tmp_path), environment=ODLEnvironment(total_weeks=7),

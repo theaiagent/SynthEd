@@ -117,6 +117,7 @@ class TestOfferedConstantsAreRead:
         "gonzalez._DROPOUT_THRESHOLD",
         "baulke._NONFIT_GPA_THRESHOLD",
         "baulke._TRIGGER_GPA_THRESHOLD",
+        "baulke._TRIGGER_FINANCIAL_THRESHOLD",
     ])
     def test_constants_without_effect_are_not_offered(self, name):
         offered = {p.name for p in SOBOL_PARAMETER_SPACE} | {p.name for p in auto_bounds()}
@@ -130,6 +131,7 @@ class TestOfferedConstantsAreRead:
     @pytest.mark.parametrize("name", [
         "kember._TIME_DISCOUNT_FACTOR",
         "gonzalez._DROPOUT_THRESHOLD",
+        "baulke._TRIGGER_FINANCIAL_THRESHOLD",
         "grading.noise_std",
     ])
     def test_a_removed_name_is_rejected_as_a_custom_parameter(self, name):

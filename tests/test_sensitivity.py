@@ -217,17 +217,24 @@ def test_slope_needs_finite_increasing_bounds(bounds):
 
 
 @pytest.mark.slow
-def test_strongest_parameters_agree_at_each_seed():
+def test_stress_and_self_regulation_share_the_top_two_ranks():
     names = ("financial_stress_mean", "self_regulation_mean", "has_family_rate")
     analyzer = SensitivityAnalyzer(seeds=(42, 7, 123))
     rows = analyzer.run_oat_sweep(n_steps=2, params={k: SWEEPABLE_PARAMS[k] for k in names}).rankings
-    # Expressing both slopes per unit of recorded mean makes their
-    # magnitude intervals overlap even though point order is consistent.
-    assert tuple(r.parameter for r in rows) == names
+    # The magnitude intervals overlap, so neither leading parameter has a unique rank.
+    assert {r.parameter for r in rows[:2]} == {"financial_stress_mean", "self_regulation_mean"}
+    assert rows[-1].parameter == "has_family_rate"
     assert [(r.rank_min, r.rank_max) for r in rows] == [(1, 2), (1, 2), (None, None)]
     assert rows[-1].status == "indistinguishable_from_noise"
-    for i in range(3):
-        assert abs(rows[0].slopes[i]) > abs(rows[1].slopes[i]) > abs(rows[2].slopes[i])
+    slopes = {row.parameter: row.slopes for row in rows}
+    for i, seed in enumerate(analyzer.seeds):
+        stress = slopes["financial_stress_mean"][i]
+        regulation = slopes["self_regulation_mean"][i]
+        family = slopes["has_family_rate"][i]
+        assert stress > 0, seed
+        assert regulation < 0, seed
+        assert abs(stress) > abs(family), seed
+        assert abs(regulation) > abs(family), seed
 
 
 class TestSensitivityAnalyzer:
