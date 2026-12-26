@@ -5,7 +5,9 @@ from __future__ import annotations
 from shiny import ui
 
 from ...agents.persona import PersonaConfig
+from ...simulation.enrollment import EnrollmentConfig
 from ..config_bridge import (
+    MAX_SEMESTERS,
     get_description,
 )
 
@@ -93,8 +95,26 @@ def pipeline_controls() -> ui.Tag:
             ui.column(4, ui.input_numeric("seed", ui.span("Seed ", _tooltip_icon("seed")),
                                           value=42, min=0)),
             ui.column(4, ui.input_numeric("n_semesters", ui.span("Semesters ", _tooltip_icon("n_semesters")),
-                                          value=1, min=1, max=8)),
+                                          value=1, min=1, max=MAX_SEMESTERS)),
         ),
+        ui.row(
+            ui.column(12, ui.input_checkbox(
+                "model_enrollment", ui.span("Model enrollment ", _tooltip_icon("model_enrollment")),
+                value=False,
+            )),
+        ),
+        ui.row(
+            ui.column(6, ui.input_numeric(
+                "return_threshold", ui.span("Return threshold ", _tooltip_icon("return_threshold")),
+                value=EnrollmentConfig.return_threshold, min=0, max=1,
+                step="any",  # type: ignore[arg-type]
+            )),
+            ui.column(6, ui.input_numeric(
+                "removal_after", ui.span("Misses to removal ", _tooltip_icon("removal_after")),
+                value=EnrollmentConfig.removal_after, min=1, step=1,
+            )),
+        ),
+        ui.div("These assumptions apply only when enrollment modeling is on.", class_="param-hint"),
         ui.row(
             ui.column(6, ui.input_checkbox("export_oulad", "Export OULAD Format", value=False)),
             ui.column(6, ui.input_text("output_dir", "Output Directory", value="./output")),

@@ -31,7 +31,7 @@ import numpy as np
 from ..agents.persona import StudentPersona
 from .course_grading import assign_course_outcomes
 from .engine_config import EngineConfig
-from .enrollment import EnrollmentRoster, EnrollmentState
+from .enrollment import EnrollmentRecord, EnrollmentRoster, EnrollmentState
 from .environment import ODLEnvironment, reject_repeated_ids
 from .grading import GradingConfig
 from .institutional import InstitutionalConfig, scale_by
@@ -736,8 +736,10 @@ class SimulationEngine:
         engagement = max(engagement, self.rovai.engagement_floor(student))
         return float(np.clip(engagement, self.cfg._ENGAGEMENT_CLIP_LO, self.cfg._ENGAGEMENT_CLIP_HI))
 
-    def summary_statistics(self, states: dict[str, SimulationState]) -> dict[str, Any]:
-        """Compute aggregate statistics from simulation states."""
-        if self.model_enrollment:
-            raise ValueError("Summary statistics do not yet support model_enrollment")
-        return _summary_statistics(states)
+    def summary_statistics(
+        self, states: dict[str, SimulationState], *, enrollment: dict[str, EnrollmentRecord] | None = None,
+    ) -> dict[str, Any]:
+        """Use the final cohort snapshot alongside last attended academic states."""
+        if self.model_enrollment and enrollment is None:
+            raise ValueError("Summary statistics require an enrollment snapshot with model_enrollment")
+        return _summary_statistics(states, enrollment=enrollment)

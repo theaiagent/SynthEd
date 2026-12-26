@@ -25,6 +25,16 @@ from ..utils.histogram import histogram_midpoints
 NO_DATA = "no_data"            # the run has no such observation
 NOT_RECORDED = "not_recorded"  # the report does not hold what the chart needs
 
+ENROLLMENT_COLUMNS = (
+    "Semester", "Enrolled", "Not registered", "Withdrawn", "Removed",
+    "Returned", "Current dropout", "Ever left",
+)
+ENROLLMENT_NOTE = (
+    "Current dropout counts everyone outside enrollment at semester close. "
+    "Both percentages use the starting cohort. Returns are events and can overlap a withdrawal. "
+    "Dropout timing covers only current non-enrollees with an observed withdrawal week."
+)
+
 # Lowest standard deviations a normal approximation is drawn with: a drawing
 # floor for reports that record a near-zero spread, not model parameters.
 _MIN_APPROX_ENGAGEMENT_STD = 0.01
@@ -102,12 +112,34 @@ def run_weeks(report: Mapping[str, Any]) -> int | None:
     return weeks * (semester_count(report) or 1)
 
 
+def enrollment_terms(report: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Get the recorded semester-end statuses. Legacy summaries count exits instead."""
+    if not (report.get("config") or {}).get("model_enrollment"):
+        return []
+    rows = report.get("semester_summary")
+    if not rows or len(rows) != semester_count(report):
+        raise ValueError("model_enrollment requires a semester_summary row for each semester")
+    return rows
+
+
+def enrollment_cells(row: Mapping[str, Any]) -> tuple[str, ...]:
+    """Format the same counts and cohort percentages for HTML and the dashboard."""
+    return (
+        *(str(row[key]) for key in ("semester", "enrolled", "not_registered", "withdrawn", "removed", "returned")),
+        f"{row['dropouts']} ({row['dropout_rate']:.1%})",
+        f"{row['ever_left']} ({row['ever_left_rate']:.1%})",
+    )
+
+
 def weekly_dropouts(report: Mapping[str, Any]) -> ChartValues:
     """Dropouts of every week of the run, week 1 first.
 
     The counts cover the whole run, so the list is as long as the run even
     when the last dropout is earlier, and no dropout lies outside it.
     """
+    if enrollment_terms(report):
+        # Missed registrations have no week and a return can lower the rate.
+        return ChartValues(reason=NOT_RECORDED)
     sim = report.get("simulation_summary") or {}
     horizon = run_weeks(report)
     recorded = sim.get("dropouts_by_week")
