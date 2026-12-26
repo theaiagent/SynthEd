@@ -38,7 +38,7 @@ flowchart TD
         UW["Phase 1: Unavoidable Withdrawal Check\nBefore this week's individual activity"]
         P1["Individual Behavior\nLMS logins, forum activity, assignments\nLive sessions and exams\nUpdate transcript GPA and raw mastery on graded items"]
         TH["Individual Theory Updates\nTinto -> Garrison -> SDT\nExhaustion -> engagement composition"]
-        P2["Phase 2: Social Network\nLink decay and formation\nPeer influence -> Baulke phase update\nRecord engagement and mark phase-5 dropout"]
+        P2["Phase 2: Social Network\nLink decay and formation\nPeer influence, engagement floor and range -> Baulke phase update\nRecord engagement and mark phase-5 dropout"]
         UW -->|"If retained"| P1 --> TH --> P2
     end
 

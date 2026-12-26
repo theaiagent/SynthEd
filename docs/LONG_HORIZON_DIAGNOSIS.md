@@ -8,6 +8,13 @@ The measurements behind the shipped lookup are in
 [Dropout Targeting](DROPOUT_TARGETING.md). The later workload and Kember
 comparisons are retained separately below.
 
+All measurements in this document also predate the later changes to the initial
+motivation state ([#207](https://github.com/theaiagent/SynthEd/issues/207)), the engagement
+limits after peer influence ([#227](https://github.com/theaiagent/SynthEd/issues/227)), mutual
+peer ties ([#228](https://github.com/theaiagent/SynthEd/issues/228)), link decay
+([#229](https://github.com/theaiagent/SynthEd/issues/229)) and the recovery cap at semester
+breaks ([#231](https://github.com/theaiagent/SynthEd/issues/231)). They do not describe current `main`.
+
 The validation counts and grades in these archived measurements are preserved
 as recorded. Current reports count over assessed checks, carry no letter grade and
 emit two visible unassessed backstory rows when text is absent, bringing the

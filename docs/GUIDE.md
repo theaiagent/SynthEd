@@ -553,21 +553,21 @@ a semester at the starting values therefore begins the next one there, like a ne
 student, instead of below them.
 
 `network_link_decay` is an absolute amount, not a percentage. In
-default runs measured before the Community of Inquiry change above (N=200, seeds 42, 7 and 123) every link was weaker than 0.30 at the
+default runs measured before the Community of Inquiry change above and before the changes to peer ties and
+link decay ([#228](https://github.com/theaiagent/SynthEd/issues/228), [#229](https://github.com/theaiagent/SynthEd/issues/229)) (N=200, seeds 42, 7 and 123) every link was weaker than 0.30 at the
 semester break, so the break removed all of them and the next semester started with an empty peer network.
 The same was measured with 500 and 1,000 students. The largest strength at the first
 break was 0.08, 0.05 and 0.05 with 200 students (mean 0.06), 0.11, 0.08 and 0.10 with 500 (mean 0.10)
 and 0.17, 0.10 and 0.12 with 1,000 (mean 0.13). Strengths tend to grow with cohort size, so
 links could survive in larger cohorts.
 
-The SDT needs and the current motivation type are initialized again from the
-carried-over persona, and the persona's `base_engagement_probability` is recomputed
+The SDT needs are initialized again from the carried-over persona, and the current
+motivation type is classified from them, as described under
+[Output Files](#-output-files). Both are updated every week. The persona's `base_engagement_probability` is recomputed
 from its updated attributes. `base_dropout_risk` keeps the value of the first
 semester: it is a risk at entry and feeds the probability of the dropout decision,
 which would otherwise change with the integration and cost-benefit values carried
-over the break. The
-motivation type is then replaced in week 1 of every semester by the rule described
-under [Output Files](#-output-files).
+over the break.
 
 Validation concatenates observed engagement histories across terms separately and
 uses the full simulation horizon for global dropout weeks. Theory state continues
