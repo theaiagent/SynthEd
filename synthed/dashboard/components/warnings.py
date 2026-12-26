@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from ...agents.education import education_plan
+from ...agents.persona import PersonaConfig
 from ...utils.validation import sums_to_one
-from ..config_bridge import check_warning
+from ..config_bridge import POPULATION_INPUTS, check_warning
 
 _OULAD_SUPPORTED_SEMESTERS = 1
 
@@ -43,6 +45,13 @@ def validate_config(values: dict[str, Any]) -> list[dict[str, str]]:
         if msg:
             clean_name = field_name.split("_", 1)[-1] if "_" in field_name else field_name
             issues.append({"field": clean_name, "message": msg, "level": "warning"})
+
+    if values.get("persona_parameter_semantics") == "population":
+        targets = {key.removeprefix("persona_"): values[key] for key in POPULATION_INPUTS if key in values}
+        try:
+            PersonaConfig(**targets)
+        except ValueError as exc:
+            issues.append({"field": "Population targets", "message": str(exc), "level": "error"})
 
     # Cross-field: distinction > pass
     pass_val = values.get("grading_pass_threshold", 0.64)
@@ -96,6 +105,18 @@ def validate_config(values: dict[str, Any]) -> list[dict[str, str]]:
                     "message": f"{label} distribution sums to {sum(dist.values()):.6g} (must be 1.0)",
                     "level": "error",
                 })
+
+    education_label = DISTRIBUTION_FIELDS["prior_education_distribution"]
+    if not any(issue["field"] == education_label for issue in issues):
+        education = {
+            key: values[f"persona_{key}"] for key in ("age_range", "prior_education_distribution")
+            if f"persona_{key}" in values
+        }
+        try:
+            persona = PersonaConfig(**education)
+            education_plan(persona.age_range, persona.prior_education_distribution)
+        except ValueError as exc:
+            issues.append({"field": education_label, "message": str(exc), "level": "error"})
 
     return issues
 

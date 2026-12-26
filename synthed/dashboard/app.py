@@ -20,13 +20,16 @@ from ..validation.report_contract import (
     validation_summary,
 )
 
+from ..agents.education import InfeasibleEducationError
 from .theme import CUSTOM_CSS
 from .config_bridge import (
     config_to_dict,
+    dashboard_config_from_dict,
     dict_to_config,
     validate_output_dir,
     DISTRIBUTION_FIELDS,
     PRESETS,
+    POPULATION_INPUTS,
     MAX_IMPORT_SIZE_BYTES,
     MAX_N_STUDENTS,
 )
@@ -717,13 +720,16 @@ def server(input, output, session):
                 config_dict = json.load(f)
             if "n_students" in config_dict:
                 config_dict["n_students"] = min(config_dict["n_students"], MAX_N_STUDENTS)
-            PipelineConfig.from_dict(config_dict)  # validate
+            loaded = dashboard_config_from_dict(config_dict)
             # TODO Phase 2: apply imported values to UI inputs via session.send_input_message
             ui.notification_show(
-                "Config validated (UI update deferred to Phase 2)",
+                f"Config validated with {loaded.persona_config.parameter_semantics} persona "
+                "settings (UI update deferred to Phase 2)",
                 type="message",
                 duration=3,
             )
+        except InfeasibleEducationError as exc:
+            ui.notification_show(str(exc), type="error", duration=10)
         except Exception:
             logger.exception("Config import failed")
             ui.notification_show(
@@ -739,7 +745,9 @@ def server(input, output, session):
         merged = {**defaults, **overrides}
         for key, val in merged.items():
             try:
-                if isinstance(val, (int, float)):
+                if key in POPULATION_INPUTS:
+                    ui.update_numeric(key, value=val)
+                elif isinstance(val, (int, float)):
                     ui.update_slider(key, value=val)
                 elif isinstance(val, str):
                     ui.update_text(key, value=val)
@@ -773,7 +781,7 @@ def server(input, output, session):
         for key in list(vals.keys()):
             try:
                 input_val = input[key]()
-                if input_val is not None:
+                if input_val is not None or key in POPULATION_INPUTS:
                     vals[key] = input_val
             except Exception:
                 pass

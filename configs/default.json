@@ -1,16 +1,17 @@
 {
   "persona_config": {
+    "parameter_semantics": "population",
     "age_range": [18, 55],
     "gender_distribution": {"male": 0.55, "female": 0.45},
     "employment_rate": 0.69,
     "has_family_rate": 0.52,
-    "financial_stress_mean": 0.55,
+    "financial_stress_mean": 0.5979364874,
     "prior_gpa_mean": 2.3,
     "prior_gpa_std": 0.8,
     "digital_literacy_mean": 0.50,
     "digital_literacy_std": 0.22,
-    "self_regulation_mean": 0.42,
-    "self_regulation_std": 0.20,
+    "self_regulation_mean": 0.460014563,
+    "self_regulation_std": 0.1248617503,
     "motivation_levels": {"intrinsic": 0.25, "extrinsic": 0.45, "amotivation": 0.30},
     "dropout_base_rate": 0.46
   },

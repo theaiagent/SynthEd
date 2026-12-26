@@ -57,9 +57,12 @@ class TestConfigBridgeRoundTrip:
         assert "seed" in flat
 
     def test_all_persona_fields_present(self):
-        flat = config_to_dict(PipelineConfig())
-        persona_keys = [k for k in flat if k.startswith("persona_")]
-        assert len(persona_keys) == 21
+        from dataclasses import fields
+
+        config = PipelineConfig()
+        flat = config_to_dict(config)
+        persona_keys = {k for k in flat if k.startswith("persona_")}
+        assert persona_keys == {f"persona_{f.name}" for f in fields(config.persona_config)}
 
     def test_all_engine_fields_present(self):
         flat = config_to_dict(PipelineConfig())

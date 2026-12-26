@@ -221,7 +221,11 @@ def test_strongest_parameters_agree_at_each_seed():
     names = ("financial_stress_mean", "self_regulation_mean", "has_family_rate")
     analyzer = SensitivityAnalyzer(seeds=(42, 7, 123))
     rows = analyzer.run_oat_sweep(n_steps=2, params={k: SWEEPABLE_PARAMS[k] for k in names}).rankings
-    assert [(r.parameter, r.rank) for r in rows] == [(names[0], 1), (names[1], 2), (names[2], None)]
+    # Expressing both slopes per unit of recorded mean makes their
+    # magnitude intervals overlap even though point order is consistent.
+    assert tuple(r.parameter for r in rows) == names
+    assert [(r.rank_min, r.rank_max) for r in rows] == [(1, 2), (1, 2), (None, None)]
+    assert rows[-1].status == "indistinguishable_from_noise"
     for i in range(3):
         assert abs(rows[0].slopes[i]) > abs(rows[1].slopes[i]) > abs(rows[2].slopes[i])
 

@@ -463,6 +463,21 @@ objectives, correlation directions or hypothesis-test thresholds.
 
 ## 5. Complete Parameter Configuration
 
+### Population parameters
+
+Each target below is a moment of the clipped, two-decimal population. The short decimal settings recover the original normal inputs within [the solver tolerance](THEORY.md#population-model). The dashboard retains their full precision. The benchmark uses its own family rate.
+
+| Consumer | Family rate | Self-regulation mean | Self-regulation SD | Stress mean |
+|---|---|---|---|---|
+| Python, default JSON and dashboard Default | 0.52 | 0.460014563 | 0.1248617503 | 0.5979364874 |
+| Benchmark `default`, including fixed calibration overrides | 0.55 | 0.4500205331 | 0.1248446835 | 0.5988802788 |
+| Dashboard High Risk | 0.52 | 0.460014563 | 0.1248617503 | 0.8114199084 |
+| Dashboard Low Dropout | 0.52 | 0.59990955 | 0.124641711 | 0.313832869 |
+
+The fixed Sobol screen, one-at-a-time (OAT) sweeps and `TraitCalibrator` use the same converted endpoints. Self-regulation changes from input locations [0.20, 0.70] to population means [0.35033088, 0.59990955]. Stress changes from [0.20, 0.80] to [0.2702826074, 0.8114199084]. These are the old endpoint means at the default family rate 0.52. The family rate itself ranges from 0.20 to 0.70. Joint draws therefore need not reproduce old draws. Self-regulation SD now stays at its requested value as the mean changes. The main calibration keeps persona fields fixed after screening.
+
+OAT with a legacy base configuration still sweeps the original input locations. Explicit OAT ranges use the base configuration's units. Automatic search bounds convert legacy centers to population units, then narrow generated intervals as needed so every mean and SD in the rectangle can coexist. Supplied incompatible ranges and invalid sample rows raise an error before simulation. No row is dropped. Use a fresh search for the new model and record the parameter units when comparing historical results.
+
 > **Note on defaults.** The values in this section reflect the **production calibration invocation** in `run_calibration.py` (full run, not `--quick`), which is the authoritative configuration cited throughout §2–§4. Direct calls to `NSGAIICalibrator.run()`, `SobolAnalyzer.run()`, or `NSGAIICalibrator.validate_solution()` use smaller method-signature defaults (`pop_size=80`, `n_trials=8000`, `n_samples=128`, `validation n_students=500`) intended for quick local testing. When reading the methodology, assume the `run_calibration.py` values unless a quick-run is explicitly discussed.
 
 ### Calibration Parameters

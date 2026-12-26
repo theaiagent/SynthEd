@@ -7,17 +7,31 @@ from dataclasses import fields
 from pathlib import Path
 from typing import Any
 
-from ..agents.persona import PersonaConfig
+from ..agents.education import education_plan
+from ..agents.population_moments import (
+    HIGH_RISK_STRESS_MEAN,
+    LOW_DROPOUT_SELF_MEAN,
+    LOW_DROPOUT_SELF_STD,
+    LOW_DROPOUT_STRESS_MEAN,
+)
+from ..pipeline_config import PipelineConfig, persona_from_settings
 from ..simulation.engine_config import EngineConfig
 from ..simulation.grading import GradingConfig
 from ..simulation.institutional import InstitutionalConfig
-from ..pipeline_config import PipelineConfig
 
 
 # ── Security constants ──
 
 MAX_IMPORT_SIZE_BYTES: int = 512 * 1024  # 512 KB
 MAX_N_STUDENTS: int = 10_000
+
+
+# Numeric controls preserve all digits of the recorded population targets.
+POPULATION_INPUTS = (
+    "persona_self_regulation_mean",
+    "persona_self_regulation_std",
+    "persona_financial_stress_mean",
+)
 
 
 # ── Metadata: field descriptions + warnings ──
@@ -27,13 +41,13 @@ FIELD_DESCRIPTIONS: dict[str, str] = {
     "age_range": "Min/max age for generated student population",
     "employment_rate": "Fraction of population that is employed (Beta distribution gate)",
     "has_family_rate": "Fraction of population with family responsibilities",
-    "financial_stress_mean": "Population mean financial stress [0-1]",
+    "financial_stress_mean": "Population mean of recorded financial stress, strictly between 0 and 1",
     "prior_gpa_mean": "Population mean prior GPA [0-4]",
     "prior_gpa_std": "Standard deviation of prior GPA",
     "digital_literacy_mean": "Population mean digital literacy [0-1]",
     "digital_literacy_std": "Standard deviation of digital literacy",
-    "self_regulation_mean": "Population mean self-regulation [0-1]",
-    "self_regulation_std": "Standard deviation of self-regulation",
+    "self_regulation_mean": "Population mean of recorded self-regulation [0.05–0.95]",
+    "self_regulation_std": "Population standard deviation of recorded self-regulation. Its limits depend on the mean.",
     "dropout_base_rate": "Base dropout probability — calibrated via CalibrationMap",
     "unavoidable_withdrawal_rate": "Per-semester probability of forced withdrawal (illness, emergency)",
     "disability_rate": "Fraction of population with disabilities (Rovai accessibility)",
@@ -137,7 +151,7 @@ def dict_to_config(values: dict[str, Any]) -> PipelineConfig:
         elif key in ("seed", "n_semesters", "output_dir", "export_oulad", "cost_threshold"):
             pipeline_kwargs[key] = val
 
-    pc = PersonaConfig(**persona_kwargs)
+    pc = persona_from_settings(persona_kwargs)
     ic = InstitutionalConfig(**inst_kwargs)
     gc = GradingConfig(**grading_kwargs)
     ec = EngineConfig(**engine_kwargs)
@@ -149,6 +163,19 @@ def dict_to_config(values: dict[str, Any]) -> PipelineConfig:
         engine_config=ec,
         **pipeline_kwargs,
     )
+
+
+def dashboard_config_from_dict(data: dict[str, Any]) -> PipelineConfig:
+    """Read either a normal dashboard export or its flat fallback format."""
+    if data.get("__bridge_fallback") is True:
+        if "persona_config" in data:
+            raise ValueError("Flat dashboard settings cannot contain nested persona_config")
+        config = dict_to_config(data)
+    else:
+        config = PipelineConfig.from_dict(data)
+    persona = config.persona_config
+    education_plan(persona.age_range, persona.prior_education_distribution)
+    return config
 
 
 def _strip_prefix(field_name: str) -> str:
@@ -230,15 +257,16 @@ PRESETS: dict[str, dict[str, Any]] = {
     "default": {},
     "high_risk": {
         "persona_dropout_base_rate": 0.95,
-        "persona_financial_stress_mean": 0.80,
+        "persona_financial_stress_mean": HIGH_RISK_STRESS_MEAN,
         "persona_employment_rate": 0.90,
         "inst_support_services_quality": 0.2,
         "inst_instructional_design_quality": 0.3,
     },
     "low_dropout": {
         "persona_dropout_base_rate": 0.30,
-        "persona_financial_stress_mean": 0.25,
-        "persona_self_regulation_mean": 0.70,
+        "persona_financial_stress_mean": LOW_DROPOUT_STRESS_MEAN,
+        "persona_self_regulation_mean": LOW_DROPOUT_SELF_MEAN,
+        "persona_self_regulation_std": LOW_DROPOUT_SELF_STD,
         "inst_support_services_quality": 0.9,
         "inst_instructional_design_quality": 0.8,
         "inst_teaching_presence_baseline": 0.8,

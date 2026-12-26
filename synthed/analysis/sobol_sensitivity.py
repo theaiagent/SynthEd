@@ -24,6 +24,7 @@ from SALib.analyze import sobol as sobol_analyze
 from SALib.sample import sobol as sobol_sample
 
 from ..agents.persona import PersonaConfig
+from ..agents.population_moments import SELF_MEAN_RANGE, STRESS_MEAN_RANGE
 from ..simulation.institutional import InstitutionalConfig
 from ..utils.validation import is_finite_number
 from ._seeds import checked_seeds
@@ -113,8 +114,8 @@ class SobolParameter:
 SOBOL_PARAMETER_SPACE: tuple[SobolParameter, ...] = (
     # ── PersonaConfig: Population characteristics ──
     SobolParameter("config.employment_rate", 0.40, 0.95, "Employment prevalence"),
-    SobolParameter("config.financial_stress_mean", 0.20, 0.80, "Mean financial stress"),
-    SobolParameter("config.self_regulation_mean", 0.20, 0.70, "Mean self-regulation"),
+    SobolParameter("config.financial_stress_mean", *STRESS_MEAN_RANGE, "Mean financial stress"),
+    SobolParameter("config.self_regulation_mean", *SELF_MEAN_RANGE, "Mean self-regulation"),
     SobolParameter("config.digital_literacy_mean", 0.30, 0.80, "Mean digital literacy"),
     SobolParameter("config.dropout_base_rate", 0.40, 0.95, "Dropout risk scaling base"),
     SobolParameter("config.has_family_rate", 0.20, 0.70, "Family responsibility rate"),
@@ -697,6 +698,13 @@ class SobolAnalyzer:
                     if not is_finite_number(value):
                         raise ValueError(f"{name} must be a finite number, got {value!r}")
                 validate_theory_values(overrides)
+                targets = {
+                    key: overrides[f"config.{key}"]
+                    for key in ("self_regulation_mean", "self_regulation_std", "financial_stress_mean")
+                    if f"config.{key}" in overrides
+                }
+                if targets:
+                    replace(self._default_config, **targets)
             except ValueError as exc:
                 raise ValueError(f"sample_matrix row {i}: {exc}") from exc
 

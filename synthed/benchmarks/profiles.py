@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..agents import population_moments as moments
 from ..agents.persona import PersonaConfig
 from ..simulation.environment import ODLEnvironment
 from ..simulation.grading import GradingConfig
@@ -41,9 +42,10 @@ PROFILES: dict[str, BenchmarkProfile] = {
             age_range=(18, 60),
             employment_rate=0.69,
             has_family_rate=0.55,
-            financial_stress_mean=0.55,
+            financial_stress_mean=moments.BENCHMARK_STRESS_MEAN,
             digital_literacy_mean=0.45,
-            self_regulation_mean=0.40,
+            self_regulation_mean=moments.BENCHMARK_SELF_MEAN,
+            self_regulation_std=moments.BENCHMARK_SELF_STD,
             dropout_base_rate=0.46,
         ),
         institutional_config=InstitutionalConfig(

@@ -16,6 +16,7 @@ import dataclasses
 import enum
 import logging
 import types
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from typing import Any, Union
@@ -125,6 +126,27 @@ def _without_removed_grading_settings(raw: dict) -> dict:
     return {key: value for key, value in raw.items() if key not in _REMOVED_GRADING_SETTINGS}
 
 
+def persona_from_settings(raw: Mapping[str, Any]) -> PersonaConfig:
+    """Restore v2.0.0 input semantics and missing defaults for unmarked files."""
+    if "parameter_semantics" not in raw:
+        warnings.warn(
+            "Missing persona parameter_semantics. Using legacy v2.0.0 inputs for "
+            "self-regulation and financial stress. Set parameter_semantics to "
+            "'legacy' to keep these inputs or 'population' for population targets.",
+            UserWarning,
+            stacklevel=2,
+        )
+    if raw.get("parameter_semantics", "legacy") == "legacy":
+        raw = {
+            "parameter_semantics": "legacy",
+            "self_regulation_mean": 0.42,
+            "self_regulation_std": 0.20,
+            "financial_stress_mean": 0.55,
+            **raw,
+        }
+    return PersonaConfig(**_coerce_field_types(PersonaConfig, dict(raw)))
+
+
 def _reconstruct_nested(cls: type, raw: dict) -> Any:
     """Reconstruct a nested dataclass from a raw dict.
 
@@ -132,6 +154,8 @@ def _reconstruct_nested(cls: type, raw: dict) -> Any:
     is ``list[Course]`` which needs element-wise reconstruction.
     Coerces tuples and enums back to their declared types.
     """
+    if cls is PersonaConfig:
+        return persona_from_settings(raw)
     if cls is GradingConfig:
         raw = _without_removed_grading_settings(raw)
     coerced = _coerce_field_types(cls, raw)
@@ -305,4 +329,6 @@ class PipelineConfig:
                     raise TypeError(_not_a_block(key, SemesterCarryOverConfig, val, optional=True))
             else:
                 kwargs[key] = val
+        if "persona_config" not in kwargs:
+            kwargs["persona_config"] = persona_from_settings({})
         return cls(**kwargs)

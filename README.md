@@ -100,6 +100,12 @@ print(f"Dropout: {report['simulation_summary']['dropout_rate']:.1%}")
 
 ---
 
+## Population settings and reproducibility
+
+The default self-regulation and financial stress settings now describe stored population values. Existing unmarked JSON files load with a warning and retain the old parameter meanings. Direct Python callers should [check their targets](docs/GUIDE.md#population-targets-and-saved-settings).
+
+The new defaults preserve the draws for these two traits. **The same seed can still give different outcomes** because prior education and time away from study now depend on age. The corrected history feeds academic integration and skills. See the [assumptions and limits](docs/THEORY.md#population-model).
+
 ## Use Cases
 
 1. **Dropout Prediction** -- Generate labeled training data with known ground-truth trajectories

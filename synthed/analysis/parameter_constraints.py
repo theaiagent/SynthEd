@@ -6,7 +6,7 @@ stay in a fixed order or inside a fixed range. Ranges that allow an invalid
 combination would stop a study in the middle, or change its results without an
 error, so they are settled before sampling: generated ranges are narrowed,
 supplied ranges are rejected. This covers engine and theory constants and the
-grade floor; other configuration ranges are not compared here. Single values get
+grade floor and population moments. Single values get
 the same checks for the theory constants, which no configuration class validates.
 """
 
@@ -20,6 +20,7 @@ from dataclasses import replace
 from numbers import Real
 from typing import TYPE_CHECKING
 
+from ..agents import population_moments as moments
 from ..simulation.engine_config import EngineConfig, engine_field_range
 from ..simulation.grading import GradingConfig
 from ..simulation.theories import (
@@ -185,6 +186,7 @@ def validate_parameter_domain(parameters: Iterable[SobolParameter]) -> None:
         _theory_constant(p.name)
         _validate_engine_range(p)
     sampled = {p.name: p for p in selected}
+    _validate_population_domain(sampled)
     for pair in (*ORDERED_ENGINE_PAIRS, *_GRADING_PAIRS, *_THEORY_PAIRS):
         low_name, high_name = pair
         if low_name not in sampled and high_name not in sampled:
@@ -196,6 +198,53 @@ def validate_parameter_domain(parameters: Iterable[SobolParameter]) -> None:
                 f"{_describe_range(low_name, sampled)} {_order_rule(pair)} "
                 f"{_describe_range(high_name, sampled)}; choose ranges that do not meet"
             )
+
+
+def _validate_population_domain(sampled: dict[str, SobolParameter]) -> None:
+    if "config.parameter_semantics" in sampled:
+        raise ValueError("config.parameter_semantics is a mode and cannot be sampled numerically")
+    stress = sampled.get("config.financial_stress_mean")
+    if stress and not 0 < stress.lower < stress.upper < 1:
+        raise ValueError("config.financial_stress_mean bounds must be strictly between 0 and 1")
+
+    mean = sampled.get("config.self_regulation_mean")
+    sd = sampled.get("config.self_regulation_std")
+    if mean is None and sd is None:
+        return
+    means = [mean.lower, mean.upper] if mean else [moments.DEFAULT_SELF_MEAN]
+    spreads = [sd.lower, sd.upper] if sd else [moments.DEFAULT_SELF_STD]
+    # The upper SD limit is concave. The lattice lower limit peaks at
+    # each half cent, so one interior midpoint covers all full cells.
+    if mean:
+        if not 0.05 <= mean.lower < mean.upper <= 0.95:
+            raise ValueError("config.self_regulation_mean bounds must be in [0.05, 0.95]")
+        midpoint = (math.ceil(mean.lower * 100 - 0.5) + 0.5) / 100
+        if midpoint < mean.upper:
+            means.append(midpoint)
+    for m in means:
+        for s in spreads:
+            moments.validate_self_target(m, s)
+
+
+def clip_to_population_ranges(parameters: Iterable[SobolParameter]) -> tuple[SobolParameter, ...]:
+    """Keep every independent combination in the generated rectangle feasible."""
+    params = {p.name: p for p in parameters}
+    stress = params.get("config.financial_stress_mean")
+    if stress:
+        params[stress.name] = _narrow(
+            stress, moments.MOMENT_ATOL, 1 - moments.MOMENT_ATOL, "allow a finite stress location",
+        )
+    mean = params.get("config.self_regulation_mean")
+    sd = params.get("config.self_regulation_std")
+    if mean:
+        # Invert s² < (m - .05)(.95 - m), leaving a margin for roundoff.
+        max_sd = sd.upper if sd else moments.DEFAULT_SELF_STD
+        width = math.sqrt(0.45**2 - (max_sd + 2 * moments.MIN_SD_CLEARANCE)**2)
+        params[mean.name] = _narrow(
+            mean, 0.5 - width, 0.5 + width, "allow every sampled self-regulation SD",
+        )
+    _validate_population_domain(params)
+    return tuple(params.values())
 
 
 def _validate_engine_range(parameter: SobolParameter) -> None:

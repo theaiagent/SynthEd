@@ -115,6 +115,26 @@ Organized using Rovai's (2003) composite persistence model:
 
 ---
 
+### Population model
+
+**Self-regulation.** Let C be conscientiousness, drawn from a normal distribution with mean 0.5 and SD 0.15, clipped to [0.05, 0.95]. Before clipping the traits, the original model implied `r = 0.5 × 0.15 / 0.125 = 0.60`. This is a modeling assumption inherited from the original parameters. Evidence for the association remains a [source review question](https://github.com/theaiagent/SynthEd/issues/143).
+
+For independent standard normal Z, the input is `m + (r s / 0.15)(C − 0.5) + s sqrt(1 − r²) Z`. The solver finds m and s by matching the mean and SD after clipping to [0.05, 0.95] and rounding to hundredths. It integrates over C, including the probability at both ends, and sums probabilities across half-cent thresholds. The default m = 0.46 and s = 0.125 recover a loading of 0.5 and residual SD of 0.10. The default and preset calculations retain the original arithmetic order.
+
+Clipping C, clipping the result and rounding can change observed correlations. At the default target mean, N=1,000 and seeds 42, 7 and 123, the mean observed correlations at target SDs 0.08, 0.125 and 0.20 were 0.5993, 0.6002 and 0.5974. No sample correlation is enforced. A constant score has undefined correlation.
+
+For target mean μ between two neighboring hundredths a and b, the lowest possible variance on that grid is `(μ − a)(b − μ)` (zero on a grid point). The upper bound is `(μ − 0.05)(0.95 − μ)`. Both are strict bounds for a positive finite input SD. The upper SD is approached only as s tends to infinity. The solver rejects positive targets within `MIN_SD_CLEARANCE = sqrt(machine epsilon)` (about 1.49 × 10⁻⁸ score units) of either SD limit. A separate constant-score case permits SD zero at a grid point. `MOMENT_ATOL = 1e-10` is the absolute acceptance tolerance for each stored moment, one hundred-millionth of a stored step. The solver rejects unresolved residuals. These numerical safeguards do not change validation thresholds.
+
+**Financial stress.** For the configured socioeconomic mix and family rate, solve for the normal location giving the requested stored mean. The model keeps SD 0.18, offsets +0.25/0/−0.20 for low/middle/high socioeconomic status and +0.10 times the recorded family responsibility level. This level is zero without family duties. Otherwise it follows Beta(2,4) with a floor of 0.05 and rounding to hundredths. The solver averages over these discrete offsets and the rounding thresholds after clipping stress to [0, 1]. Normal tails exclude exact population means of 0 and 1.
+
+At the defaults, 5.04% of students had recorded stress 1.00 in both versions. Raw draws at or above 1 accounted for 4.84% of all students and rounding from below 1 for 0.20%. The corresponding low-SES shares were 14.82% and 0.59% (15.41% total). These are averages of seed-specific proportions for 5,000 students per seed, 42, 7 and 123. The mass at 1.00 remains part of the model.
+
+**Education and time away.** [EducationUSA](https://educationusa.state.gov/educationusa.state.gov/experience-studying-usa/us-educational-system/frequently-asked-questions-faqs.html) describes a common US path with entry at 17 or older after high school and two- and four-year undergraduate programs. The completion ages 17, 19 and 21 are modeling assumptions for that path. The 50% high school, 30% associate and 20% bachelor shares and four-year exponential scale are also assumptions. They have no population benchmark here.
+
+Age follows the existing whole-year Beta(2,5) law. Write x for the probability of ages below 19 and z for ages 21 and above. A requested school/associate/bachelor mix (h, a, b) is feasible exactly when x ≤ h and b ≤ z. The youngest group must take school and the oldest takes bachelor with conditional probability b/z when z is positive. Allocate the remaining places in both eligible groups in proportion to h − x and a. The remaining table has no prohibited cells, so independence there minimizes relative entropy from the independent age and degree model. This preserves the requested shares in expectation and agrees with independent iterative proportional fitting.
+
+For a student aged A with minimum completion age M, the gap is the integer part of an exponential draw conditioned to be below A − M + 1. This retains the original probabilities relative to one another among feasible integer years. The resulting gap feeds the existing academic integration penalty of 0.02 per year up to ten years. Education also feeds academic skills. These paths can change later outcomes at a fixed seed.
+
 ## ⚖️ Design Decision: ODE is not Campus
 
 Following Bean & Metzner's emphasis on non-traditional students, SynthEd **weights external/environmental factors higher than social integration** in the initial `base_dropout_risk` formula:
@@ -247,7 +267,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3409 pytest tests across 106 files
+├── tests/                       # 3533 pytest tests across 110 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -334,7 +354,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3409 pytest tests across 106 files:
+3533 pytest tests across 110 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -366,6 +386,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dashboard_theme.py` | 7 | dashboard theme & layout fixes (v1.7.0). |
 | `test_doc_facts.py` | 21 | the source-derived test counts in doc_facts |
 | `test_dual_track_gpa.py` | 12 | dual-track GPA: transcript GPA vs perceived mastery |
+| `test_education_history.py` | 31 | Age-eligible education histories, marginal shares and conditional study gaps |
 | `test_engine.py` | 30 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
 | `test_engine_grading.py` | 19 | GradingConfig |
@@ -412,8 +433,11 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_pareto_utils.py` | 26 | Pareto dominance, front extraction, utilities |
 | `test_peer_snapshot.py` | 4 | Synchronous peer exposure after individual behavior and network formation |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
+| `test_persona_settings_migration.py` | 26 | Persona settings migration and precise population inputs across interfaces |
 | `test_pipeline_config.py` | 136 | PipelineConfig frozen dataclass |
 | `test_pipeline_integration.py` | 70 | SynthEdPipeline |
+| `test_population_moments.py` | 48 | Population means and dispersions after clipping and storage at hundredths |
+| `test_population_targets.py` | 19 | Population target compatibility and feasible screening designs |
 | `test_prior_gpa_reference.py` | 24 | Regression tests for pre-enrolment GPA validation and transcript targets |
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
 | `test_random_streams.py` | 16 | Component streams and stable per-student simulation weeks |
