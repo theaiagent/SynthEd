@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 from dataclasses import asdict, replace
+from decimal import localcontext
 
 import pytest
 
@@ -540,6 +542,27 @@ class TestValidationReportQuantities:
         report = self._report(mock_oulad_dir)
         assert [m.name for m in report.metrics] == ["dropout_rate", "gpa_mean", "engagement_cv"]
         assert report.total_count == 3
+
+    @pytest.mark.parametrize(("dropout", "gpa", "cv", "direction"), [
+        (0.40, 3.744, 0.25753, math.inf),
+        (0.20, 2.496, 0.13867, -math.inf),
+    ])
+    def test_inclusive_tolerances_for_each_seed_and_the_mean(
+        self, mock_oulad_dir, simulate, dropout, gpa, cv, direction,
+    ):
+        # References 0.30, 3.12 and 0.1981, with absolute 0.10 and relative 20%, 30%.
+        for outside in (False, True):
+            d, g, c = (math.nextafter(v, direction) if outside else v for v in (dropout, gpa, cv))
+            simulate.update(dropout_rate=d, mean_gpa=g, mean_engagement=0.5, std_engagement=c / 2)
+            # A caller's decimal precision must not change the boundary.
+            with localcontext() as context:
+                context.prec = 8
+                report = validate_against_oulad(
+                    {}, str(mock_oulad_dir), validation_modules=self.BOTH, calibration_seeds=(42,),
+                )
+            for row in (*report.seed_results, report):
+                assert [m.passed for m in row.metrics] == [not outside] * 3
+            assert report.passed_count == (0 if outside else 3)
 
     def test_relative_error_is_error_over_target_for_every_metric(self, mock_oulad_dir, simulate):
         report = self._report(mock_oulad_dir)

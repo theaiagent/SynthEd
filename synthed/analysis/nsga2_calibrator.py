@@ -10,6 +10,7 @@ import numpy as np
 import optuna
 from optuna.samplers import NSGAIISampler
 
+from ._seeds import checked_seeds
 from ._sim_runner import UndefinedMetricError, require_metrics, run_simulation_with_overrides
 from .pareto_utils import (
     ParetoSolution, ParetoResult, find_knee_point, compute_hypervolume, pareto_front_and_knee,
@@ -36,6 +37,14 @@ _TRIAL_MEANS: tuple[str, ...] = ("mean_gpa", "mean_engagement")
 
 class NSGAIICalibrationError(RuntimeError):
     """Raised when NSGA-II has no parameter to vary, finds no feasible solution or gets an unknown profile."""
+
+
+def validate_optimizer_seed(seed: int) -> int:
+    """Validate the optimizer's 32-bit random state before an expensive screen."""
+    (value,) = checked_seeds((seed,), "optimizer seed")
+    if value >= 2**32:
+        raise ValueError("The optimizer seed must be an unsigned 32-bit integer")
+    return value
 
 
 def select_nsga2_parameters(
@@ -114,7 +123,7 @@ class NSGAIICalibrator:
         n_workers: int = 1,
     ) -> None:
         self._n_students = n_students
-        self._seed = seed
+        self._seed = validate_optimizer_seed(seed)
         self._n_workers = n_workers
 
     def run(
@@ -125,8 +134,10 @@ class NSGAIICalibrator:
         sobol_rankings: list[SobolRanking] | None = None,
         sobol_top_n: int = 20,
         force_include: frozenset[str] = frozenset(),
+        *,
+        sobol_seeds: tuple[int, ...] | None = None,
     ) -> ParetoResult:
-        """Run NSGA-II calibration for a benchmark profile."""
+        """Use precomputed rankings or screen with separately configured simulator seeds."""
         from ..benchmarks.profiles import PROFILES
 
         if isinstance(profile, str):
@@ -142,10 +153,12 @@ class NSGAIICalibrator:
             profile_name = resolved.name
 
         # Parameter selection
+        if sobol_rankings is not None and sobol_seeds is not None:
+            raise ValueError("Provide either sobol_rankings or sobol_seeds")
         if sobol_rankings is None:
             logger.info("Running Sobol analysis for parameter selection...")
             analyzer = SobolAnalyzer(
-                n_students=self._n_students, seed=self._seed,
+                n_students=self._n_students, seeds=sobol_seeds, n_workers=self._n_workers,
             )
             sobol_results = analyzer.run()
             dropout_result = next(
@@ -160,6 +173,12 @@ class NSGAIICalibrator:
                 "check sobol_rankings, sobol_top_n and force_include"
             )
         param_names = tuple(p.name for p in params)
+        zero_intervals = tuple(
+            row.parameter for row in sobol_rankings
+            if row.parameter in param_names and row.interval_includes_zero
+        )
+        if zero_intervals:
+            logger.info("Selected parameters with conditional ST intervals including zero: %s", zero_intervals)
         logger.info(
             "Selected %d parameters for NSGA-II: %s",
             len(params), ", ".join(param_names),
@@ -254,6 +273,7 @@ class NSGAIICalibrator:
             n_evaluations=len(study.trials),
             parameter_names=param_names,
             hv_history=tuple(hv_history),
+            sobol_zero_interval_parameters=zero_intervals,
         )
 
     def _run_parallel(

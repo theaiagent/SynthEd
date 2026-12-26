@@ -630,27 +630,37 @@ SynthEd's **standard calibration** (`run_calibration.py`) runs two stages: Sobol
 
 #### 1. Sobol Global Sensitivity Analysis
 
-Identifies which parameters most influence the simulation outputs. The top-ranked parameters are then handed off to NSGA-II.
+The default screen estimates the sensitivity of expected outcomes across simulator seeds 42, 7 and 123. Every seed uses the same design. The search uses signed, unrounded dropout total effects (ST). Display precision cannot change the order. A negative estimate reflects sampling uncertainty and does not imply a negative variance share.
 
 ```python
 from synthed.analysis.sobol_sensitivity import SobolAnalyzer
 
-analyzer = SobolAnalyzer(n_students=500, seed=42)
+analyzer = SobolAnalyzer(n_students=500, seeds=(42, 7, 123))
 results = analyzer.run(n_samples=512)
 
 dropout_result = next(r for r in results if r.metric == "dropout_rate")
 rankings = analyzer.rank(dropout_result)  # Keep all candidates for later filtering.
 for r in rankings[:20]:
-    print(f"{r.rank:2d}. {r.parameter:<40s} ST={r.st:.4f}")
+    print(f"{r.rank:2d}. {r.parameter:<40s} ST={r.st:.4f} [{r.st_low:.4f}, {r.st_high:.4f}]")
 ```
 
 To vary other parameters, pass a non-empty selection as `parameters`. Only `parameters=None` (the default) selects the full default space; an empty tuple or list raises `ValueError` before anything is sampled. `TraitCalibrator` follows the same rule.
 
 `run()` takes a positive integer `n_samples` or your own `sample_matrix`. The matrix needs one column per parameter in the order of `analyzer.parameters`, and `n * (D + 2)` rows for `D` parameters. The rows must be a Saltelli design in the order that `analyzer.generate_samples()` gives; this is not checked, and other rows give meaningless indices. The whole matrix is checked before the first simulation: another shape, a cell that is not a finite number, or theory limits that are out of order raise `ValueError`.
 
-With the same model, dependencies, parameter order and settings, `seed` reproduces the sample matrix, simulation and bootstrap resampling across processes. The effective design seed defaults to `seed` only when `sample_seed` is omitted or `None`. Sampling uses its own random stream even when the seeds match. Both seeds accept nonnegative integers including zero. The analyzer rejects booleans and mutable random generators.
+Pass `seeds=(...)` or `--seeds 42 7 123` to change the ordered set of distinct nonnegative integers. Cross estimation requires at least two seeds. A single entry, `seed=42` or `--seed 42` requests the original single-seed estimator. The log warns that this estimate contains seed noise and the result sets `contains_seed_noise=True`. Choose either the singular or plural argument. The first seed controls bootstrap resampling and the default design. It also seeds the quick optimizer, which requires an unsigned 32-bit integer. An explicit `sample_seed` or `--sample-seed` changes only the design. Zero is valid. A supplied matrix records `sample_seed=None`.
 
-To check how the design affects the ranking, keep `seed` fixed and vary `sample_seed`. For example, compare `SobolAnalyzer(seed=42)` with `SobolAnalyzer(seed=42, sample_seed=0)`. The second run uses a different design with the same simulation and bootstrap seeds. Each `SobolResult` records `seed` and the effective `sample_seed`. A supplied `run(sample_matrix=...)` overrides design generation and reports `sample_seed=None` because the matrix does not identify its source.
+Each `SobolResult` records `seeds`, the first `seed` and the effective `sample_seed`. For each parameter, a ranking row reports the following values.
+
+| Field | Interpretation |
+|---|---|
+| `st` | Total effect used for selection. With multiple seeds, paired changes in the output are multiplied across distinct seeds. |
+| `st_by_seed` | Original single-seed indices in simulator seed order. |
+| `st_seed_mean` | Index computed from the mean output at each design row. |
+| `st_mean_of_indices` | Arithmetic mean of the individual indices. |
+| `st_low`, `st_high`, `interval_includes_zero` | Conditional 95% limits and an inclusive check against zero. |
+
+The multi-seed calculation removes the within-seed noise term in expectation. Finite-seed variability remains. Each interval is conditional on the observed design and seeds. The 10,000 paired bootstrap replicates keep each block of rows together across seeds. The endpoints may be asymmetric. Use the actual limits to assess overlap with zero. In single-seed mode the original symmetric interval applies.
 
 **Repeating one design does not establish ranking reliability.** Compare the order and membership of the top parameters across several design seeds. If a bootstrap resample has constant base outputs, increase the number of base samples or students. See [calibration methodology](CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior).
 
@@ -687,11 +697,13 @@ The standard invocation (two optimizer seeds, Pareto re-evaluation and ten-seed 
 python run_calibration.py --workers 8
 ```
 
-For the same comparison on the command line, run `python run_calibration.py --quick --seed 42` and then `python run_calibration.py --quick --seed 42 --sample-seed 0`. Copy the first output before the second run because the filenames use the optimizer seed. The individual and combined JSON summaries include `sobol.seed`, `sobol.sample_seed` and `sobol.dropout_ranking`. The combined file keeps the optimizer seed in its existing top-level `seed` field.
+Compare `python run_calibration.py --quick` with `python run_calibration.py --quick --sample-seed 0` to change the design only. Copy the first output before the second run because the filenames use the optimizer seed. In each summary look under `sobol.dropout_ranking` for rows with both `selected` and `interval_includes_zero` set to true. Such parameters retain their places. The combined file keeps the optimizer seed in the top-level `seed` field.
+
+When `NSGAIICalibrator.run()` receives no rankings, its internal screen uses the same default simulation seeds. Pass `sobol_seeds=(...)` to configure this screen separately from the optimizer or provide precomputed `sobol_rankings`. The returned `sobol_zero_interval_parameters` lists selected names with intervals that include zero.
 
 With one or more workers, NSGA-II records a simulation exception as a failed trial and continues the search without retrying that trial. See [failure behavior](CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior) for limits on recovery from worker failures.
 
-This is a substantial computation: 512 Sobol base samples across 66 parameters, followed by 62,000 trials per optimizer seed. `--quick` reduces the Sobol/optimization budget but still runs validation; runtime depends on hardware. Running it from current `main` does not reproduce an older release unless the model revision, dependencies and inputs also match.
+This is a substantial computation: 512 Sobol base samples across 66 parameters and three seeds give 104,448 simulations, followed by 62,000 trials per optimizer seed. The [budget estimates](CALIBRATION_METHODOLOGY.md#computational-budget) extrapolate from 100 students, 64 base rows and 10 workers. Full-size times are estimates. `--quick` reduces the Sobol/optimization budget but still runs validation; runtime depends on hardware. Running it from current `main` does not reproduce an older release unless the model revision, dependencies and inputs also match.
 
 ### Optional Helpers
 
@@ -733,7 +745,7 @@ Three scalar checks are made; no distributions are compared:
 | `gpa_mean` | mean final GPA | relative error of at most 20% |
 | `engagement_cv` | SD of final engagement over its mean, retained students | relative error of at most 30% |
 
-The three tolerances are assumptions of this package without an empirical source; with them a simulated mean GPA between about 2.43 and 3.63 passes against a reference of 3.03. Each check has `error`, the signed difference between the simulated and the OULAD value, and `relative_error`, which is |error| / |OULAD value| for every check. `dropout_rate` is still judged on the absolute difference; where the OULAD dropout rate is 0 its `relative_error` is `None`. An OULAD mean GPA or engagement CV of 0 (for example a selection with one enrollment, which has no spread) raises `ValueError` before the simulation runs, because no relative error exists. The grade is A for three passed checks, B for two and D for one or none; C needs a pass rate between 40% and 60%, which three checks cannot give.
+Both endpoints pass for each seed and the aggregate. The comparison uses exact ratios of the decimal inputs before rounding for display. The three tolerances are assumptions of this package without an empirical source; with them a simulated mean GPA between about 2.43 and 3.63 passes against a reference of 3.03. Each check has `error`, the signed difference between the simulated and the OULAD value, and `relative_error`, which is |error| / |OULAD value| for every check. `dropout_rate` is still judged on the absolute difference; where the OULAD dropout rate is 0 its `relative_error` is `None`. An OULAD mean GPA or engagement CV of 0 (for example a selection with one enrollment, which has no spread) raises `ValueError` before the simulation runs, because no relative error exists. The grade is A for three passed checks, B for two and D for one or none; C needs a pass rate between 40% and 60%, which three checks cannot give.
 
 Earlier versions had a fourth check, `score_mean_approx`. It was the simulated mean GPA times 25 against the OULAD mean score, which is the `gpa_mean` comparison on another scale, so GPA was counted twice. Its tolerance was 15%, stricter than the 20% of `gpa_mean`: a mean GPA between 15% and 20% from the reference failed that check and now passes the one GPA check that is left. For `dropout_rate`, `relative_error` held the absolute difference.
 
@@ -782,11 +794,11 @@ A slope measures change in dropout per unit of the parameter. Compare slopes onl
 
 - With fewer than three seeds the rank is unassessed. With one seed the standard deviation and interval are also unavailable (`None`).
 - If the interval includes zero, the effect is indistinguishable from noise and gets no rank. This does not establish that the true effect is zero.
-- For effects separated from zero, compare interval magnitudes. The best possible rank counts parameters clearly stronger, plus one. The worst includes those whose intervals overlap. This conservative rule may give a range such as 2–3.
+- Ranks count only the effects distinguishable from noise. For those effects, compare interval magnitudes. The best possible rank counts parameters clearly stronger, plus one. The worst includes those whose intervals overlap. This conservative rule may give a range such as 2–3.
 
 **Grid compatibility.** The default five seeds are shown above. With six parameters and five steps, the first seed supplies one baseline and all 30 grid points. Each other seed adds only 12 endpoint simulations, giving 79 runs. Only the first seed supplies intermediate points and tornado data. Pass `seeds=(...)` to change the set or `seed=42` for a single grid.
 
-The result still behaves like the original list of first-seed grid points. Its length, indexing, iteration and original sort order are preserved. List order describes individual grid points. For parameter order use `.rankings`. Reading a point's `normalized_sensitivity` warns and returns the original absolute slope from baseline to that point (zero at baseline). Use `point_slope` to read that same value without a warning. Slicing, `sorted(sweep, key=lambda point: point.delta)` and `list(sweep)` produce plain lists without `.rankings`. Keep the original result for the summaries.
+The result still behaves like the original list of first-seed grid points. Its length, indexing, iteration and original sort order are preserved. List order describes individual grid points. For parameter order use `.rankings`. Reading a point's `normalized_sensitivity` warns and returns the original absolute slope from baseline to that point (zero at baseline). Use `point_slope` to read that same value without a warning. In `dataclasses.asdict(point)`, the key changed from `normalized_sensitivity` to `point_slope`. Update consumers of serialized point rows. Slicing, `sorted(sweep, key=lambda point: point.delta)` and `list(sweep)` produce plain lists without `.rankings`. Keep the original result for the summaries.
 
 #### auto_bounds — adaptive parameter space
 

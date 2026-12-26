@@ -54,7 +54,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 ### Calibration & Validation
 - **[One-at-a-time sensitivity](docs/GUIDE.md#one-at-a-time-sensitivity)** -- Compare full-range slopes across five seeds with uncertainty and possible ranks. The grid and tornado chart use the first seed.
 - **[OULAD comparison](docs/GUIDE.md#validate_against_oulad--reference-comparison)** -- Pass the fitted result to track the calibration modules and validate on separate simulation seeds.
-- **Sobol Sensitivity** -- Screen 66 parameters. A fixed seed reproduces the design and ranking. Vary `--sample-seed` to check [ranking stability](docs/CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior).
+- **Sobol Sensitivity** -- Rank 66 parameters by cross-seed total effects using seeds 42, 7 and 123 by default. See conditional intervals and per-seed estimates. Vary `--sample-seed` to check [ranking stability](docs/CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior).
 - **NSGA-II Calibration** -- Multi-objective optimization with Pareto front, parallel `--workers N` support, adaptive parameter bounds
 - **5-Level Validation Suite** -- Checks distributions, correlations, temporal coherence, synthetic-record uniqueness and backstories. Reports count passed, failed and unassessed checks. Whole-year ages and default prior GPA are generator consistency checks. Final transcript GPA spread remains unvalidated. Nine correlations use expected directions as model assumptions. See [validation methods](docs/THEORY.md#-validation-suite) and [how to read the results](docs/GUIDE.md#failed-validation-checks).
 

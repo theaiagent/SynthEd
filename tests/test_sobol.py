@@ -368,8 +368,8 @@ class TestRanking:
         rankings = analyzer.rank(result)
         assert rankings[0].interaction == round(0.5 - 0.2, 4)
 
-    def test_negative_indices_clipped_to_zero(self):
-        """Negative Sobol indices (numerical noise) are clipped to 0."""
+    def test_negative_indices_keep_their_sign(self):
+        """A negative estimate remains visible at full precision."""
         result = SobolResult(
             metric="dropout_rate",
             parameter_names=("a",),
@@ -381,9 +381,9 @@ class TestRanking:
         )
         analyzer = SobolAnalyzer(n_students=10)
         rankings = analyzer.rank(result)
-        assert rankings[0].s1 == 0.0
-        assert rankings[0].st == 0.0
-        assert rankings[0].interaction == 0.0
+        assert rankings[0].s1 == -0.05
+        assert rankings[0].st == -0.02
+        assert rankings[0].interaction == result.st[0] - result.s1[0]
 
 
 # ─────────────────────────────────────────────
@@ -417,7 +417,7 @@ def _analyzer_returning(
     monkeypatch, outputs: list[dict], parameters=TWO_PARAMETERS[:1],
 ) -> SobolAnalyzer:
     """Analyzer, with one parameter by default, whose simulations yield ``outputs``."""
-    analyzer = SobolAnalyzer(n_students=10, parameters=parameters)
+    analyzer = SobolAnalyzer(n_students=10, parameters=parameters, seed=42)
     monkeypatch.setattr(analyzer, "_run_simulations", lambda samples: outputs)
     return analyzer
 
