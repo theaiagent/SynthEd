@@ -255,6 +255,23 @@ In `population` mode the three values above specify the moments of the populatio
 
 The benchmark and dashboard [preset values and search ranges](CALIBRATION_METHODOLOGY.md#population-parameters) preserve their original inputs at the stated family rates. Enter the full values to reproduce a preset. The changes to education apply in both modes.
 
+### Education shares and age ranges
+
+With a minimum age of 18 and the default education shares (50% high school, 30% associate, 20% bachelor), generation fails when the upper bound of `age_range` is 25 or lower. **Use `age_range=(18, 26)` to keep the default shares.** The upper bound is exclusive, so this includes ages 18 through 25.
+
+For `(18, 25)`, only about 19.15% of the modeled population reaches the assumed minimum age of 21 for a bachelor's degree. To keep that age range, for example, move five percentage points from bachelor to high school. The shares must sum to 1.
+
+```python
+from synthed.agents.persona import PersonaConfig
+
+config = PersonaConfig(
+    age_range=(18, 25),
+    prior_education_distribution={"high_school": 0.55, "associate": 0.30, "bachelor": 0.15},
+)
+```
+
+This example applies to `(18, 25)`. Other ranges have their own [eligibility limits](THEORY.md#population-model). The error reports the minimum high school share and maximum bachelor share for the selected range.
+
 ### Matching Your Institution
 
 | Your Data | SynthEd Parameter |

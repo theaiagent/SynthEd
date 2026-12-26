@@ -6,6 +6,7 @@ All notable changes to SynthEd are documented here.
 
 ### Breaking
 
+- With the default minimum age of 18 and education shares (50% high school, 30% associate, 20% bachelor), generation fails if the upper bound of `age_range` is 25 or lower. Use `age_range=(18, 26)` to keep those shares. To keep `(18, 25)`, for example, set `prior_education_distribution={"high_school": 0.55, "associate": 0.30, "bachelor": 0.15}`. See [education shares and age ranges](docs/GUIDE.md#education-shares-and-age-ranges) ([#211](https://github.com/theaiagent/SynthEd/issues/211)).
 - Direct Python `PersonaConfig` calls now interpret `self_regulation_mean`, `self_regulation_std` and `financial_stress_mean` as population moments after clipping and two-decimal storage. Infeasible targets and positive SDs too close to a limit raise errors. The converted defaults preserve the original draws. See the [migration guide](docs/GUIDE.md#population-targets-and-saved-settings) ([#210](https://github.com/theaiagent/SynthEd/issues/210), [#234](https://github.com/theaiagent/SynthEd/issues/234)).
 
 ### Changed

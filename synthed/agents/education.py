@@ -90,7 +90,11 @@ def education_plan(
         raise InfeasibleEducationError(
             f"prior_education_distribution {distribution} is infeasible for age_range {age_range}. "
             f"High school must cover at least {float(school_only):.12g} of the population "
-            f"and the bachelor share cannot exceed {float(bachelor_eligible):.12g}."
+            f"and the bachelor share cannot exceed {float(bachelor_eligible):.12g}. "
+            "Adjust prior_education_distribution by moving any excess bachelor share to high_school. "
+            "If high_school is still below its minimum, transfer more from associate or bachelor. "
+            "Make sure the shares sum to 1. "
+            "Alternatively, raise the upper bound of age_range."
         )
 
     residual = remaining_school + associate

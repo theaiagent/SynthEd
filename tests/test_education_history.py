@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.special import betaincc
 
-from synthed.agents.education import education_plan
+from synthed.agents.education import InfeasibleEducationError, education_plan
 from synthed.agents.factory import StudentFactory
 from synthed.agents.persona import PersonaConfig
 
@@ -48,6 +48,26 @@ def test_impossible_age_range_or_shares_rejected_before_sampling(age_range, shar
     with pytest.raises(ValueError, match="age_range.*prior_education_distribution|prior_education_distribution.*age_range"):
         factory.generate_population(1)
     assert factory.rng.bit_generator.state == before
+
+
+def test_default_education_shares_at_age_18_and_documented_remedies():
+    for upper in range(18, 26):
+        factory = StudentFactory(PersonaConfig(age_range=(18, upper)))
+        with pytest.raises(InfeasibleEducationError) as error:
+            factory.generate_population(1)
+        assert "Adjust prior_education_distribution" in str(error.value)
+        assert "excess bachelor share to high_school" in str(error.value)
+        assert "sum to 1" in str(error.value)
+
+    for config in (
+        PersonaConfig(age_range=(18, 26)),
+        PersonaConfig(age_range=(19, 25)),
+        PersonaConfig(
+            age_range=(18, 25),
+            prior_education_distribution={"high_school": 0.55, "associate": 0.30, "bachelor": 0.15},
+        ),
+    ):
+        assert len(StudentFactory(config).generate_population(1)) == 1
 
 
 def test_an_impossible_nonzero_share_is_detected_even_when_its_complement_rounds_to_one():
