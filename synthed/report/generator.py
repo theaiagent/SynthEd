@@ -11,7 +11,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ..validation.report_contract import level_pass_shares, result_status, validation_summary
+from ..validation.report_contract import (
+    display_reference, level_pass_shares, result_status, show_result_details, validation_summary,
+)
 
 from . import chart_data
 from .charts import (
@@ -168,7 +170,11 @@ class ReportGenerator:
 
         # Validation
         val_summary = validation_summary(val)
-        val_results = [dict(row, status=result_status(row)) for row in val.get("results", [])]
+        val_results = [
+            dict(row, status=result_status(row), reference=display_reference(row),
+                 show_details=show_result_details(row))
+            for row in val.get("results", [])
+        ]
         val_passed = val_summary.get("passed", 0)
         val_total = val_summary.get("total_tests", 0)
 

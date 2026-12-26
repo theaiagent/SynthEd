@@ -142,7 +142,7 @@ class SynthEdPipeline:
         self.exporter = DataExporter(
             output_dir=str(self.output_dir) if self.output_dir is not None else None,
         )
-        self.validator = SyntheticDataValidator(reference=self.reference)
+        self.validator = SyntheticDataValidator(reference=self.reference, age_range=self.persona_config.age_range)
 
     # ── @property delegates to self.config ──────────────────────────────
 
@@ -433,6 +433,11 @@ class SynthEdPipeline:
             if not self._check_cost_before_enrichment(n_students):
                 logger.info("LLM enrichment skipped by user")
                 enrich = False
+
+        # The confirmation callback can edit the nested configuration. Check
+        # the settings generation will use before replacing any previous export.
+        self.validator.age_range = self.factory.config.age_range
+        self.validator.reference._validate_prior_gpa_reference()
 
         # Stage 1: Generate Population
         logger.info("[1/4] Generating %d student personas...", n_students)

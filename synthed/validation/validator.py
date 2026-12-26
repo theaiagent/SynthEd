@@ -8,6 +8,7 @@ coherence checks and informational quasi-identifier grouping.
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from typing import Any
 from numbers import Integral, Rational, Real
@@ -15,9 +16,11 @@ from numbers import Integral, Rational, Real
 import numpy as np
 from scipy import stats
 
-from ..agents.persona import has_family_responsibility, is_employed
+from ..agents.persona import PersonaConfig, _validate_age_range, has_family_responsibility, is_employed
+from .age import age_bins
 from .types import ReferenceStatistics, ValidationResult, _validate_proportion
 from .report_contract import summarize_results
+from .prior_gpa import RESAMPLES, as_grade, prior_gpa_ks
 
 # Preserved model policies: four observations and a 50% inclusive decision gate.
 # These are consistency criteria, not empirical population estimates.
@@ -30,59 +33,56 @@ _COURSE_OUTCOME_LABELS = frozenset({"Pass", "Distinction", "Fail", "Withdrawn"})
 _ONE_SIDED_ALTERNATIVE = {"positive": "greater", "negative": "less"}
 
 # ── Standard correlation tests (declarative table) ──
-# Columns: attr_key, outcome_key, test_name, expected_direction,
-#          reference_value, description, continuous
-# The reference values are modeling expectations without a literature source. The
-# author-year labels name the framework behind the expected sign. Poropat (2009; academic
-# performance, not dropout), Rovai (2003) and Epstein & Axtell (1996) do not study the
-# relationship stated next to them.
+# Columns: attr_key, outcome_key, test_name, expected_direction, description, continuous
+# Directions are model expectations. Historical test IDs are kept for report compatibility.
 _STANDARD_TESTS: list[tuple] = [
     (
         "conscientiousness", "has_dropped_out",
-        "tinto_conscientiousness_dropout", "negative", -0.2,
-        "Conscientiousness-dropout (Poropat 2009: expected negative)", False,
+        "tinto_conscientiousness_dropout", "negative",
+        "Conscientiousness-dropout", False,
     ),
     (
         "self_efficacy", "final_engagement",
-        "bandura_self_efficacy_engagement", "positive", 0.3,
-        "Self-efficacy-engagement (Bandura 1997: expected positive)", True,
+        "bandura_self_efficacy_engagement", "positive",
+        "Self-efficacy-engagement", True,
     ),
     (
         "self_regulation", "final_engagement",
-        "rovai_self_regulation_engagement", "positive", 0.25,
-        "Self-regulation-engagement (Rovai 2003: expected positive)", True,
+        "rovai_self_regulation_engagement", "positive",
+        "Self-regulation-engagement", True,
     ),
     (
         "financial_stress", "has_dropped_out",
-        "bean_metzner_financial_stress_dropout", "positive", 0.15,
-        "Financial stress-dropout (Bean & Metzner 1985: expected positive)", False,
+        "bean_metzner_financial_stress_dropout", "positive",
+        "Financial stress-dropout", False,
     ),
     (
         "goal_commitment", "final_engagement",
-        "tinto_goal_commitment_engagement", "positive", 0.2,
-        "Goal commitment-engagement (Tinto 1975: expected positive)", True,
+        "tinto_goal_commitment_engagement", "positive",
+        "Goal commitment-engagement", True,
     ),
     (
         "learner_autonomy", "final_engagement",
-        "moore_autonomy_engagement", "positive", 0.2,
-        "Learner autonomy-engagement (Moore 1993: expected positive)", True,
+        "moore_autonomy_engagement", "positive",
+        "Learner autonomy-engagement", True,
     ),
     (
         "coi_composite", "final_engagement",
-        "garrison_coi_engagement", "positive", 0.3,
-        "CoI composite-engagement (Garrison 2000: expected positive)", True,
+        "garrison_coi_engagement", "positive",
+        "CoI composite-engagement", True,
     ),
     (
         "network_degree", "final_engagement",
-        "epstein_network_degree_engagement", "positive", 0.2,
-        "Network degree-engagement (Epstein & Axtell 1996: expected positive)", True,
+        "epstein_network_degree_engagement", "positive",
+        "Network degree-engagement", True,
     ),
     (
         "perceived_cost_benefit", "final_engagement",
-        "kember_cost_benefit_engagement", "positive", 0.25,
-        "Cost-benefit-engagement (Kember 1989: expected positive)", True,
+        "kember_cost_benefit_engagement", "positive",
+        "Cost-benefit-engagement", True,
     ),
 ]
+_STANDARD_DIRECTIONS = {name: direction for _, _, name, direction, _, _ in _STANDARD_TESTS}
 
 
 class SyntheticDataValidator:
@@ -103,12 +103,24 @@ class SyntheticDataValidator:
         reference: ReferenceStatistics | None = None,
         significance_level: float = 0.05,
         seed: int = 42,
+        *,
+        age_range: tuple[int, int] = PersonaConfig.age_range,
     ):
+        self.age_range = age_range
         self.reference = reference or ReferenceStatistics()
         self.reference._validate_gender_reference()
         self.alpha = significance_level
         np.random.default_rng(seed)  # Preserve eager NumPy seed validation.
         self._seed = seed
+
+    @property
+    def age_range(self) -> tuple[int, int]:
+        return self._age_range
+
+    @age_range.setter
+    def age_range(self, value: tuple[int, int]) -> None:
+        _validate_age_range(value)
+        self._age_range = (value[0], value[1])
 
     def validate_all(
         self,
@@ -163,6 +175,8 @@ class SyntheticDataValidator:
                     "metric": r.metric,
                     "synthetic": round(r.synthetic_value, 4) if r.synthetic_value is not None else None,
                     "reference": round(float(r.reference_value), 4) if r.reference_value is not None else None,
+                    **({"expected_direction": _STANDARD_DIRECTIONS[r.test_name]}
+                       if r.test_name in _STANDARD_DIRECTIONS else {}),
                     "statistic": round(r.statistic, 4) if r.statistic is not None else None,
                     "p_value": round(r.p_value, 4) if r.p_value is not None else None,
                     "passed": r.passed,
@@ -192,40 +206,59 @@ class SyntheticDataValidator:
         adjusted = self.alpha * (200 / n) ** 0.5
         return max(adjusted, 0.001)
 
+    def _validate_age_distribution(self, ages: list | np.ndarray) -> ValidationResult:
+        """Test the configured generator, never fit its parameters to the observations."""
+        name, metric = "age_distribution", "Whole-year age chi-squared"
+        ref, n = self.reference, len(ages)
+        details = (
+            f"Generator internal consistency only (whole-year Beta(2, 5), age_range={self.age_range}, n={n}). "
+            "This does not establish agreement with a real population. "
+        )
+        if not n or not np.all(np.isfinite(ages)):
+            reason = "insufficient_population" if not n else "non_finite_input"
+            return self._not_assessed(
+                name, metric, ref.age_mean, f"reason={reason}. " + details
+                + f"age_mean={ref.age_mean} and age_std={ref.age_std} are not used for the pass decision.",
+            )
+
+        values = np.asarray(ages)
+        observed = float(values.mean())
+        details += (
+            f"Descriptive comparison (observed mean={observed:.4f}, age_mean={ref.age_mean}, "
+            f"observed SD={values.std():.4f}, age_std={ref.age_std}). "
+            "These summaries are not used for the pass decision. "
+        )
+        lo, hi = self.age_range
+        first = math.floor(lo)
+        last = max(first, math.ceil(hi) - 1)
+        supported = np.all((values == np.floor(values)) & (values >= first) & (values <= last))
+        if not supported or first == last:
+            return ValidationResult(
+                name, "Age support check", observed, ref.age_mean, passed=bool(supported),
+                details=details + f"Whole-year support spans {first} through {last}.",
+            )
+
+        cuts, expected = age_bins(self.age_range, n)
+        if not cuts:
+            return self._not_assessed(name, metric, ref.age_mean, "reason=insufficient_expected_counts; " + details)
+        counts = np.bincount(np.searchsorted(cuts, values, side="right"), minlength=len(expected))
+        statistic, p = stats.chisquare(counts, expected)
+        return self._measured_result(
+            test_name=name, metric=metric, synthetic_value=observed, reference_value=ref.age_mean,
+            statistic=float(statistic), p_value=float(p), passed=p > self._effective_alpha(n),
+            details=details + f"Expected counts define {len(expected)} groups (df={len(cuts)}).",
+        )
+
     def _validate_demographics(self, students: list[dict]) -> list[ValidationResult]:
         """Level 1: Validate demographic distributions."""
-        results = []
-        gender_result = self._validate_gender_distribution(students)
+        results = [self._validate_age_distribution([s["age"] for s in students]),
+                   self._validate_gender_distribution(students)]
         if not students:
-            results = [self._not_assessed("age_distribution", "KS-test", self.reference.age_mean,
-                                         "insufficient_population; n=0"), gender_result]
             metric = ("Exact binomial boundary" if self.reference.employment_rate in (0.0, 1.0)
                       else "Proportion Z-test")
             results.append(self._not_assessed("employment_rate", metric, self.reference.employment_rate,
                                              "reason=empty_sample; n=0"))
             return results
-
-        # Age distribution (one-sample KS-test against theoretical normal CDF)
-        ages = [s["age"] for s in students]
-        if not np.all(np.isfinite(ages)):
-            results.append(self._not_assessed("age_distribution", "KS-test", self.reference.age_mean,
-                                             f"non_finite_input; n={len(ages)}"))
-        else:
-            ks_stat, ks_p = stats.kstest(
-                ages, stats.norm(self.reference.age_mean, self.reference.age_std).cdf,
-            )
-            results.append(self._measured_result(
-                test_name="age_distribution",
-                metric="KS-test",
-                synthetic_value=float(np.mean(ages)),
-                reference_value=self.reference.age_mean,
-                statistic=float(ks_stat),
-                p_value=float(ks_p),
-                passed=ks_p > self._effective_alpha(len(ages)),
-                details=f"Age mean: synth={np.mean(ages):.1f}, ref={self.reference.age_mean:.1f}",
-            ))
-
-        results.append(gender_result)
 
         # Employment rate: the share of students the model treats as employed
         emp_rate = sum(1 for s in students if is_employed(s.get("employment_intensity", 0))) / len(students)
@@ -341,31 +374,7 @@ class SyntheticDataValidator:
         self, students: list[dict], outcomes: list[dict]
     ) -> list[ValidationResult]:
         """Validate prior GPA (a pre-enrolment input) and the dropout rate."""
-        results = []
-
-        # GPA distribution
-        gpas = [s["prior_gpa"] for s in students if "prior_gpa" in s]
-        if gpas and not np.all(np.isfinite(gpas)):
-            results.append(self._not_assessed("gpa_distribution", "KS-test", self.reference.gpa_mean,
-                                             f"non_finite_input; n={len(gpas)}"))
-        elif gpas:
-            ref_samples = self._gpa_reference_sample(len(gpas))
-            ks_stat, ks_p = stats.ks_2samp(gpas, ref_samples)
-            results.append(self._measured_result(
-                test_name="gpa_distribution",
-                metric="KS-test",
-                synthetic_value=float(np.mean(gpas)),
-                reference_value=self.reference.gpa_mean,
-                statistic=float(ks_stat),
-                p_value=float(ks_p),
-                passed=ks_p > self._effective_alpha(len(gpas)),
-                details=f"GPA mean: synth={np.mean(gpas):.2f}, ref={self.reference.gpa_mean:.2f}; "
-                        f"reference=clipped_normal; seed={self._seed}; reference_n={len(gpas)}",
-            ))
-
-        else:
-            results.append(self._not_assessed("gpa_distribution", "KS-test", self.reference.gpa_mean,
-                                             "insufficient_gpa_observations; n=0"))
+        results = [self._validate_prior_gpa(students)]
 
         # Dropout rate
         if outcomes:
@@ -407,11 +416,40 @@ class SyntheticDataValidator:
 
         return results
 
-    def _gpa_reference_sample(self, n: int) -> np.ndarray:
-        """Draw a common clipped-normal reference for fixed integer seed and count."""
-        rng = np.random.default_rng(self._seed)
-        values = rng.normal(self.reference.gpa_mean, self.reference.gpa_std, n)
-        return np.clip(values, 0, 4)
+    def _validate_prior_gpa(self, students: list[dict]) -> ValidationResult:
+        """Check the pre-enrolment input independently of final GPA calibration."""
+        self.reference._validate_prior_gpa_reference()
+        mean = float(self.reference.prior_gpa_mean)
+        sd = float(self.reference.prior_gpa_std)
+        values = np.asarray([as_grade(s["prior_gpa"]) for s in students if "prior_gpa" in s], dtype=float)
+        n = len(values)
+        name, metric = "gpa_distribution", "Discrete one-sample KS"
+        scope = "Final transcript GPA spread is not validated (student-level reference needed, #250)."
+        if not n or not np.all(np.isfinite(values)):
+            reason = "insufficient_gpa_observations" if not n else "non_finite_input"
+            return self._not_assessed(name, metric, mean, f"{reason}; prior GPA n={n}. {scope}")
+        result = prior_gpa_ks(values, mean, sd, self._seed)
+        if result is None:
+            return ValidationResult(
+                name, "Prior GPA support check", None, mean, p_value=0.0, passed=False,
+                details=f"Prior GPA outside the two-decimal grid [0, 4], n={n}. {scope}",
+            )
+        distance, p = result
+        observed = float(np.mean(values, dtype=float))
+        alpha = self._effective_alpha(n)
+        if sd and alpha < 1 / (RESAMPLES + 1) and p == 1 / (RESAMPLES + 1):
+            return self._not_assessed(
+                name, metric, mean, f"Prior GPA n={n}. Monte Carlo resolution is insufficient "
+                f"for alpha={alpha} (resamples={RESAMPLES}). {scope}",
+            )
+        method = (f"Monte Carlo p-value (seed={self._seed}, resamples={RESAMPLES})" if sd
+                  else "Exact deterministic point mass")
+        return self._measured_result(
+            test_name=name, metric=metric, synthetic_value=observed, reference_value=mean,
+            statistic=distance, p_value=p, passed=p > alpha,
+            details=f"Prior GPA mean={observed:.4f}, n={n}. Exact clipped and rounded normal CDF "
+                    f"(before clipping: mean={mean}, SD={sd}). {method}. {scope}",
+        )
 
     def _correlation_test(
         self,
@@ -421,7 +459,7 @@ class SyntheticDataValidator:
         outcome_key: str,
         test_name: str,
         expected_direction: str,
-        reference_value: float,
+        reference_value: float | None,
         description: str,
         continuous: bool = True,
     ) -> ValidationResult:
@@ -438,7 +476,7 @@ class SyntheticDataValidator:
                                         reference_value, description, continuous)
 
     def _paired_correlation(self, xs: list, ys: list, test_name: str,
-                            expected_direction: str, reference_value: float,
+                            expected_direction: str, reference_value: float | None,
                             description: str, continuous: bool = True) -> ValidationResult:
         """Guard undefined pairs before applying the existing correlation rule."""
         metric = "Pearson r" if continuous else "Point-biserial r"
@@ -559,11 +597,11 @@ class SyntheticDataValidator:
         results = []
         outcome_map = {o["student_id"]: o for o in outcomes}
 
-        for attr_key, outcome_key, test_name, direction, ref_val, desc, continuous in _STANDARD_TESTS:
+        for attr_key, outcome_key, test_name, direction, desc, continuous in _STANDARD_TESTS:
             result = self._correlation_test(
                 students, outcome_map,
                 attr_key, outcome_key,
-                test_name, direction, ref_val, desc, continuous,
+                test_name, direction, None, f"{desc} (expected {direction})", continuous,
             )
             results.append(result)
 

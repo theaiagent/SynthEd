@@ -586,20 +586,19 @@ The production defaults are not automatically replaced by either saved knee.
 
 The normal validator reports counts of passed, failed and unassessed checks, in
 total and per level, and no letter grade. Twelve relationship checks require the expected sign and a
-significant one-sided test at the validator's level; their reference magnitudes are not matching
-tolerances. Passing them does not show that correlations are preserved across
+significant one-sided test at the validator's level. Nine standard correlations
+report direction alone as the expectation. Passing them does not show that correlations are preserved across
 code revisions. Read the individual checks and population/horizon definitions in
 [Dropout Targeting](DROPOUT_TARGETING.md#what-the-validation-counts-mean).
 
-The GPA distribution check uses two-sample KS against an equally sized normal
-reference clipped to [0, 4]. For a fixed integer validator seed (default 42),
-reference parameters and count, each call recreates the same reference sample.
-Decisions are independent of previous calls and retain a fresh validator's first
-numeric result. Reports disclose the reference form, seed and count. Common
-sampling repeats the same finite-reference error; different seeds/counts can
-change results. Clipping creates endpoint masses and ties, so this reproducibility
-repair does not validate continuous-distribution KS p-values or calibrate the
-simulation. The KS method, effective alpha and model parameters are unchanged.
+The prior GPA row uses a discrete one-sample KS distance to the exact clipped,
+rounded normal CDF. The validator seed (default 42) controls the Monte Carlo
+p-value only. Its independent `prior_gpa_mean` and `prior_gpa_std` reference
+parameters come from the default generator. The benchmark's `gpa_mean` still
+targets mean final transcript GPA. The stored `gpa_std` of 0.75 describes
+assessment scores. Transcript spread remains unvalidated pending a student-level
+reference ([#250](https://github.com/theaiagent/SynthEd/issues/250)).
+See [validation methods and measurements](THEORY.md#-validation-suite).
 
 ### 7.5 Possible future work (not implemented)
 

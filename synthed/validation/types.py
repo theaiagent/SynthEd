@@ -9,11 +9,32 @@ from __future__ import annotations
 
 import json
 import math
+import warnings
 from dataclasses import dataclass, field
 from numbers import Real
 from pathlib import Path
+from typing import Any
 
 import numpy as np
+
+from ..agents.persona import PersonaConfig
+from ..utils.validation import is_finite_number
+
+
+class _BuiltInReference(float):
+    """Distinguish built-in settings from supplied values without extra JSON fields."""
+
+
+_AGE_NOTICE = (
+    "age_mean and age_std are descriptive only and are not used for the age test. "
+    "The check uses the generator's whole-year distribution and configured age_range."
+)
+
+_GPA_NOTICE = (
+    "Custom gpa_mean or gpa_std no longer affects gpa_distribution. "
+    "Only prior_gpa_mean and prior_gpa_std set the reference for this check. "
+    "The default prior GPA parameters will be used."
+)
 
 
 def _validate_proportion(value: float, name: str) -> None:
@@ -28,7 +49,7 @@ def _validate_proportion(value: float, name: str) -> None:
 @dataclass
 class ReferenceStatistics:
     """
-    Real-world reference statistics for validation.
+    Reference statistics for validation and calibration.
 
     Users provide aggregate statistics from their institution (no individual
     data needed). These are used to assess how well synthetic data matches
@@ -42,9 +63,8 @@ class ReferenceStatistics:
     )
     employment_rate: float = 0.69
 
-    # Academic. gpa_mean has two uses: reference for the *prior* GPA check and, in a
-    # benchmark profile, the NSGA-II target for mean *final* GPA. gpa_std is used by the
-    # check only
+    # OULAD assessment rows. Only the mean serves as a benchmark target
+    # for final transcript GPA. The SD describes assessments, not students.
     gpa_mean: float = 3.03
     gpa_std: float = 0.75
     dropout_rate: float = 0.312
@@ -59,9 +79,38 @@ class ReferenceStatistics:
     avg_weekly_logins: float | None = None
     avg_forum_posts_per_student: float | None = None
 
+    # Pre-enrolment normal parameters before clipping and rounding. Defaults
+    # check consistency with the shipped generator, without fitting the cohort.
+    prior_gpa_mean: float = _BuiltInReference(PersonaConfig.prior_gpa_mean)
+    prior_gpa_std: float = _BuiltInReference(PersonaConfig.prior_gpa_std)
+
+    def _uses_default_prior_gpa(self) -> bool:
+        return (isinstance(self.prior_gpa_mean, _BuiltInReference)
+                and isinstance(self.prior_gpa_std, _BuiltInReference))
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in {"age_mean", "age_std"}:
+            if not is_finite_number(value) or (name == "age_std" and float(value) < 0):
+                raise ValueError(f"{name} must be finite and age_std must be nonnegative")
+            if name in vars(self) and value != getattr(self, name):
+                warnings.warn(_AGE_NOTICE, UserWarning, stacklevel=2)
+        elif name in {"gpa_mean", "gpa_std"} and name in vars(self):
+            if value != getattr(self, name) and self._uses_default_prior_gpa():
+                warnings.warn(_GPA_NOTICE, UserWarning, stacklevel=2)
+        super().__setattr__(name, value)
+
     def __post_init__(self):
         """Validate configured probability references without clipping inputs."""
+        if any(not isinstance(value, _BuiltInReference) and value != default for value, default in (
+            (self.age_mean, ReferenceStatistics.age_mean), (self.age_std, ReferenceStatistics.age_std),
+        )):
+            warnings.warn(_AGE_NOTICE, UserWarning, stacklevel=3)
+        if self._uses_default_prior_gpa() and (
+            self.gpa_mean != ReferenceStatistics.gpa_mean or self.gpa_std != ReferenceStatistics.gpa_std
+        ):
+            warnings.warn(_GPA_NOTICE, UserWarning, stacklevel=3)
         self._validate_gender_reference()
+        self._validate_prior_gpa_reference()
         for name in ("employment_rate", "dropout_rate", "pass_rate", "distinction_rate"):
             value = getattr(self, name)
             if value is None and name in {"pass_rate", "distinction_rate"}:
@@ -74,6 +123,13 @@ class ReferenceStatistics:
                     f"dropout_range must satisfy 0 < lower < upper < 1, "
                     f"got {self.dropout_range}"
                 )
+
+    def _validate_prior_gpa_reference(self) -> None:
+        """Use the generator's domain, including its zero-spread case."""
+        for name in ("prior_gpa_mean", "prior_gpa_std"):
+            value = getattr(self, name)
+            if not is_finite_number(value) or value < 0 or (name == "prior_gpa_mean" and value > 4):
+                raise ValueError(f"{name} must be finite and nonnegative, with mean in [0, 4]")
 
     def _validate_gender_reference(self) -> None:
         """Require literal category labels and a complete probability distribution.
