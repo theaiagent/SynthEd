@@ -236,6 +236,8 @@ class SobolResult:
     st: tuple[float, ...]              # total-order indices
     st_conf: tuple[float, ...]         # total-order confidence intervals
     n_simulations: int                  # total simulations run
+    seed: int | None = None             # simulator and bootstrap, unknown in legacy results
+    sample_seed: int | None = None      # design, unknown for an externally supplied matrix
 
 
 @dataclass(frozen=True)
@@ -394,6 +396,13 @@ def _log_progress(completed: int, n_total: int) -> None:
 # Analyzer
 # ─────────────────────────────────────────────
 
+def _integer_seed(value: int, name: str) -> int:
+    """Reject mutable random generators and keep result metadata JSON-safe."""
+    if isinstance(value, (bool, np.timedelta64)) or not isinstance(value, Integral) or value < 0:
+        raise ValueError(f"{name} must be a nonnegative integer")
+    return int(value)
+
+
 class SobolAnalyzer:
     """
     Variance-based global sensitivity analysis for SynthEd.
@@ -417,14 +426,30 @@ class SobolAnalyzer:
         n_students: int = 200,
         seed: int = 42,
         n_workers: int = 1,
+        sample_seed: int | None = None,
     ):
         self.n_students = n_students
         self.seed = seed
+        self._sample_seed = None if sample_seed is None else _integer_seed(sample_seed, "sample_seed")
         self.parameters = resolve_parameters(parameters)
         self._n_workers = max(1, n_workers)
         self._problem = self._build_problem()
         self._default_config = PersonaConfig()  # cached to avoid repeated construction
         self._validate_parameters()
+
+    @property
+    def seed(self) -> int:
+        """Simulation and bootstrap seed, also the design default."""
+        return self._seed
+
+    @seed.setter
+    def seed(self, value: int) -> None:
+        self._seed = _integer_seed(value, "seed")
+
+    @property
+    def sample_seed(self) -> int:
+        """Effective design seed. An explicit override leaves simulation and bootstrap alone."""
+        return self.seed if self._sample_seed is None else self._sample_seed
 
     def _validate_parameters(self) -> None:
         """Verify all parameter names resolve to real attributes.
@@ -481,7 +506,13 @@ class SobolAnalyzer:
         """
         if not isinstance(n_samples, Integral) or isinstance(n_samples, bool) or n_samples < 1:
             raise ValueError(f"n_samples must be a positive integer, got {n_samples!r}")
-        return sobol_sample.sample(self._problem, n_samples, calc_second_order=False)
+        # The simulator and bootstrap use the root stream. StudentFactory
+        # reserves children 0 and 1 for names and backstories. Recreate the
+        # design stream on every call so earlier samples cannot advance it.
+        design = np.random.SeedSequence(self.sample_seed, spawn_key=(2,))
+        return sobol_sample.sample(
+            self._problem, n_samples, calc_second_order=False, seed=np.random.default_rng(design),
+        )
 
     def run(
         self,
@@ -510,8 +541,10 @@ class SobolAnalyzer:
                 Every metric is checked before the first one is analysed.
         """
         if sample_matrix is None:
+            sample_seed = self.sample_seed
             samples = self.generate_samples(n_samples)
         else:
+            sample_seed = None  # A supplied matrix does not establish how it was generated.
             samples = np.asarray(sample_matrix)
             self._validate_sample_matrix(samples)
         n_total = len(samples)
@@ -534,7 +567,7 @@ class SobolAnalyzer:
         for metric, values in metric_values.items():
             _validate_bootstrap(metric, values, self._problem["num_vars"], seed)
         return [
-            self._analyze_metric(metric, values, n_total, seed)
+            self._analyze_metric(metric, values, n_total, seed, sample_seed=sample_seed)
             for metric, values in metric_values.items()
         ]
 
@@ -562,6 +595,7 @@ class SobolAnalyzer:
 
     def _analyze_metric(
         self, metric: str, values: np.ndarray, n_total: int, seed: np.random.SeedSequence,
+        *, sample_seed: int | None,
     ) -> SobolResult:
         """Compute the Sobol indices of one validated metric."""
         si = sobol_analyze.analyze(
@@ -576,6 +610,8 @@ class SobolAnalyzer:
             st=tuple(float(v) for v in si["ST"]),
             st_conf=tuple(float(v) for v in si["ST_conf"]),
             n_simulations=n_total,
+            seed=self.seed,
+            sample_seed=sample_seed,
         )
         _validate_indices(result)
         return result

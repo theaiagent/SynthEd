@@ -239,7 +239,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3193 pytest tests across 98 files
+├── tests/                       # 3249 pytest tests across 101 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -326,7 +326,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3193 pytest tests across 98 files:
+3249 pytest tests across 101 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -336,6 +336,8 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 27 | CalibrationMap interpolation and estimation |
+| `test_calibration_seed_output.py` | 3 | Calibration output distinguishes Sobol design and simulation seeds from optimizer seeds |
+| `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
 | `test_cli_summary.py` | 21 | The command-line summary reports the number of exported files as files |
 | `test_coi_dynamics.py` | 52 | Community of Inquiry dynamics within a term and across the semester break |
@@ -411,6 +413,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_sensitivity.py` | 2 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 135 | Sobol sensitivity analysis |
+| `test_sobol_seeds.py` | 21 | Sample design, simulation and bootstrap seeds in the Sobol analysis |
 | `test_social_network.py` | 42 | SocialNetwork |
 | `test_student_courses.py` | 38 | Courses taken, passed and graded per student, which replace a student-level label |
 | `test_summary_engagement.py` | 10 | A retained student without a simulated week has no final engagement, not 0 |

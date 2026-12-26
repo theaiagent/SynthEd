@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import time
+from dataclasses import asdict
 from pathlib import Path
 
 from synthed.analysis.nsga2_calibrator import NSGAIICalibrator
@@ -39,11 +40,17 @@ GPA_FORCE_INCLUDE = frozenset({
 OUTPUT_DIR = Path("calibration_output")
 
 
-def run_sobol(n_students: int, seed: int, n_workers: int = 1, n_samples: int = 128) -> list[SobolRanking]:
+def run_sobol(
+    n_students: int, seed: int, n_workers: int = 1, n_samples: int = 128,
+    *, sample_seed: int | None = None,
+) -> list[SobolRanking]:
     """Run single Sobol analysis and return dropout rankings."""
-    logger.info("Running Sobol analysis (n_students=%d, n_samples=%d, n_workers=%d)...", n_students, n_samples, n_workers)
     t0 = time.time()
-    analyzer = SobolAnalyzer(n_students=n_students, seed=seed, n_workers=n_workers)
+    analyzer = SobolAnalyzer(n_students=n_students, seed=seed, n_workers=n_workers, sample_seed=sample_seed)
+    logger.info(
+        "Running Sobol analysis (n_students=%d, n_samples=%d, n_workers=%d, seed=%d, sample_seed=%d)",
+        n_students, n_samples, n_workers, seed, analyzer.sample_seed,
+    )
     results = analyzer.run(n_samples=n_samples)
     dropout_result = next(r for r in results if r.metric == "dropout_rate")
     rankings = analyzer.rank(dropout_result)
@@ -158,7 +165,10 @@ def main():
     parser.add_argument("--profile", type=str, help="Profile name (default: 'default')")
     parser.add_argument("--workers", type=int, default=1,
                         help="Parallel workers (capped at CPU count)")
-    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--seed", type=int, default=42,
+                        help="Sobol simulator, bootstrap and default design seed. Also seeds quick optimization.")
+    parser.add_argument("--sample-seed", type=int, default=None,
+                        help="Override only the Sobol design seed (defaults to --seed).")
     args = parser.parse_args()
     args.workers = max(1, min(args.workers, os.cpu_count() or 8))
 
@@ -171,17 +181,20 @@ def main():
     OUTPUT_DIR.mkdir(exist_ok=True)
 
     # Step 1: Sobol (once)
-    rankings = run_sobol(n_students=n_students, seed=args.seed, n_workers=args.workers, n_samples=sobol_n_samples)
+    sample_seed = args.seed if args.sample_seed is None else args.sample_seed
+    rankings = run_sobol(n_students=n_students, seed=args.seed, n_workers=args.workers,
+                         n_samples=sobol_n_samples, sample_seed=sample_seed)
+    sobol = {
+        "seed": args.seed,
+        "sample_seed": sample_seed,
+        "dropout_ranking": [asdict(row) for row in rankings],
+    }
 
     # Step 2: Calibrate each profile with replicated seeds
     calibration_seeds = CALIBRATION_SEEDS if not args.quick else (args.seed,)
     seed_knee_points: dict[str, dict] = {}
-    # all_results entries have two shapes:
-    #   success: {"seed": int, "profile": str, "pareto_size": int, "n_evaluations": int,
-    #             "calibration_time_s": float, "knee_point": dict, "validation": dict,
-    #             "parameter_names": list[str], "hv_history": list[float]}
-    #   failure: {"seed": int, "profile": str, "error": str}
-    # Consumers should branch on presence of "error" key.
+    # Top-level seed is the optimizer seed. Preserve the shared Sobol design
+    # and its ranking even if a later calibration fails for a profile.
     all_results: list[dict] = []
 
     for cal_seed in calibration_seeds:
@@ -198,6 +211,7 @@ def main():
                     cal, name, rankings, pop_size, n_trials, sobol_top_n,
                     quick_mode=args.quick,
                 )
+                summary["sobol"] = sobol
                 seed_knee_points.setdefault(name, {})[cal_seed] = summary["knee_point"]
                 all_results.append({"seed": cal_seed, **summary})
 
@@ -207,7 +221,7 @@ def main():
 
             except Exception as e:
                 logger.error("Failed to calibrate %s (seed=%d): %s", name, cal_seed, e)
-                all_results.append({"seed": cal_seed, "profile": name, "error": str(e)})
+                all_results.append({"seed": cal_seed, "profile": name, "sobol": sobol, "error": str(e)})
 
         total_time = time.time() - total_t0
         logger.info("Seed %d complete (%.1f min)", cal_seed, total_time / 60)

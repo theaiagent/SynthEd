@@ -48,11 +48,11 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 - **10 Theory Modules** -- Tinto, Bean & Metzner, Kember, SDT, Garrison CoI, Moore, Rovai, Baulke, Epstein & Axtell, Gonzalez (+ two simulation mechanisms that are not theories: unavoidable withdrawal and positive events)
 - **TheoryModule Protocol** -- 4-phase dispatch (individual, network, post-peer, engagement). Phase-method classes with no-argument constructors are auto-discovered; engagement-only classes require engine instantiation and inclusion in the engagement dispatch list
 - **Continuous Persona Spectrum** -- Employment intensity, family responsibility and internet reliability use [0,1] scales. Employment and family responsibility combine zero-valued groups with Beta-distributed positive levels; the model also retains categorical states and decision thresholds
-- **Multi-Semester Simulation** -- Carry-over mechanics for engagement, GPA, coping, dropout phases
+- **Multi-Semester Simulation** -- Carry engagement, GPA, coping and dropout phases across terms. Break settings are checked at construction.
 - **Grade Feedback Loop** -- Raw perceived mastery informs cost-benefit, non-fit perception and competence beliefs; transcript GPA separately applies the configured grade floor
 
 ### Calibration & Validation
-- **Sobol Sensitivity** -- 66-parameter sensitivity analysis identifying dominant dropout/engagement drivers
+- **Sobol Sensitivity** -- Screen 66 parameters. A fixed seed reproduces the design and ranking. Vary `--sample-seed` to check [ranking stability](docs/CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior).
 - **NSGA-II Calibration** -- Multi-objective optimization with Pareto front, parallel `--workers N` support, adaptive parameter bounds
 - **5-Level Validation Suite** -- Checks distributions, correlations, temporal coherence, synthetic-record uniqueness and backstories. Reports count passed, failed and unassessed checks. Whole-year ages and default prior GPA are generator consistency checks. Final transcript GPA spread remains unvalidated. Nine correlations use expected directions as model assumptions. See [validation methods](docs/THEORY.md#-validation-suite) and [how to read the results](docs/GUIDE.md#failed-validation-checks).
 

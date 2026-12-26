@@ -24,12 +24,13 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, replace
-from numbers import Real
+from numbers import Integral
 from typing import Any
 
 import numpy as np
 
 from ..agents.persona import StudentPersona
+from ..utils.validation import is_finite_number
 from .engine import SimulationEngine
 from .state import CommunityOfInquiryState, InteractionRecord, SimulationState
 from .social_network import SocialNetwork
@@ -48,7 +49,9 @@ class SemesterCarryOverConfig:
     Configuration for inter-semester carry-over adjustments.
 
     All values are applied once between consecutive semesters to model
-    the break period's effect on student state.
+    the break period's effect on student state. Fractions, caps and absolute
+    adjustments on unit scales must be finite and in [0, 1]. Phase regression
+    counts whole steps from zero upwards and stops at phase zero.
     """
 
     # Engagement: small positive recovery during break
@@ -90,11 +93,18 @@ class SemesterCarryOverConfig:
     coi_teaching_retention: float = 0.80
 
     def __post_init__(self) -> None:
-        for name in ("coi_social_retention", "coi_cognitive_retention", "coi_teaching_retention"):
+        for name in (
+            "engagement_recovery", "engagement_recovery_cap", "social_integration_decay",
+            "network_link_decay", "exhaustion_recovery", "cost_benefit_recovery",
+            "prior_gpa_blend_alpha", "coping_retention",
+            "coi_social_retention", "coi_cognitive_retention", "coi_teaching_retention",
+        ):
             value = getattr(self, name)
-            if (isinstance(value, bool) or not isinstance(value, Real)
-                    or not 0.0 <= value <= 1.0):
-                raise ValueError(f"{name} must be a number between 0 and 1, got {value!r}")
+            if isinstance(value, np.timedelta64) or not is_finite_number(value) or not 0.0 <= value <= 1.0:
+                raise ValueError(f"{name} must be a finite number between 0 and 1")
+        steps = self.dropout_phase_regression
+        if not isinstance(steps, Integral) or isinstance(steps, (bool, np.timedelta64)) or steps < 0:
+            raise ValueError("dropout_phase_regression must be a nonnegative integer")
 
 
 # ─────────────────────────────────────────────
@@ -412,8 +422,8 @@ def _build_state_overrides(
     defaults of ``CommunityOfInquiryState``.
     """
     start = coi_start if coi_start is not None else CommunityOfInquiryState()
-    # Dropout phase regresses during break (assumption)
-    new_dropout_phase = max(0, state.dropout_phase - config.dropout_phase_regression)
+    # Subtract in Python integers so unsigned step counts cannot wrap below zero.
+    new_dropout_phase = max(0, state.dropout_phase - int(config.dropout_phase_regression))
 
     # Exhaustion partially recovers (assumption)
     new_exhaustion_level = float(np.clip(

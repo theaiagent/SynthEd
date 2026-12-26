@@ -543,6 +543,17 @@ report = pipeline.run(n_students=300)
 | CoI social/cognitive/teaching presence (60%/70%/80% of the distance from a new student's value is kept) | |
 | Exhaustion recovery capacity (unchanged) | |
 
+`SemesterCarryOverConfig` validates the break settings when constructed, including when loaded from a saved configuration. An invalid value raises `ValueError` naming the field. The limits below follow the units of the state variables. They express model constraints, without fitting any new values to data.
+
+| Settings | Accepted values |
+|---|---|
+| `engagement_recovery`, `engagement_recovery_cap`, `cost_benefit_recovery`, `network_link_decay` | Finite numbers in [0, 1] for the absolute adjustments and the engagement cap |
+| `social_integration_decay`, `exhaustion_recovery`, `prior_gpa_blend_alpha`, `coping_retention` | Finite fractions in [0, 1] |
+| `coi_social_retention`, `coi_cognitive_retention`, `coi_teaching_retention` | Finite fractions in [0, 1] |
+| `dropout_phase_regression` | Nonnegative integer steps. Zero keeps the phase and larger counts stop at phase zero |
+
+Both endpoints are allowed. Boolean values are rejected. Use an integer such as `1` for a step count. A floating-point count such as `1.0` is rejected.
+
 A Community of Inquiry presence does not fall toward zero over a break. It moves
 back toward the value a new student starts with (0.3 social, 0.4 cognitive and the
 institution's `teaching_presence_baseline`, 0.5 by default):
@@ -637,11 +648,11 @@ To vary other parameters, pass a non-empty selection as `parameters`. Only `para
 
 `run()` takes a positive integer `n_samples` or your own `sample_matrix`. The matrix needs one column per parameter in the order of `analyzer.parameters`, and `n * (D + 2)` rows for `D` parameters. The rows must be a Saltelli design in the order that `analyzer.generate_samples()` gives; this is not checked, and other rows give meaningless indices. The whole matrix is checked before the first simulation: another shape, a cell that is not a finite number, or theory limits that are out of order raise `ValueError`.
 
-To repeat a Sobol analysis, save the matrix from `analyzer.generate_samples()`
-and pass it to `run(sample_matrix=...)` with the same seed and settings. The seed
-controls simulation and bootstrap resampling. A fresh sample matrix is scrambled
-independently. If a resample has constant base outputs, increase the number of
-base samples or students. See [calibration methodology](CALIBRATION_METHODOLOGY.md).
+With the same model, dependencies, parameter order and settings, `seed` reproduces the sample matrix, simulation and bootstrap resampling across processes. The effective design seed defaults to `seed` only when `sample_seed` is omitted or `None`. Sampling uses its own random stream even when the seeds match. Both seeds accept nonnegative integers including zero. The analyzer rejects booleans and mutable random generators.
+
+To check how the design affects the ranking, keep `seed` fixed and vary `sample_seed`. For example, compare `SobolAnalyzer(seed=42)` with `SobolAnalyzer(seed=42, sample_seed=0)`. The second run uses a different design with the same simulation and bootstrap seeds. Each `SobolResult` records `seed` and the effective `sample_seed`. A supplied `run(sample_matrix=...)` overrides design generation and reports `sample_seed=None` because the matrix does not identify its source.
+
+**Repeating one design does not establish ranking reliability.** Compare the order and membership of the top parameters across several design seeds. If a bootstrap resample has constant base outputs, increase the number of base samples or students. See [calibration methodology](CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior).
 
 #### 2. NSGA-II Multi-Objective Calibration
 
@@ -675,6 +686,8 @@ The standard invocation (two optimizer seeds, Pareto re-evaluation and ten-seed 
 ```bash
 python run_calibration.py --workers 8
 ```
+
+For the same comparison on the command line, run `python run_calibration.py --quick --seed 42` and then `python run_calibration.py --quick --seed 42 --sample-seed 0`. Copy the first output before the second run because the filenames use the optimizer seed. The individual and combined JSON summaries include `sobol.seed`, `sobol.sample_seed` and `sobol.dropout_ranking`. The combined file keeps the optimizer seed in its existing top-level `seed` field.
 
 With one or more workers, NSGA-II records a simulation exception as a failed trial and continues the search without retrying that trial. See [failure behavior](CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior) for limits on recovery from worker failures.
 
