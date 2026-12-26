@@ -704,9 +704,10 @@ Weighted composite loss (default: 40% dropout + 40% GPA + 20% engagement) minimi
 ```python
 from synthed.analysis.trait_calibrator import TraitCalibrator, select_top_parameters
 from synthed.analysis.oulad_targets import extract_targets
+from synthed.analysis.oulad_validator import CALIBRATION_MODULES
 
 # Reads studentInfo.csv, assessments.csv, studentAssessment.csv and studentVle.csv
-targets = extract_targets("oulad/")
+targets = extract_targets("oulad/", modules=CALIBRATION_MODULES)
 top_params = select_top_parameters(rankings, top_n=15)
 
 calibrator = TraitCalibrator(targets=targets, n_students=200, parameters=top_params)
@@ -722,7 +723,7 @@ Keep the loss targets and weights, parameter bounds and steps, simulation seed, 
 
 #### validate_against_oulad — reference comparison
 
-Compare a calibrated parameter dict with OULAD reference metrics and receive a pass/fail grade per check. The helper defaults to a validation-module subset, but it does not verify how the supplied parameters were fitted. The preceding all-module `extract_targets("oulad/")` example is not a held-out design.
+Pass the full `CalibrationResult` to compare its best parameters against the selected OULAD modules. The report takes `calibration_modules` from the modules actually present in the fitted targets after filtering. The calibrator records module names and the simulation seed in the study settings and on each completed trial. An imported trial with missing or different provenance cannot inherit the destination study's labels. Resuming with a different set, even with identical scalar targets, or without this setting requires a fresh study.
 
 Three scalar checks are made; no distributions are compared:
 
@@ -736,21 +737,56 @@ The three tolerances are assumptions of this package without an empirical source
 
 Earlier versions had a fourth check, `score_mean_approx`. It was the simulated mean GPA times 25 against the OULAD mean score, which is the `gpa_mean` comparison on another scale, so GPA was counted twice. Its tolerance was 15%, stricter than the 20% of `gpa_mean`: a mean GPA between 15% and 20% from the reference failed that check and now passes the one GPA check that is left. For `dropout_rate`, `relative_error` held the absolute difference.
 
-`TraitCalibrator` and `validate_against_oulad` share the defaults `n_students=200` and `seed=42`, so a call with the defaults replays the simulation of the selected calibration trial. Pass a `seed` that was not used in calibration, better several. `report.calibration_modules` is always the constant `CALIBRATION_MODULES`; it does not record which modules your targets came from.
+**Change in defaults.** The old default call repeated the winning simulation at seed 42. Validation now takes the first three nonnegative seeds outside the recorded calibration set. For a fit at 42 this gives 0, 1 and 2. Each run uses 200 students by default. The grade can change. The same three checks and tolerances apply to the unrounded arithmetic means across seeds, including the mean of the individual engagement CVs. `report.seed_results` retains each seed and its comparisons. Displayed values are rounded to four decimal places after the decisions. An undefined or non-finite required metric stops the entire comparison.
+
+To request specific runs, use `validation_seeds=(7, 123, 456)` or the existing `seed=7` for one run. Supply only one of these arguments. Each seed must be a distinct nonnegative integer.
+
+| `seed_independence` | Meaning |
+|---|---|
+| `verified` | Validation seeds and known calibration seeds are disjoint. This checks seed reuse only. |
+| `unverified` | A plain parameter dictionary without `calibration_seeds` triggers a warning. Default validation excludes 42. An explicit `seed=42` is allowed because reuse is uncertain. |
+| `overlap` | A known collision raises `SeedOverlapError` naming the repeated seeds before simulation. The exception carries this status and no grade is issued. |
+
+For a saved parameter dictionary, pass `calibration_seeds=(42,)` if the original fit used 42. Without module provenance, `report.calibration_modules` is `None` and `report.calibration_modules_label` displays `unknown`. The conventional module split is never used to infer the fit.
 
 **Selection and split limitation:** `extract_targets(oulad_dir, modules=..., presentations=...)` selects `studentInfo` rows by module and, optionally, by presentation, and reads scores and clicks only for those (module, presentation, student) enrollments. `None` selects every value of a dimension, an empty set selects nothing, and both filters must match. Scores carry no module of their own, so their ownership is resolved through `assessments.csv`. One enrollment is one observation: the mean of its numeric scores, and its mean clicks over the days it has rows for, without filling other days with zero. An enrollment with many assessments therefore weighs the same as one with few, and an enrollment without scores or clicks is left out of that distribution only. Score and GPA targets therefore describe assessed enrollments, a group that can withdraw less often than the whole selection, while the dropout rate uses every selected enrollment. `n_students` and the dropout, disability and gender denominators count enrollments; it is not the size of the score or engagement sample. An empty selection, or a selection without numeric scores or without VLE rows, raises `ValueError`. `validate_against_oulad` applies the same rules through `validation_modules` and `validation_presentations`; use `CALIBRATION_MODULES` and `VALIDATION_MODULES` from `synthed.analysis.oulad_validator` consistently. A module or presentation split separates records, not people: the same learner can appear on both sides, so a claim about unseen students also needs disjoint student IDs. Targets differ from those computed by earlier versions and are not comparable with earlier calibrations. The stored reference `gpa_mean` 3.03 and `gpa_std` 0.75 (`ReferenceStatistics`) were derived from assessment rows of all modules, not from enrollment means, and are not recomputed here. The following example performs a reference comparison on the supplied directory and does not establish independence.
 
 ```python
 from synthed.analysis.oulad_validator import validate_against_oulad
 
-report = validate_against_oulad(
-    calibrated_params=result.best_params,
-    oulad_dir="oulad/",
-    n_students=200,
-    seed=7,  # not the calibration seed (default 42)
-)
+report = validate_against_oulad(calibrated_params=result, oulad_dir="oulad/")
+print(report.calibration_modules_label, report.validation_seeds, report.seed_independence)
+for run in report.seed_results:
+    print(run.seed, {m.name: m.synthed_value for m in run.metrics})
 print(f"Grade: {report.grade} ({report.passed_count}/{report.total_count})")
 ```
+
+#### One-at-a-time sensitivity
+
+```python
+from synthed.analysis.sensitivity import SensitivityAnalyzer
+
+analyzer = SensitivityAnalyzer(seeds=(42, 7, 123, 456, 789))
+sweep = analyzer.run_oat_sweep()
+for row in sweep.rankings:
+    print(row.parameter, row.mean_slope, row.slope_sd, row.ci95,
+          row.mean_dropout_change, row.status, row.rank_min, row.rank_max)
+tornado = analyzer.tornado_chart_data(sweep)
+```
+
+Use **`sweep.rankings`** for one summary per parameter. For each seed, subtract the dropout rate at the lower endpoint from the rate at the upper endpoint and divide by the parameter span. The score is the absolute value of the **signed mean slope**. Opposing signs can cancel. The separate `dropout_changes` and `mean_dropout_change` give signed endpoint differences and do not determine rank.
+
+A slope measures change in dropout per unit of the parameter. Compare slopes only for parameters on the same scale. Endpoints can miss nonlinear effects inside the range. Varying one parameter at a time also misses interactions.
+
+`slopes` follows the recorded seed order. `slope_sd` uses the sample standard deviation with divisor n − 1. The 95% Student t interval for the signed mean uses n − 1 degrees of freedom. It assumes independent seed replicates and approximately normal slopes, an assumption that three seeds cannot establish. Each interval covers one parameter without a multiple-comparison adjustment. Use at least five seeds.
+
+- With fewer than three seeds the rank is unassessed. With one seed the standard deviation and interval are also unavailable (`None`).
+- If the interval includes zero, the effect is indistinguishable from noise and gets no rank. This does not establish that the true effect is zero.
+- For effects separated from zero, compare interval magnitudes. The best possible rank counts parameters clearly stronger, plus one. The worst includes those whose intervals overlap. This conservative rule may give a range such as 2–3.
+
+**Grid compatibility.** The default five seeds are shown above. With six parameters and five steps, the first seed supplies one baseline and all 30 grid points. Each other seed adds only 12 endpoint simulations, giving 79 runs. Only the first seed supplies intermediate points and tornado data. Pass `seeds=(...)` to change the set or `seed=42` for a single grid.
+
+The result still behaves like the original list of first-seed grid points. Its length, indexing, iteration and original sort order are preserved. List order describes individual grid points. For parameter order use `.rankings`. Reading a point's `normalized_sensitivity` warns and returns the original absolute slope from baseline to that point (zero at baseline). Use `point_slope` to read that same value without a warning. Slicing, `sorted(sweep, key=lambda point: point.delta)` and `list(sweep)` produce plain lists without `.rankings`. Keep the original result for the summaries.
 
 #### auto_bounds — adaptive parameter space
 

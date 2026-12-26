@@ -26,7 +26,7 @@ Earlier versions had 68 entries. `kember._TIME_DISCOUNT_FACTOR` and `gonzalez._D
 
 | Method | Pros | Cons | Verdict |
 |--------|------|------|---------|
-| **One-at-a-Time (OAT)** | Simple, fast | Misses interactions; assumes linear effects | Insufficient for nonlinear ABM |
+| **[One-at-a-time](GUIDE.md#one-at-a-time-sensitivity)** | Signed full-range slope and variation across seeds | Misses interactions and curvature between endpoints | Compare parameters on the same scale |
 | **Morris screening** | Efficient for large D | Qualitative (ranks, not quantifies); no interaction decomposition | Screening only |
 | **Sobol (variance-based)** | Quantifies total contribution including all interactions via Total-order index (ST); model-free | Computationally expensive: N×(D+2) simulations | **Selected** |
 | **FAST/eFAST** | Efficient for first-order | Poor interaction estimation for high D | Not suitable |

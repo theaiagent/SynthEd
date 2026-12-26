@@ -202,11 +202,12 @@ SynthEd/
 │   │   ├── report_contract.py   # Check statuses, validation levels and summary counts
 │   │   └── types.py             # ReferenceStatistics, ValidationResult
 │   ├── analysis/
-│   │   ├── sensitivity.py       # OAT parameter sweeps
+│   │   ├── sensitivity.py       # OAT grid and multi-seed endpoint slopes
+│   │   ├── _seeds.py            # Validation of simulation seed lists
 │   │   ├── sobol_sensitivity.py # Sobol variance decomposition (66 params)
 │   │   ├── trait_calibrator.py  # Optuna Bayesian optimization
 │   │   ├── oulad_targets.py     # OULAD reference data extraction
-│   │   ├── oulad_validator.py   # Scalar comparison with selected OULAD modules
+│   │   ├── oulad_validator.py   # Per-seed and aggregate checks against OULAD
 │   │   ├── auto_bounds.py       # Adaptive parameter bounds
 │   │   ├── parameter_constraints.py # Ordered engine constants: range checks and narrowing
 │   │   ├── nsga2_calibrator.py  # NSGA-II multi-objective calibration
@@ -239,7 +240,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3249 pytest tests across 101 files
+├── tests/                       # 3307 pytest tests across 101 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -326,7 +327,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3249 pytest tests across 101 files:
+3307 pytest tests across 101 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -410,7 +411,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 68 | SynthEd report generation module |
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |
-| `test_sensitivity.py` | 2 | sensitivity analysis module |
+| `test_sensitivity.py` | 29 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 135 | Sobol sensitivity analysis |
 | `test_sobol_seeds.py` | 21 | Sample design, simulation and bootstrap seeds in the Sobol analysis |
@@ -421,7 +422,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |
-| `test_trait_calibration.py` | 95 | OULAD target extraction and trait-based calibration |
+| `test_trait_calibration.py` | 126 | OULAD target extraction and trait-based calibration |
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
 | `test_undefined_metrics.py` | 41 | A mean over no observations is undefined: no analysis may read it as 0 |
 | `test_utils.py` | 17 | shared utility modules: validation and log_config |
