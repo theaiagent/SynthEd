@@ -20,6 +20,17 @@ class ParetoSolution:
     achieved_dropout: float
     achieved_gpa: float
     achieved_engagement: float
+    training_seeds: tuple[int, ...] = ()
+    reevaluation_seeds: tuple[int, ...] = ()
+    benchmark_seeds: tuple[int, ...] = ()
+    training_seeds_incomplete: bool = False
+
+    @property
+    def calibration_seeds(self) -> tuple[int, ...] | None:
+        """All seeds used for fitting and selection, or None for incomplete provenance."""
+        if self.training_seeds_incomplete or not self.training_seeds:
+            return None
+        return (*self.training_seeds, *self.reevaluation_seeds)
 
 
 @dataclass(frozen=True)

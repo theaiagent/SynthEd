@@ -14,9 +14,11 @@ import logging
 import os
 import time
 from dataclasses import asdict
+from itertools import combinations
 from pathlib import Path
 
-from synthed.analysis.nsga2_calibrator import NSGAIICalibrator, select_nsga2_parameters, validate_optimizer_seed
+from synthed.analysis._calibration_seeds import CalibrationSeedPlan, calibration_seed_plan, stage_seeds
+from synthed.analysis.nsga2_calibrator import NSGAIICalibrator, select_nsga2_parameters
 from synthed.analysis.pareto_utils import ParetoSolution, compare_knee_points
 from synthed.analysis.sobol_sensitivity import (
     DEFAULT_SOBOL_SEEDS, INTERVAL_SCOPE, SobolAnalyzer, SobolRanking,
@@ -72,8 +74,14 @@ def calibrate_profile(
     n_trials: int,
     sobol_top_n: int,
     quick_mode: bool = False,
+    *,
+    plan: CalibrationSeedPlan | None = None,
 ) -> dict:
-    """Calibrate one profile and return results as dict."""
+    """Without an explicit plan, the external screen's seeds remain unknown."""
+    if plan is not None and quick_mode != (not plan.reevaluation_seeds):
+        raise ValueError("quick_mode must agree with the re-evaluation seed plan")
+    benchmark = plan.benchmark_seeds if plan else (PROFILES[profile_name].seed,)
+    reevaluation = plan.reevaluation_seeds if plan else None
     logger.info("=" * 60)
     logger.info("Calibrating: %s", profile_name)
     logger.info("=" * 60)
@@ -86,17 +94,20 @@ def calibrate_profile(
         sobol_rankings=rankings,
         sobol_top_n=sobol_top_n,
         force_include=GPA_FORCE_INCLUDE,
+        training_seeds=plan.training_seeds if plan else None,
+        benchmark_seeds=benchmark,
     )
     cal_time = time.time() - t0
 
-    # Re-evaluate Pareto front for noise-free knee-point selection
+    # Select the knee on cohorts outside the screen and both searches.
     if not quick_mode:
-        logger.info("Re-evaluating Pareto front (n=2000, 3 seeds)...")
+        logger.info("Re-evaluating Pareto front (n=2000, seeds=%s)...", reevaluation)
         reeval_result = cal.reevaluate_pareto_front(
             pareto_front=result.pareto_front,
             profile=profile_name,
             n_students=2000,
-            seeds=(42, 123, 456),
+            seeds=reevaluation,
+            benchmark_seeds=benchmark,
         )
         knee_for_validation = reeval_result.knee_point
     else:
@@ -104,13 +115,18 @@ def calibrate_profile(
 
     # Validate
     validation_n = 1000
-    validation_seeds = (42, 123, 456, 789, 2024, 1337, 7777, 9999, 31415, 27182)
+    training = plan.training_seeds if plan else knee_for_validation.training_seeds
+    selection = plan.reevaluation_seeds if plan else knee_for_validation.reevaluation_seeds
+    validation_seeds = plan.validation_seeds if plan else stage_seeds(
+        None, "validation_seeds", excluded=training + selection + benchmark + (42,), size=10,
+    )
     logger.info("Validating knee-point (n=%d, %d seeds)...", validation_n, len(validation_seeds))
     d_mean, d_std, g_mean, g_std = cal.validate_solution(
         knee_for_validation,
         profile=profile_name,
         n_students=validation_n,
         seeds=validation_seeds,
+        benchmark_seeds=benchmark,
     )
 
     profile = PROFILES[profile_name]
@@ -122,6 +138,10 @@ def calibrate_profile(
         "n_evaluations": result.n_evaluations,
         "calibration_time_s": round(cal_time, 1),
         "knee_point": {
+            "training_seeds": training,
+            "training_seeds_incomplete": knee_for_validation.training_seeds_incomplete,
+            "reevaluation_seeds": selection,
+            "benchmark_seeds": benchmark,
             "dropout_error": round(knee_for_validation.dropout_error, 4),
             "gpa_error": round(knee_for_validation.gpa_error, 4),
             "achieved_dropout": round(knee_for_validation.achieved_dropout, 4),
@@ -130,6 +150,7 @@ def calibrate_profile(
             "params": {k: round(v, 6) for k, v in knee_for_validation.params.items()},
         },
         "validation": {
+            "seeds": validation_seeds,
             "dropout_mean": round(d_mean, 4),
             "dropout_std": round(d_std, 4),
             "gpa_mean": round(g_mean, 4),
@@ -162,6 +183,10 @@ def _knee_solution(knee: dict) -> ParetoSolution:
         achieved_dropout=knee["achieved_dropout"],
         achieved_gpa=knee["achieved_gpa"],
         achieved_engagement=knee["achieved_engagement"],
+        training_seeds=tuple(knee.get("training_seeds", ())),
+        reevaluation_seeds=tuple(knee.get("reevaluation_seeds", ())),
+        benchmark_seeds=tuple(knee.get("benchmark_seeds", ())),
+        training_seeds_incomplete=knee.get("training_seeds_incomplete", False),
     )
 
 
@@ -180,23 +205,42 @@ def main():
     parser.set_defaults(seeds=DEFAULT_SOBOL_SEEDS)
     parser.add_argument("--sample-seed", type=int, default=None,
                         help="Override only the Sobol design seed (defaults to the first simulator seed).")
+    parser.add_argument("--optimizer-seeds", nargs="+", type=int,
+                        help="Search seeds (default 42 2024, or the first Sobol seed in quick mode).")
+    parser.add_argument("--reevaluation-seeds", nargs="+", type=int,
+                        help="Pareto selection cohorts (default first three unused, full mode only).")
+    parser.add_argument("--validation-seeds", nargs="+", type=int,
+                        help="Final cohorts (default first ten unused after selection).")
+    parser.add_argument("--benchmark-seeds", nargs="+", type=int,
+                        help="Reserve these cohorts for separate benchmarks (default profile seed).")
     args = parser.parse_args()
     args.workers = max(1, min(args.workers, os.cpu_count() or 8))
 
     if args.quick:
-        try:
-            validate_optimizer_seed(args.seeds[0])
-        except ValueError as exc:
-            parser.error(str(exc))
         n_students, pop_size, n_trials, sobol_top_n, sobol_n_samples = 100, 20, 500, 10, 128
     else:
         n_students, pop_size, n_trials, sobol_top_n, sobol_n_samples = 500, 200, 62_000, 20, 512
 
     profiles = [args.profile] if args.profile else PROFILE_NAMES
+    for name in profiles:
+        if name not in PROFILES:
+            parser.error(f"Unknown profile {name!r}")
+    seeds = tuple(args.seeds)
+    defaults = (seeds[0],) if args.quick else CALIBRATION_SEEDS
+    try:
+        plan = calibration_seed_plan(
+            sobol_seeds=seeds,
+            optimizer_seeds=tuple(args.optimizer_seeds or defaults),
+            benchmark_seeds=tuple(args.benchmark_seeds or dict.fromkeys(PROFILES[name].seed for name in profiles)),
+            quick=args.quick,
+            reevaluation_seeds=tuple(args.reevaluation_seeds) if args.reevaluation_seeds else None,
+            validation_seeds=tuple(args.validation_seeds) if args.validation_seeds else None,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
     OUTPUT_DIR.mkdir(exist_ok=True)
 
     # Step 1: Sobol (once)
-    seeds = tuple(args.seeds)
     sample_seed = seeds[0] if args.sample_seed is None else args.sample_seed
     rankings = run_sobol(n_students=n_students, seeds=seeds, n_workers=args.workers,
                          n_samples=sobol_n_samples, sample_seed=sample_seed)
@@ -216,7 +260,7 @@ def main():
     }
 
     # Step 2: Calibrate each profile with replicated seeds
-    calibration_seeds = CALIBRATION_SEEDS if not args.quick else (seeds[0],)
+    calibration_seeds = plan.optimizer_seeds
     seed_knee_points: dict[str, dict] = {}
     # Top-level seed is the optimizer seed. Preserve the shared Sobol design
     # and its ranking even if a later calibration fails for a profile.
@@ -234,19 +278,24 @@ def main():
             try:
                 summary = calibrate_profile(
                     cal, name, rankings, pop_size, n_trials, sobol_top_n,
-                    quick_mode=args.quick,
+                    quick_mode=args.quick, plan=plan,
                 )
+                summary["seed_plan"] = asdict(plan)
+                summary["seed"] = cal_seed
                 summary["sobol"] = sobol
                 knee = summary["knee_point"]
                 out_file = OUTPUT_DIR / f"nsga2_{name}_seed{cal_seed}.json"
                 out_file.write_text(json.dumps(summary, indent=2, allow_nan=False))
                 seed_knee_points.setdefault(name, {})[cal_seed] = knee
-                all_results.append({"seed": cal_seed, **summary})
+                all_results.append(summary)
                 logger.info("Saved: %s", out_file)
 
             except Exception as e:
                 logger.error("Failed to calibrate %s (seed=%d): %s", name, cal_seed, e)
-                all_results.append({"seed": cal_seed, "profile": name, "sobol": sobol, "error": str(e)})
+                all_results.append({
+                    "seed": cal_seed, "profile": name, "sobol": sobol,
+                    "seed_plan": asdict(plan), "error": str(e),
+                })
 
         total_time = time.time() - total_t0
         logger.info("Seed %d complete (%.1f min)", cal_seed, total_time / 60)
@@ -256,16 +305,10 @@ def main():
         logger.info("=" * 60)
         logger.info("KNEE-POINT COMPARISON")
         logger.info("=" * 60)
-        # NOTE: only compares the first two seeds. Sufficient for the current
-        # 2-seed setup (CALIBRATION_SEEDS = (42, 2024)). When the seed count
-        # grows (planned alongside the multi-objective calibration upgrade),
-        # this should iterate over all combinations(seeds_list, 2) and persist
-        # the full pairwise distance matrix to nsga2_all_profiles.json.
         for name, knees in seed_knee_points.items():
-            if len(knees) >= 2:
-                seeds_list = sorted(knees.keys())
-                sol_a = _knee_solution(knees[seeds_list[0]])
-                sol_b = _knee_solution(knees[seeds_list[1]])
+            for first, second in combinations(sorted(knees), 2):
+                sol_a = _knee_solution(knees[first])
+                sol_b = _knee_solution(knees[second])
                 dist = compare_knee_points(sol_a, sol_b)
                 # The 0.1 threshold is informational, not a release gate. The model
                 # is non-identifiable by construction (20 free params x 2 objectives
@@ -273,7 +316,7 @@ def main():
                 # when output-level metrics match. See docs/CALIBRATION_METHODOLOGY.md
                 # sec.7 (Limitations & Identifiability).
                 status = "within informational threshold" if dist < 0.1 else "above informational threshold (expected for non-identifiable model)"
-                logger.info("  %s: knee-point seed distance=%.4f — %s", name, dist, status)
+                logger.info("  %s: knee-point distance (%d, %d)=%.4f — %s", name, first, second, dist, status)
 
     # Save combined
     combined = OUTPUT_DIR / "nsga2_all_profiles.json"

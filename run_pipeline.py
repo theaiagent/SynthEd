@@ -51,7 +51,7 @@ def _resolve_setting(cli_value, file_settings: dict, key: str, default):
 def main():
     parser = argparse.ArgumentParser(description="SynthEd: Synthetic Educational Data Generator")
     parser.add_argument("--n", type=int, default=None, help="Number of students (default: 200)")
-    parser.add_argument("--seed", type=int, default=None, help="Random seed (default: 42)")
+    parser.add_argument("--seed", type=int, default=None, help="Random seed (default: 42, or the profile seed for benchmarks)")
     parser.add_argument("--output", type=str, default="./output", help="Output directory")
     parser.add_argument(
         "--llm", action=argparse.BooleanOptionalAction, default=None,
@@ -98,7 +98,7 @@ def main():
     # Benchmark mode
     if args.benchmark:
         from synthed.benchmarks.generator import BenchmarkGenerator
-        gen = BenchmarkGenerator()
+        gen = BenchmarkGenerator(seed=args.seed)
         out = args.output if args.output != "./output" else "./benchmarks"
 
         print("=" * 60)

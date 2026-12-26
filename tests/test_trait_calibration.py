@@ -682,6 +682,37 @@ class TestValidationSeeds:
             validate_against_oulad(result, str(mock_oulad_dir), calibration_seeds=(999,))
         assert simulated_seeds == []
 
+    def test_selected_knee_keeps_selection_and_benchmark_out_of_oulad(self, mock_oulad_dir, simulated_seeds):
+        from synthed.analysis.pareto_utils import ParetoSolution
+
+        knee = ParetoSolution(
+            {}, 0.0, 0.0, 0.3, 3.0, 0.4,
+            training_seeds=(42, 7, 123, 2024), reevaluation_seeds=(0, 1, 2), benchmark_seeds=(3,),
+        )
+        kwargs = dict(
+            calibration_seeds=knee.calibration_seeds, reserved_seeds=knee.benchmark_seeds,
+            validation_modules=frozenset({"AAA"}),
+        )
+        report = validate_against_oulad(knee.params, str(mock_oulad_dir), **kwargs)
+        assert simulated_seeds == [4, 5, 6]
+        assert report.calibration_seeds == (42, 7, 123, 2024, 0, 1, 2)
+        assert report.calibration_modules_label == "unknown"
+        assert report.seed_independence == "verified"
+        simulated_seeds.clear()
+        for seed in (0, 1, 2, 3):
+            with pytest.raises(SeedOverlapError, match=rf"\b{seed}\b"):
+                validate_against_oulad(knee.params, str(mock_oulad_dir), seed=seed, **kwargs)
+        assert simulated_seeds == []
+
+    def test_reserved_selection_cohorts_do_not_prove_unknown_training(self, mock_oulad_dir, simulated_seeds):
+        with pytest.warns(UserWarning, match="unverified"):
+            report = validate_against_oulad(
+                {}, str(mock_oulad_dir), reserved_seeds=(42, 0, 1, 2, 3), validation_modules=frozenset({"AAA"}),
+            )
+        assert report.calibration_seeds is None
+        assert report.seed_independence == "unverified"
+        assert simulated_seeds == [4, 5, 6]
+
     def test_dictionary_with_known_calibration_seeds(self, mock_oulad_dir, simulated_seeds):
         params = {"config.dropout_base_rate": 0.70}
         report = validate_against_oulad(
@@ -701,6 +732,8 @@ class TestValidationSeeds:
         ({"validation_seeds": (42, 42)}, "validation_seeds"),
         ({"validation_seeds": (True,)}, "validation_seeds"),
         ({"validation_seeds": (-1,)}, "validation_seeds"),
+        ({"reserved_seeds": ()}, "reserved_seeds"),
+        ({"reserved_seeds": (3,), "calibration_seeds": (3, 42)}, "3"),
         ({"calibration_seeds": ()}, "calibration_seeds"),
         ({"calibration_seeds": (0.0,)}, "calibration_seeds"),
         ({"calibration_seeds": {42: 7}}, "calibration_seeds"),

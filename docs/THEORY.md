@@ -134,6 +134,10 @@ SynthEd implements peer mechanisms inspired by Epstein & Axtell's ABSS framework
 - **Unequal connectivity:** Links form through shared forum posting and live-session attendance. Work and family pressures can reduce engagement and thus opportunities to connect; fewer connections are a possible outcome, not a fixed rule.
 - **Social presence reinforcement:** Network degree boosts social integration and CoI social presence. Teaching presence is updated from course dialogue, instructor responsiveness and support access; the network does not directly amplify teaching presence.
 
+**Random streams.** Persona draws retain the root stream. Child paths separate names, backstory selection, the screening design, simulation and OULAD export. Weekly simulation uses one network path and stable student paths indexed by absolute week across terms. This isolates draw positions. An earlier outcome can still affect later behavior through state and ties.
+
+**Timing of peer influence.** The engine processes individual behavior first, then forms the network in stable display-label order. Immediately before peer influence it copies engagement and dropout phase once for the entire cohort. Both peer channels read those values for the whole step. Each student's own subsequent dropout update sees that student's new bounded engagement. This synchronous model replaces the earlier sequential exposure to already updated neighbors. It is a separate modeling assumption. See the [measured changes](RANDOM_STREAMS.md).
+
 ---
 
 ## 🏛️ Institutional Quality
@@ -203,6 +207,7 @@ SynthEd/
 │   │   └── types.py             # ReferenceStatistics, ValidationResult
 │   ├── analysis/
 │   │   ├── sensitivity.py       # OAT grid and multi-seed endpoint slopes
+│   │   ├── _calibration_seeds.py # Training and holdout cohorts
 │   │   ├── _seeds.py            # Validation of simulation seed lists
 │   │   ├── _sobol_cross.py      # Cross-seed indices and paired bootstrap intervals
 │   │   ├── sobol_sensitivity.py # Sobol screening and signed parameter ranks (66 params)
@@ -236,12 +241,13 @@ SynthEd/
 │   │   ├── llm.py               # OpenAI wrapper with cache, cost, streaming
 │   │   ├── llm_memory.py        # Immutable ConversationMemory
 │   │   ├── log_config.py        # Logging configuration
+│   │   ├── random_streams.py    # Component and student stream keys
 │   │   └── validation.py        # Input validation utilities
 │   ├── calibration.py           # CalibrationMap: target dropout -> params
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3369 pytest tests across 105 files
+├── tests/                       # 3409 pytest tests across 106 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -290,7 +296,7 @@ Starting at the youngest age, pool adjacent years until each group expects at le
 
 The one-sample KS statistic is the largest absolute gap between the two cumulative proportions on the 401 possible values. Only the p-value uses simulation. Draw 9,999 multinomial count vectors under that exact CDF with the validator seed (default 42), following the [standard Monte Carlo budget](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.monte_carlo_test.html). The [upper-tail estimate](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.goodness_of_fit.html#notes) is (1 + number of simulated distances at least as large as observed)/10,000. Ties count in the tail. This removes the single reference sample from the distance. The p-value still has Monte Carlo uncertainty and resolution 0.0001. If no simulated distance reaches the observation and alpha is below that resolution, the row is unassessed. An SD of zero gives exact probabilities. Age and prior GPA retain the existing effective alpha, including the adjustment above 500 observations.
 
-**Final transcript GPA spread remains unvalidated.** On [the measured baseline](https://github.com/theaiagent/SynthEd/commit/32571431ce2d7bbaf7e5861cf146b04fd13656ca), default cohorts of 1,000 students over one 14-week semester had population SDs of **0.170303, 0.171183 and 0.172429** for seeds 42, 7 and 123 (mean **0.171305**). This is `std_final_gpa` over students with graded items. The same values hold after the validation changes. The stored `gpa_std` of 0.75 describes individual OULAD assessment scores on a GPA scale. Validating transcript spread requires a sourced student-level reference ([#250](https://github.com/theaiagent/SynthEd/issues/250)). The benchmark's `gpa_mean` of 3.03 remains the calibration target for mean final GPA. Changing the prior reference leaves that target and the generated grades intact.
+**Final transcript GPA spread remains unvalidated.** On [the measured baseline](https://github.com/theaiagent/SynthEd/commit/32571431ce2d7bbaf7e5861cf146b04fd13656ca), default cohorts of 1,000 students over one 14-week semester had population SDs of **0.170303, 0.171183 and 0.172429** for seeds 42, 7 and 123 (mean **0.171305**). This is `std_final_gpa` over students with graded items. These values describe the validation-only revision and predate the stream and peer changes. The stored `gpa_std` of 0.75 describes individual OULAD assessment scores on a GPA scale. Validating transcript spread requires a sourced student-level reference ([#250](https://github.com/theaiagent/SynthEd/issues/250)). The benchmark's `gpa_mean` of 3.03 remains the calibration target for mean final GPA. Changing the prior reference leaves that target and the generated grades intact.
 
 The twelve relationship rows (seven correlations of a persona trait with dropout or engagement, two correlations of an end-of-run state, CoI composite and network degree, with engagement, final GPA and dropout, engagement and final GPA, and the SDT group comparison) pass when the correlation or the difference of group means has the expected sign **and** the one-sided test in that direction gives p below the validator's `significance_level` (0.05 by default, not scaled with N). Their `p_value` is that one-sided p, and the row's details say so; the point-biserial rows are computed as the Pearson correlation of the 0/1 outcome, which is the same statistic. Before 2.0 the sign alone decided, which independent data meet about half the time.
 
@@ -328,7 +334,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3369 pytest tests across 105 files:
+3409 pytest tests across 106 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -336,9 +342,10 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_auto_bounds.py` | 42 | auto_bounds parameter generation |
 | `test_backstory_templates.py` | 17 | backstory template selection and prompt building |
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
-| `test_benchmarks.py` | 18 | benchmark profiles and generator |
+| `test_benchmarks.py` | 20 | benchmark profiles and generator |
 | `test_calibration.py` | 27 | CalibrationMap interpolation and estimation |
-| `test_calibration_seed_output.py` | 8 | Calibration output distinguishes Sobol design and simulation seeds from optimizer seeds |
+| `test_calibration_seed_output.py` | 20 | Calibration output distinguishes Sobol design and simulation seeds from optimizer seeds |
+| `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |
 | `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
 | `test_cli_summary.py` | 21 | The command-line summary reports the number of exported files as files |
@@ -427,7 +434,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |
-| `test_trait_calibration.py` | 128 | OULAD target extraction and trait-based calibration |
+| `test_trait_calibration.py` | 132 | OULAD target extraction and trait-based calibration |
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
 | `test_undefined_metrics.py` | 41 | A mean over no observations is undefined: no analysis may read it as 0 |
 | `test_utils.py` | 17 | shared utility modules: validation and log_config |

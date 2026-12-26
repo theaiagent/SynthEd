@@ -25,6 +25,7 @@ from itertools import count, islice
 from statistics import mean
 
 from .oulad_targets import OuladTargets, extract_targets, sorted_selection
+from ._calibration_seeds import require_disjoint
 from ._seeds import checked_seeds
 from ._sim_runner import require_metrics, run_simulation_with_overrides
 from .trait_calibrator import CalibrationResult
@@ -126,6 +127,7 @@ def validate_against_oulad(
     validation_presentations: frozenset[str] | None = None,
     validation_seeds: tuple[int, ...] | None = None,
     calibration_seeds: tuple[int, ...] | None = None,
+    reserved_seeds: tuple[int, ...] | None = None,
 ) -> ValidationReport:
     """
     Run calibrated SynthEd and compare against the selected OULAD modules.
@@ -144,7 +146,10 @@ def validate_against_oulad(
         n_students: Population size for validation simulation.
         seed: Explicit single simulation seed. Cannot accompany validation_seeds.
         validation_seeds: Distinct seeds for repeated simulations.
-        calibration_seeds: Seeds used to fit a plain parameter dictionary.
+        calibration_seeds: Complete fitting and selection history for a dictionary.
+        reserved_seeds: Other cohorts to exclude, e.g. benchmark seeds. When
+            history is incomplete, reserve all known seeds here and leave
+            calibration_seeds unset to retain unverified status.
         validation_modules: OULAD modules to validate against. ``None`` uses
             ``VALIDATION_MODULES``; an empty set selects nothing.
         validation_presentations: OULAD presentations to validate against.
@@ -178,6 +183,8 @@ def validate_against_oulad(
 
     if calibration_seeds is not None:
         calibration_seeds = checked_seeds(calibration_seeds, "calibration_seeds")
+    reserved = () if reserved_seeds is None else checked_seeds(reserved_seeds, "reserved_seeds")
+    require_disjoint(reserved, calibration_seeds or (), "reserved_seeds", "calibration_seeds")
     if seed is not None:
         if validation_seeds is not None:
             raise ValueError("supply either seed or validation_seeds")
@@ -185,13 +192,12 @@ def validate_against_oulad(
     if validation_seeds is None:
         # Match the three replicates in validate_solution. Select seeds
         # before simulating, independently of any outcome.
-        excluded = set(calibration_seeds or (42,))
+        excluded = set(calibration_seeds or (42,)).union(reserved)
         validation_seeds = tuple(islice((s for s in count() if s not in excluded), 3))
     validation_seeds = checked_seeds(validation_seeds, "validation_seeds")
+    require_disjoint(validation_seeds, reserved, "validation_seeds", "reserved_seeds")
     if calibration_seeds is not None:
-        overlap = sorted(set(validation_seeds).intersection(calibration_seeds))
-        if overlap:
-            raise SeedOverlapError(f"validation_seeds overlap calibration_seeds at {overlap}")
+        require_disjoint(validation_seeds, calibration_seeds, "validation_seeds", "calibration_seeds")
     else:
         warnings.warn(
             f"Calibration seeds unknown. Independence of validation_seeds={validation_seeds} "

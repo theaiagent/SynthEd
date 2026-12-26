@@ -64,7 +64,7 @@ PROFILES: dict[str, BenchmarkProfile] = {
             age_mean=_BuiltInReference(30.0), age_std=_BuiltInReference(10.0),
         ),
         n_students=1000,
-        seed=42,
+        seed=3,
         expected_dropout_range=(0.20, 0.45),
     ),
 }

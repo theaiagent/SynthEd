@@ -15,8 +15,8 @@ of the versioned evidence. The NSGA-II CLI does not read OULAD CSVs, select a
 held-out institutional cohort, install its saved candidates into production
 defaults, or regenerate the dropout lookup table. Production targeting is a
 separate operation described in [Dropout Targeting](DROPOUT_TARGETING.md).
-Historical calibration summaries predate the workload and Kember corrections
-and the three-seed screen.
+Historical calibration summaries predate the workload and Kember corrections,
+the three-seed screen, the [random stream and peer changes](RANDOM_STREAMS.md) and the cohort separation below.
 
 ## 2. Why Sobol Global Sensitivity Analysis?
 
@@ -334,7 +334,7 @@ it cannot establish 59,200 as a required budget or 62,000 as sufficient.
 ### Strengthening: Re-evaluation and Replication
 
 **Re-evaluation (N=2,000):** Full mode evaluates each in-memory Pareto candidate at
-seeds (42, 123, 456), averages outputs and recomputes both absolute errors.
+the first three available seeds (0, 1, 2 by default), averages outputs and recomputes both absolute errors.
 It removes dominated candidates from the returned front before selecting a new
 knee. All evaluations still count. Feasibility constraints apply during the
 search and are not checked again here. Averaging can reduce sampling variation
@@ -369,14 +369,48 @@ Describe how the selected candidate's outputs vary across simulation seeds. This
 Both CLI modes evaluate the selected knee at N=1,000. The binomial SE approximation
 is 1.47 percentage points at p=0.312, with a normal half-width of 2.87 points;
 these are not verified uncertainty estimates for the interacting agent model.
-Direct `validate_solution()` defaults to N=500 and seeds (42, 123, 456).
+Direct `validate_solution()` defaults to N=500 and three unused seeds (4, 5, 6 after default re-evaluation).
 
 ### Parameter: `Validation seeds = 10`
 
-The CLI uses (42, 123, 456, 789, 2024, 1337, 7777, 9999, 31415, 27182).
-In full mode these overlap the default Sobol screen (42, 123), search
-(42, 2024) and Pareto re-evaluation (42, 123, 456).
-It reports means and population SDs (`numpy.std`, ddof=0),
+Increasing population size with the same seed reuses personas. For seeds
+42, 7 and 123, all 500 students matched the first 500 of a 1,000-student
+population after excluding internal identifiers. The previous validation
+list reused all three Pareto selection cohorts. In full mode the CLI now
+allocates the following simulator seeds before screening.
+
+| Stage | Default | CLI control |
+| --- | --- | --- |
+| Training, shared screen | 42, 7, 123 | `--seeds` or one `--seed` |
+| Training, searches | 42, 2024 | `--optimizer-seeds` |
+| Pareto re-evaluation and knee selection | 0, 1, 2 | `--reevaluation-seeds` |
+| Final validation | 4, 5, 6, 8, 9, 10, 11, 12, 13, 14 | `--validation-seeds` |
+| Reserved benchmark | 3 | `--benchmark-seeds` |
+
+Only the two training stages can share cohorts. The sample design seed does
+not generate students. An explicit collision across pools raises an error
+naming the seed, including training on 3 while the default benchmark is
+reserved. Explicit validation seeds take priority over automatic selection.
+Automatic lists take the first unused nonnegative seeds, allocating selection
+before validation. Quick mode skips selection, rejects a supplied selection
+list and by default uses 0, 1, 2, 4, 5, 6, 8, 9, 10, 11 for validation.
+The CLI reserves benchmark cohorts without running them. Run each separately
+using `python run_pipeline.py --benchmark --seed 3` with the desired seed.
+
+**When comparing calibrations with different training seeds, fix a common
+validation list outside every training, selection and benchmark pool.**
+Otherwise a change in available seeds can change the validation cohort.
+Use the same selection list too when comparing the selection procedure.
+Independence here means distinct simulator seeds. Repeated comparisons on
+the same validation list can still turn it into part of model selection.
+
+A selected `ParetoSolution` records the union of all known training and
+selection seeds in `calibration_seeds`. When precomputed rankings lack
+training history, validation warns that separation is unverified and still
+rejects known collisions. For a separate OULAD comparison, see the
+[provenance rules](GUIDE.md#validate_against_oulad--reference-comparison).
+
+The CLI reports means and population SDs (`numpy.std`, ddof=0),
 not individual observations, confidence intervals or tolerance intervals.
 `validation.in_range` checks only mean dropout against 20–45%; it does not
 certify every seed's range, GPA fit or success of all normal validation checks.
@@ -460,7 +494,8 @@ reeval_per_solution_seeds = 3  # Seeds per re-evaluation
 
 # Validation
 validation_n_students = 1_000  # Students per validation run
-validation_seeds = [42, 123, 456, 789, 2024, 1337, 7777, 9999, 31415, 27182]
+validation_seeds = [4, 5, 6, 8, 9, 10, 11, 12, 13, 14]
+benchmark_seeds = [3]
 
 # Compute
 workers = 1                    # CLI default; actual utilization depends on workload and hardware
@@ -528,7 +563,7 @@ fixed and repeat with different `--sample-seed` values. Compare parameter
 order and membership near the selection cutoff. To study simulator noise
 separately, fix `--sample-seed` while varying the simulator seeds.
 
-In full mode optimizer and trial seeds remain (42, 2024). In quick mode
+Full mode defaults to optimizer and trial seeds (42, 2024). By default in quick mode
 the first simulator seed also selects the optimizer and trial seed. It
 must fit the quick optimizer’s unsigned 32-bit random state.
 `--workers` is clamped to [1, CPU count] (fallback ceiling 8). The CLI has no
@@ -612,9 +647,12 @@ attempted evaluation count, search duration, selected knee, parameter names,
 hypervolume history, and aggregate final evaluation statistics. Each new summary
 contains a `sobol` object with `seed`, `seeds`, effective `sample_seed`,
 `estimator`, `contains_seed_noise`, `interval_scope` and `dropout_ranking`.
-The combined file adds the optimizer seed under the existing
-top-level `seed` key. Failed profile entries keep `seed`, `profile`, `sobol` and
-`error`. Copy the files before varying the design seed to avoid overwriting them.
+Each file records the optimizer seed as `seed` and the experiment-wide
+reservations as `seed_plan`. It contains `sobol_seeds`, `optimizer_seeds`,
+their ordered union `training_seeds`, `reevaluation_seeds`, `validation_seeds`
+and `benchmark_seeds`. Successful summaries also list `validation.seeds`.
+Failed profile entries keep `seed`, `profile`, `sobol`, `seed_plan` and `error`.
+A plan alone does not establish which stages completed. Copy the files before varying the design seed to avoid overwriting them.
 
 | Diagnostic | What the current CLI actually preserves |
 |------------|----------------------------------------|
