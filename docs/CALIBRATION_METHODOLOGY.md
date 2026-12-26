@@ -10,15 +10,26 @@ SynthEd screens 66 tunable simulation parameters spanning 13 prefixes (engine, t
 Sobol Global Sensitivity Analysis → NSGA-II Multi-Objective Optimization → Cross-Seed Validation
 ```
 
-This document records the method choices, current source behavior, and limits of the versioned evidence. The NSGA-II CLI does not read OULAD CSVs, select a held-out institutional cohort, install its saved candidates into production defaults, or regenerate the dropout lookup table. Production targeting is a separate operation; see [Dropout Targeting](DROPOUT_TARGETING.md). Historical calibration summaries predate the later workload and Kember corrections. No new measurement is implied by this documentation correction.
+This document records the method choices, current source behavior, and limits
+of the versioned evidence. The NSGA-II CLI does not read OULAD CSVs, select a
+held-out institutional cohort, install its saved candidates into production
+defaults, or regenerate the dropout lookup table. Production targeting is a
+separate operation described in [Dropout Targeting](DROPOUT_TARGETING.md).
+Historical calibration summaries predate the workload and Kember corrections
+and the three-seed screen.
 
 ## 2. Why Sobol Global Sensitivity Analysis?
 
 ### Purpose
 
-Before optimization, we must identify which of the 66 tunable parameters meaningfully affect simulation outputs. Screening limits the dimension of the subsequent search under the configured budget. Sobol analysis decomposes the total output variance into contributions from individual parameters and their interactions.
+Screening limits the dimension of the search under the configured budget.
+The default Sobol analysis estimates how the expected output varies over the
+parameter space, averaging over simulator randomness. The total-order index
+(ST) includes a parameter's direct contribution and all its interactions.
 
-Two of the 66 entries have indices of exactly zero for all three analyzed metrics (dropout rate, mean engagement, mean GPA): `grading.pass_threshold` and `grading.distinction_threshold` change only the outcome labels.
+Two of the 66 entries change only the outcome labels. For `grading.pass_threshold`
+and `grading.distinction_threshold`, replacing just that parameter leaves the
+three analyzed metrics unchanged, so their ST estimates are zero.
 
 Earlier versions had 68 entries. `kember._TIME_DISCOUNT_FACTOR` and `gonzalez._DROPOUT_THRESHOLD` were removed because neither changed a simulation result ([#185](https://github.com/theaiagent/SynthEd/issues/185)). The exhaustion threshold that acts on dropout is `baulke._EXHAUSTION_THRESHOLD`, which is outside the screen. The Saltelli design depends on the number and order of parameters. A fixed seed cannot make the 66-entry design reproduce a 68-entry run.
 
@@ -28,7 +39,7 @@ Earlier versions had 68 entries. `kember._TIME_DISCOUNT_FACTOR` and `gonzalez._D
 |--------|------|------|---------|
 | **[One-at-a-time](GUIDE.md#one-at-a-time-sensitivity)** | Signed full-range slope and variation across seeds | Misses interactions and curvature between endpoints | Compare parameters on the same scale |
 | **Morris screening** | Efficient for large D | Qualitative (ranks, not quantifies); no interaction decomposition | Screening only |
-| **Sobol (variance-based)** | Quantifies total contribution including all interactions via Total-order index (ST); model-free | Computationally expensive: N×(D+2) simulations | **Selected** |
+| **Sobol (variance-based)** | Estimates total contribution including interactions | Requires N × (D + 2) simulations per seed | **Selected** |
 | **FAST/eFAST** | Efficient for first-order | Poor interaction estimation for high D | Not suitable |
 
 Sobol was selected because:
@@ -39,37 +50,84 @@ Sobol was selected because:
 
 ### Saltelli Sampling Scheme
 
-We use the Saltelli (2002) quasi-random sampling scheme with `calc_second_order=False`:
+The Saltelli (2002) sampling scheme uses `calc_second_order=False`. For each
+of N base rows, a block contains A, D hybrids and B. Hybrid ABⱼ takes column j
+from B and all other columns from A. All K simulator seeds evaluate exactly the
+same rows in the same order.
 
 ```
-Total simulations = n_samples × (D + 2)
+Design rows = n_samples × (D + 2)
+Total simulations = K × n_samples × (D + 2)
 ```
 
-where D = 66 parameters. Two base matrices and D hybrid matrices provide the N × (D + 2) rows for S1 (first-order) and ST (total-order) estimation.
+Here D = 66. Each simulation provides dropout rate, mean engagement and mean
+GPA. The three metrics share the simulation budget.
 
 **Reference:** Saltelli, A. (2002). "Making best use of model evaluations to compute sensitivity indices." *Computer Physics Communications*, 145(2), 280-297.
 
 ### Parameter: `n_samples = 512`
 
-The full CLI uses 512 base samples (34,816 simulation rows, N=500 per row).
-Quick mode uses 128 (8,704 rows, N=100); direct `SobolAnalyzer.run()` defaults
-are 128 base samples with the constructor's N=200. These are configured budgets,
-not verified detection or confidence guarantees.
+| Mode | Students per simulation | Base rows | Rows per seed | Simulations at default seeds (42, 7, 123) |
+|------|------------------------:|----------:|--------------:|------------------------------------------:|
+| Full CLI | 500 | 512 | 34,816 | 104,448 |
+| Quick CLI | 100 | 128 | 8,704 | 26,112 |
+| Direct `SobolAnalyzer().run()` | 200 | 128 | 8,704 | 26,112 |
 
-`SobolAnalyzer.run()` returns S1, ST and bootstrap confidence half-widths for
-dropout, mean engagement and mean GPA. A fixed sample count does not establish
-a half-width of 0.065 or reliable detection at ST=0.05. The previous table used
-an assumed c=0.75, not measured intervals. Inspect actual intervals and ranking
-stability for a new study. The CLI saves the dropout ranking. Use the Python
-results for the unrounded indices and confidence half-widths.
+These budgets give no fixed precision or detection guarantee. Check the
+intervals and ranking stability for the study at hand.
 
-All rows share one simulator seed. This does not hold the random draws fixed: once a
-parameter changes a single draw or the number of draws, later draws and peer
-interactions change too. The ST of every parameter with such an effect therefore
-contains a term from simulator noise, and the bootstrap interval, which resamples the
-rows of one seed, does not show it. A small ST whose interval excludes zero is not
-evidence of an effect on expected dropout. Repeat the analysis with other seeds before
-you interpret weak parameters or the last selected ranks.
+### Cross-seed estimates
+
+Changing a parameter can change how many random draws a simulation consumes.
+Later draws can then differ even with a fixed simulator seed. Squaring the
+within-seed difference between A and ABⱼ counts this noise as sensitivity.
+The default estimator instead multiplies differences from distinct seeds.
+It assumes independent simulator replicates conditional on the design and
+independently sampled parameters. Under this assumption, the product targets
+the squared difference in expected outputs.
+
+For one metric, let Aₛ, Bₛ and ABⱼₛ denote the N outputs for seed s on the
+corresponding rows. Let Zₛ concatenate Aₛ and Bₛ. Define the following quantities
+for each unordered pair of distinct seeds s and t. The means run over N blocks.
+The covariance uses all 2N paired observations with divisor 2N.
+
+```
+V(s,t)   = cov(Zₛ, Zₜ)
+Tⱼ(s,t)  = mean((Aₛ − ABⱼₛ) × (Aₜ − ABⱼₜ)) / 2
+Cⱼ(s,t)  = mean((Bₛ − ABⱼₛ) × (Bₜ − ABⱼₜ)) / 2
+
+STⱼ =     Σ Tⱼ(s,t) / Σ V(s,t)
+S1ⱼ = 1 − Σ Cⱼ(s,t) / Σ V(s,t)
+```
+
+The sums pool all pairs before division. With `contains_seed_noise=false`,
+the cross products remove the within-seed noise term in expectation.
+Estimates still vary across finite sets of seeds. For the first-order index (S1), B
+and ABⱼ share only parameter j, so the complement estimates its main effect.
+With three seeds the three pairs share observations and cannot be treated as
+three independent estimates. Finite samples can give negative estimates or
+values above one. The output preserves these values. A negative ST does not
+establish a negative variance contribution or a direction of effect.
+
+### Intervals and the single-seed option
+
+With at least two seeds, each of 10,000 bootstrap replicates samples N whole
+blocks with replacement, using the same indices across seeds. It recomputes
+both numerators and the denominator. The 2.5th and 97.5th percentiles give
+the conditional 95% limits. `s1_conf` and `st_conf` are half the respective
+interval lengths. Read `st_low` and `st_high` for the actual ST limits because
+the percentile interval can be asymmetric around the estimate.
+
+An explicit single seed keeps the original estimator and sets
+`contains_seed_noise=true`. Its interval uses 100 paired resamples and
+`ST ± st_conf`. A positive lower limit can arise from the disturbance of
+one random realization even when expected dropout stays constant.
+
+All intervals are conditional on the observed design and simulator seeds.
+Resampling blocks does not preserve the full quasi-random structure. These
+intervals describe sensitivity to the blocks in hand, with no guarantee of
+95% coverage for new designs or seeds, or simultaneous coverage across all
+parameters.
 
 ### Parameter: `sobol_top_n = 20`
 
@@ -82,6 +140,12 @@ The CLI uses the dropout ST ranking. It excludes 8 `config.*` and 5 `inst.*` can
 - `engine._EXAM_GPA_WEIGHT` — prior GPA influence on exam quality
 
 Full mode fills the other 17 places from the Sobol ranking for a total of 20 parameters. Quick mode fills seven for a total of ten. These budgets are operational choices.
+
+Selection uses descending **unrounded, signed dropout ST**. Rounding is for
+display only. A selected row with `interval_includes_zero=true` has an ST
+interval containing zero, including equality at either end. It retains its
+place in the search. The flag describes uncertainty and does not establish
+that the effect is zero.
 
 > **Note:** This force-include set is specific to the current SynthEd grading formula and OULAD calibration target. The authoritative list is maintained in `run_calibration.py::GPA_FORCE_INCLUDE`. If the engine's grading model is refactored or alternative institutional profiles with different GPA calculation strategies are introduced, this list should be reviewed for applicability.
 
@@ -310,8 +374,9 @@ Direct `validate_solution()` defaults to N=500 and seeds (42, 123, 456).
 ### Parameter: `Validation seeds = 10`
 
 The CLI uses (42, 123, 456, 789, 2024, 1337, 7777, 9999, 31415, 27182).
-These are not fully held-out: 42/2024 overlap search and 42/123/456 overlap
-Pareto re-evaluation. It reports means and population SDs (`numpy.std`, ddof=0),
+In full mode these overlap the default Sobol screen (42, 123), search
+(42, 2024) and Pareto re-evaluation (42, 123, 456).
+It reports means and population SDs (`numpy.std`, ddof=0),
 not individual observations, confidence intervals or tolerance intervals.
 `validation.in_range` checks only mean dropout against 20–45%; it does not
 certify every seed's range, GPA fit or success of all normal validation checks.
@@ -370,7 +435,9 @@ objectives, correlation directions or hypothesis-test thresholds.
 
 ```python
 # Sobol global sensitivity analysis
-sobol_n_samples = 512          # Saltelli base count; total sims = 512 × (D + 2) = 512 × 68 = 34,816 for D = 66
+sobol_n_samples = 512          # 512 × (66 + 2) = 34,816 design rows per seed
+sobol_seeds = (42, 7, 123)     # 104,448 simulations across three seeds
+sobol_sample_seed = 42         # Defaults to the first simulator seed
 sobol_n_students = 500         # Students per Sobol simulation
 sobol_top_n = 20               # Top parameters selected for NSGA-II
 gpa_force_include = {           # Always included regardless of Sobol rank
@@ -415,37 +482,39 @@ including those never submitted, receive the same two isolated retries.
 An unrecovered row aborts the analysis. It is not dropped or replaced with zero;
 the Saltelli matrix requires every row in the original order.
 
-Sobol indices divide by the output variance, so they are undefined for a
-constant output; that is not evidence that the parameters have no effect. Before
-any index is computed, `SobolAnalyzer.run()` checks dropout, mean engagement and
-mean GPA and raises `InvalidSobolMetricError` (a `ValueError`) if a metric is
-absent from a row's output, has a non-finite value or has exactly zero
-variance. The message names the metric, the reason and the stage, and for missing
-or non-finite values the affected rows. A mean that cannot be computed is rejected in the same way: the
-simulation runner reports mean engagement without a surviving student, or mean
-GPA without a graded item, as `None`, which is a non-finite value for the
-analysis and never a 0.0. A metric that is constant over all rows or over the base (A and
-B) rows stops the run, because SALib normalises the indices by the variance of the
-base rows only and would return zero for every parameter. Computed indices and
-their intervals must be finite too, and `rank()` applies the same check; finite
-negative estimates are still clipped to zero. This error is not retried, and
-`run_calibration.py` stops before NSGA-II, so such a run has no result to report.
-A small design can produce a constant metric legitimately; use more students per
-simulation, more base samples or wider bounds.
+The analyzer checks dropout, mean engagement and mean GPA for each simulator
+seed. A missing or non-finite metric or a constant output across all rows or
+across the base A and B rows raises `InvalidSobolMetricError` (a `ValueError`).
+The message identifies the metric, reason and stage. Missing or non-finite
+values also identify the affected rows. A run without survivors has no mean
+engagement and a run without graded items has no mean GPA. The runner returns
+`None` in these cases. The analysis stops before optimization without retrying
+the metric or substituting zero.
 
-The analyzer checks all 100 paired bootstrap resamples (SALib's default) before
-computing indices. If every A and B value in any one resample is identical,
-the interval is undefined. The run stops with `zero_variance` even if the
-library would return a finite half-width. The check uses exact equality of
-the extrema. Small designs and rare outcomes are particularly susceptible.
-Large intervals from genuinely varying resamples remain possible.
+For each individual seed and the row-mean diagnostic the analyzer checks
+all 100 paired bootstrap resamples.
+If every A and B value in any one resample is identical, the run stops with
+`zero_variance`. In cross-seed mode the sum of pairwise A/B covariances must
+be finite and strictly positive in the original design and every bootstrap
+resample. An invalid resample stops the analysis. Small designs and rare
+outcomes are especially susceptible. Computed indices and interval limits must
+be finite. Ranking keeps signed estimates.
 
-By default the analyzer's `seed` controls the scrambled sample design, the
-simulator for each row and the bootstrap. An explicit `sample_seed` changes
-only the design. Zero is valid for either seed. Each metric uses the same
-resampled row pairs. A supplied `sample_matrix` bypasses sampling, so
-`SobolResult.sample_seed` is then `None`. Otherwise it records the design
-seed used. `SobolResult.seed` identifies the simulator and bootstrap seed.
+| Simulator seeds | Python | CLI | Estimator |
+|---|---|---|---|
+| 42, 7, 123 (default) | `SobolAnalyzer()` | Omit both seed options | `cross_seed` |
+| 42, 7 | `SobolAnalyzer(seeds=(42, 7))` | `--seeds 42 7` | `cross_seed` |
+| 42 only | `SobolAnalyzer(seed=42)` | `--seed 42` | `single_seed` |
+
+Use either `seed` or `seeds`. Supply an ordered, nonempty sequence of distinct
+nonnegative integers for `seeds`. Zero is valid. The cross-seed estimator
+requires at least two seeds. A one-element sequence uses the single-seed
+estimator. The first simulator seed controls the bootstrap and, by default,
+the scrambled design. An explicit `sample_seed` (`--sample-seed`) changes only
+the design. Each metric uses the same resampled block indices. A supplied
+`sample_matrix` bypasses sampling, so `SobolResult.sample_seed` is then `None`.
+Otherwise it records the design seed used. `SobolResult.seed` identifies the
+first seed and `SobolResult.seeds` records the full ordered sequence.
 
 The recorded design seed initializes a separate random stream for scrambling.
 Each call creates a fresh generator from `SeedSequence(sample_seed, spawn_key=(2,))`.
@@ -453,16 +522,15 @@ The simulator and bootstrap use the root stream, and the first two children
 are reserved for names and backstories. This separation keeps the scramble
 from reusing the bootstrap draws even when both recorded seeds are equal.
 
-With the same model, dependencies and settings, `--seed` alone now reproduces
-the design and ranking across processes. This establishes repeatability for one
-design. To assess ranking reliability, hold `--seed` constant and repeat with
-different `--sample-seed` values. Compare parameter order and membership near
-the selection cutoff. To study simulator noise separately, hold the design
-seed constant while varying the simulation seed.
-For the effect of simulator noise see [`n_samples`](#parameter-n_samples--512).
+The same model, dependencies and settings reproduce one design and ranking
+across processes. To assess ranking reliability, hold the simulator seeds
+fixed and repeat with different `--sample-seed` values. Compare parameter
+order and membership near the selection cutoff. To study simulator noise
+separately, fix `--sample-seed` while varying the simulator seeds.
 
-In full mode `--seed` sets the Sobol simulation, bootstrap and default design seeds. Optimizer/trial
-seeds remain (42, 2024). In quick mode it also selects the optimizer/trial seed.
+In full mode optimizer and trial seeds remain (42, 2024). In quick mode
+the first simulator seed also selects the optimizer and trial seed. It
+must fit the quick optimizer’s unsigned 32-bit random state.
 `--workers` is clamped to [1, CPU count] (fallback ceiling 8). The CLI has no
 semester-count, output-directory, trial-count or saved-matrix option. Its only
 built-in profile is `default`; output files in `calibration_output/` may be
@@ -483,13 +551,47 @@ Quick mode uses N=100, 128 Sobol base samples, ten selected parameters, populati
 
 ### Computational Budget
 
-Without failures/retries, full mode schedules **158,816** Sobol/search evaluations
-(34,816 + 2 × 62,000), plus three runs per original Pareto candidate across both
-searches, plus **20** final evaluation runs. With front sizes of three and four,
-as in the archived runs, this would total **158,857** simulation calls. Quick mode
-schedules **9,214** (8,704 + 500 + 10). The archived runs used the 68-entry space
-of that time, with 35,840 Sobol rows in full mode. These counts have different per-stage population
-sizes; they are not runtime estimates.
+When called without precomputed rankings, `NSGAIICalibrator.run()` uses
+the default three simulator seeds or an explicit `sobol_seeds` sequence.
+Its optimizer seed is configured separately. The result lists selected
+parameters whose intervals include zero in `sobol_zero_interval_parameters`.
+
+The two full searches share the same Sobol screen. Without failures or retries,
+the default full run schedules **228,448** Sobol and search simulations
+(104,448 + 2 × 62,000). Add three runs per original Pareto candidate across both
+searches at 2,000 students and **20** final evaluations at 1,000 students.
+With front sizes of three and four, as in the archived runs, this would total
+**228,489** calls. Quick mode schedules **26,622** (26,112 + 500 + 10). The
+archived runs used the 68-entry space of that time, with 35,840 Sobol rows.
+
+**Measured screen.** The [#219](https://github.com/theaiagent/SynthEd/issues/219)
+comparison used [revision f3339b2](https://github.com/theaiagent/SynthEd/commit/f3339b268dff48a878d2a557546325595ce10697),
+**100 students, 64 base rows and 10 workers**. One semester lasted 14 weeks.
+Design seed 42 gave 4,352 rows for each of the three simulator seeds, for
+13,056 simulations in total. Times were 219.28 s (42), 220.05 s (7) and
+227.19 s (123), averaging 222.18 s per seed. The timer excluded design
+generation and subsequent statistical analysis. The single-seed indices,
+row-mean estimates and cross-seed estimates reuse the same simulations.
+
+**Full-size estimates.** The table assumes the same hardware and 10 workers.
+It scales the mean time by (500 / 100) × (512 / 64) = 40 per seed and assumes
+the same simulation throughput for the two searches. The CLI defaults to one
+worker. These timings do not predict single-worker performance.
+
+| Simulator seeds | Screen simulations | Estimated screen time | Estimated screen and search simulation time |
+|---:|---:|---:|---:|
+| 1 | 34,816 | 2 h 28 min | 11 h 16 min |
+| 2 | 69,632 | 4 h 56 min | 13 h 44 min |
+| 3 | 104,448 | 7 h 24 min | 16 h 12 min |
+
+These projections cover simulation time only. They exclude analysis,
+optimizer overhead, retries, Pareto re-evaluation and final validation.
+Runtime can vary with cohort interactions and parameter
+values. Adding a third seed costs an estimated 2 h 28 min at full scale.
+In the comparison with **64 base rows** the median dropout ST interval width across
+66 parameters was 0.005065 with three seeds, 40–47% narrower than the
+medians for the three two-seed pairs. This improvement may differ on other
+designs and does not apply equally to every parameter.
 
 The historical seed summaries record **12,749.9 s** and **11,938.4 s** for
 `calibration_time_s`. That timer covers `cal.run()`, excluding the separate CLI
@@ -508,25 +610,36 @@ The CLI writes `nsga2_<profile>_seed<seed>.json` and a combined
 `nsga2_all_profiles.json`. Successful summaries contain the original Pareto size,
 attempted evaluation count, search duration, selected knee, parameter names,
 hypervolume history, and aggregate final evaluation statistics. Each new summary
-contains a `sobol` object with `seed`, effective `sample_seed` and
-`dropout_ranking`. The combined file adds the optimizer seed under the existing
+contains a `sobol` object with `seed`, `seeds`, effective `sample_seed`,
+`estimator`, `contains_seed_noise`, `interval_scope` and `dropout_ranking`.
+The combined file adds the optimizer seed under the existing
 top-level `seed` key. Failed profile entries keep `seed`, `profile`, `sobol` and
 `error`. Copy the files before varying the design seed to avoid overwriting them.
 
 | Diagnostic | What the current CLI actually preserves |
 |------------|----------------------------------------|
 | HV trace | `hv_history`; both archived seeds contain 310 entries |
-| Sobol results | The dropout ranking includes rounded S1, ST, interaction and rank. Raw indices, intervals and the matrix remain in memory |
+| Sobol results | The dropout ranking includes signed, unrounded indices, ST bounds, seed diagnostics and selection flags. The design matrix stays in memory |
 | Full Pareto scatter / front overlay | JSON saves the original front size and the selected knee, which in full mode comes from the re-evaluated front |
 | Seed stability boxplot | Individual evaluation observations are not saved; only means and SDs |
 | Knee parameter comparison | Can be computed from the two saved parameter dictionaries |
 | Complete validation scorecard / correlations | Evaluated inside the runner, not retained in these NSGA-II summaries |
 
-Use the saved dropout ranking for an ST plot. A cumulative sum of ST must
-not be labeled explained variance. The existing summary files cannot reconstruct
-full fronts, per-seed boxplots, trial failures, or effect-size uncertainty. Future
-runs need explicit persistence for those diagnostics. Do not regenerate historical
-evidence solely because the documentation changed.
+Each dropout row records `st` for selection, `st_low` and `st_high` for the
+interval, and three diagnostics calculated from the same simulation outputs.
+
+| Field | Interpretation |
+|---|---|
+| `st_by_seed` | Single-seed ST values in the order of `sobol.seeds` |
+| `st_seed_mean` | ST computed after averaging each row's output across seeds |
+| `st_mean_of_indices` | Arithmetic mean of the separate single-seed ST values |
+
+The two means can differ because ST is a ratio involving squared differences.
+To identify selected parameters whose intervals include zero, filter for both
+`selected` and `interval_includes_zero`. Plot ST with the recorded endpoints.
+Summing ST would count shared interactions more than once. The summary files
+cannot reconstruct full fronts, per-seed final evaluation boxplots or individual
+trial failures. Historical files predate these screening diagnostics.
 
 ## 7. Limitations & Identifiability
 
@@ -635,7 +748,7 @@ established by the current summaries.
 The original bibliography is retained as methodological background and historical
 context. It is not evidence for the removed numerical power/convergence guarantees.
 Current implementation claims above are checked against `run_calibration.py`,
-`synthed/analysis/{sobol_sensitivity,nsga2_calibrator,_sim_runner,pareto_utils}.py`,
+`synthed/analysis/{sobol_sensitivity,_sobol_cross,nsga2_calibrator,_sim_runner,pareto_utils}.py`,
 `synthed/simulation/statistics.py`, and `synthed/validation/validator.py`.
 
 - Archer, G.E.B., Saltelli, A., & Sobol, I.M. (1997). Sensitivity measures, ANOVA-like techniques and the use of bootstrap. *JSCS*, 58(2), 99-120.

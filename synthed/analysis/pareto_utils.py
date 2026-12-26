@@ -36,6 +36,7 @@ class ParetoResult:
     validation_gpa_std: float | None = None
     validation_seeds: tuple[int, ...] = ()
     hv_history: tuple[float, ...] = ()
+    sobol_zero_interval_parameters: tuple[str, ...] = ()
 
 
 def find_knee_point(front: tuple[ParetoSolution, ...]) -> ParetoSolution:

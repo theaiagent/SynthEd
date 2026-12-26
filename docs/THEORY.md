@@ -204,7 +204,8 @@ SynthEd/
 │   ├── analysis/
 │   │   ├── sensitivity.py       # OAT grid and multi-seed endpoint slopes
 │   │   ├── _seeds.py            # Validation of simulation seed lists
-│   │   ├── sobol_sensitivity.py # Sobol variance decomposition (66 params)
+│   │   ├── _sobol_cross.py      # Cross-seed indices and paired bootstrap intervals
+│   │   ├── sobol_sensitivity.py # Sobol screening and signed parameter ranks (66 params)
 │   │   ├── trait_calibrator.py  # Optuna Bayesian optimization
 │   │   ├── oulad_targets.py     # OULAD reference data extraction
 │   │   ├── oulad_validator.py   # Per-seed and aggregate checks against OULAD
@@ -240,7 +241,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3307 pytest tests across 101 files
+├── tests/                       # 3349 pytest tests across 103 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -327,7 +328,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3307 pytest tests across 101 files:
+3349 pytest tests across 103 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -337,7 +338,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 18 | benchmark profiles and generator |
 | `test_calibration.py` | 27 | CalibrationMap interpolation and estimation |
-| `test_calibration_seed_output.py` | 3 | Calibration output distinguishes Sobol design and simulation seeds from optimizer seeds |
+| `test_calibration_seed_output.py` | 8 | Calibration output distinguishes Sobol design and simulation seeds from optimizer seeds |
 | `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
 | `test_cli_summary.py` | 21 | The command-line summary reports the number of exported files as files |
@@ -414,6 +415,8 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_sensitivity.py` | 29 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 15 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 135 | Sobol sensitivity analysis |
+| `test_sobol_cross_estimator.py` | 10 | Exact reference functions and resampling checks for the cross-seed screen |
+| `test_sobol_cross_screen.py` | 25 | Seed noise, signed ranks and selection in the Sobol screen |
 | `test_sobol_seeds.py` | 21 | Sample design, simulation and bootstrap seeds in the Sobol analysis |
 | `test_social_network.py` | 42 | SocialNetwork |
 | `test_student_courses.py` | 38 | Courses taken, passed and graded per student, which replace a student-level label |
@@ -422,7 +425,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
 | `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |
-| `test_trait_calibration.py` | 126 | OULAD target extraction and trait-based calibration |
+| `test_trait_calibration.py` | 128 | OULAD target extraction and trait-based calibration |
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
 | `test_undefined_metrics.py` | 41 | A mean over no observations is undefined: no analysis may read it as 0 |
 | `test_utils.py` | 17 | shared utility modules: validation and log_config |

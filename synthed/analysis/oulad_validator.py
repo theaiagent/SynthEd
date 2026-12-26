@@ -20,8 +20,9 @@ import math
 import warnings
 from dataclasses import dataclass
 from enum import StrEnum
+from fractions import Fraction
 from itertools import count, islice
-from statistics import fmean
+from statistics import mean
 
 from .oulad_targets import OuladTargets, extract_targets, sorted_selection
 from ._seeds import checked_seeds
@@ -231,12 +232,14 @@ def validate_against_oulad(
         for name, value in zip(names, observed, strict=True):
             if not math.isfinite(value):
                 raise ValueError(f"{name} is non-finite in {context}")
-        dropout, gpa, mean_eng, std_eng = observed
-        values = (dropout, gpa, std_eng / mean_eng if mean_eng > 0 else 0.0)
+        # Keep decimal boundaries intact through the CV and across-seed mean.
+        # Even fmean([0.4, 0.4, 0.4]) can exceed the upper limit of 0.30 + 0.10.
+        dropout, gpa, mean_eng, std_eng = (Fraction(str(v)) for v in observed)
+        values = (dropout, gpa, std_eng / mean_eng if mean_eng > 0 else Fraction(0))
         observations.append(values)
         seed_results.append(SeedComparison(validation_seed, _checks(oulad_targets, *values)))
 
-    means = (fmean(column) for column in zip(*observations, strict=True))
+    means = (mean(column) for column in zip(*observations, strict=True))
     metrics_tuple = _checks(oulad_targets, *means)
     passed = sum(1 for m in metrics_tuple if m.passed)
 
@@ -273,7 +276,7 @@ def validate_against_oulad(
 
 
 def _checks(
-    targets: OuladTargets, dropout: float, gpa: float, engagement_cv: float,
+    targets: OuladTargets, dropout: Fraction, gpa: Fraction, engagement_cv: Fraction,
 ) -> tuple[ValidationMetric, ...]:
     """Apply identical checks to individual observations and the aggregate."""
     return (
@@ -293,7 +296,7 @@ def _require_reference(name: str, reference: float) -> None:
 
 def _compare(
     name: str,
-    synthed: float,
+    synthed: float | Fraction,
     oulad: float,
     tolerance: float,
     absolute: bool = False,
@@ -303,11 +306,17 @@ def _compare(
     ``absolute=True`` passes on ``|error| <= tolerance``; otherwise on
     ``|error| / |oulad| <= tolerance``, which needs a non-zero ``oulad``.
     """
-    error = synthed - oulad
+    reference = Fraction(str(oulad))
+    limit = Fraction(str(tolerance))
     if not absolute:
         _require_reference(name, oulad)
+        limit *= abs(reference)
+    observed = synthed if isinstance(synthed, Fraction) else Fraction(str(synthed))
+    passed = abs(observed - reference) <= limit
+
+    synthed = float(synthed)
+    error = synthed - oulad
     rel_error = abs(error / oulad) if oulad != 0 else None
-    passed = (abs(error) if absolute else rel_error) <= tolerance
 
     return ValidationMetric(
         name=name,

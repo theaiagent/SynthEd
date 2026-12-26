@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, fields
+from copy import copy
+from dataclasses import dataclass, fields, replace
 from numbers import Integral
 
 import numpy as np
@@ -25,10 +26,18 @@ from SALib.sample import sobol as sobol_sample
 from ..agents.persona import PersonaConfig
 from ..simulation.institutional import InstitutionalConfig
 from ..utils.validation import is_finite_number
+from ._seeds import checked_seeds
+from ._sobol_cross import cross_indices
 from ._sim_runner import MODULE_ALIASES, run_simulation_with_overrides
 from .parameter_constraints import validate_parameter_domain, validate_theory_values
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_SOBOL_SEEDS = (42, 7, 123)
+INTERVAL_SCOPE = "95% intervals conditional on the sampled design and simulator seeds"
+# An explicit seed (including zero) requests the legacy single realisation.
+# None, like any other non-integer seed, is invalid.
+_UNSET = object()
 
 _WORKER_TIMEOUT_S = 300  # align with nsga2_calibrator
 # Isolated re-run attempts for a sample that fails or stalls in the parallel
@@ -228,7 +237,12 @@ def resolve_parameters(
 
 @dataclass(frozen=True)
 class SobolResult:
-    """Sobol sensitivity indices for a single output metric."""
+    """Indices for one output. Intervals condition on this design and these seeds.
+
+    st_by_seed has one parameter vector per seed. st_seed_mean uses the
+    row-averaged response. st_mean_of_indices averages the individual STs.
+    The *_conf half-widths do not locate asymmetric percentile endpoints.
+    """
     metric: str                         # "dropout_rate", "mean_engagement", "mean_gpa"
     parameter_names: tuple[str, ...]    # parameter names in order
     s1: tuple[float, ...]              # first-order indices
@@ -238,6 +252,15 @@ class SobolResult:
     n_simulations: int                  # total simulations run
     seed: int | None = None             # simulator and bootstrap, unknown in legacy results
     sample_seed: int | None = None      # design, unknown for an externally supplied matrix
+    seeds: tuple[int, ...] = ()
+    estimator: str = "single_seed"
+    contains_seed_noise: bool = True
+    interval_scope: str = INTERVAL_SCOPE
+    st_low: tuple[float, ...] = ()
+    st_high: tuple[float, ...] = ()
+    st_by_seed: tuple[tuple[float, ...], ...] = ()
+    st_seed_mean: tuple[float, ...] = ()
+    st_mean_of_indices: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -248,6 +271,14 @@ class SobolRanking:
     st: float           # total-order (direct + interaction effects)
     interaction: float  # st - s1 (pure interaction contribution)
     rank: int           # 1 = most important
+    st_low: float | None = None
+    st_high: float | None = None
+    interval_includes_zero: bool | None = None
+    st_by_seed: tuple[float, ...] = ()
+    st_seed_mean: float | None = None
+    st_mean_of_indices: float | None = None
+    contains_seed_noise: bool = True
+    selected: bool | None = None
 
 
 # ─────────────────────────────────────────────
@@ -363,13 +394,27 @@ def _collect_metric(
 
 def _validate_indices(result: SobolResult) -> None:
     """Require one finite value per parameter in every index and interval."""
-    for field_name in _INDEX_FIELDS:
+    fields_to_check = list(_INDEX_FIELDS)
+    if result.seeds or result.st_low or result.st_high:
+        fields_to_check.extend(("st_low", "st_high"))
+    for key in ("st_seed_mean", "st_mean_of_indices"):
+        if result.seeds or getattr(result, key):
+            fields_to_check.append(key)
+    if len(result.st_by_seed) != len(result.seeds):
+        raise _invalid_metric(result.metric, _REASON_WRONG_LENGTH, _STAGE_OUTPUT, "expected one ST vector per seed")
+    for seed, values in zip(result.seeds, result.st_by_seed, strict=True):
+        _validate_finite_vector(
+            f"{result.metric} ST seed {seed}", np.asarray(values), len(result.parameter_names), _STAGE_OUTPUT,
+        )
+    for field_name in fields_to_check:
         _validate_finite_vector(
             f"{result.metric} {field_name}",
             np.asarray(getattr(result, field_name), dtype=float),
             len(result.parameter_names),
             _STAGE_OUTPUT,
         )
+    if any(lo > hi for lo, hi in zip(result.st_low, result.st_high, strict=True)):
+        raise _invalid_metric(result.metric, "invalid_interval", _STAGE_OUTPUT, "ST lower bound exceeds upper")
 
 
 def _validate_names(result: SobolResult) -> None:
@@ -396,7 +441,7 @@ def _log_progress(completed: int, n_total: int) -> None:
 # Analyzer
 # ─────────────────────────────────────────────
 
-def _integer_seed(value: int, name: str) -> int:
+def _integer_seed(value: object, name: str) -> int:
     """Reject mutable random generators and keep result metadata JSON-safe."""
     if isinstance(value, (bool, np.timedelta64)) or not isinstance(value, Integral) or value < 0:
         raise ValueError(f"{name} must be a nonnegative integer")
@@ -415,7 +460,7 @@ class SobolAnalyzer:
     ST - S1: pure interaction contribution.
 
     Usage:
-        analyzer = SobolAnalyzer(n_students=200, seed=42)
+        analyzer = SobolAnalyzer(n_students=200, seeds=(42, 7, 123))
         results = analyzer.run(n_samples=128)
         rankings = analyzer.rank(results[0])
     """
@@ -424,12 +469,20 @@ class SobolAnalyzer:
         self,
         parameters: tuple[SobolParameter, ...] | None = None,
         n_students: int = 200,
-        seed: int = 42,
+        seed: int | object = _UNSET,
         n_workers: int = 1,
         sample_seed: int | None = None,
+        *,
+        seeds: Iterable[int] | None = None,
     ):
+        """Default to paired simulations. Use seed or a one-item list for a single noisy ST."""
         self.n_students = n_students
-        self.seed = seed
+        if seed is not _UNSET:
+            if seeds is not None:
+                raise ValueError("Provide either seed or seeds")
+            self._seeds: tuple[int, ...] = (_integer_seed(seed, "seed"),)
+        else:
+            self._seeds = DEFAULT_SOBOL_SEEDS if seeds is None else checked_seeds(seeds, "seeds")
         self._sample_seed = None if sample_seed is None else _integer_seed(sample_seed, "sample_seed")
         self.parameters = resolve_parameters(parameters)
         self._n_workers = max(1, n_workers)
@@ -438,13 +491,18 @@ class SobolAnalyzer:
         self._validate_parameters()
 
     @property
+    def seeds(self) -> tuple[int, ...]:
+        """Ordered simulator replicates, all using one shared sample design."""
+        return self._seeds
+
+    @property
     def seed(self) -> int:
-        """Simulation and bootstrap seed, also the design default."""
-        return self._seed
+        """First simulator seed, also the bootstrap and default design seed."""
+        return self.seeds[0]
 
     @seed.setter
     def seed(self, value: int) -> None:
-        self._seed = _integer_seed(value, "seed")
+        self._seeds = (_integer_seed(value, "seed"),)
 
     @property
     def sample_seed(self) -> int:
@@ -502,7 +560,7 @@ class SobolAnalyzer:
         Generate Sobol (Saltelli) sample matrix.
 
         With calc_second_order=False, total = n_samples * (D + 2).
-        Default: 128 * (66 + 2) = 8,704 simulations.
+        Default: 128 * (66 + 2) = 8,704 rows per simulation seed.
         """
         if not isinstance(n_samples, Integral) or isinstance(n_samples, bool) or n_samples < 1:
             raise ValueError(f"n_samples must be a positive integer, got {n_samples!r}")
@@ -523,7 +581,7 @@ class SobolAnalyzer:
         Run full Sobol analysis: sample → simulate → analyze.
 
         Args:
-            n_samples: Base sample count for Sobol (total = n*(D+2)).
+            n_samples: Base sample count for Sobol (n*(D+2) rows per seed).
             sample_matrix: Pre-generated sample matrix (overrides n_samples), with one
                 column per parameter and a multiple of D + 2 rows.
 
@@ -549,27 +607,76 @@ class SobolAnalyzer:
             self._validate_sample_matrix(samples)
         n_total = len(samples)
         logger.info(
-            "Sobol analysis: %d parameters, %d simulations (N=%d)",
-            len(self.parameters), n_total, n_samples,
+            "Sobol analysis: %d parameters, %d simulations, seeds %s. %s.",
+            len(self.parameters), n_total * len(self.seeds), self.seeds, INTERVAL_SCOPE,
         )
+        if len(self.seeds) == 1:
+            logger.warning("Single-seed Sobol ST contains seed noise.")
 
-        # Run all simulations
-        outputs = self._run_simulations(samples)
-        metric_values = {
-            metric: _collect_metric(
-                metric, outputs, n_total, n_parameters=self._problem["num_vars"],
-            )
-            for metric in _ANALYSED_METRICS
-        }
-        # SALib treats integer zero as unseeded. A SeedSequence also lets
-        # validation and each metric replay the same draws independently.
+        # A separate runner keeps each seed fixed through parallel retries.
+        # The design and the caller's seed configuration never change.
+        vectors: dict[str, list[np.ndarray]] = {metric: [] for metric in _ANALYSED_METRICS}
+        for sim_seed in self.seeds:
+            runner = copy(self)
+            runner.seed = sim_seed
+            outputs = runner._run_simulations(samples)
+            for metric in _ANALYSED_METRICS:
+                values = _collect_metric(metric, outputs, n_total, n_parameters=len(self.parameters))
+                vectors[metric].append(values)
+
+        # SALib treats integer zero as unseeded. Replay its paired draws
+        # independently for each metric, including the row-mean diagnostic.
         seed = np.random.SeedSequence(self.seed)
-        for metric, values in metric_values.items():
-            _validate_bootstrap(metric, values, self._problem["num_vars"], seed)
+        means = {}
+        for metric, rows in vectors.items():
+            for values in rows:
+                _validate_bootstrap(metric, values, len(self.parameters), seed)
+            if len(rows) > 1:
+                means[metric] = np.mean(rows, axis=0)
+                _validate_metric_values(metric, means[metric], n_total, n_parameters=len(self.parameters))
+                _validate_bootstrap(metric, means[metric], len(self.parameters), seed)
         return [
-            self._analyze_metric(metric, values, n_total, seed, sample_seed=sample_seed)
-            for metric, values in metric_values.items()
+            self._screen_metric(metric, rows, means.get(metric), seed, sample_seed)
+            for metric, rows in vectors.items()
         ]
+
+    def _screen_metric(
+        self, metric: str, rows: list[np.ndarray], mean: np.ndarray | None,
+        seed: np.random.SeedSequence, sample_seed: int | None,
+    ) -> SobolResult:
+        """Use the same simulations for selection and both descriptive comparisons."""
+        n = len(rows[0])
+        per_seed = [self._analyze_metric(metric, x, n, seed, sample_seed=sample_seed) for x in rows]
+        if mean is None:
+            single = per_seed[0]
+            result = replace(
+                single, seeds=self.seeds, st_by_seed=(single.st,),
+                st_seed_mean=single.st, st_mean_of_indices=single.st,
+                st_low=tuple(x - w for x, w in zip(single.st, single.st_conf, strict=True)),
+                st_high=tuple(x + w for x, w in zip(single.st, single.st_conf, strict=True)),
+            )
+            _validate_indices(result)
+            return result
+
+        blocks = np.asarray(rows).reshape(len(rows), -1, len(self.parameters) + _BASE_ROWS_PER_SAMPLE)
+        try:
+            cross = cross_indices(blocks, seed=self.seed)
+        except ValueError as exc:
+            raise _invalid_metric(metric, "cross_seed", _STAGE_OUTPUT, str(exc)) from exc
+        st_by_seed = tuple(row.st for row in per_seed)
+        result = SobolResult(
+            metric=metric, parameter_names=per_seed[0].parameter_names,
+            s1=tuple(cross.s1.tolist()), s1_conf=tuple(cross.s1_conf.tolist()),
+            st=tuple(cross.st.tolist()), st_conf=tuple(cross.st_conf.tolist()),
+            n_simulations=n * len(rows), seed=self.seed, sample_seed=sample_seed,
+            seeds=self.seeds, estimator="cross_seed", contains_seed_noise=False,
+            st_low=tuple(cross.st_low.tolist()), st_high=tuple(cross.st_high.tolist()),
+            st_by_seed=st_by_seed,
+            st_seed_mean=self._analyze_metric(metric, mean, n, seed, sample_seed=sample_seed).st,
+            st_mean_of_indices=tuple(np.mean(st_by_seed, axis=0).tolist()),
+        )
+        _validate_indices(result)
+        return result
 
     def _validate_sample_matrix(self, samples: np.ndarray) -> None:
         """Raise ``ValueError`` unless every row is a complete sample of the design."""
@@ -633,32 +740,21 @@ class SobolAnalyzer:
         """
         _validate_names(result)
         _validate_indices(result)
-        rankings = []
-        for i, name in enumerate(result.parameter_names):
-            s1_val = max(0.0, result.s1[i])  # clip negative noise
-            st_val = max(0.0, result.st[i])
-            rankings.append(SobolRanking(
-                parameter=name,
-                s1=round(s1_val, 4),
-                st=round(st_val, 4),
-                interaction=round(max(0.0, st_val - s1_val), 4),
-                rank=0,
-            ))
-
-        rankings.sort(key=lambda r: r.st, reverse=True)
-
+        order = sorted(range(len(result.st)), key=result.st.__getitem__, reverse=True)
         ranked = []
-        for i, r in enumerate(rankings):
+        for rank, i in enumerate(order[:top_n], start=1):
+            # Old serialized results have only the symmetric confidence half-width.
+            low = result.st_low[i] if result.st_low else result.st[i] - result.st_conf[i]
+            high = result.st_high[i] if result.st_high else result.st[i] + result.st_conf[i]
             ranked.append(SobolRanking(
-                parameter=r.parameter,
-                s1=r.s1,
-                st=r.st,
-                interaction=r.interaction,
-                rank=i + 1,
+                parameter=result.parameter_names[i], s1=result.s1[i], st=result.st[i],
+                interaction=result.st[i] - result.s1[i], rank=rank,
+                st_low=low, st_high=high, interval_includes_zero=low <= 0 <= high,
+                st_by_seed=tuple(row[i] for row in result.st_by_seed),
+                st_seed_mean=result.st_seed_mean[i] if result.st_seed_mean else None,
+                st_mean_of_indices=result.st_mean_of_indices[i] if result.st_mean_of_indices else None,
+                contains_seed_noise=result.contains_seed_noise,
             ))
-
-        if top_n is not None:
-            return ranked[:top_n]
         return ranked
 
     # ─────────────────────────────────────────

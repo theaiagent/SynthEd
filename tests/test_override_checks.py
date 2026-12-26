@@ -298,8 +298,8 @@ class TestSampleMatrix:
     def test_matching_matrix_is_simulated_as_supplied(self, calls):
         analyzer = SobolAnalyzer(parameters=_TWO)
         matrix = analyzer.generate_samples(8)
-        assert [r.n_simulations for r in analyzer.run(sample_matrix=matrix)] == [len(matrix)] * 3
-        assert [list(overrides.values()) for overrides in calls] == matrix.tolist()
+        assert [r.n_simulations for r in analyzer.run(sample_matrix=matrix)] == [3 * len(matrix)] * 3
+        assert [list(overrides.values()) for overrides in calls] == matrix.tolist() * 3
 
 
 def test_nsga2_refuses_an_empty_selection(monkeypatch):
