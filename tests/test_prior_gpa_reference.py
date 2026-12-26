@@ -21,6 +21,24 @@ def test_prior_grade_does_not_use_final_transcript_target():
     assert _row(ref, values) == _row(replace(ref, gpa_mean=1.5, gpa_std=0.1), values)
 
 
+@pytest.mark.parametrize("replace_reference", [False, True])
+def test_invalid_prior_reference_preserves_previous_export(tmp_path, replace_reference):
+    from synthed.pipeline import SynthEdPipeline
+    from synthed.pipeline_config import PipelineConfig
+
+    pipeline = SynthEdPipeline(config=PipelineConfig(output_dir=str(tmp_path)))
+    pipeline.run(n_students=12)
+    previous = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    assert tmp_path / "pipeline_report.json" in previous
+    assert any(p.suffix == ".csv" for p in previous)
+    if replace_reference:
+        pipeline.validator.reference = ReferenceStatistics()
+    pipeline.validator.reference.prior_gpa_std = -1
+    with pytest.raises(ValueError, match="prior_gpa_std"):
+        pipeline.run(n_students=15)
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == previous
+
+
 @pytest.mark.parametrize("seed", [42, 7, 123])
 def test_prior_distance_uses_exact_rounded_upper_tail(seed):
     # An all-four cohort has its largest gap immediately before the mass at 4.

@@ -191,4 +191,6 @@ If you use SynthEd in your research, please cite using the [CITATION.cff](CITATI
 
 ## Acknowledgments
 
+AI assistance was used for implementation, testing, code review, and documentation. The maintainers are responsible for all design decisions and results.
+
 Conceptually inspired by [TinyTroupe](https://github.com/microsoft/tinytroupe) (Microsoft), [MiroFish](https://github.com/666ghj/MiroFish), and [Agent Lightning](https://github.com/microsoft/agent-lightning). OULAD reference data: [Kuzilek et al. (2017)](https://doi.org/10.1038/sdata.2017.171).

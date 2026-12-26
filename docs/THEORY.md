@@ -239,7 +239,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3178 pytest tests across 97 files
+├── tests/                       # 3181 pytest tests across 97 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -316,7 +316,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3178 pytest tests across 97 files:
+3181 pytest tests across 97 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -392,7 +392,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_pipeline_config.py` | 136 | PipelineConfig frozen dataclass |
 | `test_pipeline_integration.py` | 70 | SynthEdPipeline |
-| `test_prior_gpa_reference.py` | 22 | Regression tests for pre-enrolment GPA validation and transcript targets |
+| `test_prior_gpa_reference.py` | 24 | Regression tests for pre-enrolment GPA validation and transcript targets |
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 68 | SynthEd report generation module |
@@ -411,7 +411,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
 | `test_undefined_metrics.py` | 41 | A mean over no observations is undefined: no analysis may read it as 0 |
 | `test_utils.py` | 17 | shared utility modules: validation and log_config |
-| `test_validation_age.py` | 31 | Whole-year age validation through the public report, pipeline and its consumers |
+| `test_validation_age.py` | 32 | Whole-year age validation through the public report, pipeline and its consumers |
 | `test_validation_assessment.py` | 11 | Regression checks for undefined validation measurements and coverage |
 | `test_validation_consumers.py` | 22 | Regression tests for assessment coverage in rendered reports and exports |
 | `test_validation_report_contract.py` | 18 | Coverage and legacy compatibility for the shared validation report contract |

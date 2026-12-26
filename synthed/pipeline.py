@@ -371,8 +371,6 @@ class SynthEdPipeline:
         """
         if not isinstance(n_students, int) or n_students <= 0:
             raise ValueError(f"n_students must be a positive integer, got {n_students}")
-        # PersonaConfig is mutable, even inside a frozen PipelineConfig.
-        self.validator.age_range = self.persona_config.age_range
         self._reset_random_streams()
 
         # Rejected here, ahead of every stage: the standard export writes its
@@ -435,6 +433,11 @@ class SynthEdPipeline:
             if not self._check_cost_before_enrichment(n_students):
                 logger.info("LLM enrichment skipped by user")
                 enrich = False
+
+        # The confirmation callback can edit the nested configuration. Check
+        # the settings generation will use before replacing any previous export.
+        self.validator.age_range = self.factory.config.age_range
+        self.validator.reference._validate_prior_gpa_reference()
 
         # Stage 1: Generate Population
         logger.info("[1/4] Generating %d student personas...", n_students)

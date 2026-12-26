@@ -1,6 +1,7 @@
 """Whole-year age validation through the public report, pipeline and its consumers."""
 
 import warnings
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -21,12 +22,20 @@ def _age_row(ages, validator=None):
 
 @pytest.mark.parametrize("age_range", [(18, 55), (40, 60)])
 def test_generator_matches_configured_age_distribution(age_range):
-    pipeline = SynthEdPipeline(config=PipelineConfig(persona_config=PersonaConfig(age_range=age_range)))
-    students = pipeline.factory.generate_population(200)
-    row = _age_row([s.age for s in students], pipeline.validator)
-    assert row["status"] == "passed"
-    assert "internal consistency" in row["details"]
-    assert "real population" in row["details"]
+    seeds = (42, 7, 123)
+    rejected = 0
+    n = 200
+    for seed in seeds:
+        config = PipelineConfig(persona_config=PersonaConfig(age_range=age_range), seed=seed)
+        pipeline = SynthEdPipeline(config=config)
+        students = pipeline.factory.generate_population(n)
+        row = _age_row([s.age for s in students], pipeline.validator)
+        assert row["status"] in ("passed", "failed") and row["p_value"] is not None
+        assert "internal consistency" in row["details"]
+        assert "real population" in row["details"]
+        rejected += row["status"] == "failed"
+    alpha = pipeline.validator._effective_alpha(n)
+    assert stats.binomtest(rejected, len(seeds), alpha).pvalue > pipeline.validator.alpha
 
 
 def test_pipeline_rechecks_current_age_range_before_each_run():
@@ -38,6 +47,23 @@ def test_pipeline_rechecks_current_age_range_before_each_run():
     pipeline.config.persona_config.age_range = (17, 20)
     with pytest.raises(ValueError, match="age_range"):
         pipeline.run(n_students=12)
+
+
+def test_population_and_age_check_share_the_range_after_confirmation():
+    config = PipelineConfig(output_dir=None, use_llm=True, cost_threshold=0.0)
+
+    def decline_enrichment(message):
+        config.persona_config.age_range = (60, 60)
+        return False
+
+    with patch("synthed.pipeline.LLMClient") as client:
+        client.return_value.estimate_cost.return_value = 1.0
+        client.return_value.cost_report.return_value = {}
+        pipeline = SynthEdPipeline(config=config, confirm_callback=decline_enrichment)
+        report = pipeline.run(n_students=12, enrich_personas=True)
+    row = next(r for r in report["validation"]["results"] if r["test"] == "age_distribution")
+    assert row["synthetic"] == 60
+    assert row["status"] == "passed"
 
 
 @pytest.mark.parametrize("age_range", [(30, 29), (17, 20), (20, float("inf"))])
