@@ -93,6 +93,23 @@ The default pipeline ran as `SynthEdPipeline(config=PipelineConfig(seed=seed,n_s
 
 A further 12 pipeline and four benchmark runs with the calibration and benchmark code in place reproduced the corresponding outcomes and validation records exactly. The source digest for this repeat was `f1c43ec5e83ed52c9dfac6334ce9c7c8b97cee903092076d55331d8fb575fb87`.
 
+## Runtime cost
+
+The student-week streams make a simulation about 19% slower. The table gives CPU seconds per calibration run (`run_simulation_with_overrides` with default parameters, one 14-week semester). Each cell is the median of five repeats in separate processes. The three revisions alternated, one process at a time.
+
+| N | Seed | Main | Streams | Streams + peers | Total change |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 42 | 0.591 | 0.680 | 0.689 | +17% |
+| 100 | 7 | 0.464 | 0.551 | 0.565 | +22% |
+| 100 | 123 | 0.415 | 0.485 | 0.495 | +19% |
+| 100 | **Mean** | 0.490 | 0.572 | 0.583 | **+19%** |
+| 500 | 42 | 2.383 | 2.899 | 2.903 | +22% |
+| 500 | 7 | 2.124 | 2.615 | 2.577 | +21% |
+| 500 | 123 | 2.181 | 2.493 | 2.504 | +15% |
+| 500 | **Mean** | 2.229 | 2.669 | 2.662 | **+19%** |
+
+Nearly all the cost comes from creating one generator per student and week. The peer snapshot adds little. This measurement used Python 3.14.6 on a four-core Linux machine, unlike the outcome runs above. The absolute times and the ratio can differ on other hardware. Changed dropout also changes the number of simulated student-weeks.
+
 ## Sensitivity to student order and cohort membership
 
 Each stage used 18 engine runs (three seeds, peers on and off, three list variants) with the default 0.003 unavoidable-withdrawal probability. The reference list held the first 200 of 201 generated students. We compared the original 200 students with the same individuals after reversing their order or adding the 201st student. Each cell shows **students with a changed final state (students whose dropout decision changed)**, in seed order 42 / 7 / 123. The comparison used one 14-week semester. Disabling peer effects removed both network formation and peer influence.

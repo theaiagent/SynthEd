@@ -619,6 +619,11 @@ worker. These timings do not predict single-worker performance.
 | 2 | 69,632 | 4 h 56 min | 13 h 44 min |
 | 3 | 104,448 | 7 h 24 min | 16 h 12 min |
 
+These times predate the [student-week random streams](RANDOM_STREAMS.md#runtime-cost),
+which made a simulation about 19% slower in a separate measurement. Applying that
+ratio to the three-seed row gives roughly 8 h 50 min for the screen and 19 h 20 min
+in total. This scaled estimate has not been measured on the original hardware.
+
 These projections cover simulation time only. They exclude analysis,
 optimizer overhead, retries, Pareto re-evaluation and final validation.
 Runtime can vary with cohort interactions and parameter

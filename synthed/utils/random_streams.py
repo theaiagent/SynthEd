@@ -35,8 +35,9 @@ def student_keys(students: list["StudentPersona"]) -> dict[str, tuple[int, ...]]
     if not all(label and label.strip() for label in labels) or len(set(labels)) != len(labels):
         if len(students) > 1:
             warnings.warn(
-                "sonuçlar aynı seed ve aynı sırayla tekrarlanır, ama öğrenci sırası değişirse "
-                "kişisel akışlar korunmaz; benzersiz display_id verin",
+                "Missing or repeated display_id values. Results repeat for the same seed and student "
+                "order, but reordering students changes their random streams. Provide unique "
+                "display_id values.",
                 UserWarning, stacklevel=3,
             )
         return {s.id: (i,) for i, s in enumerate(students, start=1)}

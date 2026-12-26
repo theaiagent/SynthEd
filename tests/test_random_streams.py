@@ -92,7 +92,7 @@ def test_manual_fallback_warns_once_keeps_distinct_streams_across_terms(labels):
     engine = _without_peers(42)
     observed = _RecordStreams()
     engine.theories.append(observed)
-    with pytest.warns(UserWarning, match="aynı seed ve aynı sırayla.*benzersiz display_id") as caught:
+    with pytest.warns(UserWarning, match="same seed and student order.*unique display_id") as caught:
         MultiSemesterRunner(engine, n_semesters=4, weeks_per_semester=1).run(cohort)
     assert len(caught) == 1
     streams = [rng for week in observed.weeks for rng in week.values()]
