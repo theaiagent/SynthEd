@@ -171,7 +171,7 @@ with open("config.json", "w") as f:
 
 Legacy keyword arguments still work but emit a `DeprecationWarning`. Migrate by wrapping kwargs in `PipelineConfig(...)`.
 
-When you supply `persona_config`, `environment`, `institutional_config`, `grading_config`, `engine_config` or `reference_stats` directly to `PipelineConfig(...)`, use an instance of the corresponding class, for example `grading_config=GradingConfig(grade_floor=0.4)`. A wrong type, including a dictionary or `None`, raises `TypeError` naming the field. Omit a field to use its default.
+When you supply `persona_config`, `environment`, `institutional_config`, `grading_config`, `engine_config` or `reference_stats` directly to `PipelineConfig(...)`, use an instance of the corresponding class, for example `grading_config=GradingConfig(grade_floor=0.4)`. A wrong type, including a dictionary or `None`, raises `TypeError` naming the field. Omit a field to use its default. `carry_over_config` takes a `SemesterCarryOverConfig` or `None`; anything else raises the same error.
 
 With `output_dir=None` a run writes no file and creates no directory: `run()` returns the same report, with an empty `exported_files` and without `report_path`.
 
@@ -705,7 +705,7 @@ print(f"GPA: {result.target_gpa:.3f} -> {result.achieved_gpa:.3f}")
 
 `run(study=...)` accepts a fresh Optuna study or resumes an earlier `run()`. The study must minimize a single value. Completed trials must contain the same parameters, use float distributions on the same linear or log scales and have a finite value for each recorded result.
 
-Keep the loss targets and weights, parameter bounds and steps, simulation seed and number of students the same. The first call saves these settings on the study. A change raises `ValueError` before any new trial or even a read of the best result with `n_trials=0`. Start a fresh study if an earlier version already ran trials without recording these settings. You can change the trial budget and timeout when resuming.
+Keep the loss targets and weights, parameter bounds and steps, simulation seed, number of students and SynthEd version the same. The first call saves these settings on the study. A change raises `ValueError` before any new trial or even a read of the best result with `n_trials=0`. Start a fresh study if an earlier version already ran trials without recording these settings. You can change the trial budget and timeout when resuming. The version is the installed package version (`synthed.__version__`). An editable install keeps the version of its last installation, so reinstall it or start a fresh study after you change the source.
 
 #### validate_against_oulad — reference comparison
 

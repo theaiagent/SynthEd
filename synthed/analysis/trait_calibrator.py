@@ -19,6 +19,7 @@ from dataclasses import dataclass
 
 import optuna
 
+from .. import __version__
 from ..agents.persona import PersonaConfig
 from .oulad_targets import OuladTargets
 from .sobol_sensitivity import SobolParameter, SOBOL_PARAMETER_SPACE, resolve_parameters
@@ -140,7 +141,8 @@ class TraitCalibrator:
             n_trials: Maximum number of optimization trials.
             timeout: Optional timeout in seconds.
             study: A fresh study or a study of an earlier ``run()`` with the
-                same targets, weights, search space, seed and cohort size.
+                same targets, weights, search space, seed, cohort size and
+                SynthEd version.
 
         Returns:
             CalibrationResult with optimized parameters and metrics.
@@ -213,9 +215,9 @@ class TraitCalibrator:
             n_failed_trials=failed,
         )
 
-    def _study_settings(self) -> dict[str, float | bool | None]:
-        """Store only the inputs to the objective and its search space as JSON scalars."""
-        settings: dict[str, float | bool | None] = {
+    def _study_settings(self) -> dict[str, float | bool | str | None]:
+        """Store the inputs to the objective, its search space and the SynthEd version as JSON scalars."""
+        settings: dict[str, float | bool | str | None] = {
             "overall_dropout_rate": self.targets.overall_dropout_rate,
             "gpa_mean": self.targets.gpa_mean,
             "engagement_cv": self.targets.engagement_cv,
@@ -224,6 +226,8 @@ class TraitCalibrator:
             "engagement_weight": self.engagement_weight,
             "n_students": self.n_students,
             "seed": self.seed,
+            # A model change can give the same parameters another loss.
+            "synthed_version": __version__,
         }
         for p in self.parameters:
             settings[f"{p.name}.lower"] = p.lower

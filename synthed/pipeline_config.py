@@ -27,6 +27,7 @@ from .simulation.environment import Course, ODLEnvironment
 from .simulation.grading import REMOVED_SETTINGS as _REMOVED_GRADING_SETTINGS
 from .simulation.grading import GradingConfig
 from .simulation.institutional import InstitutionalConfig
+from .simulation.semester import SemesterCarryOverConfig
 from .validation import ReferenceStatistics
 
 logger = logging.getLogger(__name__)
@@ -195,6 +196,11 @@ class PipelineConfig:
             value = getattr(self, key)
             if not isinstance(value, block):
                 raise TypeError(f"{key} must be an instance of {block.__name__}, got {type(value).__name__}")
+        if not isinstance(self.carry_over_config, SemesterCarryOverConfig | None):
+            raise TypeError(
+                "carry_over_config must be an instance of SemesterCarryOverConfig or None, "
+                f"got {type(self.carry_over_config).__name__}"
+            )
         if self.seed < 0:
             raise ValueError(f"seed must be >= 0, got {self.seed}")
         if self.n_semesters < 1:
@@ -278,8 +284,6 @@ class PipelineConfig:
                 its class, or ``carry_over_config`` is none of mapping,
                 ``SemesterCarryOverConfig`` and ``None``. The message names the key.
         """
-        from .simulation.semester import SemesterCarryOverConfig
-
         kwargs: dict[str, Any] = {}
         for key, val in data.items():
             if key in _NESTED_FIELDS:

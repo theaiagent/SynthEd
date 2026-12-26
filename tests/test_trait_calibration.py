@@ -792,6 +792,32 @@ class TestSuppliedStudy:
             calibrator.run(n_trials=1, study=study)
         assert len(calibrator.simulations) == len(study.trials) == 1
 
+    @pytest.mark.parametrize("n_trials", [0, 1])
+    def test_study_of_another_synthed_version_is_not_resumed(self, calibrator, monkeypatch, n_trials):
+        """The same parameters can give another loss once the model has changed."""
+        import optuna
+
+        study = optuna.create_study(direction="minimize")
+        monkeypatch.setattr(trait_calibrator, "__version__", "2.0.0", raising=False)
+        first = calibrator.run(n_trials=1, study=study)
+        monkeypatch.setattr(trait_calibrator, "__version__", "2.1.0", raising=False)
+        with pytest.raises(ValueError, match="synthed_version"):
+            calibrator.run(n_trials=n_trials, study=study)
+        assert len(calibrator.simulations) == len(study.trials) == 1
+
+        monkeypatch.setattr(trait_calibrator, "__version__", "2.0.0", raising=False)
+        assert calibrator.run(n_trials=0, study=study) == first
+
+    def test_settings_recorded_without_a_version_are_refused(self, calibrator):
+        import optuna
+
+        study = optuna.create_study(direction="minimize")
+        calibrator.run(n_trials=1, study=study)
+        (key, settings), = study.user_attrs.items()
+        study.set_user_attr(key, {k: v for k, v in settings.items() if k != "synthed_version"})
+        with pytest.raises(ValueError, match="synthed_version"):
+            calibrator.run(n_trials=0, study=study)
+
     def test_previous_trials_without_settings_cannot_be_adopted(self, calibrator):
         import optuna
 
