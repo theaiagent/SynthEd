@@ -34,6 +34,7 @@ class TestParetoSolution:
         assert names == {
             "params", "dropout_error", "gpa_error",
             "achieved_dropout", "achieved_gpa", "achieved_engagement",
+            "training_seeds", "reevaluation_seeds", "benchmark_seeds", "training_seeds_incomplete",
         }
 
     def test_no_error_field_for_engagement(self):

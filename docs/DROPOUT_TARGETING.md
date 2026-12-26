@@ -4,7 +4,8 @@
 
 The published curves and holdout measurements predate the change that preserves
 engagement above the recovery cap at semester breaks ([#231](https://github.com/theaiagent/SynthEd/issues/231)).
-Multi-semester results can therefore differ from the figures below. The lookup
+They also predate the [student-week streams and synchronous peer update](RANDOM_STREAMS.md).
+Results at both horizons can therefore differ from the figures below. The lookup
 table stays in use pending [remeasurement](https://github.com/theaiagent/SynthEd/issues/142).
 
 `target_dropout_range` describes cumulative dropout at the end of the configured

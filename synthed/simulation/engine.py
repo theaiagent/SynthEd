@@ -23,6 +23,7 @@ Engagement and dropout mechanics map to established theoretical frameworks:
 from __future__ import annotations
 
 import logging
+from copy import copy
 from typing import Any
 
 import numpy as np
@@ -37,6 +38,7 @@ from .positive_events import PositiveEventHandler
 from .social_network import SocialNetwork
 from .statistics import summary_statistics as _summary_statistics
 from .unavoidable_withdrawal import UnavoidableWithdrawal
+from ..utils import random_streams
 from ..utils.llm import LLMClient
 from .theories import (
     BeanMetznerPressure,
@@ -108,11 +110,10 @@ class SimulationEngine:
     - Phase 4 (Information Search): Targeted search for alternative options
     - Phase 5 (Final Decision): Dropout occurs
 
-    The engine draws from its own NumPy generator only and leaves Python's global
-    ``random`` module untouched. The generator is created once: a further ``run()``
-    on the same engine continues the stream, which multi-semester runs rely on, and
-    so gives a different result. ``reset_random_state()`` returns it to the seed;
-    ``SynthEdPipeline.run()`` does that at the start of every pipeline run.
+    Each student has a stream per simulation week. A separate generator serves
+    the social network. Further ``run()`` calls continue the absolute week count
+    and network stream across terms. ``SynthEdPipeline.run()`` resets both
+    before each new simulation. Python's global random state is untouched.
     """
 
     def __init__(
@@ -132,7 +133,7 @@ class SimulationEngine:
         self.grading_config = grading_config or GradingConfig()
         self.llm = llm_client
         self._seed = seed
-        self.rng = np.random.default_rng(seed)
+        self.reset_random_state()
         self.mode = mode
 
         # Protocol-discovered theories (Phase 1/2 dispatch)
@@ -187,7 +188,16 @@ class SimulationEngine:
         with that seed. Do not call it between the semesters of one run: a later
         semester would repeat the draws of the first.
         """
-        self.rng = np.random.default_rng(self._seed)
+        self._weeks_elapsed = 0
+        self.rng = random_streams.generator(self._seed, random_streams.ENGINE, 0, self._weeks_elapsed)
+        self._student_keys: dict[str, tuple[int, ...]] = {}
+        self._weekly_rngs: dict[str, np.random.Generator] = {}
+
+    def _rng_for(self, student: StudentPersona | None) -> np.random.Generator:
+        """The network and direct calls outside run() use the engine generator."""
+        if student is None or not self._weekly_rngs:
+            return self.rng
+        return self._weekly_rngs[student.id]
 
     def _make_ctx(self, student, state, records, week, context, states, week_records_by_student):
         """Build a TheoryContext for protocol dispatch.
@@ -213,7 +223,7 @@ class SimulationEngine:
         return TheoryContext(
             student=student, state=state, records=records,
             week=week, context=student_context, env=self.env,
-            rng=self.rng, inst=self.inst, network=self.network,
+            rng=self._rng_for(student), inst=self.inst, network=self.network,
             all_states=states, week_records_by_student=week_records_by_student,
             active_courses=active, cfg=self.cfg,
             total_weeks=self.env.total_weeks, avg_td=avg_td,
@@ -266,6 +276,8 @@ class SimulationEngine:
         self.network = initial_network or SocialNetwork()
 
         for student in students:
+            if student.id in states:
+                raise ValueError(f"Duplicate student ID: {student.id!r}")
             course_ids = [c.id for c in self.env.courses[:student.enrolled_courses]]
             states[student.id] = SimulationState(
                 student_id=student.id,
@@ -320,7 +332,22 @@ class SimulationEngine:
             self._start_final_records(state, weeks)
             self._start_course_records(state, weeks)
 
+        # MultiSemesterRunner passes the previous network and overrides for
+        # survivors. Keep their original keys even if the cohort has shrunk.
+        continuing = initial_network is not None and initial_state_overrides is not None
+        if not continuing or not states.keys() <= self._student_keys.keys():
+            self._student_keys = random_streams.student_keys(students)
+
+        # Map collective draws to a stable order without changing the caller's
+        # individual record order. Ambiguous labels already use entry positions.
+        network_order = [s.id for s in sorted(students, key=lambda s: s.display_id or "")]
+
         for week in range(1, weeks + 1):
+            self._weeks_elapsed += 1
+            # Reserve position zero for collective draws. Positional student
+            # keys start at one and labelled student keys contain four words.
+            self.rng = random_streams.generator(self._seed, random_streams.ENGINE, 0, self._weeks_elapsed)
+            self._weekly_rngs.clear()
             week_context = self.env.get_week_context(week)
             week_records_by_student: dict[str, list[InteractionRecord]] = {}
 
@@ -330,7 +357,11 @@ class SimulationEngine:
                 if state.has_dropped_out:
                     continue
 
-                if self.unavoidable_withdrawal.check_withdrawal(student, state, week, self.rng):
+                rng = random_streams.generator(
+                    self._seed, random_streams.ENGINE, *self._student_keys[student.id], self._weeks_elapsed,
+                )
+                self._weekly_rngs[student.id] = rng
+                if self.unavoidable_withdrawal.check_withdrawal(student, state, week, rng):
                     continue
 
                 week_records = self._simulate_student_week(student, state, week, week_context)
@@ -350,19 +381,26 @@ class SimulationEngine:
 
             # ── Phase 2: Social network + peer influence (Epstein & Axtell) ──
             self.network.decay_links(decay_rate=self.cfg._NETWORK_DECAY_RATE)
+            week_records_by_student = {
+                sid: week_records_by_student[sid] for sid in network_order if sid in week_records_by_student
+            }
             # Network-level step (collective, student=None)
             net_ctx = self._make_ctx(None, None, None, week, week_context,
                                      states, week_records_by_student)
             for theory in self.theories:
                 if hasattr(theory, "on_network_step"):
                     theory.on_network_step(net_ctx)
+            # Freeze peer exposure once, immediately before the first peer
+            # update. Both contagion channels read scalars (engagement and
+            # dropout phase). Later hooks still see the student's live state.
+            peer_states = {sid: copy(state) for sid, state in states.items()}
             # Per-student post-peer step
             for student in students:
                 state = states[student.id]
                 if state.has_dropped_out:
                     continue
                 peer_ctx = self._make_ctx(student, state, week_records_by_student.get(student.id, []),
-                                          week, week_context, states, week_records_by_student)
+                                          week, week_context, peer_states, week_records_by_student)
                 for theory in self.theories:
                     if hasattr(theory, "on_post_peer_step"):
                         previous_engagement = state.current_engagement
@@ -384,6 +422,7 @@ class SimulationEngine:
                     state.has_dropped_out = True
                     state.dropout_week = week
 
+        self._weekly_rngs.clear()
         # ── End-of-run: grade and outcome of every course enrollment ──
         assign_course_outcomes(states, self.grading_config)
 
@@ -466,14 +505,15 @@ class SimulationEngine:
         records: list[InteractionRecord] = []
         effective_login_floor = scale_by(self.cfg._LOGIN_LITERACY_FLOOR, self.inst.technology_quality)  # [inst: technology_quality]
         login_rate = engagement * self.cfg._LOGIN_ENG_MULTIPLIER * (effective_login_floor + self.cfg._LOGIN_LITERACY_SCALE * student.digital_literacy)
-        n_logins = max(0, int(self.rng.poisson(login_rate)))
+        rng = self._rng_for(student)
+        n_logins = max(0, int(rng.poisson(login_rate)))
         for _ in range(n_logins):
-            if self.rng.random() < student.employment_intensity:
-                hour = float(self.rng.choice([*range(18, 24), *range(0, 2)]) + self.rng.uniform(0, 1))
+            if rng.random() < student.employment_intensity:
+                hour = float(rng.choice([*range(18, 24), *range(0, 2)]) + rng.uniform(0, 1))
             else:
-                hour = float(self.rng.uniform(8, 22))
-            day = self.rng.integers(0, 7)
-            duration = float(max(self.cfg._LOGIN_DURATION_MIN, self.rng.normal(self.cfg._LOGIN_DURATION_MEAN_FACTOR * engagement, self.cfg._LOGIN_DURATION_STD)))
+                hour = float(rng.uniform(8, 22))
+            day = rng.integers(0, 7)
+            duration = float(max(self.cfg._LOGIN_DURATION_MIN, rng.normal(self.cfg._LOGIN_DURATION_MEAN_FACTOR * engagement, self.cfg._LOGIN_DURATION_STD)))
             records.append(InteractionRecord(
                 student_id=student.id, week=week, course_id=course.id,
                 interaction_type="lms_login",
@@ -493,20 +533,21 @@ class SimulationEngine:
             return records
         effective_forum_floor = scale_by(self.cfg._FORUM_READ_LITERACY_FLOOR, self.inst.technology_quality)  # [inst: technology_quality]
         read_prob = engagement * self.cfg._FORUM_READ_ENG_FACTOR * (effective_forum_floor + self.cfg._FORUM_READ_LITERACY_SCALE * student.digital_literacy)
-        if self.rng.random() < read_prob:
+        rng = self._rng_for(student)
+        if rng.random() < read_prob:
             records.append(InteractionRecord(
                 student_id=student.id, week=week, course_id=course.id,
                 interaction_type="forum_read",
-                duration_minutes=round(float(self.rng.exponential(self.cfg._FORUM_READ_EXP_MEAN)), 1),
+                duration_minutes=round(float(rng.exponential(self.cfg._FORUM_READ_EXP_MEAN)), 1),
             ))
         # Posting: extraversion + social integration drive this
         post_prob = (engagement * self.cfg._FORUM_POST_ENG_FACTOR
                      * (self.cfg._FORUM_POST_EXTRA_FLOOR + self.cfg._FORUM_POST_EXTRA_WEIGHT * student.personality.extraversion
                         + self.cfg._FORUM_POST_SOCIAL_WEIGHT * state.social_integration))
-        if self.rng.random() < post_prob:
+        if rng.random() < post_prob:
             # Forum post quality (social engagement proxy)
             forum_quality = float(np.clip(
-                0.4 * engagement + 0.3 * student.social_integration + 0.3 * self.rng.normal(0.5, 0.15),
+                0.4 * engagement + 0.3 * student.social_integration + 0.3 * rng.normal(0.5, 0.15),
                 0.0, 1.0
             ))
             if (course_record := self._course_record(state, course.id)) is not None:
@@ -514,9 +555,9 @@ class SimulationEngine:
             records.append(InteractionRecord(
                 student_id=student.id, week=week, course_id=course.id,
                 interaction_type="forum_post",
-                duration_minutes=_bounded_minutes(self.rng.normal(self.cfg._FORUM_POST_DURATION_MEAN, self.cfg._FORUM_POST_DURATION_STD)),
+                duration_minutes=_bounded_minutes(rng.normal(self.cfg._FORUM_POST_DURATION_MEAN, self.cfg._FORUM_POST_DURATION_STD)),
                 quality_score=round(forum_quality, 2),
-                metadata={"post_length": max(_MIN_POST_LENGTH, int(self.rng.normal(self.cfg._FORUM_POST_LENGTH_MEAN, self.cfg._FORUM_POST_LENGTH_STD)))},
+                metadata={"post_length": max(_MIN_POST_LENGTH, int(rng.normal(self.cfg._FORUM_POST_LENGTH_MEAN, self.cfg._FORUM_POST_LENGTH_STD)))},
             ))
         return records
 
@@ -531,7 +572,7 @@ class SimulationEngine:
             * engagement
             + self.cfg._ASSIGN_EFFICACY_WEIGHT * student.self_efficacy
             + self.cfg._ASSIGN_READING_WEIGHT * student.academic_reading_writing
-            + self.cfg._ASSIGN_NOISE_WEIGHT * self.rng.normal(0.5, self.cfg._ASSIGN_NOISE_STD),
+            + self.cfg._ASSIGN_NOISE_WEIGHT * self._rng_for(student).normal(0.5, self.cfg._ASSIGN_NOISE_STD),
             0.0, 1.0
         ))
 
@@ -547,13 +588,14 @@ class SimulationEngine:
                        * (self.cfg._ASSIGN_SUBMIT_BASE + self.cfg._ASSIGN_SUBMIT_REG_WEIGHT * student.self_regulation
                           + self.cfg._ASSIGN_SUBMIT_TIME_WEIGHT * student.time_management
                           + self.cfg._ASSIGN_SUBMIT_CONSC_WEIGHT * student.personality.conscientiousness))
-        submitted = self.rng.random() < submit_prob
+        rng = self._rng_for(student)
+        submitted = rng.random() < submit_prob
         course_record = self._course_record(state, course.id)
         if course_record is not None:
             course_record.assignments_due += 1
         if submitted:
             quality = self._assignment_quality(student, engagement)
-            is_late = self.rng.random() > student.time_management
+            is_late = rng.random() > student.time_management
             if is_late:
                 quality = max(0.0, quality - self.grading_config.late_penalty)
             records.append(InteractionRecord(
@@ -586,11 +628,12 @@ class SimulationEngine:
             return records
         attend_prob = engagement * self.cfg._LIVE_ENG_FACTOR * student.time_management
         attend_prob *= (1.0 - student.employment_intensity * (1.0 - self.cfg._LIVE_EMPLOYED_PENALTY))
-        if self.rng.random() < attend_prob:
+        rng = self._rng_for(student)
+        if rng.random() < attend_prob:
             records.append(InteractionRecord(
                 student_id=student.id, week=week, course_id=course.id,
                 interaction_type="live_session",
-                duration_minutes=_bounded_minutes(self.rng.normal(self.cfg._LIVE_DURATION_MEAN, self.cfg._LIVE_DURATION_STD)),
+                duration_minutes=_bounded_minutes(rng.normal(self.cfg._LIVE_DURATION_MEAN, self.cfg._LIVE_DURATION_STD)),
             ))
         return records
 
@@ -604,7 +647,8 @@ class SimulationEngine:
             return records
         exam_type = "midterm" if week == course.midterm_week else "final"
         take_prob = self.cfg._EXAM_TAKE_HIGH_ENG_PROB if engagement > self.cfg._EXAM_TAKE_ENG_THRESHOLD else engagement * self.cfg._EXAM_TAKE_LOW_MULTIPLIER
-        if self.rng.random() < take_prob:
+        rng = self._rng_for(student)
+        if rng.random() < take_prob:
             exam_quality = float(np.clip(
                 scale_by(self.cfg._EXAM_GPA_WEIGHT, self.inst.instructional_design_quality,
                          self.cfg._INST_QUALITY_SCALE_LOW, self.cfg._INST_QUALITY_SCALE_HIGH)
@@ -615,7 +659,7 @@ class SimulationEngine:
                 + self.cfg._EXAM_EFFICACY_WEIGHT * student.self_efficacy
                 + self.cfg._EXAM_REG_WEIGHT * student.self_regulation
                 + self.cfg._EXAM_READING_WEIGHT * student.academic_reading_writing
-                + self.cfg._EXAM_NOISE_WEIGHT * self.rng.normal(0.5, self.cfg._EXAM_NOISE_STD),
+                + self.cfg._EXAM_NOISE_WEIGHT * rng.normal(0.5, self.cfg._EXAM_NOISE_STD),
                 0.0, 1.0
             ))
             records.append(InteractionRecord(

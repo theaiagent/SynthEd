@@ -15,6 +15,23 @@ from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
 
 
+@pytest.mark.parametrize(("options", "expected_seed"), [((), 3), (("--seed", "0"), 0)])
+def test_benchmark_cli_records_the_effective_seed(tmp_path, monkeypatch, options, expected_seed):
+    """An explicit seed overrides the benchmark profile, including zero."""
+    import run_pipeline
+
+    monkeypatch.setattr("sys.argv", ["run_pipeline.py", "--benchmark", "--output", str(tmp_path), *options])
+    monkeypatch.setattr(run_pipeline, "configure_logging", lambda **kwargs: None)
+    with patch("synthed.benchmarks.generator.SynthEdPipeline") as make:
+        make.return_value.run.return_value = {"simulation_summary": {"dropout_rate": .35}}
+        run_pipeline.main()
+    assert make.call_args.kwargs["config"].seed == expected_seed
+    saved = json.loads((tmp_path / "benchmark_results.json").read_text(encoding="utf-8"))
+    assert saved[0]["seed"] == expected_seed
+    assert f"**Seed:** {expected_seed}" in (tmp_path / "benchmark_report.md").read_text(encoding="utf-8")
+    assert PROFILES["default"].seed == 3
+
+
 @pytest.mark.parametrize("custom_output", [False, True])
 def test_benchmark_forwards_all_profile_configs_without_targeting(tmp_path, monkeypatch, custom_output):
     """A benchmark forwards profile objects and scalars without converting its range into a target."""
@@ -35,7 +52,7 @@ def test_benchmark_forwards_all_profile_configs_without_targeting(tmp_path, monk
     assert config.target_dropout_range is None
     make.return_value.run.assert_called_once_with(n_students=23)
     assert report["benchmark_validation"] == {
-        "profile": "wiring", "expected_dropout_range": (.85, .95),
+        "profile": "wiring", "seed": 7, "expected_dropout_range": (.85, .95),
         "actual_dropout_rate": .35, "in_expected_range": False,
     }
     assert PROFILES["default"] is original and PROFILES["wiring"] is profile

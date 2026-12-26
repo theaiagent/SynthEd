@@ -2,14 +2,16 @@
 from __future__ import annotations
 
 import logging
+import warnings
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from dataclasses import fields
+from dataclasses import dataclass, fields
 from functools import partial
 
 import numpy as np
 import optuna
 from optuna.samplers import NSGAIISampler
 
+from ._calibration_seeds import require_disjoint, seed_union, stage_seeds, validate_optimizer_seed
 from ._seeds import checked_seeds
 from ._sim_runner import UndefinedMetricError, require_metrics, run_simulation_with_overrides
 from .pareto_utils import (
@@ -37,14 +39,6 @@ _TRIAL_MEANS: tuple[str, ...] = ("mean_gpa", "mean_engagement")
 
 class NSGAIICalibrationError(RuntimeError):
     """Raised when NSGA-II has no parameter to vary, finds no feasible solution or gets an unknown profile."""
-
-
-def validate_optimizer_seed(seed: int) -> int:
-    """Validate the optimizer's 32-bit random state before an expensive screen."""
-    (value,) = checked_seeds((seed,), "optimizer seed")
-    if value >= 2**32:
-        raise ValueError("The optimizer seed must be an unsigned 32-bit integer")
-    return value
 
 
 def select_nsga2_parameters(
@@ -100,6 +94,51 @@ def select_nsga2_parameters(
     return forced + ranked
 
 
+@dataclass(frozen=True)
+class _Holdout:
+    """Account for every candidate that can affect a selection."""
+
+    training: tuple[int, ...]
+    reevaluation: tuple[int, ...]
+    benchmark: tuple[int, ...]
+    incomplete: bool
+    seeds: tuple[int, ...]
+
+
+def _holdout(
+    solutions: tuple[ParetoSolution, ...], profile: BenchmarkProfile,
+    benchmark_seeds: tuple[int, ...] | None, requested: tuple[int, ...] | None, name: str,
+) -> _Holdout:
+    def recorded(field: str) -> tuple[int, ...]:
+        return seed_union(*(
+            checked_seeds(values, field)
+            for sol in solutions if (values := getattr(sol, field))
+        ))
+
+    training = recorded("training_seeds")
+    reevaluation = recorded("reevaluation_seeds")
+    benchmark = recorded("benchmark_seeds")
+    if benchmark_seeds is not None:
+        benchmark = seed_union(benchmark, checked_seeds(benchmark_seeds, "benchmark_seeds"))
+    if not benchmark:
+        benchmark = checked_seeds((profile.seed,), "benchmark_seeds")
+    require_disjoint(training, reevaluation, "training_seeds", "reevaluation_seeds")
+    require_disjoint(training + reevaluation, benchmark, "calibration_seeds", "benchmark_seeds")
+    incomplete = any(sol.calibration_seeds is None for sol in solutions)
+    excluded = training + reevaluation + benchmark
+    # As for plain OULAD parameters, avoid 42 by default when training is
+    # unknown. An explicit 42 is an error only if it was actually reserved.
+    if incomplete and requested is None:
+        excluded += (42,)
+    seeds = stage_seeds(requested, name, excluded=excluded, size=3)
+    if incomplete:
+        warnings.warn(
+            f"Incomplete training history. Independence of {name}={seeds} is unverified.",
+            UserWarning, stacklevel=3,
+        )
+    return _Holdout(training, reevaluation, benchmark, incomplete, seeds)
+
+
 class NSGAIICalibrator:
     """Multi-objective calibrator using Optuna NSGAIISampler.
 
@@ -136,8 +175,16 @@ class NSGAIICalibrator:
         force_include: frozenset[str] = frozenset(),
         *,
         sobol_seeds: tuple[int, ...] | None = None,
+        training_seeds: tuple[int, ...] | None = None,
+        benchmark_seeds: tuple[int, ...] | None = None,
     ) -> ParetoResult:
-        """Use precomputed rankings or screen with separately configured simulator seeds."""
+        """Use precomputed rankings or screen with separately configured simulator seeds.
+
+        For precomputed rankings, supply the union of the screen and all
+        optimizer seeds as training_seeds to verify later holdouts. Otherwise
+        only this optimizer's seed is known. Reserve the profile seed unless
+        an explicit benchmark list replaces it.
+        """
         from ..benchmarks.profiles import PROFILES
 
         if isinstance(profile, str):
@@ -155,16 +202,29 @@ class NSGAIICalibrator:
         # Parameter selection
         if sobol_rankings is not None and sobol_seeds is not None:
             raise ValueError("Provide either sobol_rankings or sobol_seeds")
+        benchmark = checked_seeds(
+            (resolved.seed,) if benchmark_seeds is None else benchmark_seeds, "benchmark_seeds",
+        )
+        incomplete = sobol_rankings is not None and training_seeds is None
         if sobol_rankings is None:
+            if training_seeds is not None:
+                raise ValueError("training_seeds requires precomputed sobol_rankings")
             logger.info("Running Sobol analysis for parameter selection...")
             analyzer = SobolAnalyzer(
                 n_students=self._n_students, seeds=sobol_seeds, n_workers=self._n_workers,
             )
+            training = seed_union(analyzer.seeds, (self._seed,))
+            require_disjoint(training, benchmark, "training_seeds", "benchmark_seeds")
             sobol_results = analyzer.run()
             dropout_result = next(
                 r for r in sobol_results if r.metric == "dropout_rate"
             )
             sobol_rankings = analyzer.rank(dropout_result)
+        else:
+            training = (self._seed,) if training_seeds is None else checked_seeds(training_seeds, "training_seeds")
+            if self._seed not in training:
+                raise ValueError(f"training_seeds must include optimizer seed {self._seed}")
+            require_disjoint(training, benchmark, "training_seeds", "benchmark_seeds")
 
         params = select_nsga2_parameters(sobol_rankings, top_n=sobol_top_n, force_include=force_include)
         if not params:
@@ -253,6 +313,9 @@ class NSGAIICalibrator:
                 achieved_dropout=t.user_attrs["achieved_dropout"],
                 achieved_gpa=t.user_attrs["achieved_gpa"],
                 achieved_engagement=t.user_attrs["achieved_engagement"],
+                training_seeds=training,
+                benchmark_seeds=benchmark,
+                training_seeds_incomplete=incomplete,
             )
             for t in best_trials
         )
@@ -444,9 +507,11 @@ class NSGAIICalibrator:
         solution: ParetoSolution,
         profile: str | BenchmarkProfile,
         n_students: int = 500,
-        seeds: tuple[int, ...] = (42, 123, 456),
+        seeds: tuple[int, ...] | None = None,
+        *,
+        benchmark_seeds: tuple[int, ...] | None = None,
     ) -> tuple[float, float, float, float]:
-        """Re-evaluate with full population + multiple seeds.
+        """Validate on the first three unused simulator seeds or an explicit list.
 
         Returns (dropout_mean, dropout_std, gpa_mean, gpa_std).
         Runs sequentially — pool overhead exceeds benefit for few seeds.
@@ -464,9 +529,10 @@ class NSGAIICalibrator:
             resolved = profile
         fixed = self._build_fixed_overrides(resolved)
 
+        holdout = _holdout((solution,), resolved, benchmark_seeds, seeds, "validation_seeds")
         dropouts: list[float] = []
         gpas: list[float] = []
-        for s in seeds:
+        for s in holdout.seeds:
             overrides = {**fixed, **solution.params}
             result = run_simulation_with_overrides(
                 overrides=overrides,
@@ -493,10 +559,13 @@ class NSGAIICalibrator:
         pareto_front: tuple[ParetoSolution, ...],
         profile: str | BenchmarkProfile,
         n_students: int = 2000,
-        seeds: tuple[int, ...] = (42, 123, 456),
+        seeds: tuple[int, ...] | None = None,
+        *,
+        benchmark_seeds: tuple[int, ...] | None = None,
     ) -> ParetoResult:
         """Re-evaluate each Pareto solution at higher N and re-select knee-point.
 
+        Use the first three unused simulator seeds or an explicit list.
         Produces cleaner objective values by averaging over multiple seeds
         with a larger population, reducing Monte Carlo noise in knee-point
         selection. Only non-dominated solutions under the new errors remain
@@ -519,12 +588,13 @@ class NSGAIICalibrator:
         target_gpa = resolved.reference_stats.gpa_mean
         fixed = self._build_fixed_overrides(resolved)
 
+        holdout = _holdout(pareto_front, resolved, benchmark_seeds, seeds, "reevaluation_seeds")
         cleaned: list[ParetoSolution] = []
         for sol in pareto_front:
             dropouts: list[float] = []
             gpas: list[float] = []
             engagements: list[float] = []
-            for s in seeds:
+            for s in holdout.seeds:
                 overrides = {**fixed, **sol.params}
                 result = run_simulation_with_overrides(
                     overrides=overrides,
@@ -551,6 +621,10 @@ class NSGAIICalibrator:
                 achieved_dropout=mean_d,
                 achieved_gpa=mean_g,
                 achieved_engagement=mean_e,
+                training_seeds=holdout.training,
+                reevaluation_seeds=holdout.reevaluation + holdout.seeds,
+                benchmark_seeds=holdout.benchmark,
+                training_seeds_incomplete=holdout.incomplete,
             ))
 
         cleaned_front, knee = pareto_front_and_knee(tuple(cleaned))
@@ -563,7 +637,7 @@ class NSGAIICalibrator:
             profile_name=profile_name,
             pareto_front=cleaned_front,
             knee_point=knee,
-            n_evaluations=len(pareto_front) * len(seeds),
+            n_evaluations=len(pareto_front) * len(holdout.seeds),
             parameter_names=tuple(sorted(pareto_front[0].params.keys())) if pareto_front else (),
         )
 

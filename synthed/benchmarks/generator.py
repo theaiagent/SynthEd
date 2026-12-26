@@ -19,6 +19,10 @@ logger = logging.getLogger(__name__)
 class BenchmarkGenerator:
     """Generate and validate benchmark datasets from pre-defined profiles."""
 
+    def __init__(self, seed: int | None = None):
+        """Override each profile's seed only when an explicit seed is supplied."""
+        self.seed = seed
+
     def generate(
         self,
         profile_name: str,
@@ -43,7 +47,7 @@ class BenchmarkGenerator:
             grading_config=profile.grading_config,
             reference_stats=profile.reference_stats,
             output_dir=out,
-            seed=profile.seed,
+            seed=profile.seed if self.seed is None else self.seed,
             target_dropout_range=None,
         )
         pipeline = SynthEdPipeline(config=config)
@@ -57,6 +61,7 @@ class BenchmarkGenerator:
 
         report["benchmark_validation"] = {
             "profile": profile_name,
+            "seed": config.seed,
             "expected_dropout_range": profile.expected_dropout_range,
             "actual_dropout_rate": round(actual_dropout, 4),
             "in_expected_range": in_range,
@@ -175,6 +180,8 @@ class BenchmarkGenerator:
                 lines.append("")
 
             lines.append(f"- **Students:** {sim.get('total_students', '?')}")
+            if "seed" in bv:
+                lines.append(f"- **Seed:** {bv['seed']}")
             lines.append(f"- **Dropout rate:** {sim.get('dropout_rate', 0):.1%}")
             lo, hi = bv.get("expected_dropout_range", (0, 0))
             lines.append(f"- **Expected range:** {lo:.0%}-{hi:.0%}")

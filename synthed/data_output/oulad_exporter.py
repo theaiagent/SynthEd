@@ -17,9 +17,8 @@ from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import numpy as np
-
 from ..simulation.grading import GradingConfig
+from ..utils import random_streams
 from .oulad_mappings import (
     COURSES_COLUMNS, ASSESSMENTS_COLUMNS, VLE_COLUMNS,
     STUDENT_INFO_COLUMNS, STUDENT_REGISTRATION_COLUMNS,
@@ -149,7 +148,7 @@ class OuladExporter:
         self, output_dir: str, seed: int = 42, grading_config: GradingConfig | None = None,
     ):
         self.output_dir = Path(output_dir) / "oulad"
-        self.rng = np.random.default_rng(seed)
+        self.rng = random_streams.generator(seed, random_streams.OULAD)
         self.grading_config = GradingConfig() if grading_config is None else grading_config
 
     def _score(self, quality: float) -> int:

@@ -618,7 +618,9 @@ md = gen.generate_report(output_dir="./benchmarks")  # writes benchmark_report.m
 |---------|----------|-----------------|
 | `default` | Large-scale, diverse student population | 20-45% |
 
-Both entry points apply the profile's persona, environment, reference, institutional and grading settings. `SynthEdPipeline.from_profile()` enables dropout targeting to the profile's expected range. `BenchmarkGenerator` (including CLI `--benchmark`) uses the profile's seed and population size without targeting; the expected range is only a check on the observed result. Benchmark runs predating this correction omitted institutional/grading settings and used pipeline defaults, so their results must not be presented as measurements of the corrected profile. Profile coefficients and expected ranges are unchanged; applying the full configuration can change dropout, GPA, engagement and validation results.
+The default profile uses seed 3. `python run_pipeline.py --benchmark --seed 0` or `BenchmarkGenerator(seed=0)` overrides the seed for that invocation. The report and `benchmark_results.json` record the effective value. If you reserved several cohorts with `--benchmark-seeds` in calibration, run the benchmark separately with each seed and a different output directory.
+
+Both entry points apply the profile's persona, environment, reference, institutional and grading settings. `SynthEdPipeline.from_profile()` enables dropout targeting to the profile's expected range. `BenchmarkGenerator` (including CLI `--benchmark`) uses the profile's seed by default and its population size without targeting. The expected range is only a check on the observed result. Benchmark runs predating this correction omitted institutional/grading settings and used pipeline defaults, so their results must not be presented as measurements of the corrected profile. Profile coefficients and expected ranges are unchanged. Applying the full configuration can change dropout, GPA, engagement and validation results.
 
 ---
 
@@ -648,7 +650,7 @@ To vary other parameters, pass a non-empty selection as `parameters`. Only `para
 
 `run()` takes a positive integer `n_samples` or your own `sample_matrix`. The matrix needs one column per parameter in the order of `analyzer.parameters`, and `n * (D + 2)` rows for `D` parameters. The rows must be a Saltelli design in the order that `analyzer.generate_samples()` gives; this is not checked, and other rows give meaningless indices. The whole matrix is checked before the first simulation: another shape, a cell that is not a finite number, or theory limits that are out of order raise `ValueError`.
 
-Pass `seeds=(...)` or `--seeds 42 7 123` to change the ordered set of distinct nonnegative integers. Cross estimation requires at least two seeds. A single entry, `seed=42` or `--seed 42` requests the original single-seed estimator. The log warns that this estimate contains seed noise and the result sets `contains_seed_noise=True`. Choose either the singular or plural argument. The first seed controls bootstrap resampling and the default design. It also seeds the quick optimizer, which requires an unsigned 32-bit integer. An explicit `sample_seed` or `--sample-seed` changes only the design. Zero is valid. A supplied matrix records `sample_seed=None`.
+Pass `seeds=(...)` or `--seeds 42 7 123` to change the ordered set of distinct nonnegative integers. Cross estimation requires at least two seeds. A single entry, `seed=42` or `--seed 42` requests the original single-seed estimator. The log warns that this estimate contains seed noise and the result sets `contains_seed_noise=True`. Choose either the singular or plural argument. The first seed controls bootstrap resampling and the default design. By default it also seeds the quick optimizer, which requires an unsigned 32-bit integer. An explicit `sample_seed` or `--sample-seed` changes only the design. Zero is valid. A supplied matrix records `sample_seed=None`.
 
 Each `SobolResult` records `seeds`, the first `seed` and the effective `sample_seed`. For each parameter, a ranking row reports the following values.
 
@@ -679,7 +681,7 @@ gpa_parameters = frozenset({
 })
 result = calibrator.run(
     "default", pop_size=200, n_trials=62_000, sobol_rankings=rankings,
-    sobol_top_n=20, force_include=gpa_parameters,
+    sobol_top_n=20, force_include=gpa_parameters, training_seeds=(42, 7, 123),
 )
 print(f"Pareto front: {len(result.pareto_front)} solutions")
 print(f"Knee-point dropout error: {result.knee_point.dropout_error:.4f}")
@@ -691,7 +693,11 @@ This API example runs one optimizer seed. The CLI also performs Pareto re-evalua
 
 `NSGAIICalibrator.run()` and the helpers `select_nsga2_parameters()` and `select_top_parameters()` look up ranked names in `SOBOL_PARAMETER_SPACE`. A ranked name outside that space is dropped without a message, and the optimizer uses the built-in bounds, not the bounds that were screened. `NSGAIICalibrator.run()` raises `NSGAIICalibrationError` if no parameter is left.
 
-The standard invocation (two optimizer seeds, Pareto re-evaluation and ten-seed validation) is wired up in `run_calibration.py`. Some validation seeds overlap optimization/re-evaluation seeds, so this is not a fully held-out evaluation. Run the configured workflow with:
+The standard invocation reserves the combined Sobol and optimizer seeds (42, 7, 123, 2024) for training. It re-evaluates candidates on 0, 1, 2 and validates the selected knee on 4, 5, 6, 8, 9, 10, 11, 12, 13, 14. Seed 3 is reserved for the benchmark. Quick mode skips re-evaluation and can use 0, 1, 2 for validation. The CLI saves these lists in `seed_plan` in the individual and combined result files.
+
+Use `--seeds` for screening, `--optimizer-seeds` for search, `--reevaluation-seeds` for selection, `--validation-seeds` for final validation and `--benchmark-seeds` to reserve separate benchmark cohorts. Each takes one or more distinct nonnegative integers. Screening and search may share seeds within training. A collision across stages stops the run and names the seed. Training on 3 with the default benchmark is an error. **Fix the same explicit validation list when comparing different training seeds.** Automatic selection takes the first unused numbers and can change the evaluation cohort. See [seed allocation](CALIBRATION_METHODOLOGY.md#4-cross-seed-validation).
+
+Run the default workflow with eight workers.
 
 ```bash
 python run_calibration.py --workers 8
@@ -699,7 +705,7 @@ python run_calibration.py --workers 8
 
 Compare `python run_calibration.py --quick` with `python run_calibration.py --quick --sample-seed 0` to change the design only. Copy the first output before the second run because the filenames use the optimizer seed. In each summary look under `sobol.dropout_ranking` for rows with both `selected` and `interval_includes_zero` set to true. Such parameters retain their places. The combined file keeps the optimizer seed in the top-level `seed` field.
 
-When `NSGAIICalibrator.run()` receives no rankings, its internal screen uses the same default simulation seeds. Pass `sobol_seeds=(...)` to configure this screen separately from the optimizer or provide precomputed `sobol_rankings`. The returned `sobol_zero_interval_parameters` lists selected names with intervals that include zero.
+When `NSGAIICalibrator.run()` receives no rankings, its internal screen uses the same default simulation seeds. Pass `sobol_seeds=(...)` to configure this screen separately from the optimizer or provide precomputed `sobol_rankings`. For precomputed rankings, pass `training_seeds` covering screening and every optimizer seed as in the example. Otherwise the screening history is unknown and later checks warn that separation is unverified. A selected solution's `calibration_seeds` includes re-evaluation alongside training when the complete history is known. The returned `sobol_zero_interval_parameters` lists selected names with intervals that include zero.
 
 With one or more workers, NSGA-II records a simulation exception as a failed trial and continues the search without retrying that trial. See [failure behavior](CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior) for limits on recovery from worker failures.
 
@@ -750,6 +756,10 @@ Both endpoints pass for each seed and the aggregate. The comparison uses exact r
 Earlier versions had a fourth check, `score_mean_approx`. It was the simulated mean GPA times 25 against the OULAD mean score, which is the `gpa_mean` comparison on another scale, so GPA was counted twice. Its tolerance was 15%, stricter than the 20% of `gpa_mean`: a mean GPA between 15% and 20% from the reference failed that check and now passes the one GPA check that is left. For `dropout_rate`, `relative_error` held the absolute difference.
 
 **Change in defaults.** The old default call repeated the winning simulation at seed 42. Validation now takes the first three nonnegative seeds outside the recorded calibration set. For a fit at 42 this gives 0, 1 and 2. Each run uses 200 students by default. The grade can change. The same three checks and tolerances apply to the unrounded arithmetic means across seeds, including the mean of the individual engagement CVs. `report.seed_results` retains each seed and its comparisons. Displayed values are rounded to four decimal places after the decisions. An undefined or non-finite required metric stops the entire comparison.
+
+The calibration CLI never runs an OULAD comparison automatically. Its final check uses the benchmark profile's objectives. Passing only a knee's `params` to OULAD loses the fixed profile configuration and seed history. The OULAD dictionary interface applies overrides to its own defaults. It does not reconstruct an NSGA-II profile.
+
+For an independently prepared dictionary with the full default selection history, pass `calibration_seeds=(42, 7, 123, 2024, 0, 1, 2)` and `reserved_seeds=(3,)`. Default OULAD runs then use 4, 5, 6. For custom cohorts, use the selected solution's `calibration_seeds` and reserve its `benchmark_seeds`. If the training history is incomplete, leave `calibration_seeds` unset and put every known training, selection and benchmark seed in `reserved_seeds`. This excludes those cohorts while retaining the warning and `unverified` status.
 
 To request specific runs, use `validation_seeds=(7, 123, 456)` or the existing `seed=7` for one run. Supply only one of these arguments. Each seed must be a distinct nonnegative integer.
 
@@ -982,7 +992,10 @@ students' lists of up to 25 peers each. Existing ties can strengthen even when
 both lists are full. When the group can exceed a student's remaining capacity,
 the simulator shuffles proposals with its seeded generator so the first
 students in the list do not always get priority. The result still depends on
-encounters and seed. Direct calls without a generator use encounter order.
+encounters and seed. The engine orders network inputs by `display_id`. Direct calls without a generator use encounter order.
+
+Immediately before peer influence, after individual behavior and network formation, the engine takes one snapshot of engagement and dropout phase. Neighbors read this snapshot throughout the update. Each student's own dropout step sees their new bounded engagement. In three trials of 200 students, reversing a cohort with unique labels changed zero final states with peers enabled. Adding a student changed 75, 183 and 7 of the original states (0, 1 and 0 dropout decisions). It can alter the network itself. See [order and membership](RANDOM_STREAMS.md#sensitivity-to-student-order-and-cohort-membership).
+
 In a network formed by these activities, the sum of degrees equals twice
 `unique_edges`.
 
@@ -1397,9 +1410,13 @@ The validator now checks for constant inputs before computing correlations and e
 
 #### Student IDs differ between runs
 
-UUIDv7 embeds wall-clock time. The same seed at different times produces different IDs. Use `display_id` (S-0001) to match participants by generation order. With the same source revision, dependencies, configuration, seed and participant order, simulation trajectories are reproducible after normalizing identifier labels. LLM text, UUIDs and timing metadata are outside that guarantee.
+UUIDv7 embeds wall-clock time. Use `display_id` (S-0001) to match students across runs. With fixed source revision, dependencies, seed and configuration, trajectories repeat after matching these labels. Generated UUIDs, timing and generated text can vary. Reordering a labelled cohort can reorder output rows.
 
-`SynthEdPipeline.run()` restarts the persona and simulation random streams from the configured seed, so a second `run()` on the same pipeline with the same arguments returns the same dataset as the first and as a newly built pipeline (identifiers and timing aside). `SimulationEngine.run()` and `StudentFactory` used directly keep continuing their stream between calls; call their `reset_random_state()` to start again from the seed. SynthEd does not seed or read Python's global `random` module, so creating an engine leaves the caller's own `random` stream untouched. The persona factory, the simulation engine and the OULAD exporter are each seeded with the same value and start from the same generator state. The first activity draws of week 1 therefore reuse random numbers that also generated the first personas and are not statistically independent of them.
+`SynthEdPipeline.run()` restarts the random streams on each call. Direct `SimulationEngine.run()` and `StudentFactory` calls continue between calls. Use `reset_random_state()` to restart, never between terms of the same simulation. The caller's global random state stays untouched.
+
+Under one root seed, the factory keeps its persona draws. Separate `SeedSequence` paths handle simulation and the random OULAD fields (`region`, `imd_band`, `date_registration`). The network has its own weekly stream. Student draws use a stable digest of the full `display_id` and a week counter that continues across semesters. Week 1 of term two follows week 14 in a 14-week term. An extra draw can still shift later draws for that student in the **same week**. Changed behavior can propagate through later state or ties.
+
+Generated cohorts have unique labels. If any `display_id` is blank, missing or repeated in a multi-student cohort, the engine warns once and uses the original entry positions for the whole group, including across withdrawals. Each student gets a separate stream. Replay requires the same seed and entry order in this case. Supply unique labels to preserve personal streams across permutations. Internal student IDs must still be distinct because they identify the states and records.
 
 #### Calibration data staleness
 
