@@ -267,7 +267,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3526 pytest tests across 110 files
+├── tests/                       # 3532 pytest tests across 110 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -354,7 +354,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3526 pytest tests across 110 files:
+3532 pytest tests across 110 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -433,7 +433,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_pareto_utils.py` | 26 | Pareto dominance, front extraction, utilities |
 | `test_peer_snapshot.py` | 4 | Synchronous peer exposure after individual behavior and network formation |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
-| `test_persona_settings_migration.py` | 20 | Persona settings migration and precise population inputs across interfaces |
+| `test_persona_settings_migration.py` | 26 | Persona settings migration and precise population inputs across interfaces |
 | `test_pipeline_config.py` | 136 | PipelineConfig frozen dataclass |
 | `test_pipeline_integration.py` | 70 | SynthEdPipeline |
 | `test_population_moments.py` | 48 | Population means and dispersions after clipping and storage at hundredths |

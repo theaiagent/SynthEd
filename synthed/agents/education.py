@@ -17,6 +17,10 @@ _MIN_COMPLETION_AGE = {"high_school": 17, "associate": 19, "bachelor": 21}
 _GAP_SCALE_YEARS = 4.0
 
 
+class InfeasibleEducationError(ValueError):
+    """The requested education shares cannot fit the configured age distribution."""
+
+
 @dataclass(frozen=True)
 class EducationPlan:
     """Degree probabilities for the three sets of eligible qualifications."""
@@ -83,7 +87,7 @@ def education_plan(
     school, associate, bachelor = (weight / total for weight in weights)
     remaining_school = school - school_only
     if remaining_school < 0 or bachelor > bachelor_eligible:
-        raise ValueError(
+        raise InfeasibleEducationError(
             f"prior_education_distribution {distribution} is infeasible for age_range {age_range}. "
             f"High school must cover at least {float(school_only):.12g} of the population "
             f"and the bachelor share cannot exceed {float(bachelor_eligible):.12g}."

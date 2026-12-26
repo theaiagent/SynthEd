@@ -10,6 +10,7 @@ import warnings
 import pytest
 
 import run_pipeline
+from synthed.agents.education import InfeasibleEducationError
 from synthed.agents.factory import StudentFactory
 from synthed.dashboard.components.warnings import validate_config
 from synthed.dashboard.config_bridge import PRESETS, config_to_dict, dict_to_config
@@ -129,3 +130,24 @@ def test_dashboard_preflight_identifies_unreachable_population_targets(key, inva
     flat[f"persona_{key}"] = invalid
     [issue] = validate_config(flat)
     assert issue["level"] == "error" and key in issue["message"]
+
+
+@pytest.mark.parametrize("entry", ["dashboard", "dashboard_flat"])
+@pytest.mark.parametrize("mode", ["legacy", "population"])
+def test_dashboard_import_checks_joint_education_feasibility(tmp_path, entry, mode):
+    persona = {"parameter_semantics": mode, "age_range": [18, 21]}
+    with pytest.raises(InfeasibleEducationError, match="prior_education_distribution.*age_range"):
+        _settings_load(entry, tmp_path, {"persona_config": persona})
+    persona["prior_education_distribution"] = {"high_school": 1.0}
+    assert _settings_load(entry, tmp_path, {"persona_config": persona}).persona_config.age_range == (18, 21)
+
+
+@pytest.mark.parametrize("mode", ["legacy", "population"])
+def test_dashboard_preflight_rejects_an_impossible_education_mix(mode):
+    flat = config_to_dict(PipelineConfig())
+    flat["persona_parameter_semantics"] = mode
+    flat["persona_prior_education_distribution"] = {"bachelor": 1.0}
+    [issue] = validate_config(flat)
+    assert issue["level"] == "error" and "age_range" in issue["message"]
+    flat["persona_age_range"] = (21, 55)
+    assert validate_config(flat) == []

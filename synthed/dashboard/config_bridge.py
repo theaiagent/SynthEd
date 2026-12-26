@@ -7,6 +7,7 @@ from dataclasses import fields
 from pathlib import Path
 from typing import Any
 
+from ..agents.education import education_plan
 from ..agents.population_moments import (
     HIGH_RISK_STRESS_MEAN,
     LOW_DROPOUT_SELF_MEAN,
@@ -169,8 +170,12 @@ def dashboard_config_from_dict(data: dict[str, Any]) -> PipelineConfig:
     if data.get("__bridge_fallback") is True:
         if "persona_config" in data:
             raise ValueError("Flat dashboard settings cannot contain nested persona_config")
-        return dict_to_config(data)
-    return PipelineConfig.from_dict(data)
+        config = dict_to_config(data)
+    else:
+        config = PipelineConfig.from_dict(data)
+    persona = config.persona_config
+    education_plan(persona.age_range, persona.prior_education_distribution)
+    return config
 
 
 def _strip_prefix(field_name: str) -> str:

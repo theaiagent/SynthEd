@@ -20,6 +20,7 @@ from ..validation.report_contract import (
     validation_summary,
 )
 
+from ..agents.education import InfeasibleEducationError
 from .theme import CUSTOM_CSS
 from .config_bridge import (
     config_to_dict,
@@ -727,6 +728,8 @@ def server(input, output, session):
                 type="message",
                 duration=3,
             )
+        except InfeasibleEducationError as exc:
+            ui.notification_show(str(exc), type="error", duration=10)
         except Exception:
             logger.exception("Config import failed")
             ui.notification_show(
