@@ -22,12 +22,13 @@ Usage:
 from __future__ import annotations
 
 import logging
-from dataclasses import fields
+from dataclasses import fields, replace
 
 from ..agents.persona import PersonaConfig
+from ..agents.population_moments import legacy_self_moments, stress_mean
 from ..simulation.engine import SimulationEngine
 from ..simulation.environment import ODLEnvironment
-from .parameter_constraints import clip_to_engine_ranges, clip_to_ordered_pairs
+from .parameter_constraints import clip_to_engine_ranges, clip_to_ordered_pairs, clip_to_population_ranges
 from .sobol_sensitivity import SobolParameter
 from ._sim_runner import MODULE_ALIASES
 
@@ -124,6 +125,17 @@ def auto_bounds(
     params: list[SobolParameter] = []
 
     if include_config:
+        if config.parameter_semantics == "legacy":
+            # Both consumers sample population targets, even when the center
+            # comes from a saved configuration with legacy input units.
+            mean, sd = legacy_self_moments(config.self_regulation_mean, config.self_regulation_std)
+            config = replace(
+                config, parameter_semantics="population",
+                self_regulation_mean=mean, self_regulation_std=sd,
+                financial_stress_mean=stress_mean(
+                    config.financial_stress_mean, config.has_family_rate, config.socioeconomic_distribution,
+                ),
+            )
         params.extend(_bounds_from_config(config, margin))
 
     engine = SimulationEngine(environment=ODLEnvironment(), seed=0)
@@ -137,7 +149,8 @@ def auto_bounds(
             params.extend(_bounds_from_constants(module, alias, margin))
 
     # Exclude first: an excluded pair member is fixed, which changes the limits.
-    return clip_to_ordered_pairs(clip_to_engine_ranges(p for p in params if p.name not in exclude))
+    selected = clip_to_population_ranges(p for p in params if p.name not in exclude)
+    return clip_to_ordered_pairs(clip_to_engine_ranges(selected))
 
 
 # ─────────────────────────────────────────────

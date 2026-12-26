@@ -23,6 +23,7 @@ from scipy.stats import t
 
 from ._seeds import checked_seeds
 from ..agents.persona import PersonaConfig
+from ..agents.population_moments import SELF_MEAN_RANGE, STRESS_MEAN_RANGE
 from ..pipeline import SynthEdPipeline
 from ..pipeline_config import PipelineConfig
 from ..utils.validation import is_finite_number
@@ -155,8 +156,8 @@ def _rank(rows: list[SensitivityRanking]) -> tuple[SensitivityRanking, ...]:
 # Sweepable PersonaConfig parameters and their low and high settings.
 SWEEPABLE_PARAMS: dict[str, tuple[float, float]] = {
     "employment_rate": (0.3, 0.95),
-    "financial_stress_mean": (0.2, 0.8),
-    "self_regulation_mean": (0.2, 0.7),
+    "financial_stress_mean": STRESS_MEAN_RANGE,
+    "self_regulation_mean": SELF_MEAN_RANGE,
     "digital_literacy_mean": (0.3, 0.8),
     "dropout_base_rate": (0.4, 0.9),
     "has_family_rate": (0.2, 0.7),
@@ -211,7 +212,10 @@ class SensitivityAnalyzer:
         if not isinstance(n_steps, Integral) or isinstance(n_steps, np.timedelta64) or n_steps < 2:
             raise ValueError("n_steps must be an integer of at least two")
         n_steps = int(n_steps)
-        params = SWEEPABLE_PARAMS if params is None else params
+        if params is None:
+            params = SWEEPABLE_PARAMS
+            if self.base_config.parameter_semantics == "legacy":
+                params = {**params, "self_regulation_mean": (0.20, 0.70), "financial_stress_mean": (0.20, 0.80)}
         if not params:
             raise ValueError("params must contain at least one parameter")
         grids = {}
@@ -224,6 +228,9 @@ class SensitivityAnalyzer:
             grids[name] = tuple(lo + i * step_size for i in range(n_steps))
             if grids[name][0] == grids[name][-1]:
                 raise ValueError(f"{name} needs distinct endpoints")
+            # Catch incompatible mean/SD pairs before paying for the baseline.
+            for value in grids[name]:
+                self._perturb(name, value)
         results: list[SensitivityResult] = []
         changes: dict[str, list[float]] = {name: [] for name in params}
 

@@ -5,6 +5,10 @@
 The published curves and holdout measurements predate the change that preserves
 engagement above the recovery cap at semester breaks ([#231](https://github.com/theaiagent/SynthEd/issues/231)).
 They also predate the [student-week streams and synchronous peer update](RANDOM_STREAMS.md).
+The [age-conditioned education model](THEORY.md#population-model) also changes initial skills and academic integration.
+At N=1,000 over one term, mean dropout across 20 paired seeds fell by 0.735 percentage points
+with this change alone. The new self-regulation and stress defaults preserved the earlier
+trajectories in all 12 comparisons at N=500 and 1,000, one and four terms, seeds 42, 7 and 123.
 Results at both horizons can therefore differ from the figures below. The lookup
 table stays in use pending [remeasurement](https://github.com/theaiagent/SynthEd/issues/142).
 

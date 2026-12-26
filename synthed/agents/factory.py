@@ -15,6 +15,8 @@ import numpy as np
 
 from dataclasses import replace
 
+from . import population_moments as moments
+from .education import education_plan
 from .persona import (
     EMPLOYMENT_STATUS_THRESHOLD,
     FAMILY_STATUS_THRESHOLD,
@@ -40,9 +42,8 @@ class StudentFactory:
     Generates a calibrated population of StudentPersona instances.
 
     Attribute correlations are motivated by theoretical relationships:
-    - Conscientiousness ↔ self-regulation (cited target r ≈ 0.5, Bidjerano & Dai, 2007;
-      the implemented formula gives r ≈ 0.60 at the default self_regulation_std and
-      changes with it)
+    - Conscientiousness and self-regulation share the original latent
+      correlation of 0.60 in population mode, a modeling assumption.
     - Financial stress ↔ SES and family responsibility (Bean & Metzner, 1985);
       employment is sampled independently of it
     - Self-efficacy ↔ prior GPA + conscientiousness (Bandura, 1997)
@@ -79,6 +80,16 @@ class StudentFactory:
         n: int = 100,
         enrich_with_llm: bool = False,
     ) -> list[StudentPersona]:
+        # Revalidate mutable settings before resolving the batch inputs.
+        cfg = replace(self.config)
+        self._education = education_plan(cfg.age_range, cfg.prior_education_distribution)
+        self._stress_location = (
+            cfg.financial_stress_mean if cfg.parameter_semantics == "legacy"
+            else moments.stress_parameter(
+                cfg.financial_stress_mean, cfg.has_family_rate, cfg.socioeconomic_distribution,
+            )
+        )
+        self._self_inputs = self._self_regulation_inputs(cfg)
         personas = []
         for i in range(n):
             persona = self._generate_single(i)
@@ -109,6 +120,22 @@ class StudentFactory:
             replace(p, display_id=f"S-{i:04d}")
             for i, p in enumerate(personas, start=1)
         ]
+
+    @staticmethod
+    def _self_regulation_inputs(cfg: PersonaConfig) -> tuple[float, float, float, float, float]:
+        """Return the loading, center, residual weight, normal location and SD."""
+        if cfg.parameter_semantics == "legacy":
+            return 0.5, 0.0, 0.5, cfg.self_regulation_mean, cfg.self_regulation_std
+
+        location, scale = moments.self_parameters(cfg.self_regulation_mean, cfg.self_regulation_std)
+        # Evaluate the equivalent uncentered expression in the original
+        # operation order for the three historical profiles.
+        profiles = {0.46: 0.42, 0.45: 0.40, 0.60: 0.70}
+        if scale == 0.125 and location in profiles:
+            return 0.5, 0.0, 0.5, profiles[location], 0.20
+        loading = moments.SELF_R * scale / moments.CONSCIENTIOUSNESS_STD
+        residual_sd = scale * (1 - moments.SELF_R**2) ** 0.5
+        return loading, 0.5, 1.0, location, residual_sd
 
     def _generate_single(self, index: int) -> StudentPersona:
         cfg = self.config
@@ -149,7 +176,7 @@ class StudentFactory:
         ses_offset = {"low": 0.25, "middle": 0.0, "high": -0.20}[socioeconomic_level]
         family_offset = family_responsibility_level * 0.10
         financial_stress = float(np.clip(
-            self.rng.normal(cfg.financial_stress_mean + ses_offset + family_offset, 0.18),
+            self.rng.normal(self._stress_location + ses_offset + family_offset, 0.18),
             0.0, 1.0
         ))
 
@@ -157,14 +184,7 @@ class StudentFactory:
         prior_gpa = float(np.clip(
             self.rng.normal(cfg.prior_gpa_mean, cfg.prior_gpa_std), 0.0, 4.0
         ))
-        # Known limitation: prior education and years since last education are sampled
-        # independently of age, so some combinations are impossible (for example a gap
-        # longer than the student's age)
-        prior_education = self.rng.choice(
-            list(cfg.prior_education_distribution.keys()),
-            p=list(cfg.prior_education_distribution.values()),
-        )
-        years_since = max(0, int(self.rng.exponential(4)))
+        prior_education, years_since = self._education.sample(age, self.rng)
         enrolled_courses = max(1, min(6, int(self.rng.normal(3.5, 1.2))))
 
         # Motivation (SDT — Deci & Ryan, 1985)
@@ -194,12 +214,9 @@ class StudentFactory:
             self.rng.normal(cfg.digital_literacy_mean, cfg.digital_literacy_std), 0.0, 1.0
         ))
 
-        # Self-regulation: correlated with conscientiousness (r ≈ 0.60 at the default std)
-        self_regulation = float(np.clip(
-            0.5 * big_five.conscientiousness
-            + 0.5 * self.rng.normal(cfg.self_regulation_mean, cfg.self_regulation_std),
-            0.05, 0.95
-        ))
+        loading, center, weight, location, residual_sd = self._self_inputs
+        raw = loading * (big_five.conscientiousness - center) + weight * self.rng.normal(location, residual_sd)
+        self_regulation = float(np.clip(raw, 0.05, 0.95))
 
         # Time management: correlated with self-regulation and conscientiousness
         time_management = float(np.clip(

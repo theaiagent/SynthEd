@@ -22,7 +22,7 @@ from synthed.agents.persona import PersonaConfig
 from synthed.validation import ReferenceStatistics
 from synthed.validation.report_contract import validation_summary
 from synthed.pipeline import SynthEdPipeline
-from synthed.pipeline_config import PipelineConfig
+from synthed.pipeline_config import PipelineConfig, persona_from_settings
 
 
 def _cli_confirm(warning: str) -> bool:
@@ -134,7 +134,7 @@ def main():
         config_kwargs = config_data.get("persona_config", {})
         if args.names:
             config_kwargs["generate_names"] = True
-        persona_config = PersonaConfig(**config_kwargs)
+        persona_config = persona_from_settings(config_kwargs)
         reference_stats = ReferenceStatistics(**config_data.get("reference_statistics", {}))
         sim_config = config_data.get("simulation", {})
         if not isinstance(sim_config, dict):

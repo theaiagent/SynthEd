@@ -220,9 +220,13 @@ class SynthEdPipeline:
         from .simulation.semester import SemesterCarryOverConfig
 
         defaults = PipelineConfig()
+        reference = defaults.persona_config
+        if config.persona_config.parameter_semantics == "legacy":
+            from .pipeline_config import persona_from_settings
+            reference = persona_from_settings({"parameter_semantics": "legacy"})
         self._calibration_reference_matches = (
             replace(config.persona_config, dropout_base_rate=defaults.persona_config.dropout_base_rate)
-            == defaults.persona_config
+            == reference
             and all(getattr(config, name) == getattr(defaults, name) for name in (
                 "environment", "institutional_config", "grading_config", "engine_config",
             ))

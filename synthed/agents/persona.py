@@ -33,6 +33,8 @@ from uuid_utils import uuid7
 from dataclasses import dataclass, field, asdict
 from numbers import Real
 
+from . import population_moments as moments
+
 # Lowest intensity the factory gives an employed student, and lowest level it gives
 # a student with family responsibilities; a student without either has 0. These
 # are the model's own status markers, not an estimate of real employment or care.
@@ -142,10 +144,8 @@ class PersonaConfig:
     # more family responsibilities, greater financial pressure
     employment_rate: float = 0.69
     has_family_rate: float = 0.52
-    # Centre for a middle-SES student without family duties, not the population mean:
-    # low SES adds 0.25, high SES subtracts 0.20, family responsibility adds 0.10 x level;
-    # clipped to [0, 1]. Population mean about 0.60 at the defaults.
-    financial_stress_mean: float = 0.55
+    # Population mean after SES and family effects, clipping and storage.
+    financial_stress_mean: float = moments.DEFAULT_STRESS_MEAN
 
     # Academic background
     prior_gpa_mean: float = 2.3
@@ -153,13 +153,11 @@ class PersonaConfig:
 
     # Student skills. The lower self-regulation and digital-skill levels assumed for ODL
     # students are modeling assumptions.
-    # self_regulation = 0.5 * conscientiousness + 0.5 * Normal(self_regulation_mean,
-    # self_regulation_std): population mean about 0.25 + 0.5 * self_regulation_mean
-    # (0.46 at the default), SD about 0.125 at the default.
+    # Self-regulation targets refer to the clipped, two-decimal population.
     digital_literacy_mean: float = 0.50
     digital_literacy_std: float = 0.22
-    self_regulation_mean: float = 0.42
-    self_regulation_std: float = 0.20
+    self_regulation_mean: float = moments.DEFAULT_SELF_MEAN
+    self_regulation_std: float = moments.DEFAULT_SELF_STD
 
     # Deci & Ryan (1985): Motivation types (SDT)
     # Higher amotivation rate in ODL (many enroll without strong intrinsic drive)
@@ -199,6 +197,9 @@ class PersonaConfig:
     # Name generation (default: off for GraphRAG/analytics compatibility)
     generate_names: bool = False
 
+    # Unmarked saved settings use the original normal inputs.
+    parameter_semantics: str = "population"
+
     def __post_init__(self):
         from ..utils.validation import (
             is_finite_number, validate_probability_distribution, validate_range,
@@ -210,10 +211,19 @@ class PersonaConfig:
                 raise ValueError(f"{name} must be a finite number >= 0, got {value!r}")
         validate_range(self.employment_rate, 0.0, 1.0, "employment_rate")
         validate_range(self.has_family_rate, 0.0, 1.0, "has_family_rate")
+        for name in ("financial_stress_mean", "self_regulation_mean"):
+            if not is_finite_number(getattr(self, name)):
+                raise ValueError(f"{name} must be a finite number")
         validate_range(self.financial_stress_mean, 0.0, 1.0, "financial_stress_mean")
         validate_range(self.prior_gpa_mean, 0.0, 4.0, "prior_gpa_mean")
         validate_range(self.digital_literacy_mean, 0.0, 1.0, "digital_literacy_mean")
         validate_range(self.self_regulation_mean, 0.0, 1.0, "self_regulation_mean")
+        if self.parameter_semantics not in ("legacy", "population"):
+            raise ValueError("parameter_semantics must be 'legacy' or 'population'")
+        if self.parameter_semantics == "population":
+            if not 0 < self.financial_stress_mean < 1:
+                raise ValueError("financial_stress_mean must be strictly between 0 and 1")
+            moments.validate_self_target(self.self_regulation_mean, self.self_regulation_std)
         validate_range(self.dropout_base_rate, 0.01, 1.0, "dropout_base_rate")
         validate_range(self.unavoidable_withdrawal_rate, 0.0, 0.05, "unavoidable_withdrawal_rate")
         validate_range(self.disability_rate, 0.0, 1.0, "disability_rate")

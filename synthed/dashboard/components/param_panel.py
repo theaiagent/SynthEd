@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from shiny import ui
 
+from ...agents.persona import PersonaConfig
 from ..config_bridge import (
     get_description,
 )
@@ -65,6 +66,23 @@ def _slider_input(
     )
 
 
+def _population_input(field: str, minimum: float, maximum: float) -> ui.Tag:
+    """Keep every decimal of population targets when loading defaults or presets."""
+    input_id = f"persona_{field}"
+    return ui.div(
+        ui.input_numeric(
+            input_id,
+            ui.span(_snake_to_title(field), " ", _tooltip_icon(input_id)),
+            value=getattr(PersonaConfig, field),
+            min=minimum,
+            max=maximum,
+            # HTML accepts "any" to preserve the exact decimal preset.
+            step="any",  # type: ignore[arg-type]
+        ),
+        _hint_text(input_id),
+    )
+
+
 def pipeline_controls() -> ui.Tag:
     """Pipeline Controls panel — always visible at top."""
     return ui.accordion_panel(
@@ -102,7 +120,7 @@ def persona_config_panel() -> ui.Tag:
         ui.h6("Demographics", class_="text-secondary mt-2"),
         _slider_input("persona_employment_rate", "employment_rate", 0.69),
         _slider_input("persona_has_family_rate", "has_family_rate", 0.52),
-        _slider_input("persona_financial_stress_mean", "financial_stress_mean", 0.55),
+        _population_input("financial_stress_mean", 0.0, 1.0),
         _slider_input("persona_disability_rate", "disability_rate", 0.10),
 
         # Academic
@@ -114,10 +132,9 @@ def persona_config_panel() -> ui.Tag:
             ui.column(6, ui.input_numeric("persona_prior_gpa_std", "Prior GPA Std",
                                           value=0.8, min=0.0, max=2.0, step=0.1)),
         ),
-        ui.row(
-            ui.column(6, _slider_input("persona_digital_literacy_mean", "digital_literacy_mean", 0.50)),
-            ui.column(6, _slider_input("persona_self_regulation_mean", "self_regulation_mean", 0.42)),
-        ),
+        _slider_input("persona_digital_literacy_mean", "digital_literacy_mean", 0.50),
+        _population_input("self_regulation_mean", 0.05, 0.95),
+        _population_input("self_regulation_std", 0.0, 0.45),
 
         # Risk
         ui.h6("Risk", class_="text-secondary mt-3"),

@@ -232,10 +232,11 @@ from synthed.agents.persona import PersonaConfig
 config = PersonaConfig(
     employment_rate=0.69,           # fraction employed (0-1)
     has_family_rate=0.52,           # family responsibilities
-    financial_stress_mean=0.55,     # centre for middle SES without family duties (0-1); see below
+    financial_stress_mean=0.5979364874,  # recorded population mean
     prior_gpa_mean=2.3,             # mean prior GPA (0-4)
     digital_literacy_mean=0.50,     # mean digital literacy (0-1)
-    self_regulation_mean=0.42,      # one of two components of self-regulation (0-1); see below
+    self_regulation_mean=0.460014563,
+    self_regulation_std=0.1248617503,
     dropout_base_rate=0.46,         # base dropout risk scaling (0.01-1.0)
     disability_rate=0.10,           # fraction with disability (0-1)
 )
@@ -244,12 +245,15 @@ pipeline = SynthEdPipeline(config=PipelineConfig(persona_config=config, seed=42)
 report = pipeline.run(n_students=300)
 ```
 
-Two of these names do not give the population mean of the generated attribute:
+### Population targets and saved settings
 
-- **Self-regulation** is `0.5 * conscientiousness + 0.5 * Normal(self_regulation_mean, self_regulation_std)`, clipped to [0.05, 0.95]. The population mean is about `0.25 + 0.5 * self_regulation_mean` (0.46 at the default 0.42) and the SD is about 0.125 at the default `self_regulation_std` of 0.20. A change of 0.10 in the parameter therefore moves the mean by about 0.05.
-- **Financial stress** uses `financial_stress_mean` as the centre for a middle-SES student without family responsibilities. Low SES adds 0.25, high SES subtracts 0.20 and family responsibility adds 0.10 times its level; the value is then clipped to [0, 1]. At the defaults the population mean is about 0.60, and about 5% of students (about 15% of low-SES students) have exactly 1.0.
+In `population` mode the three values above specify the moments of the population **after clipping and rounding to two decimals**. Individual samples fluctuate. For example, a target self-regulation SD of 0.20 gives a wider population than the old input of 0.20, which produced an SD near 0.125.
 
-These figures were measured on populations of 5,000 students at seeds 42, 7 and 123.
+- **New Python configurations** use population targets. To reproduce the old default inputs explicitly, use `PersonaConfig(parameter_semantics="legacy", self_regulation_mean=0.42, self_regulation_std=0.20, financial_stress_mean=0.55)`. In legacy mode the first two inputs define the normal component averaged with conscientiousness. The third is the stress location before socioeconomic and family adjustments.
+- **Saved settings** carry `persona_config.parameter_semantics`. An unmarked file, including v2.0.0 JSON, warns and restores legacy meanings and omitted defaults in the CLI, `PipelineConfig.from_dict` and dashboard validation. The dashboard's flat fallback uses `persona_parameter_semantics`. Save with `"legacy"` to keep these inputs without a warning. For `"population"`, replace all three numbers with the desired population values or omit them to get the new defaults. Changing only the marker changes what the numbers mean. Dashboard import validates the file without applying its contents to the form.
+- **Limits** depend on the mean. At a self-regulation mean of 0.50 the SD must stay below 0.45. At 0.10 it must stay below about 0.20616. An SD of zero requires an exact hundredth. Stress means must be strictly between 0 and 1. Unreachable or numerically unresolved targets raise an error. See the [equations and numerical guard](THEORY.md#population-model).
+
+The benchmark and dashboard [preset values and search ranges](CALIBRATION_METHODOLOGY.md#population-parameters) preserve their original inputs at the stated family rates. Enter the full values to reproduce a preset. The changes to education apply in both modes.
 
 ### Matching Your Institution
 
@@ -951,7 +955,7 @@ python run_pipeline.py --n 100 --llm
 
 In `students.csv`:
 
-- `age`, `prior_education_level` and `years_since_last_education` are sampled independently of each other. This is a known limitation: in populations of 5,000 students at seeds 42, 7 and 123, the gap implied leaving education before age 15 in 6.9%, 6.6% and 6.1% of the rows (mean 6.5%) and was longer than the student's age in 0.24%, 0.08% and 0.10% (mean 0.14%). Do not combine these columns.
+- The generator draws age first, then an eligible prior qualification and a gap in whole years. Age minus gap must be at least 17 for high school, 19 for an associate degree or 21 for a bachelor's degree. These minima and the four-year exponential scale are assumptions. [Education shares](THEORY.md#population-model) are preserved in expectation. For example, `age_range=(18, 21)` cannot accommodate a positive bachelor share and generation fails before the first student.
 - `requested_courses` is the load the persona requests (`StudentPersona.enrolled_courses`, from 1 to 6 in generated populations). In older files without a `requested_courses` column, `enrolled_courses` held this request.
 - `enrolled_courses` counts the courses recorded at the start of the first semester. A student who requests six courses in a four-course catalogue normally has `requested_courses=6` and `enrolled_courses=4`. A recorded empty enrollment gives 0. An unknown enrollment leaves the cell blank, including when calling `DataExporter.export_students(students)` without `initial_states`. The number active at the end of the student's last semester is `courses_active_count` in `outcomes.csv`.
 - `motivation_type` is a persona trait. It acts through base engagement, base dropout risk and goal commitment. The validator uses this trait to group students for its SDT engagement comparison.
@@ -1226,10 +1230,10 @@ ValueError: employment_rate must be between 0.0 and 1.0, got 1.5
 |---|---|---|
 | `employment_rate` | 0.0 | 1.0 |
 | `has_family_rate` | 0.0 | 1.0 |
-| `financial_stress_mean` | 0.0 | 1.0 |
+| `financial_stress_mean` | > 0 | < 1 |
 | `prior_gpa_mean` | 0.0 | 4.0 |
 | `digital_literacy_mean` | 0.0 | 1.0 |
-| `self_regulation_mean` | 0.0 | 1.0 |
+| `self_regulation_mean` | 0.05 | 0.95 |
 | `dropout_base_rate` | 0.01 | 1.0 |
 | `unavoidable_withdrawal_rate` | 0.0 | 0.05 |
 | `disability_rate` | 0.0 | 1.0 |
@@ -1242,6 +1246,8 @@ ValueError: gender_distribution must sum to 1.0, got 0.9
 ```
 
 **Context:** Any categorical distribution (gender, motivation, socioeconomic, education, device, goal, learning style) must sum to 1.0. `PersonaConfig` accepts only what population generation can draw from: probabilities in [0, 1] whose sum differs from 1 by rounding alone, at most about 1.5e-8, the tolerance of numpy's `choice()`. Three categories of 0.333 are rejected; write `1/3`. Values are not rescaled for you.
+
+The mean limits above refer to population mode. The two self-regulation endpoints require zero SD. Legacy inputs allow both means in [0, 1].
 
 The category names are fixed for three distributions: `low`, `middle` and `high` (socioeconomic), `high_school`, `associate` and `bachelor` (prior education), and `intrinsic`, `extrinsic` and `amotivation` (motivation). A category may be left out. Gender labels are free unless the OULAD export is on.
 
@@ -1298,7 +1304,7 @@ The twelve level 2 relationship checks require the expected sign and a one-sided
 **Action:**
 1. Use `target_dropout_range`: `python run_pipeline.py --target-dropout 0.40 0.60`
 2. Too low? Increase `dropout_base_rate`
-3. Too high? Decrease `dropout_base_rate` or increase `self_regulation_mean` (the generated mean moves by half of the change)
+3. Too high? Decrease `dropout_base_rate` or increase `self_regulation_mean` (check the SD is still feasible)
 4. N < 100 → high variance between runs
 
 > **Why:** `dropout_base_rate` is a scaling factor, not the literal rate. The built-in grid now covers base rates 0.01–0.95 for each of 1–4 semesters. Check `observed_dropout_range`, `clamped` and `actual_dropout_rate` in the report. These bounds describe observed means on the measured default-model grid, not universal achievable limits. Raising the base rate above about 0.8 adds little, because the individual risk is capped at 0.90; see [what the calibration estimates](DROPOUT_TARGETING.md#what-the-calibration-estimates) and [calibration measurements](DROPOUT_TARGETING.md).
