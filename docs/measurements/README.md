@@ -18,7 +18,7 @@ run the independent check and the separate mechanism trace.
 
 ```bash
 python scripts/measure_dropout_horizons.py --n-students 500 --seeds 142 143 144 145 146 --target-range 0.30 0.45 --workers 5 --curve-evidence output/dropout-horizons.json --output output/dropout-targeting-holdout.json
-python scripts/diagnose_dropout_horizons.py --output output/enrollment-diagnostics.json
+python -m scripts.diagnose_dropout_horizons --output output/enrollment-diagnostics.json
 ```
 
 | Record | Units | Evidence |

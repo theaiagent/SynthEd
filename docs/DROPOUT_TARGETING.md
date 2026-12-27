@@ -140,9 +140,9 @@ calibration reproductions.
 
 The [measurement protocol](measurements/README.md) records both commands,
 source fingerprints, counts and validation scope. The training sample has
-75 independent simulation runs in the sense of separate executions.
-Different base rates share seeds, and each four-term run supplies four
-dependent observations. The 300 rows do not represent independent cohorts.
+75 simulation runs. Different base rates share seeds, and each four-term
+run supplies four dependent observations. The 300 rows do not represent
+independent cohorts.
 The table below gives the mean percentage currently outside enrollment
 for five cohorts of 500 at each base rate, seeds 42–46. Each seed has the
 same weight. No smoothing or monotonicity adjustment was applied.
