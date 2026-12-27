@@ -158,13 +158,14 @@ def test_diagnostic_runs_keep_validation_and_risk_sets(scenario):
         run = run_diagnostic(40, seed, scenario)
         json.dumps(run, allow_nan=False)
         assert run["validation"]["summary"]["total_tests"] > 0
-        remaining = 40
+        previous = 0
         for row in run["semesters"]:
-            assert row["at_risk"] == row["entry"]["count"] == remaining
+            assert row["at_risk"] == row["entry"]["count"] == row["entrants"]
             assert sum(row["dropout_week_counts"].values()) == row["dropped"]
-            remaining -= row["dropped"]
-            assert row["survivors"]["count"] == remaining
-            assert row["cumulative_dropout_rate"] == pytest.approx(1 - remaining / 40)
+            assert row["survivors"]["count"] == row["entrants"] - row["dropped"] == row["enrolled"]
+            assert row["dropout_rate"] == pytest.approx(1 - row["enrolled"] / 40)
+            assert row["ever_left_rate"] >= max(row["dropout_rate"], previous)
+            previous = row["ever_left_rate"]
 
 
 @pytest.mark.parametrize("n_students", [1, 10])

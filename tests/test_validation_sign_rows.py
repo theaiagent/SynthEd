@@ -144,9 +144,9 @@ def _capture(n_students: int, seed: int, output_dir) -> dict:
     box: dict = {}
     validate_all = pipeline.validator.validate_all
 
-    def capture(students, outcomes, weekly=None, *, total_weeks=None):
-        box.update(students=students, outcomes=outcomes, weekly=weekly, total_weeks=total_weeks)
-        box["report"] = validate_all(students, outcomes, weekly, total_weeks=total_weeks)
+    def capture(students, outcomes, weekly=None, **options):
+        box.update(students=students, outcomes=outcomes, weekly=weekly, total_weeks=options["total_weeks"])
+        box["report"] = validate_all(students, outcomes, weekly, **options)
         return box["report"]
 
     pipeline.validator.validate_all = capture

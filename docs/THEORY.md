@@ -75,7 +75,7 @@ The environment produces one institution-wide context per week. The `TheoryConte
 
 In a normal run, the pipeline exports the five standard CSV files, validates dictionaries prepared from the in-memory personas and states, and returns a report dictionary (also saved as `pipeline_report.json` when an output directory is configured). With `output_dir=None` neither the CSV files nor the report file are written, and the report dictionary is returned all the same. Validation does not read the exported CSVs. `students.csv` contains initial persona values, including the requested load (`requested_courses`), and the count of courses recorded at first-semester entry (`enrolled_courses`). Evolved values are in `outcomes.csv`.
 
-`CalibrationMap` estimates `dropout_base_rate` from the requested cumulative dropout range and simulation horizon. Its built-in curves describe the default model; changing the institution, grading, population configuration, or environment can invalidate that transfer. The pipeline reports whether observed dropout falls within the requested range. Targeting is an estimate, and checking that same target range is not independent empirical validation of the model.
+`CalibrationMap` estimates `dropout_base_rate` from the requested end-of-run dropout range and simulation horizon. Its built-in curves describe the default model; changing the institution, grading, population configuration, or environment can invalidate that transfer. The pipeline reports whether observed dropout falls within the requested range. Targeting is an estimate, and checking that same target range is not independent empirical validation of the model.
 
 ---
 
@@ -154,7 +154,7 @@ Financial stress above 0.70 used to contribute a trigger every eligible week. Th
 
 ### Registration at term close
 
-The [enrollment preview](GUIDE.md#enrollment-history-preview) uses a separate
+The [enrollment model](GUIDE.md#enrollment-history) uses a separate
 registration record for each student and term. The following transitions are
 modeling assumptions. With the option off, phase 5 still means immediate
 withdrawal, including in the last week.
@@ -196,14 +196,21 @@ of students in `not_registered`, `withdrawn` or `removed` divided by the
 original cohort size. A returning student who finishes enrolled leaves that
 numerator. The share who have ever left can only increase or stay constant.
 A return and another withdrawal in one term contribute one return event and
-one current withdrawal. The [reporting guide](GUIDE.md#enrollment-history-preview)
+one current withdrawal. The [reporting guide](GUIDE.md#enrollment-history)
 lists the validation groups and the limits of the unchanged references.
+
+The [measured curve](DROPOUT_TARGETING.md) uses current dropout. At the
+default base rate of 0.46, the five training cohorts averaged 24.16%,
+56.88%, 66.92% and 73.84% over terms 1–4. At term four, 78.20% had
+left at least once. The underlying counts are for the same five cohorts,
+each with 500 students. The legacy curve applies only when registration
+modeling is off. Both sets are simulation estimates.
 
 ### Return rule comparison
 
 The experiment at `f5dedb4` used 1,000 students, eight 14-week terms and
 the same cohorts for each rule. Percentages are means of the separate rates
-for seeds 42, 7 and 123. Only A is the default rule in the enrollment preview.
+for seeds 42, 7 and 123. Only A is the default rule in the enrollment model.
 B and C were comparisons. C also required engagement above the existing
 phase 4 to 3 recovery cutoff (0.35 at the default institution).
 
@@ -372,7 +379,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3677 pytest tests across 115 files
+├── tests/                       # 3723 pytest tests across 116 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -459,7 +466,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3677 pytest tests across 115 files:
+3723 pytest tests across 116 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -473,7 +480,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |
 | `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
-| `test_cli_summary.py` | 49 | The command-line summary reports the number of exported files as files |
+| `test_cli_summary.py` | 48 | The command-line summary reports the number of exported files as files |
 | `test_coi_dynamics.py` | 52 | Community of Inquiry dynamics within a term and across the semester break |
 | `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |
@@ -496,7 +503,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
 | `test_engine_grading.py` | 19 | GradingConfig |
 | `test_enrollment_dashboard.py` | 19 | Enrollment settings, status counts and point-in-time plots in the UI |
-| `test_enrollment_output_guards.py` | 19 | Enrollment exports use complete snapshots and actual semesters of attendance |
+| `test_enrollment_output_guards.py` | 20 | Enrollment exports use complete snapshots and actual semesters of attendance |
 | `test_enrollment_reporting.py` | 7 | Reconcile enrollment reports against the files a consumer actually reads |
 | `test_enrollment_status.py` | 9 | Term-end decisions, registration history and withdrawals under model_enrollment |
 | `test_environment.py` | 22 | ODLEnvironment |
@@ -510,7 +517,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_gpa.py` | 9 | GPA/academic success computation |
 | `test_gpa_report_details.py` | 2 | The scope of the GPA check is visible in both report tables |
 | `test_grading.py` | 43 | GradingConfig and grading utilities |
-| `test_grading_characterization.py` | 30 | Course grades and outcomes pinned across the grading configurations and run shapes |
+| `test_grading_characterization.py` | 60 | Course grades and outcomes pinned across the grading configurations and run shapes |
 | `test_hash_seed_independence.py` | 15 | Key order of the population summary and set members in messages do not depend on the hash seed |
 | `test_horizon_diagnostics.py` | 20 | Guard the diagnostic observer against changing the stochastic model |
 | `test_institutional_config.py` | 15 | InstitutionalConfig validation, scale_by, defaults |
@@ -524,6 +531,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_llm_cost_warning.py` | 11 | LLM cost estimation and warning system |
 | `test_llm_enrichment.py` | 19 | LLM enrichment feature: backstory generation, export, and error handling |
 | `test_llm_memory.py` | 14 | ConversationMemory and LLM streaming |
+| `test_measurement_contract.py` | 6 | Default enrollment targeting, measurement completeness and provenance |
 | `test_name_pools.py` | 11 | name_pools module |
 | `test_network_scaling.py` | 17 | network scaling: sampling, degree caps, backward compatibility |
 | `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |
@@ -532,19 +540,19 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
 | `test_oulad_enrollments.py` | 35 | Term-start course enrollments: recorded by the engine, exported as registrations |
 | `test_oulad_export.py` | 65 | OULAD-compatible export |
-| `test_oulad_export_scope.py` | 35 | OULAD export scope: one term only, and no output when a request is rejected |
+| `test_oulad_export_scope.py` | 38 | OULAD export scope: one term only, and no output when a request is rejected |
 | `test_oulad_identities.py` | 36 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
 | `test_oulad_outcomes.py` | 39 | OULAD final_result: each course row carries the outcome of that course |
 | `test_oulad_target_scope.py` | 37 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_oulad_values.py` | 28 | Exported values: OULAD score scale, late submissions, and times that are not simulated |
-| `test_override_checks.py` | 168 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |
+| `test_override_checks.py` | 169 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |
 | `test_parameter_space_reads.py` | 13 | Every constant offered for sensitivity analysis is read by the simulation |
 | `test_pareto_utils.py` | 26 | Pareto dominance, front extraction, utilities |
 | `test_peer_snapshot.py` | 4 | Synchronous peer exposure after individual behavior and network formation |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_persona_settings_migration.py` | 26 | Persona settings migration and precise population inputs across interfaces |
 | `test_pipeline_config.py` | 155 | PipelineConfig frozen dataclass |
-| `test_pipeline_integration.py` | 70 | SynthEdPipeline |
+| `test_pipeline_integration.py` | 76 | SynthEdPipeline |
 | `test_population_moments.py` | 48 | Population means and dispersions after clipping and storage at hundredths |
 | `test_population_targets.py` | 19 | Population target compatibility and feasible screening designs |
 | `test_prior_gpa_reference.py` | 24 | Regression tests for pre-enrolment GPA validation and transcript targets |

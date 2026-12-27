@@ -15,7 +15,7 @@ import pytest
 _SCRIPT = Path(__file__).resolve().parents[1] / "run_pipeline.py"
 
 
-@pytest.mark.parametrize(("options", "expected"), [((), 5), (("--oulad",), 12)])
+@pytest.mark.parametrize(("options", "expected"), [((), 6), (("--oulad",), 13)])
 def test_summary_counts_the_exported_csv_files(tmp_path, options, expected):
     output = tmp_path / "out"
     # These two settings of the calling shell would change what the script runs.
@@ -154,9 +154,13 @@ class TestSemesterSettings:
         assert "  Exported CSV files: 12" in result.stdout.splitlines()
         assert not (tmp_path / "out" / "enrollment_history.csv").exists()
 
+    def test_cli_targeting_uses_current_status(self, tmp_path):
+        result = _run_cli(tmp_path, "--n", "30", "--target-dropout", "0.4", "0.6")
+        assert result.returncode == 0, result.stderr
+        report = json.loads((tmp_path / "out" / "pipeline_report.json").read_text(encoding="utf-8"))
+        assert report["dropout_targeting"]["actual_dropout_rate"] == report["semester_summary"][0]["dropout_rate"]
+
     @pytest.mark.parametrize(("profile", "options", "reason"), [
-        ({"model_enrollment": True}, ("--target-dropout", "0.4", "0.6"), "targeting"),
-        ({"simulation": {"model_enrollment": True}}, ("--benchmark",), "benchmark"),
         ({"model_enrollment": True, "target_dropout_range": [0.4, 0.6]}, (), "targeting"),
         ({"model_enrollment": False, "simulation": {"model_enrollment": True}}, (), "only once"),
         ({"model_enrollment": "false"}, (), "boolean"),
@@ -241,7 +245,7 @@ class TestSemesterSettings:
         report = json.loads((tmp_path / "out" / "pipeline_report.json").read_text())
         assert report["config"]["n_semesters"] == 2
         expected = SynthEdPipeline(config=PipelineConfig(
-            seed=7, n_semesters=2, output_dir=None,
+            seed=7, n_semesters=2, output_dir=None, model_enrollment=False,
             carry_over_config=SemesterCarryOverConfig(**settings),
         )).run(n_students=30)
         assert report["semester_summary"] == expected["semester_summary"]

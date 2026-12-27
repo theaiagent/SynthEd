@@ -6,6 +6,9 @@ All notable changes to SynthEd are documented here.
 
 ### Breaking
 
+- New runs enable enrollment history by default (#287, #252). A last-week behavioral decision now closes the term with grades, even in a one-term run. Identical seeds can produce different results. The next missed registration counts as a departure. Returns can reduce current dropout while the ever-left count persists. New CSV exports add status fields and `enrollment_history.csv`. Set `model_enrollment=False` for the legacy behavior. Saved files without the switch retain it.
+- Targeting and calibration now support the enrollment model. The [remeasured curves](docs/DROPOUT_TARGETING.md) use current dropout at the reporting date (#142). The same target can select another base rate. For 30–45% the lookup clamped at all three tested horizons. Of five independent runs per horizon, four met the range at one semester and none at two or four. The default untargeted benchmark at seed 3 (N=1,000) changed from 30.1% to 26.5%. No profile limits, validation thresholds or model coefficients changed.
+
 - The phase 4 financial-stress trigger has been retired. `auto_bounds()` no longer offers `baulke._TRIGGER_FINANCIAL_THRESHOLD`. Remove it from custom Sobol parameter lists before rerunning them. The analyzer rejects this obsolete name. The built-in 66-parameter screen is unchanged.
 
 - With the default minimum age of 18 and education shares (50% high school, 30% associate, 20% bachelor), generation fails if the upper bound of `age_range` is 25 or lower. Use `age_range=(18, 26)` to keep those shares. To keep `(18, 25)`, for example, set `prior_education_distribution={"high_school": 0.55, "associate": 0.30, "bachelor": 0.15}`. See [education shares and age ranges](docs/GUIDE.md#education-shares-and-age-ranges) ([#211](https://github.com/theaiagent/SynthEd/issues/211)).

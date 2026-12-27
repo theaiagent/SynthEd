@@ -15,7 +15,8 @@ from pathlib import Path
 
 from ..agents.persona import StudentPersona
 from ..simulation.enrollment import (
-    EnrollmentFinalRoster, EnrollmentRecord, EnrollmentState, current_dropouts, require_legacy_states,
+    EnrollmentFinalRoster, EnrollmentRecord, EnrollmentState, SingleTermRoster,
+    current_dropouts, enrollment_snapshot, require_legacy_states,
 )
 from ..simulation.state import InteractionRecord, SimulationState
 from ..simulation.statistics import student_course_totals
@@ -33,11 +34,13 @@ _Terms = Sequence[dict[str, SimulationState]]
 def _check_history(
     students: list[StudentPersona], terms: _Terms, history: _History | None,
     final: dict[str, SimulationState] | None = None,
-) -> None:
+) -> _History | None:
     """Never mistake the last attended term for current registration."""
+    if history is None and len(terms) == 1 and isinstance(terms[0], SingleTermRoster):
+        history = [enrollment_snapshot(terms[0], None)]
     if history is None:
         require_legacy_states(final if final is not None else {}, terms)
-        return
+        return None
     if not history or len(history) != len(terms):
         raise ValueError("enrollment_history must contain one snapshot per semester")
     cohort = {s.id for s in students}
@@ -60,7 +63,8 @@ def _check_history(
     if final is not None:
         last_attended = {sid: state for term in terms for sid, state in term.items()}
         if final != last_attended:
-            raise ValueError("Final states must match each student's last attended term")
+            raise ValueError("With model_enrollment, final states must match each student's last attended term")
+    return history
 
 
 def _week_count(terms: _Terms, weeks_per_semester: int | None) -> int:
@@ -158,7 +162,7 @@ class DataExporter:
         modeling, include all snapshots and the semester length to locate gaps.
         """
         by_semester = [states] if semester_states is None else list(semester_states)
-        _check_history(students, by_semester, enrollment_history, states)
+        enrollment_history = _check_history(students, by_semester, enrollment_history, states)
         if enrollment_history is not None:
             _week_count(by_semester, weeks_per_semester)
         self._ensure_output_dir()
@@ -366,7 +370,7 @@ class DataExporter:
             ValueError: If ``semester_states`` has no state of an exported student.
         """
         by_semester = [states] if semester_states is None else list(semester_states)
-        _check_history(students, by_semester, enrollment_history, states)
+        enrollment_history = _check_history(students, by_semester, enrollment_history, states)
         dropped_ids = current_dropouts(states, enrollment_history[-1] if enrollment_history else None)
         self._ensure_output_dir()
         filepath = self.output_dir / "outcomes.csv"

@@ -250,15 +250,17 @@ class TestExporterScope:
         assert len({row["id_student"] for row in info_rows}) == len(students)
 
     @pytest.mark.parametrize("seed", [42, 7, 123])
-    def test_real_two_semester_output_is_rejected(self, tmp_path, seed):
+    @pytest.mark.parametrize("model_enrollment", [False, True])
+    def test_real_two_semester_output_is_rejected(self, tmp_path, seed, model_enrollment):
         output = tmp_path / "absent"
         env = ODLEnvironment()
         students = StudentFactory(seed=seed).generate_population(n=15)
-        engine = SimulationEngine(environment=env, seed=seed)
+        engine = SimulationEngine(environment=env, seed=seed, model_enrollment=model_enrollment)
         result = MultiSemesterRunner(engine, n_semesters=2).run(students)
         assert any(r.week > env.total_weeks for r in result.all_records)
 
-        with pytest.raises(ValueError, match="OULAD single-term"):
+        message = "OULAD requires a single semester" if model_enrollment else "OULAD single-term"
+        with pytest.raises(ValueError, match=message):
             OuladExporter(str(output), seed=seed).export_all(
                 students, result.all_records, result.final_states, env,
             )

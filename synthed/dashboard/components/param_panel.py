@@ -100,7 +100,7 @@ def pipeline_controls() -> ui.Tag:
         ui.row(
             ui.column(12, ui.input_checkbox(
                 "model_enrollment", ui.span("Model enrollment ", _tooltip_icon("model_enrollment")),
-                value=False,
+                value=True,
             )),
         ),
         ui.row(

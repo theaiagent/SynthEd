@@ -22,7 +22,7 @@ import warnings
 from . import __version__
 from .agents.persona import PersonaConfig
 from .agents.factory import StudentFactory
-from .calibration import CalibrationMap
+from .calibration import CalibrationMap, LEGACY_CALIBRATION_DATA
 from .pipeline_config import PipelineConfig
 from .simulation.environment import ODLEnvironment
 from .simulation.engine import SimulationEngine
@@ -34,7 +34,7 @@ from .simulation.statistics import course_outcome_summary, enrollment_summary, s
 from .data_output.exporter import DataExporter
 from .data_output.oulad_exporter import OuladExporter
 from .validation import SyntheticDataValidator, ReferenceStatistics
-from .validation.report_contract import describe_enrollment_checks, validation_summary
+from .validation.report_contract import validation_summary
 from .utils.llm import LLMClient
 
 logger = logging.getLogger(__name__)
@@ -117,8 +117,6 @@ class SynthEdPipeline:
         self._calibration_estimate = None
 
         # ── Apply calibration (produces new config via replace) ─────────
-        if config.model_enrollment and _calibration_mode:
-            raise ValueError("Calibration does not yet support model_enrollment")
         if config.target_dropout_range is not None:
             config = self._apply_calibration(config)
 
@@ -217,7 +215,7 @@ class SynthEdPipeline:
 
     def _apply_calibration(self, config: PipelineConfig) -> PipelineConfig:
         """Return a new PipelineConfig with calibrated dropout params."""
-        calibration_map = CalibrationMap()
+        calibration_map = CalibrationMap() if config.model_enrollment else CalibrationMap(LEGACY_CALIBRATION_DATA)
         estimate = calibration_map.estimate_from_range(
             config.target_dropout_range, config.n_semesters,
         )
@@ -234,6 +232,8 @@ class SynthEdPipeline:
             and all(getattr(config, name) == getattr(defaults, name) for name in (
                 "environment", "institutional_config", "grading_config", "engine_config",
             ))
+            and (not config.model_enrollment or config.n_semesters == 1
+                 or config.enrollment_config == defaults.enrollment_config)
             and (config.n_semesters == 1 or
                  (config.carry_over_config or SemesterCarryOverConfig()) == SemesterCarryOverConfig())
         )
@@ -516,7 +516,8 @@ class SynthEdPipeline:
                 report["interim_reports"] = [
                     {
                         "semester": ir.semester,
-                        "cumulative_dropout_rate": ir.cumulative_dropout_rate,
+                        **({"dropout_rate": ir.dropout_rate, "ever_left_rate": ir.cumulative_dropout_rate}
+                           if self.config.model_enrollment else {"cumulative_dropout_rate": ir.cumulative_dropout_rate}),
                         "target_range": ir.target_range,
                         "final_range_position": ir.final_range_position,
                     }
@@ -601,9 +602,9 @@ class SynthEdPipeline:
 
         validation_report = self.validator.validate_all(
             students_data, outcomes_data, weekly_eng, total_weeks=total_weeks,
+            enrollment_semesters=self.n_semesters if enrollment_history is not None else None,
+            dropout_targeted=self.target_dropout_range is not None,
         )
-        if enrollment_history is not None:
-            describe_enrollment_checks(validation_report, outcomes_data, self.n_semesters)
         report["timing"]["validation_sec"] = round(time.time() - t0, 2)
         report["validation"] = validation_report
         coverage = validation_summary(validation_report)

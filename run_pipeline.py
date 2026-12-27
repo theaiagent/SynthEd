@@ -50,7 +50,7 @@ def _resolve_setting(cli_value, file_settings: dict, key: str, default):
     return file_settings.get(key, default)
 
 
-def _enrollment_settings(profile: dict, simulation: dict) -> tuple[bool, EnrollmentConfig]:
+def _enrollment_settings(profile: dict, simulation: dict, *, new_run: bool) -> tuple[bool, EnrollmentConfig]:
     """Read the switch and the institutional policy without hiding conflicting settings."""
     for key in ("model_enrollment", "enrollment_config"):
         if key in profile and key in simulation:
@@ -58,7 +58,7 @@ def _enrollment_settings(profile: dict, simulation: dict) -> tuple[bool, Enrollm
     for key in ("return_threshold", "removal_after"):
         if key in profile or key in simulation:
             raise ValueError(f"misplaced {key}. Use enrollment_config.{key}")
-    enabled = simulation.get("model_enrollment", profile.get("model_enrollment", False))
+    enabled = simulation.get("model_enrollment", profile.get("model_enrollment", new_run))
     if not isinstance(enabled, bool):
         raise ValueError("model_enrollment must be a boolean")
     settings = profile.get("enrollment_config", simulation.get("enrollment_config", {}))
@@ -123,23 +123,20 @@ def main():
     if not isinstance(sim_config, dict):
         parser.error(f"--config: 'simulation' must be an object, got {type(sim_config).__name__}")
     try:
-        model_enrollment, enrollment_config = _enrollment_settings(config_data, sim_config)
+        model_enrollment, enrollment_config = _enrollment_settings(config_data, sim_config, new_run=args.config is None)
     except (TypeError, ValueError) as exc:
         parser.error(f"--config: {exc}")
-    if model_enrollment and args.benchmark:
-        parser.error("model_enrollment is not supported by the fixed benchmark profiles")
-    if model_enrollment and (
-        args.target_dropout is not None or config_data.get("target_dropout_range") is not None
-        or sim_config.get("target_dropout_range") is not None
-    ):
-        parser.error("Dropout targeting is not supported with model_enrollment")
+    if config_data.get("target_dropout_range") is not None or sim_config.get("target_dropout_range") is not None:
+        parser.error("Use --target-dropout for targeting with model_enrollment or the legacy model")
+    if args.benchmark and args.target_dropout is not None:
+        parser.error("Benchmark profiles assess a fixed range and cannot use --target-dropout")
 
     configure_logging(verbose=args.verbose)
 
     # Benchmark mode
     if args.benchmark:
         from synthed.benchmarks.generator import BenchmarkGenerator
-        gen = BenchmarkGenerator(seed=args.seed)
+        gen = BenchmarkGenerator(seed=args.seed, model_enrollment=model_enrollment)
         out = args.output if args.output != "./output" else "./benchmarks"
 
         print("=" * 60)

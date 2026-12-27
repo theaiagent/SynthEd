@@ -19,7 +19,7 @@ from scipy import stats
 from ..agents.persona import PersonaConfig, _validate_age_range, has_family_responsibility, is_employed
 from .age import age_bins
 from .types import ReferenceStatistics, ValidationResult, _validate_proportion
-from .report_contract import summarize_results
+from .report_contract import describe_enrollment_checks, summarize_results
 from .prior_gpa import RESAMPLES, as_grade, prior_gpa_ks
 
 # Preserved model policies: four observations and a 50% inclusive decision gate.
@@ -129,6 +129,8 @@ class SyntheticDataValidator:
         weekly_engagement: dict[str, list[float]] | None = None,
         *,
         total_weeks: int | None = None,
+        enrollment_semesters: int | None = None,
+        dropout_targeted: bool = False,
     ) -> dict[str, Any]:
         """
         Run all validation checks and return a comprehensive report.
@@ -139,6 +141,8 @@ class SyntheticDataValidator:
             weekly_engagement: Dict mapping student_id to weekly engagement list.
             total_weeks: Planned simulation horizon, matching global dropout weeks.
                 If omitted, infer it from the longest supplied trajectory.
+            enrollment_semesters: Observation period when outcomes describe current enrollment.
+            dropout_targeted: The requested range replaced the usual dropout reference.
 
         Returns:
             Validation report dictionary.
@@ -185,7 +189,13 @@ class SyntheticDataValidator:
                 }
                 for level, r in results
             ]
-        return {"summary": summarize_results(rows), "results": rows}
+        report = {"summary": summarize_results(rows), "results": rows}
+        if enrollment_semesters is not None:
+            describe_enrollment_checks(
+                report, outcomes_data, enrollment_semesters,
+                range_requested=dropout_targeted,
+            )
+        return report
 
     @staticmethod
     def _not_assessed(test_name: str, metric: str, reference: float | None,

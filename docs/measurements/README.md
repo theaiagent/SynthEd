@@ -1,0 +1,105 @@
+# Enrollment measurement record
+
+## Reproduce the curves
+
+Run from the repository root with Python 3.14.11, NumPy 2.5.5, SciPy 1.18.1
+and uuid-utils 1.3.0. The experiments used five worker processes with one
+BLAS thread each. The cohorts, base rates, requested interval and seed sets
+were fixed in advance. They are experimental choices.
+
+```bash
+python scripts/measure_dropout_horizons.py --n-students 500 --seeds 42 43 44 45 46 --workers 5 --output output/dropout-horizons.json
+python scripts/build_calibration_points.py output/dropout-horizons.json
+```
+
+Compare the 60 printed rows with `CALIBRATION_DATA`. The command only prints
+the proposal. The pipeline always reads its own table. With matching rows,
+run the independent check and the separate mechanism trace.
+
+```bash
+python scripts/measure_dropout_horizons.py --n-students 500 --seeds 142 143 144 145 146 --target-range 0.30 0.45 --workers 5 --curve-evidence output/dropout-horizons.json --output output/dropout-targeting-holdout.json
+python scripts/diagnose_dropout_horizons.py --output output/enrollment-diagnostics.json
+```
+
+| Record | Units | Evidence |
+|---|---|---|
+| [Training curve](dropout-horizons.json) | 15 base rates × 5 seeds, 75 runs | 300 semester observations and 75 final validations |
+| [Independent check](dropout-targeting-holdout.json) | 3 horizons × 5 different seeds, 15 runs | Actual lookup and final validation for every run |
+| [Diagnostic trace](enrollment-diagnostics.json) | 5 training seeds, base 0.46 | Four terms, same model and separate mechanism observations |
+
+The recorded git revision `f8d5383` is the parent of the working tree
+used for this change. Reproduce from the measured source files in this
+change. Both training and holdout have the same full source manifest.
+The SHA-256 digest of the model excluding only the generated lookup block
+is `f7829ed174b084f0cda9c1abc774a4430e6a3210ac92add93c22bb3011692de9`.
+The [curve file](dropout-horizons.json) has normalized UTF-8 SHA-256
+`648b5a4c3b933c7533a55ac0e4beea8c966ead93f32a0d5410afb5934996e606`.
+Hashes normalize CRLF to LF. Regeneration at a different commit changes
+the revision in the JSON and therefore the file hash. Check the source
+manifest, dependencies, run identities and values separately.
+
+A checkpoint contains only completed runs. The converter requires a complete
+grid, valid manifests and consistent enrollment counts. A failed or
+interrupted campaign cannot qualify a curve. Each lookup mean weights
+seeds equally. Reusing each seed across base rates creates matched cohorts.
+The four prefixes of one run are dependent. The [targeting results](../DROPOUT_TARGETING.md)
+report the misses, repeated grid values and clamped estimates.
+
+## Reading the evidence
+
+`dropouts` counts the original cohort outside enrollment at term close.
+`ever_left` counts students with any departure. `dropped` counts withdrawals
+among actual entrants, the denominator for `conditional_dropout_rate`.
+That fraction is null with zero entrants. Missed registrations create no
+academic observations. GPA and perceived mastery include the most recent
+observed academic state for students with evidence. Final engagement
+includes term completers with observations. Standard deviations use the
+population denominator. Course counts refer to registrations.
+
+Every run retains its final validator rows. Correlation rows give the
+coefficient, sample size, reported p-value and assessment status.
+A displayed p-value of 0 can reflect rounding. The two backstory checks
+were unassessed. The default reference is for a single term. Comparing
+four terms with that reference cannot establish model fit. Targeted runs
+check their requested interval. No threshold or reference was tuned.
+
+## Paired defaults
+
+The left side is the default on `f8d5383` and the right side is the new
+default. Both use the same population seed. Runs used the standard
+pipeline without targeting. These paired checks are separate from curve
+training and qualification. GPA is transcript GPA. Engagement is the
+end-of-term mean among enrolled students. Checks are passed / assessed,
+with the two counts averaged separately on mean rows.
+
+| N | Terms | Seed | Current dropout (%) | GPA | Engagement | Checks passed | Ever left (%) after |
+|---:|---:|:---|:---|:---|:---|:---|---:|
+| 200 | 1 | 42 | 25.00 → 20.50 | 2.8739 → 2.8739 | 0.1803 → 0.1763 | 21/22 → 21/22 | 20.50 |
+| 200 | 1 | 7 | 25.00 → 21.50 | 2.8683 → 2.8683 | 0.1848 → 0.1808 | 21/22 → 20/22 | 21.50 |
+| 200 | 1 | 123 | 25.00 → 24.00 | 2.8613 → 2.8613 | 0.1722 → 0.1713 | 18/22 → 18/22 | 24.00 |
+| 200 | 1 | Mean | 25.00 → 22.00 | 2.8678 → 2.8678 | 0.1791 → 0.1762 | 20.00/22.00 → 19.67/22.00 | 22.00 |
+| 200 | 4 | 42 | 76.50 → 78.00 | 2.8544 → 2.8549 | 0.1311 → 0.1375 | 17/21 → 19/22 | 79.50 |
+| 200 | 4 | 7 | 74.00 → 70.50 | 2.8502 → 2.8534 | 0.1391 → 0.1452 | 19/22 → 21/22 | 76.00 |
+| 200 | 4 | 123 | 80.00 → 77.00 | 2.8483 → 2.8484 | 0.2084 → 0.2400 | 19/22 → 17/22 | 80.50 |
+| 200 | 4 | Mean | 76.83 → 75.17 | 2.8510 → 2.8523 | 0.1595 → 0.1742 | 18.33/21.67 → 19.00/22.00 | 78.67 |
+| 1000 | 1 | 42 | 25.90 → 21.80 | 2.8742 → 2.8742 | 0.1803 → 0.1764 | 21/22 → 21/22 | 21.80 |
+| 1000 | 1 | 7 | 26.20 → 22.90 | 2.8702 → 2.8702 | 0.1631 → 0.1606 | 20/22 → 20/22 | 22.90 |
+| 1000 | 1 | 123 | 27.20 → 23.40 | 2.8789 → 2.8789 | 0.1751 → 0.1717 | 21/22 → 21/22 | 23.40 |
+| 1000 | 1 | Mean | 26.43 → 22.70 | 2.8744 → 2.8744 | 0.1728 → 0.1696 | 20.67/22.00 → 20.67/22.00 | 22.70 |
+| 1000 | 4 | 42 | 74.70 → 73.50 | 2.8540 → 2.8565 | 0.1362 → 0.1469 | 20/22 → 20/22 | 77.30 |
+| 1000 | 4 | 7 | 76.40 → 74.50 | 2.8513 → 2.8528 | 0.1373 → 0.1478 | 19/22 → 20/22 | 79.70 |
+| 1000 | 4 | 123 | 77.70 → 75.20 | 2.8587 → 2.8596 | 0.1607 → 0.1646 | 19/22 → 20/22 | 80.60 |
+| 1000 | 4 | Mean | 76.27 → 74.40 | 2.8547 → 2.8563 | 0.1448 → 0.1531 | 19.33/22.00 → 20.00/22.00 | 79.20 |
+
+The same 12 configurations were also run with each mode selected explicitly
+on the other revision. All 24 matched their same-mode counterparts in
+validation, summaries and CSV contents after replacing generated student
+IDs with display IDs and excluding execution times. The disabled mode
+emits neither the history file nor the added columns.
+
+The [paired correlations](enrollment-correlations.csv) use the validator's
+reported precision. Of 132 comparisons, 131 had two coefficients and none
+reversed sign. At N=200, term four, seed 42, network degree versus engagement
+was unassessed in the earlier run. The empty cells preserve that distinction.
+Five other checks changed pass status, all at N=200. A failed significance
+test alone does not establish the absence of a relationship.

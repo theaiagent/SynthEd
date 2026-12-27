@@ -192,7 +192,8 @@ def test_non_consecutive_week_is_rejected(week):
 
 
 def test_new_term_starts_without_the_previous_terms_shock():
-    engine = SimulationEngine(ODLEnvironment(), seed=42)
+    # This fixture intentionally stops before either academic term is complete.
+    engine = SimulationEngine(ODLEnvironment(), seed=42, model_enrollment=False)
     runner = MultiSemesterRunner(engine, n_semesters=2, weeks_per_semester=_SHORT_TERM_WEEKS)
 
     with patch.object(engine.bean_metzner, "stochastic_pressure_event",

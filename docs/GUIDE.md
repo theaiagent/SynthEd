@@ -475,7 +475,7 @@ The table was taken over as published and was not tuned to these results.
 
 ## 🎯 Dropout Targeting
 
-Specify a desired **cumulative dropout range at the end of the run**:
+Choose the desired **dropout range at the end of the run**.
 
 ```python
 from synthed.pipeline import SynthEdPipeline
@@ -503,26 +503,22 @@ a unique interpolation in this interval with
 `mapping_status=risk_floor_interpolation` and `confidence=low`. See
 [what the calibration estimates](DROPOUT_TARGETING.md#what-the-calibration-estimates).
 
-The final decision now counts a temporary environmental shock on each active
-week, including its first and last. High financial stress alone no longer adds
-a trigger every week. The updated curves can therefore map the same target
-to a different `dropout_base_rate`. At one semester, the 30–45% target used to
-map to 0.597656. Its midpoint of 37.5% exceeds the new highest measured mean
-of 36.16%, so the mapper selects 0.95 and reports `clamped=true`. An individual
-run may still fall inside the requested range.
+New runs target the share outside enrollment at the close of the requested
+semester. A pending decision does not count until the registration is missed.
+The last-week rule can change even a single term's outcome. Earlier files
+without the switch use the archived curve for permanent withdrawals.
 
-| Duration | Mean cumulative dropout at base rate 0.46 | Mean dropout with a 30–45% target |
-|----------|------------------------------------------|----------------------------------|
-| 1 semester (14 weeks) | 28.20% | 36.08% |
-| 2 semesters (28 weeks) | 54.12% | 39.12% |
-| 4 semesters (56 weeks) | 75.40% | 39.48% |
+| Duration | Mean current dropout at base rate 0.46 | Base rate selected for 30–45% | Independent mean | Within range |
+| --- | ---: | ---: | ---: | ---: |
+| 1 semester (14 weeks) | 24.16% | 0.95 | 31.52% | 4/5 |
+| 2 semesters (28 weeks) | 56.88% | 0.01 | 49.68% | 0/5 |
+| 4 semesters (56 weeks) | 73.84% | 0.01 | 64.20% | 0/5 |
 
-Both columns use 500 students per seed. The first uses the curve seeds 42–46.
-The second uses independent seeds 47–51. Fourteen of the 15 runs met the
-requested range. The one-term run at seed 51 fell below it both before
-the change (29.4%) and after it (29.2%). Read the [individual runs and
-limitations](DROPOUT_TARGETING.md) before interpreting the means. These checks
-measure simulator behavior and cannot establish real-world retention rates.
+The training seeds were 42–46 and the independent seeds were 142–146,
+each with 500 students. The midpoint of 37.5% lies outside all three
+measured ranges. The nearest endpoint is used in each case. Two base
+rates give the two-term minimum. The lowest one is selected.
+See the [individual observations and assumptions](DROPOUT_TARGETING.md).
 
 `dropout_targeting` reports the measured mean range (`observed_dropout_range`),
 `mapping_status`, `clamped`, `reference_configuration_match`, actual dropout and
@@ -558,7 +554,10 @@ pipeline = SynthEdPipeline(config=PipelineConfig(
 report = pipeline.run(n_students=300)
 ```
 
-**What carries over between semesters:** only surviving students enter the next semester. Dropped-out students are not re-enrolled. These are the defaults in `SemesterCarryOverConfig`:
+**What carries over between semesters.** Continuing students and eligible
+[returning students](#enrollment-history) can enter another term. When
+`model_enrollment=False`, withdrawal is permanent. The following defaults
+come from `SemesterCarryOverConfig`.
 
 | Carries Over | Resets |
 |-------------|--------|
@@ -625,12 +624,14 @@ the break decay. The simulation continues on one live network, which is returned
 final network or to a snapshot, do not alter the other snapshots. Use
 `SocialNetwork.snapshot()` to take such a copy yourself.
 
-### Enrollment history preview
+### Enrollment history
 
-The default is `model_enrollment=False`. Old settings files keep the same
-results, CSV columns and file list. To enable registration history, set the
-switch in the pipeline, in a [CLI profile](#custom-institution-profile-json)
-or under **Pipeline Controls** on the dashboard.
+New engine, pipeline, CLI and dashboard runs use `model_enrollment=True`.
+The packaged `configs/default.json` explicitly enables it. Existing JSON
+files without this switch preserve the previous behavior, CSV columns
+and file list. For explicit legacy behavior set `model_enrollment=False`
+in Python, set the [CLI profile](#custom-institution-profile-json) switch
+to `false` or turn it off under **Pipeline Controls** on the dashboard.
 
 ```python
 from synthed.pipeline import SynthEdPipeline
@@ -647,8 +648,8 @@ terms = report["semester_summary"]
 ```
 
 The dashboard saves and loads the switch, both policy values, semester count
-and seed. Importing an older file resets missing enrollment settings to
-their defaults. The dashboard accepts one to eight terms. Other controls
+and seed. Importing an older file without the switch turns enrollment
+modeling off and restores any missing policy settings to their defaults. The dashboard accepts one to eight terms. Other controls
 retain their form values on import. For direct inspection of a simulation,
 use the engine and semester runner.
 
@@ -700,7 +701,7 @@ weeks beyond its calendar and the runner requires complete terms.
 
 Both values in `EnrollmentConfig` are configurable assumptions. The threshold
 must be finite and in [0, 1]. The removal limit must be a positive integer.
-Supplying these settings alone leaves the feature off.
+In a saved file, supplying these settings alone does not enable enrollment.
 
 The first missed registration starts the gap. After each **completed** term
 away, the runner applies one ordinary recovery step. It checks for return
@@ -772,13 +773,15 @@ a target for this definition or for a longer horizon.
 | `baulke_phase_distribution` | Unchanged last observed phase across the cohort. A student with a pending phase 5 decision can still be enrolled. The dropout reference does not measure phase 5. |
 
 Course pass and distinction checks continue to count actual course registrations.
-Direct calls to `DataExporter.export_all()` need `semester_states` and
-`enrollment_history` in term order and, for multiple terms, `weeks_per_semester`.
-Direct summary calls need the final `enrollment` snapshot alongside
-`result.final_states`. The in-memory `course_outcome_summary()` only needs
-the attended states. OULAD supports one semester. A multi-semester OULAD
-request fails before any file is written. Dropout targeting, fixed benchmark
-profiles and calibration cannot use this option until the curve is remeasured.
+A single-term roster returned directly by the engine carries the observation
+period. For multi-term exports pass `semester_states`, `enrollment_history`
+in term order and `weeks_per_semester`. Direct summary calls on
+`result.final_states` need the final `enrollment` snapshot. The in-memory
+`course_outcome_summary()` only needs the attended states. OULAD supports
+one semester and rejects longer runs before writing. Targeting, benchmark
+profiles and calibration now support enrollment. With targeting, the
+dropout check uses the requested interval. This does not establish the
+validity of that interval for an actual institution.
 
 ---
 
@@ -809,7 +812,7 @@ md = gen.generate_report(output_dir="./benchmarks")  # writes benchmark_report.m
 
 The default profile uses seed 3. `python run_pipeline.py --benchmark --seed 0` or `BenchmarkGenerator(seed=0)` overrides the seed for that invocation. The report and `benchmark_results.json` record the effective value. If you reserved several cohorts with `--benchmark-seeds` in calibration, run the benchmark separately with each seed and a different output directory.
 
-With 1,000 students and seed 3, the default benchmark's dropout rate fell from 34.9% to 30.1% when the final decision began using active shocks. Both results fall within the unchanged 20–45% range. This comparison alone cannot establish whether the new behavior is more realistic.
+With 1,000 students and seed 3, the default benchmark's dropout rate fell from 34.9% to 30.1% when the final decision began using active shocks. With enrollment enabled the rate falls from 30.1% to 26.5% at the same seed. All three results fall within the unchanged 20–45% range. This comparison alone cannot establish whether the new behavior is more realistic.
 
 Both entry points apply the profile's persona, environment, reference, institutional and grading settings. `SynthEdPipeline.from_profile()` enables dropout targeting to the profile's expected range. `BenchmarkGenerator` (including CLI `--benchmark`) uses the profile's seed by default and its population size without targeting. The expected range is only a check on the observed result. Benchmark runs predating this correction omitted institutional/grading settings and used pipeline defaults, so their results must not be presented as measurements of the corrected profile. Profile coefficients and expected ranges are unchanged. Applying the full configuration can change dropout, GPA, engagement and validation results.
 
@@ -1140,7 +1143,7 @@ python run_pipeline.py --n 100 --llm
 | `students.csv` | Initial persona attributes and enrollment | student_id, display_id, age, personality traits, requested_courses, enrolled_courses |
 | `interactions.csv` | LMS events by week; only logins have a time within the week | student_id, week, interaction_type, quality_score |
 | `outcomes.csv` | Final state and course totals (see [Courses per student](#courses-per-student)) | student_id, has_dropped_out, final_gpa, final_engagement, courses_passed, mean_course_grade |
-| `enrollment_history.csv` | [Only with enrollment enabled](#enrollment-history-preview), one status per student and term | student_id, semester, enrollment_status, returned, ever_left, departure_reason, departure_semester |
+| `enrollment_history.csv` | [Only with enrollment enabled](#enrollment-history), one status per student and term | student_id, semester, enrollment_status, returned, ever_left, departure_reason, departure_semester |
 | `weekly_engagement.csv` | Time series | student_id, week-by-week scores |
 | `course_outcomes.csv` | Grade, outcome and reason per student, course and semester (see [Course outcomes](#course-outcomes)) | student_id, semester, course_id, course_grade, outcome, reason |
 | `pipeline_report.json` | Configuration summary, simulation metrics and executed validation results | |
@@ -1265,7 +1268,7 @@ This example explicitly supplies `age_mean`, so it emits a warning. The age chec
 
 `--config` reads `persona_config`, `reference_statistics`, `carry_over_config`, `enrollment_config` and selected `simulation` fields (`n_students`, `seed`, `use_llm`, `llm_model`, `n_semesters`, `model_enrollment`). Command-line options (`--n`, `--seed`, `--llm` or `--no-llm`, `--model`) override their corresponding file values. The defaults are 200 students, seed 42, no LLM, `gpt-4o-mini` and one semester.
 
-To record [enrollment history](#enrollment-history-preview), save this
+To record [enrollment history](#enrollment-history), save this
 profile as `enrollment.json` and run `python run_pipeline.py --config enrollment.json`.
 
 ```json
@@ -1279,8 +1282,9 @@ profile as `enrollment.json` and run `python run_pipeline.py --config enrollment
 The CLI also accepts `model_enrollment` at the top level and
 `enrollment_config` inside `simulation`. Specify each key only once.
 Put both policy values inside `enrollment_config`. The switch must be a
-JSON boolean. Omission means off. An enabled profile cannot be combined
-with `--target-dropout` or `--benchmark`.
+JSON boolean. Omission in a file means off. Without a file the switch is
+on. Use `--target-dropout` to request a range. The separate `--benchmark`
+path assesses the fixed profile without targeting.
 
 For a four-semester run, use this profile with `python run_pipeline.py --config institution.json`. The example shows the existing break assumptions explicitly.
 

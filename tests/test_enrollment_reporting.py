@@ -154,7 +154,7 @@ def test_multi_term_oulad_refuses_before_writing(tmp_path, monkeypatch):
 
 
 def test_off_keeps_the_original_schema(tmp_path):
-    report = SynthEdPipeline(PipelineConfig(output_dir=str(tmp_path))).run(n_students=5)
+    report = SynthEdPipeline(PipelineConfig(output_dir=str(tmp_path), model_enrollment=False)).run(n_students=5)
     assert "model_enrollment" not in report["config"]
     assert "semester_summary" not in report
     assert "ever_left" not in report["simulation_summary"]

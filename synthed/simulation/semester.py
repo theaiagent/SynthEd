@@ -3,7 +3,7 @@ MultiSemesterRunner: Orchestrates multi-semester simulations with carry-over.
 
 Between semesters, surviving students receive partial recovery of engagement
 and exhaustion, and peer-link strengths are reduced by a fixed amount.
-By default withdrawals are permanent. With model_enrollment each registration
+With model_enrollment (the default), each registration
 also accounts for pending decisions, return after a gap and removal.
 
 The break rules are SynthEd's own modeling assumptions. Each acts on a construct
@@ -34,7 +34,7 @@ from ..agents.persona import StudentPersona
 from ..utils.validation import is_finite_number
 from .engine import SimulationEngine
 from .enrollment import (
-    EnrollmentConfig, EnrollmentFinalRoster, EnrollmentRecord, EnrollmentState, enrollment_snapshot,
+    EnrollmentConfig, EnrollmentFinalRoster, EnrollmentRecord, EnrollmentRoster, EnrollmentState, enrollment_snapshot,
 )
 from .state import CommunityOfInquiryState, InteractionRecord, SimulationState
 from .social_network import SocialNetwork
@@ -130,18 +130,15 @@ class SemesterResult:
 class SemesterInterimReport:
     """Progress report generated after each semester when a target range is set.
 
-    ``final_range_position`` places the cumulative dropout so far against the
-    range requested for the end of the run: ``"below"``, ``"within"`` or
-    ``"above"``. It is a position, not a forecast. Cumulative dropout cannot
-    fall, so before the last semester ``"below"`` is what a run on course shows
-    and ``"within"`` means that the final range is already reached with
-    semesters still to come; only the last semester's value says whether the
-    target was met.
+    ``final_range_position`` compares current dropout with the requested
+    end-of-run range. It can move in either direction with returns.
+    ``cumulative_dropout_rate`` retains its original ever-left meaning.
     """
     semester: int
     cumulative_dropout_rate: float
     target_range: tuple[float, float] | None
     final_range_position: str  # "below", "within" or "above"
+    dropout_rate: float | None = None
 
 
 @dataclass
@@ -221,8 +218,6 @@ class MultiSemesterRunner:
             MultiSemesterResult with per-semester and aggregated data.
         """
         if self.engine.model_enrollment:
-            if self.target_dropout_range is not None:
-                raise ValueError("Dropout targeting does not yet support model_enrollment")
             if self.weeks_per_semester != self.engine.env.total_weeks:
                 raise ValueError("model_enrollment requires complete semesters between registrations")
         semester_results: list[SemesterResult] = []
@@ -273,7 +268,7 @@ class MultiSemesterRunner:
             semester_results.append(SemesterResult(
                 semester_index=sem_idx,
                 records=list(records),
-                states=states if self.engine.model_enrollment else dict(states),
+                states=EnrollmentRoster(states) if self.engine.model_enrollment else dict(states),
                 network=sem_network.snapshot(),
                 enrollment=enrollment,
             ))
@@ -286,11 +281,12 @@ class MultiSemesterRunner:
                     self.target_dropout_range,
                 )
                 interim_reports.append(interim)
+                assert interim.dropout_rate is not None  # Populated for both registration policies.
                 logger.info(
-                    "  Semester %d interim: cumulative dropout %.1f%% — %s the range "
+                    "  Semester %d interim: current dropout %.1f%% — %s the range "
                     "for the end of the run",
                     semester_num,
-                    interim.cumulative_dropout_rate * 100,
+                    interim.dropout_rate * 100,
                     interim.final_range_position,
                 )
 
@@ -582,27 +578,28 @@ def _build_interim_report(
     total_students: int,
     target_range: tuple[float, float],
 ) -> SemesterInterimReport:
-    """Place the cumulative dropout rate after a semester against the final range."""
-    # Count unique dropped-out students across all semesters so far
-    dropped_ids: set[str] = set()
-    for sem_result in semester_results:
-        for sid, state in sem_result.states.items():
-            if state.has_dropped_out:
-                dropped_ids.add(sid)
-
-    cumulative_rate = len(dropped_ids) / total_students if total_students > 0 else 0.0
+    """Compare the observed status at semester close with the final target."""
+    snapshot = semester_results[-1].enrollment if semester_results else None
+    if snapshot is not None:
+        current = sum(row.status != "enrolled" for row in snapshot.values())
+        ever = sum(row.ever_left for row in snapshot.values())
+    else:
+        current = ever = len({sid for term in semester_results for sid, state in term.states.items()
+                              if state.has_dropped_out})
+    rate = current / total_students if total_students else 0.0
     lo, hi = target_range
 
-    if cumulative_rate < lo:
+    if rate < lo:
         position = "below"
-    elif cumulative_rate > hi:
+    elif rate > hi:
         position = "above"
     else:
         position = "within"
 
     return SemesterInterimReport(
         semester=semester_num,
-        cumulative_dropout_rate=round(cumulative_rate, 4),
+        cumulative_dropout_rate=ever / total_students if snapshot and total_students else round(rate, 4),
+        dropout_rate=rate,
         target_range=target_range,
         final_range_position=position,
     )

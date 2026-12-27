@@ -77,7 +77,7 @@ FIELD_DESCRIPTIONS: dict[str, str] = {
     # Pipeline
     "seed": "Random seed for reproducibility",
     "n_semesters": "Number of semesters to simulate",
-    "model_enrollment": "Include missed registrations, returns and removals. Off by default.",
+    "model_enrollment": "Include missed registrations, returns and removals. On by default.",
     "return_threshold": "Return requires cost-benefit strictly above this value after a semester away.",
     "removal_after": "Consecutive missed registrations before removal, including the first miss.",
     "output_dir": "Directory for CSV output files",
@@ -199,10 +199,13 @@ def dashboard_config_from_dict(data: dict[str, Any]) -> PipelineConfig:
         for key in ("persona_config", "enrollment_config"):
             if key in data:
                 raise ValueError(f"Flat dashboard settings cannot contain nested {key}")
-        config = dict_to_config(data)
+        config = dict_to_config({"model_enrollment": False, **data})
     else:
         config = PipelineConfig.from_dict(data)
     validate_dashboard_run(config.n_semesters, config.seed)
+    if config.target_dropout_range is not None:
+        from ..pipeline_config import EnrollmentTargetingError
+        raise EnrollmentTargetingError("Dashboard import cannot apply dropout targeting. Use the pipeline with model_enrollment.")
     persona = config.persona_config
     education_plan(persona.age_range, persona.prior_education_distribution)
     return config

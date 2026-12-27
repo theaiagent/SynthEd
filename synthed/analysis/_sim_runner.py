@@ -152,11 +152,14 @@ def run_simulation_with_overrides(
     inst_overrides: dict[str, float] = {}
     grading_overrides: dict[str, float] = {}
 
+    model_enrollment = overrides.get("model_enrollment", True)
+    if not isinstance(model_enrollment, bool):
+        raise ValueError("model_enrollment must be a boolean")
     for key, value in overrides.items():
         if key.rsplit(".", 1)[-1] == "model_enrollment":
-            if value is False:
-                continue
-            raise ValueError("Calibration and sensitivity overrides do not support model_enrollment")
+            if key != "model_enrollment":
+                raise ValueError("Use model_enrollment without a prefix")
+            continue
         prefix, _, attr = key.partition(".")
         if prefix == "config":
             config_overrides[attr] = value
@@ -199,6 +202,7 @@ def run_simulation_with_overrides(
         """Configuration of this run; an override block that was not given keeps its defaults."""
         return PipelineConfig(
             persona_config=config,
+            model_enrollment=model_enrollment,
             institutional_config=inst_config or InstitutionalConfig(),
             grading_config=grading_config or GradingConfig(),
             seed=seed,

@@ -39,11 +39,8 @@ class CalibrationEstimate:
     reference_population_size: int | None = None
 
 
-# Default-model measurements: N=500, seeds 42..46, 14 weeks per semester.
-# Reproduce with scripts/measure_dropout_horizons.py; raw counts, seed variation,
-# resolved configuration, dependencies and source hashes are recorded in
-# docs/measurements/dropout-horizons.json. Re-measure after model/RNG changes.
-CALIBRATION_DATA: tuple[CalibrationPoint, ...] = (
+# Permanent-exit model only. Retained from f8d5383 for saved experiments.
+LEGACY_CALIBRATION_DATA: tuple[CalibrationPoint, ...] = (
     # 1-semester cumulative dropout (mean across seeds)
     CalibrationPoint(1, 0.010, 0.0216, 500, 5),
     CalibrationPoint(1, 0.025, 0.0300, 500, 5),
@@ -108,6 +105,71 @@ CALIBRATION_DATA: tuple[CalibrationPoint, ...] = (
     CalibrationPoint(4, 0.800, 0.7832, 500, 5),
     CalibrationPoint(4, 0.900, 0.7852, 500, 5),
     CalibrationPoint(4, 0.950, 0.7892, 500, 5),
+)
+
+
+# Current non-enrollment at semester close. See docs/measurements/dropout-horizons.json.
+CALIBRATION_DATA: tuple[CalibrationPoint, ...] = (
+    CalibrationPoint(1, 0.01, 0.0204, 500, 5),
+    CalibrationPoint(1, 0.025, 0.0264, 500, 5),
+    CalibrationPoint(1, 0.05, 0.0476, 500, 5),
+    CalibrationPoint(1, 0.075, 0.0664, 500, 5),
+    CalibrationPoint(1, 0.1, 0.0796, 500, 5),
+    CalibrationPoint(1, 0.2, 0.1336, 500, 5),
+    CalibrationPoint(1, 0.3, 0.1832, 500, 5),
+    CalibrationPoint(1, 0.4, 0.22, 500, 5),
+    CalibrationPoint(1, 0.46, 0.2416, 500, 5),
+    CalibrationPoint(1, 0.5, 0.2548, 500, 5),
+    CalibrationPoint(1, 0.6, 0.2804, 500, 5),
+    CalibrationPoint(1, 0.7, 0.3008, 500, 5),
+    CalibrationPoint(1, 0.8, 0.3156, 500, 5),
+    CalibrationPoint(1, 0.9, 0.3208, 500, 5),
+    CalibrationPoint(1, 0.95, 0.3216, 500, 5),
+    CalibrationPoint(2, 0.01, 0.502, 500, 5),
+    CalibrationPoint(2, 0.025, 0.502, 500, 5),
+    CalibrationPoint(2, 0.05, 0.5056, 500, 5),
+    CalibrationPoint(2, 0.075, 0.5108, 500, 5),
+    CalibrationPoint(2, 0.1, 0.5136, 500, 5),
+    CalibrationPoint(2, 0.2, 0.5316, 500, 5),
+    CalibrationPoint(2, 0.3, 0.5452, 500, 5),
+    CalibrationPoint(2, 0.4, 0.56, 500, 5),
+    CalibrationPoint(2, 0.46, 0.5688, 500, 5),
+    CalibrationPoint(2, 0.5, 0.574, 500, 5),
+    CalibrationPoint(2, 0.6, 0.5848, 500, 5),
+    CalibrationPoint(2, 0.7, 0.5924, 500, 5),
+    CalibrationPoint(2, 0.8, 0.5976, 500, 5),
+    CalibrationPoint(2, 0.9, 0.602, 500, 5),
+    CalibrationPoint(2, 0.95, 0.6036, 500, 5),
+    CalibrationPoint(3, 0.01, 0.588, 500, 5),
+    CalibrationPoint(3, 0.025, 0.5884, 500, 5),
+    CalibrationPoint(3, 0.05, 0.5928, 500, 5),
+    CalibrationPoint(3, 0.075, 0.5972, 500, 5),
+    CalibrationPoint(3, 0.1, 0.6052, 500, 5),
+    CalibrationPoint(3, 0.2, 0.626, 500, 5),
+    CalibrationPoint(3, 0.3, 0.644, 500, 5),
+    CalibrationPoint(3, 0.4, 0.6672, 500, 5),
+    CalibrationPoint(3, 0.46, 0.6692, 500, 5),
+    CalibrationPoint(3, 0.5, 0.6736, 500, 5),
+    CalibrationPoint(3, 0.6, 0.6832, 500, 5),
+    CalibrationPoint(3, 0.7, 0.6932, 500, 5),
+    CalibrationPoint(3, 0.8, 0.6984, 500, 5),
+    CalibrationPoint(3, 0.9, 0.7032, 500, 5),
+    CalibrationPoint(3, 0.95, 0.7032, 500, 5),
+    CalibrationPoint(4, 0.01, 0.6388, 500, 5),
+    CalibrationPoint(4, 0.025, 0.642, 500, 5),
+    CalibrationPoint(4, 0.05, 0.6528, 500, 5),
+    CalibrationPoint(4, 0.075, 0.66, 500, 5),
+    CalibrationPoint(4, 0.1, 0.6648, 500, 5),
+    CalibrationPoint(4, 0.2, 0.6896, 500, 5),
+    CalibrationPoint(4, 0.3, 0.7116, 500, 5),
+    CalibrationPoint(4, 0.4, 0.7276, 500, 5),
+    CalibrationPoint(4, 0.46, 0.7384, 500, 5),
+    CalibrationPoint(4, 0.5, 0.7392, 500, 5),
+    CalibrationPoint(4, 0.6, 0.7484, 500, 5),
+    CalibrationPoint(4, 0.7, 0.7548, 500, 5),
+    CalibrationPoint(4, 0.8, 0.7612, 500, 5),
+    CalibrationPoint(4, 0.9, 0.764, 500, 5),
+    CalibrationPoint(4, 0.95, 0.7648, 500, 5),
 )
 
 

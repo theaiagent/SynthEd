@@ -207,17 +207,38 @@ class TestPipelineCalibration:
     """Tests for _apply_calibration and target_dropout_range (lines 71, 95-113)."""
 
     @pytest.mark.parametrize("n_semesters", [1, 2, 4])
-    def test_default_targeting_averages_inside_range_on_heldout_seeds(self, n_semesters):
-        """The documented target works on seeds outside the measurement grid."""
+    def test_legacy_targeting_averages_inside_range_on_heldout_seeds(self, n_semesters):
+        """Retain the legacy curve regression on the original independent seeds."""
+        rates = []
+        for seed in (47, 48, 49):
+            report = SynthEdPipeline(config=PipelineConfig(
+                output_dir=None, seed=seed, n_semesters=n_semesters, model_enrollment=False,
+                target_dropout_range=(0.30, 0.45),
+            ), _calibration_mode=True).run(n_students=500)
+            rates.append(report["simulation_summary"]["dropout_rate"])
+            assert report["validation"]["summary"]["total_tests"] > 0
+        assert 0.30 <= sum(rates) / len(rates) <= 0.45
+
+    @pytest.mark.parametrize("n_semesters", [1, 2, 4])
+    def test_default_targeting_reports_clamping_and_actual_coverage(self, n_semesters):
         rates = []
         for seed in (47, 48, 49):
             report = SynthEdPipeline(config=PipelineConfig(
                 output_dir=None, seed=seed, n_semesters=n_semesters,
                 target_dropout_range=(0.30, 0.45),
             ), _calibration_mode=True).run(n_students=500)
-            rates.append(report["simulation_summary"]["dropout_rate"])
+            rate = report["simulation_summary"]["dropout_rate"]
+            targeting = report["dropout_targeting"]
+            assert targeting["clamped"]
+            assert targeting["actual_dropout_rate"] == rate
+            assert targeting["target_achieved"] == (0.30 <= rate <= 0.45)
             assert report["validation"]["summary"]["total_tests"] > 0
-        assert 0.30 <= sum(rates) / len(rates) <= 0.45
+            rates.append(rate)
+        mean = sum(rates) / len(rates)
+        if n_semesters == 1:
+            assert 0.30 <= mean <= 0.45
+        else:
+            assert mean > 0.45
 
     def test_custom_environment_marks_default_curve_as_transfer_estimate(self, tmp_path):
         """A different horizon in weeks must not be presented as a matched curve."""
@@ -297,7 +318,7 @@ class TestPipelineCalibration:
     def test_targeting_report_records_actual_achievement(self, tmp_path, seed):
         """The report checks the observed outcome rather than promising a target."""
         pipeline = SynthEdPipeline(config=PipelineConfig(
-            output_dir=str(tmp_path), seed=seed, n_semesters=4,
+            output_dir=str(tmp_path), seed=seed, n_semesters=4, model_enrollment=False,
             target_dropout_range=(0.01, 0.02),
         ))
         report = pipeline.run(n_students=30)
@@ -337,7 +358,7 @@ class TestPipelineMultiSemesterInterim:
     def test_semester_rates_use_survivor_denominators(self, tmp_path, seed):
         """Conditional rates describe entrants; cumulative rates use the cohort."""
         report = SynthEdPipeline(config=PipelineConfig(
-            output_dir=str(tmp_path), seed=seed, n_semesters=4,
+            output_dir=str(tmp_path), seed=seed, n_semesters=4, model_enrollment=False,
         )).run(n_students=30)
         cumulative = 0
         for row in report["semester_summary"]:
@@ -362,25 +383,31 @@ class TestPipelineMultiSemesterInterim:
         assert len(report["interim_reports"]) == 2
         for ir in report["interim_reports"]:
             assert "semester" in ir
-            assert "cumulative_dropout_rate" in ir
+            assert "dropout_rate" in ir and "ever_left_rate" in ir
             assert "target_range" in ir
             assert ir["final_range_position"] in ("below", "within", "above")
             assert "status" not in ir
 
     @pytest.mark.parametrize("seed", [42, 7, 123])
-    def test_run_that_meets_its_target_is_below_the_final_range_until_the_end(
-        self, tmp_path, seed,
+    @pytest.mark.parametrize("model_enrollment", [False, True])
+    def test_interim_position_uses_the_final_target_at_each_observation(
+        self, tmp_path, seed, model_enrollment,
     ):
         """The interim value is a position against the final range, not a forecast."""
         report = SynthEdPipeline(config=PipelineConfig(
-            seed=seed, output_dir=str(tmp_path), n_semesters=2,
+            seed=seed, output_dir=str(tmp_path), n_semesters=2, model_enrollment=model_enrollment,
             target_dropout_range=(0.30, 0.45),
         )).run(n_students=200)
         interim = report["interim_reports"]
-        assert [ir["final_range_position"] for ir in interim] == ["below", "within"]
-        assert interim[0]["cumulative_dropout_rate"] < 0.30
-        assert 0.30 <= interim[1]["cumulative_dropout_rate"] <= 0.45
-        assert interim[1]["cumulative_dropout_rate"] == report["simulation_summary"]["dropout_rate"]
+        key = "dropout_rate" if model_enrollment else "cumulative_dropout_rate"
+        position = "above" if model_enrollment else "within"
+        assert [ir["final_range_position"] for ir in interim] == ["below", position]
+        assert interim[0][key] < 0.30
+        if model_enrollment:
+            assert interim[1][key] > 0.45
+        else:
+            assert 0.30 <= interim[1][key] <= 0.45
+        assert interim[1][key] == report["simulation_summary"]["dropout_rate"]
 
     def test_multi_semester_without_target_range_no_interim(self, tmp_path):
         """Multi-semester pipeline without target_dropout_range has no interim_reports."""

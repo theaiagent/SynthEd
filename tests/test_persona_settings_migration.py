@@ -23,7 +23,7 @@ def _cli_load(tmp_path, payload):
     with patch("sys.argv", ["run_pipeline.py", "--config", str(file)]), patch.object(
         run_pipeline, "SynthEdPipeline"
     ) as make:
-        make.return_value.run.return_value = {}
+        make.return_value.run.return_value = {"semester_summary": []}
         run_pipeline.main()
     return make.call_args.kwargs["config"]
 

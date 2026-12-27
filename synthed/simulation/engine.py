@@ -31,7 +31,7 @@ import numpy as np
 from ..agents.persona import StudentPersona
 from .course_grading import assign_course_outcomes
 from .engine_config import EngineConfig
-from .enrollment import EnrollmentRecord, EnrollmentRoster, EnrollmentState
+from .enrollment import EnrollmentRecord, EnrollmentState, SingleTermRoster
 from .environment import ODLEnvironment, reject_repeated_ids
 from .grading import GradingConfig
 from .institutional import InstitutionalConfig, scale_by
@@ -128,7 +128,7 @@ class SimulationEngine:
         grading_config: GradingConfig | None = None,
         engine_config: EngineConfig | None = None,
         *,
-        model_enrollment: bool = False,
+        model_enrollment: bool = True,
     ):
         if not isinstance(model_enrollment, bool):
             raise TypeError("model_enrollment must be a boolean")
@@ -283,7 +283,7 @@ class SimulationEngine:
             raise ValueError("model_enrollment cannot run beyond the calendar's total_weeks")
         state_type = EnrollmentState if self.model_enrollment else SimulationState
         all_records: list[InteractionRecord] = []
-        states: dict[str, SimulationState] = EnrollmentRoster() if self.model_enrollment else {}
+        states: dict[str, SimulationState] = SingleTermRoster() if self.model_enrollment else {}
         self.network = initial_network or SocialNetwork()
 
         for student in students:
@@ -740,6 +740,6 @@ class SimulationEngine:
         self, states: dict[str, SimulationState], *, enrollment: dict[str, EnrollmentRecord] | None = None,
     ) -> dict[str, Any]:
         """Use the final cohort snapshot alongside last attended academic states."""
-        if self.model_enrollment and enrollment is None:
+        if self.model_enrollment and enrollment is None and not states and not isinstance(states, SingleTermRoster):
             raise ValueError("Summary statistics require an enrollment snapshot with model_enrollment")
         return _summary_statistics(states, enrollment=enrollment)

@@ -111,11 +111,11 @@ def test_off_keeps_phase_four_and_withdraws_last_week_deciders(monkeypatch):
     assert first.enrollment is second.enrollment is None
 
 
-def test_targeting_cannot_use_the_legacy_curve(monkeypatch):
-    engine = _engine(monkeypatch, {})
-    with pytest.raises(ValueError, match="model_enrollment"):
-        MultiSemesterRunner(engine, 2, target_dropout_range=(0.3, 0.45)).run(_students("s"))
-    assert engine._weeks_elapsed == 0
+def test_targeting_measures_nonrenewal_only_when_observed(monkeypatch):
+    engine = _engine(monkeypatch, {"s": (14, 5)})
+    result = MultiSemesterRunner(engine, 2, target_dropout_range=(0.3, 0.45)).run(_students("s"))
+    assert [row.dropout_rate for row in result.interim_reports] == [0, 1]
+    assert [row.final_range_position for row in result.interim_reports] == ["below", "above"]
 
 
 def test_partial_run_does_not_turn_the_cutoff_into_a_registration_boundary(monkeypatch):

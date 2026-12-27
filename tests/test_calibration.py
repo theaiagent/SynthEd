@@ -65,7 +65,17 @@ class TestCalibrationMap:
         assert 0.35 <= result.estimated_dropout_base_rate <= 0.55
         assert result.confidence == "high"
 
-    @pytest.mark.parametrize("horizon", [1, 2, 3, 4])
+    def test_two_term_plateau_exposes_both_measured_matches(self):
+        grid = {p.dropout_base_rate: p.observed_dropout_rate for p in CALIBRATION_DATA
+                if p.n_semesters == 2}
+        assert grid[0.01] == grid[0.025]
+        result = CalibrationMap().estimate(grid[0.01], 2)
+        assert result.mapping_status == "multiple_matches"
+        assert result.confidence == "low"
+        assert result.candidate_base_rates == (0.01, 0.025)
+        assert result.estimated_dropout_base_rate == 0.01
+
+    @pytest.mark.parametrize("horizon", [1, 3, 4])
     def test_risk_floor_segment_has_low_coverage_only_between_measurements(self, horizon):
         cal = CalibrationMap()
         grid = {p.dropout_base_rate: p.observed_dropout_rate for p in CALIBRATION_DATA
@@ -188,8 +198,7 @@ class TestCalibrationMap:
             assert sorted(r["seed"] for r in runs) == sorted(data["seeds"])
             assert len(runs) == point.seed_count
             assert data["n_students"] == point.n_students
-            dropped = sum(sum(s["dropped"] for s in r["semesters"][:point.n_semesters])
-                          for r in runs)
+            dropped = sum(r["semesters"][point.n_semesters - 1]["dropouts"] for r in runs)
             assert point.observed_dropout_rate == pytest.approx(
                 dropped / (point.n_students * point.seed_count)
             )

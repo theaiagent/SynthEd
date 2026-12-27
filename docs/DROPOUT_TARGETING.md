@@ -6,17 +6,21 @@ The curves below use the [active environmental shock rule](#effect-of-the-active
 for the phase 4 decision, along with the current semester break settings,
 [student-week streams and synchronous peer update](RANDOM_STREAMS.md) and
 [age-conditioned education model](THEORY.md#population-model).
-The same target can now select a different base rate. For example, the one-term
-target of 30–45% previously selected 0.597656. The new lookup selects 0.95,
-the upper end of its measured grid. The requested midpoint of 37.5% exceeds
-the highest measured one-term mean of 36.16%. These measurements describe
-the simulator. Choosing an empirical target remains open in
-[#142](https://github.com/theaiagent/SynthEd/issues/142) and
-[#260](https://github.com/theaiagent/SynthEd/issues/260).
+New runs count everyone outside enrollment at the end of the requested
+horizon. The denominator is the original cohort. Students who have returned
+and remain enrolled are counted as enrolled. A decision in the final week
+can be pending, with grades, until the following registration. A student
+can leave again during the term of return. The separate ever-left fraction
+tracks cumulative experience of departure.
 
-`target_dropout_range` describes cumulative dropout at the end of the configured
-run. The mapper estimates a `dropout_base_rate` from simulator measurements for
-that horizon. It does not estimate a real institution's dropout risk.
+The mapper estimates a `dropout_base_rate` for this simulated outcome.
+Choosing an empirical target and comparable observation window remains
+open in [#260](https://github.com/theaiagent/SynthEd/issues/260).
+Existing JSON files without the enrollment switch and explicit
+`model_enrollment=False` use the legacy permanent-withdrawal table.
+Its [training](https://github.com/theaiagent/SynthEd/blob/f8d5383/docs/measurements/dropout-horizons.json)
+and [independent checks](https://github.com/theaiagent/SynthEd/blob/f8d5383/docs/measurements/dropout-targeting-holdout.json)
+remain available at the earlier revision.
 
 This mapper is separate from the NSGA-II parameter search described in
 [Calibration Methodology](CALIBRATION_METHODOLOGY.md). It uses the midpoint of
@@ -36,12 +40,10 @@ For example, phase 3 → 4 requires both engagement below its threshold and
 to the index and lowers the initial cost-benefit value, which can then
 change with weekly experience. Scaling the index leaves these gates intact.
 
-Interim reports place the cumulative dropout so far against the range for the end of
-the run in `final_range_position`: `below`, `within` or `above`. The value is a
-position, not a forecast. Cumulative dropout cannot fall, so before the last semester
-`below` is what a run that will meet its target can still show, and `within` means
-that the final range is already reached with semesters still to come. Only the last semester's value says
-whether the target was met.
+Interim reports place current dropout against the end-of-run range.
+The field `final_range_position` can be `below`, `within` or `above`.
+Returns can reduce the rate in later terms. Only the final value
+determines whether the requested range was met.
 
 The default data contain 15 base-rate measurements per horizon, covering 1–4
 semesters of 14 weeks. Each point averages five N=500 cohorts, seeds 42–46.
@@ -59,10 +61,8 @@ reports `mapping_status=risk_floor_interpolation`, `confidence=low` and
 `clamped=false`. Exact measurements keep their usual status. This flag uses the
 grid interval because there is no single cutoff for every cohort. Actual dropout
 can fall below the requested midpoint.
-The lower two four-term points now give means of 21.16% and 26.24%.
-For example, a four-term midpoint of 24% lies inside this interval.
-A historical example at revision `aec5f04` mapped the 25–35% target to
-0.0176. That mapping used an earlier curve.
+For example, the lowest two four-term means are 63.88% and 64.20%.
+A midpoint of 64% lies between them.
 
 The individual risk is also capped at 0.90, so the parameter saturates at the upper end.
 In default populations of 5,000 students (seeds 42, 7 and 123) the cap binds for nobody up
@@ -74,9 +74,10 @@ measured at revision `f433d50` and predate the active-shock rule.
 The current measured grid ends at 0.95.
 
 Interpolation connects adjacent **base-rate** measurements. The current
-curves have no downward steps. At three semesters, both 0.90 and 0.95
-give 72.48% dropout. For that target the report exposes both candidates
-with `mapping_status=multiple_matches` and selects 0.90. For a flat segment, its reported
+curves have no downward steps. At two semesters, base rates 0.01 and
+0.025 both give 50.20%. At three semesters, 0.90 and 0.95 both give
+70.32%. For exact matches at these levels, the mapper exposes both
+candidates with `mapping_status=multiple_matches` and selects the lower rate. For a flat segment, its reported
 endpoints represent an interval of matching parameters. Outside the measured mean range,
 the nearest observed mean is used with `clamped=true`. No horizon borrows another
 horizon's curve. Custom configurations and population sizes other than the measured
@@ -91,12 +92,13 @@ actual results, seed variation, and `target_achieved`.
 For a one-semester CLI run:
 
 ```bash
-python run_pipeline.py --n 500 --seed 47 --target-dropout 0.30 0.45
+python run_pipeline.py --n 500 --seed 142 --target-dropout 0.30 0.45
 ```
 
 `PipelineConfig` requires `0 < lower < upper < 1`. For a multi-semester
 CLI run, set `simulation.n_semesters` in the file passed to `--config`
-and supply the range with `--target-dropout`. There is no separate
+and set `simulation.model_enrollment` to `true` for the current curve.
+Supply the range with `--target-dropout`. There is no separate
 semester-count flag. The Python API also supports a four-semester target.
 
 ```python
@@ -104,7 +106,7 @@ from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
 
 config = PipelineConfig(
-    seed=47, n_semesters=4, target_dropout_range=(0.30, 0.45),
+    seed=142, n_semesters=4, target_dropout_range=(0.30, 0.45),
     output_dir="output/targeted-four-terms",
 )
 report = SynthEdPipeline(config=config).run(n_students=500)
@@ -136,122 +138,77 @@ calibration reproductions.
 
 ## Reproducible measurements
 
-Run from an editable repository installation:
+The [measurement protocol](measurements/README.md) records both commands,
+source fingerprints, counts and validation scope. The training sample has
+75 independent simulation runs in the sense of separate executions.
+Different base rates share seeds, and each four-term run supplies four
+dependent observations. The 300 rows do not represent independent cohorts.
+The table below gives the mean percentage currently outside enrollment
+for five cohorts of 500 at each base rate, seeds 42–46. Each seed has the
+same weight. No smoothing or monotonicity adjustment was applied.
 
-```bash
-python -m scripts.measure_dropout_horizons --n-students 500 --seeds 42 43 44 45 46 --output output/dropout-horizons.json
-```
-
-The committed [raw measurements](measurements/dropout-horizons.json) contain all
-75 runs, semester risk-set sizes, dropout counts, validation summaries, dependency
-versions, resolved default settings and generating-source hashes. The Git revision
-and the hashes identify the Python files used. Each four-semester run supplies its earlier prefixes;
-regression tests compare those prefixes with standalone shorter runs.
-
-The current measurements include the peer network corrections, the
-engagement bounds and the active-shock decision. Earlier snapshots in
-[the long-horizon diagnosis](LONG_HORIZON_DIAGNOSIS.md) document the
-effects of correcting assignment load and missed-event accounting.
-
-The sweep uses explicit base rates, so estimating its means does not depend
-on a previous lookup. The final sweep was run separately for each base
-rate with the same script and the five seeds above. The output combines
-the unchanged run records in grid order. All runs used the same revision,
-settings, dependency versions and source files. The independent runs
-used the updated built-in lookup.
-
-The curve and holdout files have no `complete` or `expected_runs` fields. Their
-completeness must be checked from the design: exactly **15 base rates × 5 seeds
-= 75** unique curve runs, four semester records per run, and **3 horizons × 5
-seeds = 15** unique holdout runs. The counts, risk sets and saved fractions
-were checked against the semester records. For each of the 60 lookup means,
-the cumulative count across five cohorts was divided by 2,500. Both modes of
-`measure_dropout_horizons.py` save completed-run checkpoints by direct writes,
-not the atomic replacement used by
-the diagnosis/comparison scripts. A readable partial file is not proof of a
-finished sweep.
-
-The measurement checkout and both JSON files use LF line endings.
-The holdout's `curve_sha256` matches the committed curve file. Both files
-record the same source hashes, including the final `synthed/calibration.py`.
-A checkout that converts line endings to CRLF gives different byte hashes.
-
-Validation is run on each completed four-semester cohort, using complete observed
-histories and the explicit 56-week horizon. Histories are not padded after dropout
-or passed back into theory state. Measurements fail on execution errors rather
-than inserting missing or fabricated observations.
+| Base rate | 14 weeks | 28 weeks | 42 weeks | 56 weeks |
+|---:|---:|---:|---:|---:|
+| 0.01 | 2.04% | 50.20% | 58.80% | 63.88% |
+| 0.025 | 2.64% | 50.20% | 58.84% | 64.20% |
+| 0.05 | 4.76% | 50.56% | 59.28% | 65.28% |
+| 0.075 | 6.64% | 51.08% | 59.72% | 66.00% |
+| 0.1 | 7.96% | 51.36% | 60.52% | 66.48% |
+| 0.2 | 13.36% | 53.16% | 62.60% | 68.96% |
+| 0.3 | 18.32% | 54.52% | 64.40% | 71.16% |
+| 0.4 | 22.00% | 56.00% | 66.72% | 72.76% |
+| 0.46 | 24.16% | 56.88% | 66.92% | 73.84% |
+| 0.5 | 25.48% | 57.40% | 67.36% | 73.92% |
+| 0.6 | 28.04% | 58.48% | 68.32% | 74.84% |
+| 0.7 | 30.08% | 59.24% | 69.32% | 75.48% |
+| 0.8 | 31.56% | 59.76% | 69.84% | 76.12% |
+| 0.9 | 32.08% | 60.20% | 70.32% | 76.40% |
+| 0.95 | 32.16% | 60.36% | 70.32% | 76.48% |
 
 ### Targeting on independent seeds
 
-The [holdout results](measurements/dropout-targeting-holdout.json) use seeds 47–51,
-N=500, default settings, and target `(0.30, 0.45)`. The artifact records the curve
-file's SHA-256 checksum, configuration, dependencies and generating-source hashes.
-Repeat the design with the current source using:
+Every [holdout](measurements/dropout-targeting-holdout.json) used N=500
+and a 30–45% request. Each of the following fifteen observations is shown
+as a percentage of the original cohort.
 
-```bash
-python -m scripts.measure_dropout_horizons --n-students 500 --target-range 0.30 0.45 --seeds 47 48 49 50 51 --curve-evidence output/dropout-horizons.json --output output/dropout-targeting-holdout.json
-```
+| Terms | Selected base rate | 142 | 143 | 144 | 145 | 146 | Mean | Min–max | In range |
+|---:|---:|---:|---:|---:|---:|---:|---:|:---|---:|
+| 1 | 0.95 | 33.4 | 28.6 | 31.2 | 33.4 | 31.0 | 31.52 | 28.6–33.4 | 4/5 |
+| 2 | 0.01 | 51.2 | 47.6 | 48.6 | 49.0 | 52.0 | 49.68 | 47.6–52.0 | 0/5 |
+| 4 | 0.01 | 64.2 | 61.8 | 67.4 | 62.8 | 64.8 | 64.20 | 61.8–67.4 | 0/5 |
 
-Validation remains enabled; only exports are suppressed.
+All fifteen lookups clamped. The requested midpoint of 37.5% exceeded
+the one-term maximum of 32.16% and fell below the two- and four-term
+minima of 50.20% and 63.88%. None had an exact multiple match for
+the requested midpoint. The two-term minimum is shared by two grid
+points. The mapper chose 0.01. These measurements do not support a
+claim that the requested range can be reached reliably. The seeds and
+the range were fixed before the experiment.
 
-`--curve-evidence` fingerprints the named JSON; it does not load its values into
-the mapper or verify that the runtime lookup was derived from it. The holdout
-uses `synthed/calibration.py`'s built-in table. Independently checking all 60
-lookup means against the curve counts is therefore necessary provenance work.
-The script also accepts any distinct supplied seeds; it does not enforce
-disjointness from the curve seeds. The archived sets 42–46 and 47–51 are disjoint.
+## Current and cumulative departures
 
-The previous and current base rates below use the same 30–45% target.
-The final columns describe the new model with the new lookup.
+The [diagnostic runs](measurements/enrollment-diagnostics.json) use the
+default 0.46 setting. Conditional withdrawal divides withdrawals during
+a term by that term's entrants. Missed registrations are excluded from
+both. The table reports means of the five seed-level quantities.
 
-| Terms | Previous base rate | Current base rate | Mean dropout | Sample SD (pp) | In range |
-|---|---:|---:|---:|---:|---:|
-| 1 | 0.597656 | 0.950000 | 36.08% | 3.97 | 4/5 |
-| 2 | 0.133032 | 0.178267 | 39.12% | 2.38 | 5/5 |
-| 4 | 0.034775 | 0.044880 | 39.48% | 2.61 | 5/5 |
+| Term | Entrants | Returns | Conditional withdrawal | Current dropout | Ever left |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 500.0 | 0.0 | 24.16% | 24.16% | 24.16% |
+| 2 | 252.2 | 0.0 | 14.59% | 56.88% | 56.88% |
+| 3 | 204.8 | 44.4 | 19.44% | 66.92% | 70.72% |
+| 4 | 169.2 | 45.4 | 22.93% | 73.84% | 78.20% |
 
-| Terms | Seed 47 | Seed 48 | Seed 49 | Seed 50 | Seed 51 |
-|---|---:|---:|---:|---:|---:|
-| 1 | 37.4% | 36.4% | 38.6% | 38.8% | **29.2%** |
-| 2 | 40.2% | 39.2% | 40.8% | 40.4% | 35.0% |
-| 4 | 41.4% | 39.8% | 38.8% | 42.0% | 35.4% |
-
-Before the trigger change, [the previous model](https://github.com/theaiagent/SynthEd/commit/2448e88)
-with its previous lookup already missed the range in one of 15 runs.
-One semester at seed 51 gave 29.4%. The updated model and lookup also
-met the range in 14 of 15 runs. The same case gave 29.2%. At one semester
-the mapper reports `clamped=true` for all five seeds. This describes the
-requested midpoint relative to the measured means. Individual runs can
-still fall inside the range. No setting was adjusted after the check.
-
-Sample SD uses the five seed rates and denominator four. Students interact
-within a run. The results describe variation between seeds for one target
-and one configuration. The three-term curve has no independent targeting
-check in this design. Each holdout run assessed 22 checks, of which 20 to
-22 passed. The files preserve validation summaries, without individual
-coefficients or check details.
-
-## Why cumulative dropout grows
-
-For semester `t`, conditional dropout is the number leaving during that semester
-divided by the number who entered it. Cumulative dropout counts all departures
-against the original cohort. With permanent dropout, cumulative dropout cannot
-decrease. Conditional rates need not decline.
-
-In the published measurements at default base rate 0.46, seeds 42–46 gave:
-
-| Semester | Mean cumulative dropout | Cumulative seed SD (percentage points) | Conditional dropout, pooled risk sets |
-|----------|-------------------------|---------------------------------------|--------------------------------------|
-| 1 | 28.20% | 2.31 | 28.20% |
-| 2 | 54.12% | 3.58 | 36.10% |
-| 3 | 67.64% | 5.36 | 29.47% |
-| 4 | 75.40% | 4.92 | 23.98% |
-
-The [semester break rules](THEORY.md#semester-breaks) and their default values
-are modeling assumptions. The conditional rate can rise or fall as the
-remaining cohort and its state change.
+A high second-term current dropout rate can coexist with a lower
+conditional rate because many students do not register. Conditional
+withdrawal rises after term two in this design. The [paired default
+comparison](measurements/README.md#paired-defaults) uses different
+seeds and cohort sizes from this training design.
 
 ## Effect of the active shock rule
+
+This historical comparison predates the enrollment default and uses
+the permanent-withdrawal definition.
 
 Previously, financial stress above 0.70 counted in every eligible phase 4
 decision. Now a temporary shock counts once each active week, including the
@@ -289,26 +246,20 @@ calibration steps.
 
 ## What the validation counts mean
 
-The current curve and holdout files use counts by level, including separate
-`not_assessed` counts. They have no letter grade. The default runs here
-request temporal assessment and supply no backstories, so two backstory
-checks are unassessed. The earlier studies in
-[the long-horizon diagnosis](LONG_HORIZON_DIAGNOSIS.md) retain the
-reporting conventions of their revisions.
+Every run assessed 22 of 24 checks. Two backstory checks were
+unassessed. At the four-term training endpoint all 75 runs failed the
+unchanged dropout reference and 33 failed the phase prevalence check.
+The single-term reference does not establish a suitable four-term
+benchmark. The independent runs used the requested interval for
+dropout and failed it 11 times. Early attrition failed on all five
+one-term runs. One run failed the motivation comparison.
 
-With targeting enabled, the dropout reference is the user's requested range.
-Meeting that cumulative target leaves the timing of departures unconstrained.
-In nine default 14-week runs with the active-shock rule,
-[early attrition](THEORY.md#-validation-suite) failed the 30% threshold.
-Only 8.62% to 16.00% of departures occurred by the end of week 7.
-New entrants start in phase 0 and can advance at most one phase each week.
-The earliest behavioral exit is therefore week 5. Unavoidable withdrawal
-can occur from week 1. Returning students can resume above phase 0 and reach
-phase 5 sooner in their next term. The check uses the midpoint of the entire
-run, so with four 14-week terms it counts departures through week 28.
-Passing then says little about departures in the first seven weeks.
-The separate `baulke_phase_distribution` check requires
-terminal-phase prevalence of at most 50%.
+A behavioral exit can first occur in week 5. Unavoidable withdrawal
+can occur from week 1. A returning student restarts at phase 0. Early
+attrition uses the midpoint of the entire run among current departures
+with observed withdrawal weeks. A missed registration has no invented
+withdrawal week. A passing four-term timing check says little about
+the first seven weeks. See the [scope of each check](GUIDE.md#enrollment-history).
 
 The revised checks use the configured whole-year age distribution and a
 separate pre-enrolment GPA reference. Historical validation totals retain their

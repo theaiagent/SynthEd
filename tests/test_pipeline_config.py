@@ -186,14 +186,16 @@ class TestPipelineConfigValidation:
         with pytest.raises(TypeError, match="model_enrollment.*bool"):
             PipelineConfig(model_enrollment=value)
 
-    def test_enabled_enrollment_has_no_targeting_or_calibration(self):
+    def test_enrollment_targets_use_the_matching_calibration_table(self):
         from synthed.pipeline import SynthEdPipeline
-        from synthed.pipeline_config import EnrollmentTargetingError, PipelineConfig
+        from synthed.pipeline_config import PipelineConfig
+        from synthed.calibration import CalibrationMap, LEGACY_CALIBRATION_DATA
 
-        with pytest.raises(EnrollmentTargetingError, match="targeting.*model_enrollment"):
-            PipelineConfig(model_enrollment=True, target_dropout_range=(0.35, 0.55))
-        with pytest.raises(ValueError, match="[Cc]alibration.*model_enrollment"):
-            SynthEdPipeline(config=PipelineConfig(model_enrollment=True), _calibration_mode=True)
+        for enabled, curve in ((True, CalibrationMap()), (False, CalibrationMap(LEGACY_CALIBRATION_DATA))):
+            config = PipelineConfig(model_enrollment=enabled, target_dropout_range=(0.3, 0.45), n_semesters=4)
+            pipeline = SynthEdPipeline(config=config, _calibration_mode=True)
+            expected = curve.estimate_from_range((0.3, 0.45), 4)
+            assert pipeline.persona_config.dropout_base_rate == expected.estimated_dropout_base_rate
 
     def test_seed_zero_valid(self):
         from synthed.pipeline_config import PipelineConfig
@@ -313,7 +315,8 @@ class TestPipelineConfigSerialization:
         from synthed.simulation.enrollment import EnrollmentConfig
 
         wire = PipelineConfig().to_dict()
-        assert "model_enrollment" not in wire and "enrollment_config" not in wire
+        wire.pop("model_enrollment")
+        wire.pop("enrollment_config")
         restored = PipelineConfig.from_dict(wire)
         assert restored.model_enrollment is False
         assert restored.enrollment_config == EnrollmentConfig()
