@@ -153,6 +153,10 @@ def run_simulation_with_overrides(
     grading_overrides: dict[str, float] = {}
 
     for key, value in overrides.items():
+        if key.rsplit(".", 1)[-1] == "model_enrollment":
+            if value is False:
+                continue
+            raise ValueError("Calibration and sensitivity overrides do not support model_enrollment")
         prefix, _, attr = key.partition(".")
         if prefix == "config":
             config_overrides[attr] = value

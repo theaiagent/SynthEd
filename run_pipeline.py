@@ -19,6 +19,7 @@ from pathlib import Path
 from synthed.utils.log_config import configure_logging
 
 from synthed.agents.persona import PersonaConfig
+from synthed.simulation.enrollment import EnrollmentConfig
 from synthed.simulation.semester import SemesterCarryOverConfig
 from synthed.validation import ReferenceStatistics
 from synthed.validation.report_contract import validation_summary
@@ -47,6 +48,23 @@ def _resolve_setting(cli_value, file_settings: dict, key: str, default):
     if cli_value is not None:
         return cli_value
     return file_settings.get(key, default)
+
+
+def _enrollment_settings(profile: dict, simulation: dict) -> tuple[bool, EnrollmentConfig]:
+    """Read the switch and the institutional policy without hiding conflicting settings."""
+    for key in ("model_enrollment", "enrollment_config"):
+        if key in profile and key in simulation:
+            raise ValueError(f"specify {key} only once, at the top level or in simulation")
+    for key in ("return_threshold", "removal_after"):
+        if key in profile or key in simulation:
+            raise ValueError(f"misplaced {key}. Use enrollment_config.{key}")
+    enabled = simulation.get("model_enrollment", profile.get("model_enrollment", False))
+    if not isinstance(enabled, bool):
+        raise ValueError("model_enrollment must be a boolean")
+    settings = profile.get("enrollment_config", simulation.get("enrollment_config", {}))
+    if not isinstance(settings, dict):
+        raise ValueError("enrollment_config must be an object")
+    return enabled, EnrollmentConfig(**settings)
 
 
 def main():
@@ -94,7 +112,7 @@ def main():
     )
     args = parser.parse_args()
 
-    # Reject unsupported enrollment settings before either run mode can write output.
+    # Check settings before either run mode can write output.
     try:
         config_data = json.loads(Path(args.config).read_text()) if args.config is not None else {}
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -102,13 +120,19 @@ def main():
     if not isinstance(config_data, dict):
         parser.error("--config must contain a JSON object")
     sim_config = config_data.get("simulation", {})
-    if "model_enrollment" in config_data or (
-        isinstance(sim_config, dict) and "model_enrollment" in sim_config
+    if not isinstance(sim_config, dict):
+        parser.error(f"--config: 'simulation' must be an object, got {type(sim_config).__name__}")
+    try:
+        model_enrollment, enrollment_config = _enrollment_settings(config_data, sim_config)
+    except (TypeError, ValueError) as exc:
+        parser.error(f"--config: {exc}")
+    if model_enrollment and args.benchmark:
+        parser.error("model_enrollment is not supported by the fixed benchmark profiles")
+    if model_enrollment and (
+        args.target_dropout is not None or config_data.get("target_dropout_range") is not None
+        or sim_config.get("target_dropout_range") is not None
     ):
-        parser.error(
-            "--config: model_enrollment is not supported by the CLI. "
-            "Remove it from the top level and simulation, or use SimulationEngine directly."
-        )
+        parser.error("Dropout targeting is not supported with model_enrollment")
 
     configure_logging(verbose=args.verbose)
 
@@ -153,8 +177,6 @@ def main():
             config_kwargs["generate_names"] = True
         persona_config = persona_from_settings(config_kwargs)
         reference_stats = ReferenceStatistics(**config_data.get("reference_statistics", {}))
-        if not isinstance(sim_config, dict):
-            parser.error(f"--config: 'simulation' must be an object, got {type(sim_config).__name__}")
         if "n_semesters" in config_data:
             sys.stderr.write(
                 f"WARNING: {args.config}: Ignoring top-level n_semesters. Use simulation.n_semesters.\n"
@@ -220,6 +242,8 @@ def main():
         use_llm=use_llm,
         seed=seed,
         n_semesters=n_semesters,
+        model_enrollment=model_enrollment,
+        enrollment_config=enrollment_config,
         carry_over_config=carry_over,
         target_dropout_range=target_dropout_range,
         cost_threshold=args.cost_threshold,
@@ -240,6 +264,17 @@ def main():
     print(f"  Population: {n_students} students")
     print(f"  Exported CSV files: {_count_exported_files(report.get('exported_files', {}))}")
     print(f"  Dropout rate: {sim.get('dropout_rate', 0):.1%}")
+    if model_enrollment:
+        for row in report["semester_summary"]:
+            sys.stdout.write(
+                f"  Semester {row['semester']}: enrolled={row['enrolled']}, "
+                f"not_registered={row['not_registered']}, withdrawn={row['withdrawn']}, "
+                f"removed={row['removed']}, returned={row['returned']}, "
+                f"current dropout={row['dropouts']} ({row['dropout_rate']:.1%}), "
+                f"ever left={row['ever_left']} ({row['ever_left_rate']:.1%})\n"
+            )
+        if note := report.get("validation", {}).get("enrollment_note"):
+            sys.stdout.write(f"  {note}\n")
     if "dropout_targeting" in report:
         dt = report["dropout_targeting"]
         lo, hi = dt["target_range"]

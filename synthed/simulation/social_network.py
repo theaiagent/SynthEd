@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from math import ulp
 from typing import Any
 
-from .enrollment import require_legacy_states
+from .enrollment import EnrollmentRecord, current_dropouts
 
 _PEER_PULL_FACTOR = 0.1
 _DROPOUT_CONTAGION_PENALTY = 0.02
@@ -202,7 +202,9 @@ class SocialNetwork:
         proportion = dropout_neighbors / len(neighbors)
         return proportion * _DROPOUT_CONTAGION_PENALTY
 
-    def network_statistics(self, states: dict[str, Any]) -> dict[str, Any]:
+    def network_statistics(
+        self, states: dict[str, Any], *, enrollment: dict[str, EnrollmentRecord] | None = None,
+    ) -> dict[str, Any]:
         """
         Summarise the network over every student in ``states``.
 
@@ -219,7 +221,7 @@ class SocialNetwork:
         and attempts refused by the degree cap. An empty network
         returns the same keys.
         """
-        require_legacy_states(states)
+        dropout_ids = current_dropouts(states, enrollment)
         population = set(states)
         pair_types: dict[frozenset[str], set[str]] = {}
         for source_id, targets in self._adjacency.items():
@@ -230,10 +232,6 @@ class SocialNetwork:
                 pair_types.setdefault(pair, set()).update(link.link_types)
 
         degrees = [self.get_degree(sid) for sid in population]
-        dropout_ids = {
-            sid for sid in population
-            if getattr(states.get(sid), "has_dropped_out", False)
-        }
         link_type_counts: dict[str, int] = {}
         for link_types in pair_types.values():
             for link_type in link_types:

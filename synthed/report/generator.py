@@ -218,6 +218,10 @@ class ReportGenerator:
             "validation_not_assessed": val_summary["not_assessed"],
             "validation_levels": val_summary["by_level"],
             "validation_results": val_results,
+            "enrollment_rows": [chart_data.enrollment_cells(row) for row in chart_data.enrollment_terms(self._data)],
+            "enrollment_columns": chart_data.ENROLLMENT_COLUMNS,
+            "enrollment_note": chart_data.ENROLLMENT_NOTE,
+            "enrollment_reference": val.get("enrollment_note"),
             # Charts (base64)
             **charts,
             "chart_notes": self._chart_notes(pop, t),
@@ -240,6 +244,7 @@ class ReportGenerator:
         """
         from ..dashboard.charts import (
             dropout_timeline,
+            enrollment_timeline,
             engagement_distribution,
             gpa_distribution,
             validation_radar,
@@ -260,11 +265,14 @@ class ReportGenerator:
         )
 
         # Simulation charts, drawn from the counts the report records
-        dropouts = chart_data.weekly_dropouts(self._data)
-        if dropouts.values:
-            fig_dropout = dropout_timeline(dropouts.values, sim.get("total_students", 0))
+        if terms := chart_data.enrollment_terms(self._data):
+            fig_dropout = enrollment_timeline(terms)
         else:
-            fig_dropout = message_chart(t[f"chart_{dropouts.reason}"])
+            dropouts = chart_data.weekly_dropouts(self._data)
+            if dropouts.values:
+                fig_dropout = dropout_timeline(dropouts.values, sim.get("total_students", 0))
+            else:
+                fig_dropout = message_chart(t[f"chart_{dropouts.reason}"])
         result["chart_dropout"] = _fig_to_b64(fig_dropout)
 
         engagements = chart_data.final_engagements(self._data)

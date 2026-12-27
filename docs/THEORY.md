@@ -191,6 +191,14 @@ added a four-term provision to Article 44(c) of Law 2547. [Law 7592, Article 4](
 subsequently replaced that sentence. The model makes no claim that the
 four-term rule is a current legal requirement.
 
+**Measurement.** At the end of each semester, current dropout is the number
+of students in `not_registered`, `withdrawn` or `removed` divided by the
+original cohort size. A returning student who finishes enrolled leaves that
+numerator. The share who have ever left can only increase or stay constant.
+A return and another withdrawal in one term contribute one return event and
+one current withdrawal. The [reporting guide](GUIDE.md#enrollment-history-preview)
+lists the validation groups and the limits of the unchanged references.
+
 ### Return rule comparison
 
 The experiment at `f5dedb4` used 1,000 students, eight 14-week terms and
@@ -362,9 +370,9 @@ SynthEd/
 │   │   └── validation.py        # Input validation utilities
 │   ├── calibration.py           # CalibrationMap: target dropout -> params
 │   ├── doc_facts.py             # Documentation consistency checker
-│   ├── pipeline_config.py       # PipelineConfig frozen dataclass (16 params)
+│   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3607 pytest tests across 113 files
+├── tests/                       # 3677 pytest tests across 115 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -451,7 +459,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3607 pytest tests across 113 files:
+3677 pytest tests across 115 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -465,7 +473,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |
 | `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
-| `test_cli_summary.py` | 38 | The command-line summary reports the number of exported files as files |
+| `test_cli_summary.py` | 49 | The command-line summary reports the number of exported files as files |
 | `test_coi_dynamics.py` | 52 | Community of Inquiry dynamics within a term and across the semester break |
 | `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |
@@ -487,7 +495,9 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_engine.py` | 30 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
 | `test_engine_grading.py` | 19 | GradingConfig |
-| `test_enrollment_output_guards.py` | 10 | Legacy dropout consumers reject enrollment-aware states before producing output |
+| `test_enrollment_dashboard.py` | 19 | Enrollment settings, status counts and point-in-time plots in the UI |
+| `test_enrollment_output_guards.py` | 19 | Enrollment exports use complete snapshots and actual semesters of attendance |
+| `test_enrollment_reporting.py` | 7 | Reconcile enrollment reports against the files a consumer actually reads |
 | `test_enrollment_status.py` | 9 | Term-end decisions, registration history and withdrawals under model_enrollment |
 | `test_environment.py` | 22 | ODLEnvironment |
 | `test_environment_checks.py` | 77 | Weeks, course ids and calendars that ODLEnvironment refuses or reports at build and run time |
@@ -527,13 +537,13 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_oulad_outcomes.py` | 39 | OULAD final_result: each course row carries the outcome of that course |
 | `test_oulad_target_scope.py` | 37 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_oulad_values.py` | 28 | Exported values: OULAD score scale, late submissions, and times that are not simulated |
-| `test_override_checks.py` | 164 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |
+| `test_override_checks.py` | 168 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |
 | `test_parameter_space_reads.py` | 13 | Every constant offered for sensitivity analysis is read by the simulation |
 | `test_pareto_utils.py` | 26 | Pareto dominance, front extraction, utilities |
 | `test_peer_snapshot.py` | 4 | Synchronous peer exposure after individual behavior and network formation |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_persona_settings_migration.py` | 26 | Persona settings migration and precise population inputs across interfaces |
-| `test_pipeline_config.py` | 136 | PipelineConfig frozen dataclass |
+| `test_pipeline_config.py` | 155 | PipelineConfig frozen dataclass |
 | `test_pipeline_integration.py` | 70 | SynthEdPipeline |
 | `test_population_moments.py` | 48 | Population means and dispersions after clipping and storage at hundredths |
 | `test_population_targets.py` | 19 | Population target compatibility and feasible screening designs |
@@ -541,7 +551,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
 | `test_random_streams.py` | 16 | Component streams and stable per-student simulation weeks |
 | `test_reference_warnings.py` | 12 | Migration warnings for legacy GPA settings and descriptive age references |
-| `test_registration.py` | 31 | Return, missed registrations and academic history across gaps |
+| `test_registration.py` | 32 | Return, missed registrations and academic history across gaps |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 68 | SynthEd report generation module |
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |

@@ -27,14 +27,14 @@ from .pipeline_config import PipelineConfig
 from .simulation.environment import ODLEnvironment
 from .simulation.engine import SimulationEngine
 from .simulation.engine_config import EngineConfig
-from .simulation.enrollment import require_legacy_states
+from .simulation.enrollment import EnrollmentRecord, current_dropouts, enrollment_snapshot, require_legacy_states
 from .simulation.grading import GradingConfig
 from .simulation.institutional import InstitutionalConfig
-from .simulation.statistics import course_outcome_summary, student_course_summary
+from .simulation.statistics import course_outcome_summary, enrollment_summary, student_course_summary
 from .data_output.exporter import DataExporter
 from .data_output.oulad_exporter import OuladExporter
 from .validation import SyntheticDataValidator, ReferenceStatistics
-from .validation.report_contract import validation_summary
+from .validation.report_contract import describe_enrollment_checks, validation_summary
 from .utils.llm import LLMClient
 
 logger = logging.getLogger(__name__)
@@ -117,6 +117,8 @@ class SynthEdPipeline:
         self._calibration_estimate = None
 
         # ── Apply calibration (produces new config via replace) ─────────
+        if config.model_enrollment and _calibration_mode:
+            raise ValueError("Calibration does not yet support model_enrollment")
         if config.target_dropout_range is not None:
             config = self._apply_calibration(config)
 
@@ -139,6 +141,7 @@ class SynthEdPipeline:
             institutional_config=self.institutional_config,
             grading_config=self.grading_config,
             engine_config=self.engine_config,
+            model_enrollment=config.model_enrollment,
         )
         self.exporter = DataExporter(
             output_dir=str(self.output_dir) if self.output_dir is not None else None,
@@ -376,11 +379,8 @@ class SynthEdPipeline:
         """
         if not isinstance(n_students, int) or n_students <= 0:
             raise ValueError(f"n_students must be a positive integer, got {n_students}")
-        if self.engine.model_enrollment:
-            raise ValueError(
-                "Pipeline reports do not yet support model_enrollment. "
-                "Use SimulationEngine or MultiSemesterRunner directly."
-            )
+        if self.engine.model_enrollment != self.config.model_enrollment:
+            raise ValueError("Engine and pipeline must agree on model_enrollment")
         self._reset_random_streams()
 
         # Rejected here, ahead of every stage: the standard export writes its
@@ -411,6 +411,11 @@ class SynthEdPipeline:
             },
             "timing": {},
         }
+
+        if self.config.model_enrollment:
+            report["config"].update(
+                model_enrollment=True, enrollment_config=self.config.enrollment_config.to_dict(),
+            )
 
         # Include calibration info when dropout targeting is active
         if self._calibration_estimate is not None:
@@ -467,15 +472,19 @@ class SynthEdPipeline:
                      total_weeks, self.n_semesters)
         t0 = time.time()
         engagement_histories = None
+        enrollment_history: list[dict[str, EnrollmentRecord]] | None = None
         if self.n_semesters <= 1:
             records, states, network = self.engine.run(students)
             semester_states = [states]
+            if self.config.model_enrollment:
+                enrollment_history = [enrollment_snapshot(states, None)]
         else:
             from .simulation.semester import MultiSemesterRunner
             runner = MultiSemesterRunner(
                 self.engine, self.n_semesters,
                 carry_over=self.carry_over_config,
                 target_dropout_range=self.target_dropout_range,
+                enrollment_config=self.config.enrollment_config,
             )
             result = runner.run(students)
             engagement_histories = result.engagement_histories
@@ -483,19 +492,26 @@ class SynthEdPipeline:
             records, states, network = (
                 result.all_records, result.final_states, result.final_network,
             )
-            cumulative_dropouts = 0
-            report["semester_summary"] = []
-            for semester in result.semester_results:
-                entrants = len(semester.states)
-                dropouts = sum(s.has_dropped_out for s in semester.states.values())
-                cumulative_dropouts += dropouts
-                report["semester_summary"].append({
-                    "semester": semester.semester_index + 1,
-                    "students_at_start": entrants,
-                    "dropouts": dropouts,
-                    "conditional_dropout_rate": dropouts / entrants if entrants else None,
-                    "cumulative_dropout_rate": cumulative_dropouts / n_students,
-                })
+            if self.config.model_enrollment:
+                enrollment_history = []
+                for semester in result.semester_results:
+                    if semester.enrollment is None:
+                        raise ValueError("Missing model_enrollment snapshot")
+                    enrollment_history.append(semester.enrollment)
+            else:
+                cumulative_dropouts = 0
+                report["semester_summary"] = []
+                for semester in result.semester_results:
+                    entrants = len(semester.states)
+                    dropouts = sum(s.has_dropped_out for s in semester.states.values())
+                    cumulative_dropouts += dropouts
+                    report["semester_summary"].append({
+                        "semester": semester.semester_index + 1,
+                        "students_at_start": entrants,
+                        "dropouts": dropouts,
+                        "conditional_dropout_rate": dropouts / entrants if entrants else None,
+                        "cumulative_dropout_rate": cumulative_dropouts / n_students,
+                    })
             if result.interim_reports:
                 report["interim_reports"] = [
                     {
@@ -507,11 +523,27 @@ class SynthEdPipeline:
                     for ir in result.interim_reports
                 ]
         report["timing"]["simulation_sec"] = round(time.time() - t0, 2)
+        snapshot_options = {}
+        export_options: dict[str, Any] = {}
+        if enrollment_history is not None:
+            snapshot_options = {"enrollment": enrollment_history[-1]}
+            report["semester_summary"] = [
+                enrollment_summary(index, len(attending), snapshot)
+                for index, (attending, snapshot) in enumerate(
+                    zip(semester_states, enrollment_history, strict=True), 1
+                )
+            ]
+            export_options = {
+                "enrollment_history": enrollment_history,
+                "weeks_per_semester": self.environment.total_weeks,
+            }
         report["simulation_summary"] = {
-            **self.engine.summary_statistics(states),
+            **self.engine.summary_statistics(states, **snapshot_options),
             "course_outcomes": course_outcome_summary(semester_states),
             "student_courses": student_course_summary(semester_states),
         }
+        if enrollment_history is not None:
+            report["simulation_summary"].update(report["semester_summary"][-1])
         if self.target_dropout_range is not None:
             actual = report["simulation_summary"]["dropout_rate"]
             lower, upper = self.target_dropout_range
@@ -525,7 +557,7 @@ class SynthEdPipeline:
                     "semester(s); calibration is an estimate, not a guarantee.",
                     actual, self.target_dropout_range, self.n_semesters,
                 )
-        report["network_summary"] = network.network_statistics(states)
+        report["network_summary"] = network.network_statistics(states, **snapshot_options)
         logger.info("      Done. %d interaction records generated. Dropout rate: %.2f%%",
                     len(records), report['simulation_summary']['dropout_rate'] * 100)
 
@@ -542,7 +574,7 @@ class SynthEdPipeline:
                 )
                 oulad_exporter.validate(students, records, states, self.environment)
             file_paths = self.exporter.export_all(
-                students, records, states, network, semester_states=semester_states,
+                students, records, states, network, semester_states=semester_states, **export_options,
             )
             report["timing"]["export_sec"] = round(time.time() - t0, 2)
             report["exported_files"] = file_paths
@@ -564,12 +596,14 @@ class SynthEdPipeline:
 
         students_data, outcomes_data, weekly_eng = self._prepare_validation_data(
             students, states, network, engagement_histories=engagement_histories,
-            semester_states=semester_states,
+            semester_states=semester_states, **snapshot_options,
         )
 
         validation_report = self.validator.validate_all(
             students_data, outcomes_data, weekly_eng, total_weeks=total_weeks,
         )
+        if enrollment_history is not None:
+            describe_enrollment_checks(validation_report, outcomes_data, self.n_semesters)
         report["timing"]["validation_sec"] = round(time.time() - t0, 2)
         report["validation"] = validation_report
         coverage = validation_summary(validation_report)
@@ -600,6 +634,7 @@ class SynthEdPipeline:
         *,
         engagement_histories: dict[str, list[float]] | None = None,
         semester_states: Sequence[dict] | None = None,
+        enrollment: dict[str, EnrollmentRecord] | None = None,
     ) -> tuple[list, list, dict]:
         """Build students_data, outcomes_data, and weekly_eng dicts for validation.
 
@@ -609,7 +644,9 @@ class SynthEdPipeline:
         callers supply full histories and the states of every semester separately
         from semester-local theory state.
         """
-        require_legacy_states(states, semester_states)
+        if enrollment is None:
+            require_legacy_states(states, semester_states)
+        dropout_ids = current_dropouts(states, enrollment)
         students_data = []
         for s in students:
             d = {
@@ -656,7 +693,7 @@ class SynthEdPipeline:
                 outcomes_data.append({
                     "student_id": s.id,
                     "display_id": s.display_id,
-                    "has_dropped_out": state.has_dropped_out,
+                    "has_dropped_out": s.id in dropout_ids,
                     # One label per course enrollment of every semester; None marks a
                     # course whose final lies outside the simulated weeks.
                     "course_outcomes": [

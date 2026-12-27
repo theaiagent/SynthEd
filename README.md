@@ -53,7 +53,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 - **TheoryModule Protocol** -- 4-phase dispatch (individual, network, post-peer, engagement). Phase-method classes with no-argument constructors are auto-discovered; engagement-only classes require engine instantiation and inclusion in the engagement dispatch list
 - **Continuous Persona Spectrum** -- Employment intensity, family responsibility and internet reliability use [0,1] scales. Employment and family responsibility combine zero-valued groups with Beta-distributed positive levels; the model also retains categorical states and decision thresholds
 - **Multi-Semester Simulation** -- Carry engagement, GPA, coping and dropout phases across terms. Set `simulation.n_semesters` and optional `carry_over_config` in a [CLI profile](docs/GUIDE.md#custom-institution-profile-json).
-- **Enrollment history preview** -- The [engine and semester runner](docs/GUIDE.md#enrollment-history-preview) can model missed registrations, returns and removal. A final-week behavioral decision keeps ordinary grades. The option is off by default. CLI profiles containing `model_enrollment` are rejected until reporting and export support is available.
+- **Enrollment history preview** -- Set `model_enrollment=True` in [PipelineConfig, a CLI profile or the dashboard](docs/GUIDE.md#enrollment-history-preview) to model nonrenewal, return and removal. The default remains off. With the preview on, reports separate current non-enrollment from ever having left, and the export includes one registration record per student and semester.
 - **Grade Feedback Loop** -- Raw perceived mastery informs cost-benefit, non-fit perception and competence beliefs; transcript GPA separately applies the configured grade floor
 
 ### Calibration & Validation
@@ -67,7 +67,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 - **InstitutionalConfig** -- 5 institution-level quality parameters that modulate theory constants. `support_services_quality` scales 13 Baulke dropout phase thresholds
 - **GradingConfig** -- Dual-hurdle pass requirements, exam-only and continuous assessment modes, relative grading with t-score cohort normalization
 - **EngineConfig** -- 70 frozen engine constants with validation, overridable via `dataclasses.replace()`
-- **PipelineConfig** -- Frozen dataclass grouping 16 pipeline params; JSON reload automatically restores event-week keys and custom carry-over objects for reproducibility ([example](docs/GUIDE.md#pipelineconfig-recommended))
+- **PipelineConfig** -- Frozen dataclass grouping 18 pipeline settings. JSON reload automatically restores event-week keys and custom carry-over objects for reproducibility ([example](docs/GUIDE.md#pipelineconfig-recommended))
 
 ### Data & Integration
 - **OULAD Schema Export** -- 7 CSV tables with OULAD column names and ordering; mapped attributes and heuristic click counts do not establish statistical or semantic equivalence to OULAD. Single-semester runs only: combining it with `n_semesters > 1` fails before anything is written (multi-semester export is tracked in [#145](https://github.com/theaiagent/SynthEd/issues/145))

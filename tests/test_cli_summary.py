@@ -119,14 +119,51 @@ class TestCommandLineOverridesConfigFile:
 
 
 class TestSemesterSettings:
-    @pytest.mark.parametrize(("profile", "options"), [
-        ({"model_enrollment": True}, ()),
-        ({"simulation": {"model_enrollment": True}}, ()),
-        ({"model_enrollment": False}, ("--oulad",)),
-        ({"simulation": {"model_enrollment": None}}, ("--benchmark",)),
+    @pytest.mark.parametrize("nested", [True, False])
+    def test_enrollment_profile_reaches_the_pipeline_and_summary(self, tmp_path, nested):
+        settings = {"return_threshold": 0.0, "removal_after": 2}
+        profile = {
+            "persona_config": {"parameter_semantics": "population"},
+            "simulation": {"n_semesters": 4, "n_students": 30, "seed": 42},
+        }
+        (profile["simulation"] if nested else profile)["model_enrollment"] = True
+        (profile if nested else profile["simulation"])["enrollment_config"] = settings
+        path = tmp_path / "profile.json"
+        path.write_text(json.dumps(profile), encoding="utf-8")
+
+        result = _run_cli(tmp_path, "--config", str(path))
+        assert result.returncode == 0, result.stdout + result.stderr
+        report = json.loads((tmp_path / "out" / "pipeline_report.json").read_text(encoding="utf-8"))
+        assert report["config"]["model_enrollment"] is True
+        assert report["config"]["enrollment_config"] == settings
+        assert len(report["semester_summary"]) == 4
+        for row in report["semester_summary"]:
+            assert (
+                f"Semester {row['semester']}: enrolled={row['enrolled']}, "
+                f"not_registered={row['not_registered']}, withdrawn={row['withdrawn']}, "
+                f"removed={row['removed']}, returned={row['returned']}, "
+                f"current dropout={row['dropouts']} ({row['dropout_rate']:.1%}), "
+                f"ever left={row['ever_left']} ({row['ever_left_rate']:.1%})"
+            ) in result.stdout
+        assert report["validation"]["enrollment_note"] in result.stdout
+
+    def test_explicitly_disabled_enrollment_preserves_legacy_output(self, tmp_path):
+        config = _config_file(tmp_path, model_enrollment=False, n_students=20)
+        result = _run_cli(tmp_path, "--config", config, "--oulad")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "  Exported CSV files: 12" in result.stdout.splitlines()
+        assert not (tmp_path / "out" / "enrollment_history.csv").exists()
+
+    @pytest.mark.parametrize(("profile", "options", "reason"), [
+        ({"model_enrollment": True}, ("--target-dropout", "0.4", "0.6"), "targeting"),
+        ({"simulation": {"model_enrollment": True}}, ("--benchmark",), "benchmark"),
+        ({"model_enrollment": True, "target_dropout_range": [0.4, 0.6]}, (), "targeting"),
+        ({"model_enrollment": False, "simulation": {"model_enrollment": True}}, (), "only once"),
+        ({"model_enrollment": "false"}, (), "boolean"),
+        ({"simulation": {"model_enrollment": None}}, ("--benchmark",), "boolean"),
     ])
-    def test_unsupported_enrollment_setting_stops_before_output(
-        self, tmp_path, monkeypatch, capsys, profile, options,
+    def test_incompatible_enrollment_setting_stops_before_output(
+        self, tmp_path, monkeypatch, capsys, profile, options, reason,
     ):
         path = tmp_path / "profile.json"
         path.write_text(json.dumps(profile), encoding="utf-8")
@@ -144,7 +181,7 @@ class TestSemesterSettings:
             script.main()
         assert error.value.code == 2
         captured = capsys.readouterr()
-        assert "model_enrollment" in captured.err and "not supported" in captured.err
+        assert "model_enrollment" in captured.err and reason in captured.err
         assert not captured.out
         assert not output.exists()
 
@@ -217,6 +254,12 @@ class TestSemesterSettings:
         ({"carry_over_config": []}, "carry_over_config"),
         ({"carry_over_config": {"unknown": 0}}, "unknown"),
         ({"carry_over_config": {"dropout_phase_regression": -1}}, "dropout_phase_regression"),
+        ({"enrollment_config": None}, "enrollment_config"),
+        ({"enrollment_config": {"return_threshold": 1.1}}, "return_threshold"),
+        ({"simulation": {"enrollment_config": {"removal_after": False}}}, "removal_after"),
+        ({"enrollment_config": {}, "simulation": {"enrollment_config": {}}}, "enrollment_config"),
+        ({"model_enrollment": True, "return_threshold": 0.25}, "enrollment_config.return_threshold"),
+        ({"simulation": {"model_enrollment": True, "removal_after": 8}}, "enrollment_config.removal_after"),
     ])
     def test_invalid_semester_settings_are_usage_errors(self, tmp_path, monkeypatch, capsys, profile, key):
         path = tmp_path / "profile.json"

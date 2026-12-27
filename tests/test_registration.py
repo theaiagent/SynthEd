@@ -31,6 +31,15 @@ def _students(*ids):
     return [StudentPersona(id=sid, display_id=sid) for sid in ids]
 
 
+def test_returnees_rejoin_in_original_cohort_order(monkeypatch):
+    engine = _gap_engine(monkeypatch, {"z": 0.50, "a": 0.50})
+    students = _students("z", "b", "a", "c")
+    first, gap, back = MultiSemesterRunner(engine, 3).run(students).semester_results
+    assert list(gap.states) == ["b", "c"]
+    assert [sid for sid, row in back.enrollment.items() if row.returned] == ["z", "a"]
+    assert list(back.states) == list(first.states) == ["z", "b", "a", "c"]
+
+
 def test_snapshot_still_accepts_the_previous_semester(monkeypatch):
     engine = _gap_engine(monkeypatch, {"s": 0.50})
     first, gap, back = MultiSemesterRunner(engine, 3).run(_students("s")).semester_results

@@ -17,7 +17,7 @@ from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ..simulation.enrollment import require_legacy_states
+from ..simulation.enrollment import EnrollmentFinalRoster
 from ..simulation.grading import GradingConfig
 from ..utils import random_streams
 from .oulad_mappings import (
@@ -170,6 +170,9 @@ class OuladExporter:
         ``environment.total_weeks`` would be dropped or dated outside the
         presentation instead of exported.
         """
+        # With no later attendees, even a multi-term run has only first-term events.
+        if isinstance(states, EnrollmentFinalRoster):
+            raise ValueError("OULAD requires a single semester. Multi-semester support is tracked in TRACK-04.")
         last_week = environment.total_weeks
         for record in records:
             semester = record.metadata.get("semester", _SINGLE_TERM_SEMESTER)
@@ -287,7 +290,6 @@ class OuladExporter:
 
         Writes nothing. Returns the OULAD integer id of every student id.
         """
-        require_legacy_states(states)
         semester_to_presentation(environment.semester_name)
         self._validate_single_term(records, states, environment)
         id_map = _build_student_id_map(students)

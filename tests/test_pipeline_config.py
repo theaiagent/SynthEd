@@ -162,12 +162,12 @@ class TestPipelineConfigCreation:
         assert config.llm_model == "gpt-4o-mini"
         assert config.cost_threshold == 1.0
 
-    def test_has_16_fields(self):
+    def test_enrollment_fields_follow_the_original_16_fields(self):
         """Contract test: PipelineConfig field count is part of the public API."""
         from dataclasses import fields
         from synthed.pipeline_config import PipelineConfig
         # Deliberate: adding/removing fields is a breaking change and must be reviewed
-        assert len(fields(PipelineConfig)) == 16
+        assert [f.name for f in fields(PipelineConfig)[16:]] == ["model_enrollment", "enrollment_config"]
 
     def test_frozen(self):
         from synthed.pipeline_config import PipelineConfig
@@ -178,6 +178,22 @@ class TestPipelineConfigCreation:
 
 class TestPipelineConfigValidation:
     """__post_init__ validation."""
+
+    @pytest.mark.parametrize("value", [None, "false", 1, 0])
+    def test_enrollment_requires_a_boolean(self, value):
+        from synthed.pipeline_config import PipelineConfig
+
+        with pytest.raises(TypeError, match="model_enrollment.*bool"):
+            PipelineConfig(model_enrollment=value)
+
+    def test_enabled_enrollment_has_no_targeting_or_calibration(self):
+        from synthed.pipeline import SynthEdPipeline
+        from synthed.pipeline_config import EnrollmentTargetingError, PipelineConfig
+
+        with pytest.raises(EnrollmentTargetingError, match="targeting.*model_enrollment"):
+            PipelineConfig(model_enrollment=True, target_dropout_range=(0.35, 0.55))
+        with pytest.raises(ValueError, match="[Cc]alibration.*model_enrollment"):
+            SynthEdPipeline(config=PipelineConfig(model_enrollment=True), _calibration_mode=True)
 
     def test_seed_zero_valid(self):
         from synthed.pipeline_config import PipelineConfig
@@ -276,7 +292,31 @@ class TestPipelineConfigSerialization:
 
     def test_nested_fields_registry(self):
         from synthed.pipeline_config import _NESTED_FIELDS
-        assert len(_NESTED_FIELDS) == 6
+        assert set(_NESTED_FIELDS) == set(_REQUIRED_BLOCKS)
+
+    @pytest.mark.parametrize("enabled", [True, False])
+    def test_custom_enrollment_settings_survive_json(self, enabled):
+        from synthed.pipeline_config import PipelineConfig
+        from synthed.simulation.enrollment import EnrollmentConfig
+
+        config = PipelineConfig(
+            model_enrollment=enabled,
+            enrollment_config=EnrollmentConfig(return_threshold=0.0, removal_after=2),
+        )
+        wire = json.loads(json.dumps(config.to_dict(), allow_nan=False))
+        assert wire["model_enrollment"] is enabled
+        assert wire["enrollment_config"] == {"return_threshold": 0.0, "removal_after": 2}
+        assert PipelineConfig.from_dict(wire) == config
+
+    def test_legacy_config_preserves_its_shape_and_stays_disabled(self):
+        from synthed.pipeline_config import PipelineConfig
+        from synthed.simulation.enrollment import EnrollmentConfig
+
+        wire = PipelineConfig().to_dict()
+        assert "model_enrollment" not in wire and "enrollment_config" not in wire
+        restored = PipelineConfig.from_dict(wire)
+        assert restored.model_enrollment is False
+        assert restored.enrollment_config == EnrollmentConfig()
 
 
 class TestPipelineConfigEquality:
@@ -293,7 +333,7 @@ class TestPipelineConfigEquality:
 
 _REQUIRED_BLOCKS = (
     "persona_config", "environment", "institutional_config", "grading_config",
-    "engine_config", "reference_stats",
+    "engine_config", "reference_stats", "enrollment_config",
 )
 
 
@@ -332,7 +372,7 @@ class TestNestedBlockTypes:
 
     @pytest.mark.parametrize("key", [
         "persona_config", "environment", "institutional_config", "grading_config",
-        "engine_config", "reference_stats", "carry_over_config",
+        "engine_config", "reference_stats", "enrollment_config", "carry_over_config",
     ])
     @pytest.mark.parametrize("value", [[1], "x", 3, 0.5, True])
     def test_value_that_is_not_a_mapping_is_rejected_by_name(self, key, value):

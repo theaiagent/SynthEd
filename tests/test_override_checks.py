@@ -62,6 +62,18 @@ def no_simulation(monkeypatch):
     monkeypatch.setattr(_sim_runner, "SynthEdPipeline", refuse)
 
 
+@pytest.mark.parametrize("name", ["model_enrollment", "engine.model_enrollment", "config.model_enrollment"])
+def test_calibration_cannot_silently_skip_enrollment(name, no_simulation):
+    with pytest.raises(ValueError, match="model_enrollment"):
+        run_simulation_with_overrides({name: True}, 10, 42, PersonaConfig(), calibration_mode=True)
+
+
+def test_explicitly_disabled_enrollment_still_allows_calibration():
+    args = (10, 42, PersonaConfig())
+    expected = run_simulation_with_overrides({}, *args, calibration_mode=True)
+    assert run_simulation_with_overrides({"model_enrollment": False}, *args, calibration_mode=True) == expected
+
+
 class TestTheoryValues:
     def test_every_module_is_covered(self):
         assert {name.split(".")[0] for name in _ONE_CONSTANT_PER_MODULE} == set(MODULE_ALIASES)

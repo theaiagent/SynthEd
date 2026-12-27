@@ -16,6 +16,7 @@ from ..agents.population_moments import (
 )
 from ..pipeline_config import PipelineConfig, persona_from_settings
 from ..simulation.engine_config import EngineConfig
+from ..simulation.enrollment import EnrollmentConfig
 from ..simulation.grading import GradingConfig
 from ..simulation.institutional import InstitutionalConfig
 
@@ -24,6 +25,8 @@ from ..simulation.institutional import InstitutionalConfig
 
 MAX_IMPORT_SIZE_BYTES: int = 512 * 1024  # 512 KB
 MAX_N_STUDENTS: int = 10_000
+MAX_SEMESTERS = 8  # Existing dashboard control limit.
+ENROLLMENT_INPUTS = ("return_threshold", "removal_after")
 
 
 # Numeric controls preserve all digits of the recorded population targets.
@@ -74,6 +77,9 @@ FIELD_DESCRIPTIONS: dict[str, str] = {
     # Pipeline
     "seed": "Random seed for reproducibility",
     "n_semesters": "Number of semesters to simulate",
+    "model_enrollment": "Include missed registrations, returns and removals. Off by default.",
+    "return_threshold": "Return requires cost-benefit strictly above this value after a semester away.",
+    "removal_after": "Consecutive missed registrations before removal, including the first miss.",
     "output_dir": "Directory for CSV output files",
     "export_oulad": "Export in OULAD 7-table format",
     "cost_threshold": "LLM cost confirmation threshold ($)",
@@ -104,6 +110,9 @@ def config_to_dict(config: PipelineConfig) -> dict[str, Any]:
     # Pipeline scalars
     result["seed"] = config.seed
     result["n_semesters"] = config.n_semesters
+    result["model_enrollment"] = config.model_enrollment
+    for key in ENROLLMENT_INPUTS:
+        result[key] = getattr(config.enrollment_config, key)
     result["output_dir"] = config.output_dir or "./output"
     result["export_oulad"] = config.export_oulad
     result["cost_threshold"] = config.cost_threshold
@@ -148,7 +157,8 @@ def dict_to_config(values: dict[str, Any]) -> PipelineConfig:
             grading_kwargs[key.removeprefix("grading_")] = val
         elif key.startswith("engine_"):
             engine_kwargs[key.removeprefix("engine_")] = val
-        elif key in ("seed", "n_semesters", "output_dir", "export_oulad", "cost_threshold"):
+        elif key in ("seed", "n_semesters", "model_enrollment", "target_dropout_range",
+                     "output_dir", "export_oulad", "cost_threshold"):
             pipeline_kwargs[key] = val
 
     pc = persona_from_settings(persona_kwargs)
@@ -161,18 +171,38 @@ def dict_to_config(values: dict[str, Any]) -> PipelineConfig:
         institutional_config=ic,
         grading_config=gc,
         engine_config=ec,
+        enrollment_config=enrollment_from_values(values),
         **pipeline_kwargs,
     )
+
+
+def enrollment_from_values(values: dict[str, Any]) -> EnrollmentConfig:
+    """Apply institution-specific rules, including when saved with the switch off."""
+    return EnrollmentConfig(**{k: values[k] for k in ENROLLMENT_INPUTS if k in values})
+
+
+class DashboardRunError(ValueError):
+    """A run control cannot accept the supplied value."""
+
+
+def validate_dashboard_run(semesters: object, seed: object) -> None:
+    """Enforce the existing form limits before updating controls or simulating."""
+    if not isinstance(semesters, int) or isinstance(semesters, bool) or not 1 <= semesters <= MAX_SEMESTERS:
+        raise DashboardRunError(f"Dashboard n_semesters must be an integer from 1 to {MAX_SEMESTERS}")
+    if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+        raise DashboardRunError("Dashboard seed must be a nonnegative integer")
 
 
 def dashboard_config_from_dict(data: dict[str, Any]) -> PipelineConfig:
     """Read either a normal dashboard export or its flat fallback format."""
     if data.get("__bridge_fallback") is True:
-        if "persona_config" in data:
-            raise ValueError("Flat dashboard settings cannot contain nested persona_config")
+        for key in ("persona_config", "enrollment_config"):
+            if key in data:
+                raise ValueError(f"Flat dashboard settings cannot contain nested {key}")
         config = dict_to_config(data)
     else:
         config = PipelineConfig.from_dict(data)
+    validate_dashboard_run(config.n_semesters, config.seed)
     persona = config.persona_config
     education_plan(persona.age_range, persona.prior_education_distribution)
     return config

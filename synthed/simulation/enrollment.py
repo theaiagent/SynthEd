@@ -30,9 +30,17 @@ class EnrollmentConfig:
         if not isinstance(n, Integral) or isinstance(n, (bool, np.timedelta64)) or n < 1:
             raise ValueError("removal_after must be a positive integer")
 
+    def to_dict(self) -> dict[str, float | int]:
+        """Write accepted numeric scalar types as JSON numbers."""
+        return {"return_threshold": float(self.return_threshold), "removal_after": int(self.removal_after)}
+
 
 class EnrollmentRoster(dict[str, SimulationState]):
     """Mark an enrollment-aware roster even when nobody attended this term."""
+
+
+class EnrollmentFinalRoster(EnrollmentRoster):
+    """Last attended states from multiple terms, never a single presentation."""
 
 
 @dataclass(frozen=True)
@@ -120,6 +128,18 @@ def require_legacy_states(
     for group in (states, *(semester_states or ())):
         if isinstance(group, EnrollmentRoster) or any(isinstance(s, EnrollmentState) for s in group.values()):
             raise ValueError(
-                "This output does not yet support model_enrollment. "
-                "Read the enrollment records from the simulation results."
+                "With model_enrollment, supply the enrollment records from the simulation "
+                "results. Last attended states alone cannot identify the current roster."
             )
+
+
+def current_dropouts(
+    states: Mapping[str, SimulationState], enrollment: Mapping[str, EnrollmentRecord] | None,
+) -> set[str]:
+    """Classify the full cohort at observation time, including students away."""
+    if enrollment is None:
+        require_legacy_states(states)
+        return {sid for sid, state in states.items() if getattr(state, "has_dropped_out", False)}
+    if enrollment.keys() != states.keys():
+        raise ValueError("Enrollment and last attended states must cover the same cohort")
+    return {sid for sid, row in enrollment.items() if row.status != "enrolled"}

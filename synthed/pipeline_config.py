@@ -1,6 +1,6 @@
 """Frozen PipelineConfig dataclass for SynthEdPipeline configuration.
 
-Groups 16 serializable constructor parameters into a single immutable
+Groups serializable constructor parameters into a single immutable
 config object.  Non-serializable items (``confirm_callback``) and
 internal flags (``_calibration_mode``) remain as direct constructor args.
 
@@ -24,6 +24,7 @@ from typing import Any, Union
 from .agents.persona import PersonaConfig
 from .data_output.oulad_mappings import OULAD_GENDERS, semester_to_presentation
 from .simulation.engine_config import EngineConfig
+from .simulation.enrollment import EnrollmentConfig
 from .simulation.environment import Course, ODLEnvironment
 from .simulation.grading import REMOVED_SETTINGS as _REMOVED_GRADING_SETTINGS
 from .simulation.grading import GradingConfig
@@ -43,6 +44,7 @@ _NESTED_FIELDS: dict[str, type] = {
     "grading_config": GradingConfig,
     "engine_config": EngineConfig,
     "reference_stats": ReferenceStatistics,
+    "enrollment_config": EnrollmentConfig,
 }
 
 
@@ -172,13 +174,16 @@ def _not_a_block(key: str, block: type, value: Any, *, optional: bool = False) -
     return f"{key} must be {accepted}, got {type(value).__name__}"
 
 
+class EnrollmentTargetingError(ValueError):
+    """A saved or submitted target requires a curve for enrollment-aware dropout."""
+
+
 @dataclass(frozen=True)
 class PipelineConfig:
     """Frozen configuration for :class:`SynthEdPipeline`.
 
-    All 16 fields correspond to the former constructor parameters of
-    ``SynthEdPipeline``.  At default values the pipeline behaves
-    identically to the pre-PipelineConfig API.
+    Enrollment modeling is opt-in. Older configurations keep the
+    original permanent-withdrawal behavior.
 
     Use ``dataclasses.replace()`` for overrides::
 
@@ -215,7 +220,15 @@ class PipelineConfig:
     # Cost
     cost_threshold: float = _DEFAULT_COST_THRESHOLD_USD
 
+    # Append new settings to preserve positional construction.
+    model_enrollment: bool = False
+    enrollment_config: EnrollmentConfig = field(default_factory=EnrollmentConfig)
+
     def __post_init__(self) -> None:
+        if not isinstance(self.model_enrollment, bool):
+            raise TypeError("model_enrollment must be a boolean")
+        if self.model_enrollment and self.target_dropout_range is not None:
+            raise EnrollmentTargetingError("Dropout targeting does not yet support model_enrollment")
         for key, block in _NESTED_FIELDS.items():
             value = getattr(self, key)
             if not isinstance(value, block):
@@ -279,6 +292,8 @@ class PipelineConfig:
                 return None
             if isinstance(obj, enum.Enum):
                 return obj.value
+            if isinstance(obj, EnrollmentConfig):
+                return obj.to_dict()
             if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
                 return {
                     k: _serialize(v)
@@ -293,6 +308,9 @@ class PipelineConfig:
         result: dict[str, Any] = {}
         for f in fields(self):
             result[f.name] = _serialize(getattr(self, f.name))
+        # Keep the legacy wire format unless there is a setting to preserve.
+        if not self.model_enrollment and self.enrollment_config == EnrollmentConfig():
+            del result["model_enrollment"], result["enrollment_config"]
         return result
 
     @classmethod

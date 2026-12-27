@@ -33,7 +33,9 @@ import numpy as np
 from ..agents.persona import StudentPersona
 from ..utils.validation import is_finite_number
 from .engine import SimulationEngine
-from .enrollment import EnrollmentConfig, EnrollmentRecord, EnrollmentRoster, EnrollmentState, enrollment_snapshot
+from .enrollment import (
+    EnrollmentConfig, EnrollmentFinalRoster, EnrollmentRecord, EnrollmentState, enrollment_snapshot,
+)
 from .state import CommunityOfInquiryState, InteractionRecord, SimulationState
 from .social_network import SocialNetwork
 from .theories import ExhaustionState
@@ -315,7 +317,7 @@ class MultiSemesterRunner:
 
         # Build final aggregated states: include ALL students across semesters.
         # Each entry is the last attended term. Registration history is separate.
-        final_states: dict[str, SimulationState] = EnrollmentRoster() if self.engine.model_enrollment else {}
+        final_states: dict[str, SimulationState] = EnrollmentFinalRoster() if self.engine.model_enrollment else {}
         for sem_result in semester_results:
             for sid, state in sem_result.states.items():
                 final_states[sid] = state
