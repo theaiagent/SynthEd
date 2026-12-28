@@ -62,6 +62,36 @@ class TestAutoGeneration:
 
 
 class TestMarginAndClipping:
+    @pytest.mark.parametrize("name", [
+        "engine._HIGH_QUALITY_THRESHOLD",
+        "baulke._EXHAUSTION_THRESHOLD",
+        "baulke._WITHDRAWAL_WEEK_FRACTION",
+    ])
+    def test_default_screen_stays_on_the_unit_scale_and_reports_the_cut(self, name, caplog):
+        with caplog.at_level(logging.WARNING):
+            bounds = {p.name: p for p in auto_bounds()}
+        assert bounds[name].upper == 1.0
+        assert any(name in record.message and "1.05" in record.message and "1.0]" in record.message
+                   for record in caplog.records)
+
+    def test_wider_margins_respect_normalized_signals_without_capping_multipliers(self):
+        bounds = {p.name: p for p in auto_bounds(margin=2)}
+        for name in (
+            "engine._EXAM_TAKE_ENG_THRESHOLD", "baulke._NONFIT_ENG_THRESHOLD",
+            "baulke._NONFIT_ENG_SOFT", "baulke._RECOVERY_4_TO_3_CB", "baulke._PHASE_1_TO_2_ENG",
+            "baulke._NONFIT_MASTERY_THRESHOLD", "bean._COPING_MAX", "bean._FINANCIAL_STRESS_THRESHOLD",
+            "sdt._INTRINSIC_THRESHOLD", "rovai._DISABILITY_SUPPORT_THRESHOLD",
+        ):
+            assert 0 <= bounds[name].lower < bounds[name].upper <= 1, name
+        assert bounds["engine._LOGIN_ENG_MULTIPLIER"].upper == 15
+        assert bounds["engine._INST_QUALITY_SCALE_HIGH"].upper == 3.9
+        assert bounds["bean._SHOCK_MAX_MAGNITUDE"].upper == 3
+        assert bounds["baulke._SHOCK_SEVERITY_THRESHOLD"].upper == 2.1
+
+    def test_screening_limits_leave_explicit_ranges_unchanged(self):
+        manual = SobolParameter("baulke._EXHAUSTION_THRESHOLD", 0.35, 1.05, "custom")
+        assert SobolAnalyzer(parameters=(manual,)).parameters == (manual,)
+
     def test_employment_rate_clipped_to_1(self):
         """Even with large margin, employment_rate upper <= 1.0."""
         params = auto_bounds(margin=0.9)
@@ -112,7 +142,7 @@ class TestOrderedPairs:
             _assert_engine_accepts_all_corners(params[low_name], params[high_name])
 
     def test_ranges_meet_at_the_midpoint_of_the_defaults(self):
-        """Neither member may cross the midpoint, and no other bound moves."""
+        """Keep the midpoint split and respect the quality threshold's unit scale."""
         params = {p.name: p for p in auto_bounds(margin=0.5)}
         defaults = EngineConfig()
         for low_name, high_name in ORDERED_PAIRS_IN_AUTO_BOUNDS:
@@ -123,7 +153,8 @@ class TestOrderedPairs:
             assert low.upper == pytest.approx(min(low_default * 1.5, midpoint))
             assert high.lower == pytest.approx(max(high_default * 0.5, midpoint))
             assert low.lower == pytest.approx(low_default * 0.5)
-            assert high.upper == pytest.approx(high_default * 1.5)
+            upper = 1.0 if high_name == "engine._HIGH_QUALITY_THRESHOLD" else high_default * 1.5
+            assert high.upper == pytest.approx(upper)
 
     @pytest.mark.parametrize(("excluded", "kept", "keeps_upper_member"), [
         ("engine._INST_QUALITY_SCALE_LOW", "engine._INST_QUALITY_SCALE_HIGH", True),
@@ -238,6 +269,72 @@ class TestParameterConstraints:
     def test_default_space_is_unchanged_and_valid(self):
         validate_parameter_domain(SOBOL_PARAMETER_SPACE)
         assert clip_to_ordered_pairs(SOBOL_PARAMETER_SPACE) == SOBOL_PARAMETER_SPACE
+
+
+class TestPhaseOrder:
+    @pytest.mark.parametrize("name,lo,hi,fixed", [
+        ("_NONFIT_ENG_SOFT", 0.40, 0.50, "_NONFIT_ENG_THRESHOLD"),
+        ("_NONFIT_ENG_THRESHOLD", 0.45, 0.55, "_NONFIT_ENG_SOFT"),
+        ("_PHASE_1_TO_2_ENG", 0.35, 0.40, "_NONFIT_ENG_THRESHOLD"),
+        ("_PHASE_2_TO_3_ENG", 0.30, 0.37, "_PHASE_1_TO_2_ENG"),
+        ("_PHASE_3_TO_4_ENG", 0.20, 0.32, "_PHASE_2_TO_3_ENG"),
+    ])
+    def test_unsampled_neighbor_counts_at_its_default(self, name, lo, hi, fixed):
+        box = (SobolParameter(f"baulke.{name}", lo, hi, "test"),)
+        validate_parameter_domain(box)
+        with pytest.raises(ValueError, match="must stay below") as caught:
+            validate_parameter_domain(box, strict_phase_order=True)
+        assert f"baulke.{fixed} (not sampled, fixed at" in str(caught.value)
+        assert f"baulke.{name} [{lo}, {hi}]" in str(caught.value)
+
+    def test_touching_ranges_fail_before_sampling_even_with_ordered_midpoints(self, monkeypatch):
+        box = (
+            SobolParameter("baulke._PHASE_2_TO_3_ENG", 0.28, 0.35, "test"),
+            SobolParameter("baulke._PHASE_3_TO_4_ENG", 0.15, 0.28, "test"),
+        )
+        monkeypatch.setattr(SobolAnalyzer, "_build_problem", lambda self: pytest.fail("built design"))
+        with pytest.raises(ValueError, match="_PHASE_3_TO_4_ENG.*must stay below.*_PHASE_2_TO_3_ENG"):
+            SobolAnalyzer(parameters=box, strict_phase_order=True)
+
+    @pytest.mark.parametrize("seed", [42, 7, 123])
+    def test_strict_check_preserves_valid_boxes_and_sample_order(self, seed):
+        box = (
+            SobolParameter("baulke._NONFIT_ENG_THRESHOLD", 0.38, 0.43, "test"),
+            SobolParameter("baulke._PHASE_3_TO_4_ENG", 0.21, 0.26, "test"),
+            SobolParameter("baulke._PHASE_2_TO_3_ENG", 0.29, 0.34, "test"),
+        )
+        default = SobolAnalyzer(parameters=box, seed=seed)
+        strict = SobolAnalyzer(parameters=box, seed=seed, strict_phase_order=True)
+        assert strict.parameters == default.parameters == box
+        np.testing.assert_array_equal(strict.generate_samples(8), default.generate_samples(8))
+
+    def test_supplied_matrix_must_preserve_order_before_the_first_simulation(self, monkeypatch):
+        box = (SobolParameter("baulke._NONFIT_ENG_THRESHOLD", 0.38, 0.43, "test"),)
+        analyzer = SobolAnalyzer(parameters=box, strict_phase_order=True)
+        samples = analyzer.generate_samples(2)
+        samples[5, 0] = 0.45
+        original = samples.copy()
+        monkeypatch.setattr(
+            "synthed.analysis.sobol_sensitivity.run_simulation_with_overrides",
+            lambda *args, **kwargs: pytest.fail("simulation started"),
+        )
+        with pytest.raises(ValueError, match="row 5.*_NONFIT_ENG_THRESHOLD.*_NONFIT_ENG_SOFT"):
+            analyzer.run(sample_matrix=samples)
+        np.testing.assert_array_equal(samples, original)
+
+    def test_default_designs_require_explicit_new_ranges_for_strict_order(self):
+        assert SobolAnalyzer().parameters == SOBOL_PARAMETER_SPACE
+        assert auto_bounds() == auto_bounds(strict_phase_order=False)
+        with pytest.raises(ValueError, match="baulke.*must stay below"):
+            SobolAnalyzer(strict_phase_order=True)
+        with pytest.raises(ValueError, match="baulke.*must stay below"):
+            auto_bounds(strict_phase_order=True)
+        assert auto_bounds(include_theories=False, strict_phase_order=True) == auto_bounds(include_theories=False)
+
+    @pytest.mark.parametrize("policy", [0, 1, None, "false"])
+    def test_policy_is_boolean(self, policy):
+        with pytest.raises(TypeError, match="strict_phase_order must be a boolean"):
+            SobolAnalyzer(strict_phase_order=policy)
 
 
 class TestFiltering:

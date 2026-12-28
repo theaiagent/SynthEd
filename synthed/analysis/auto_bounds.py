@@ -28,7 +28,10 @@ from ..agents.persona import PersonaConfig
 from ..agents.population_moments import legacy_self_moments, stress_mean
 from ..simulation.engine import SimulationEngine
 from ..simulation.environment import ODLEnvironment
-from .parameter_constraints import clip_to_engine_ranges, clip_to_ordered_pairs, clip_to_population_ranges
+from .parameter_constraints import (
+    clip_to_engine_ranges, clip_to_ordered_pairs, clip_to_population_ranges, clip_to_unit_scales,
+    validate_parameter_domain,
+)
 from .sobol_sensitivity import SobolParameter
 from ._sim_runner import MODULE_ALIASES
 
@@ -96,13 +99,17 @@ def auto_bounds(
     include_engine: bool = True,
     include_theories: bool = True,
     exclude: frozenset[str] = frozenset(),
+    *,
+    strict_phase_order: bool = False,
 ) -> tuple[SobolParameter, ...]:
     """
     Auto-generate SobolParameter bounds from current defaults.
 
-    Bounds are computed as default * (1 ± margin). PersonaConfig fields are
-    clipped to their validation ranges; theory constants have no such range.
-    Adapts automatically when PersonaConfig defaults or engine constants change.
+    Start from default * (1 ± margin). Apply the population limits and keep
+    positive engine and theory constants above a floor of 10% of the default.
+    Clip normalized thresholds, probabilities and fractions to [0, 1] before
+    any institutional scaling. Coefficients and shock magnitudes can exceed
+    one. This policy affects generated ranges only.
     For two engine constants that must stay in order, a range
     that crosses the midpoint of their defaults is cut there, even if the two
     ranges do not overlap. If one of them is excluded, the other is limited by
@@ -117,6 +124,8 @@ def auto_bounds(
         include_engine: Include SimulationEngine constants.
         include_theories: Include theory module constants.
         exclude: Parameter names to exclude (e.g., {"config.dropout_base_rate"}).
+        strict_phase_order: Reject overlapping raw Baulke engagement gates after
+            exclusions. This check does not narrow the generated ranges.
 
     Returns:
         Tuple of SobolParameter ready for SobolAnalyzer or TraitCalibrator.
@@ -150,7 +159,11 @@ def auto_bounds(
 
     # Exclude first: an excluded pair member is fixed, which changes the limits.
     selected = clip_to_population_ranges(p for p in params if p.name not in exclude)
-    return clip_to_ordered_pairs(clip_to_engine_ranges(selected))
+    selected = clip_to_unit_scales(clip_to_engine_ranges(selected))
+    generated = clip_to_ordered_pairs(selected)
+    if strict_phase_order is not False:
+        validate_parameter_domain(generated, strict_phase_order=strict_phase_order)
+    return generated
 
 
 # ─────────────────────────────────────────────

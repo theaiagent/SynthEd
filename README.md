@@ -59,9 +59,13 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 - **Grade Feedback Loop** -- Raw perceived mastery informs cost-benefit, non-fit perception and competence beliefs; transcript GPA separately applies the configured grade floor
 
 ### Calibration & Validation
+
+Custom Sobol screens can require [ordered engagement thresholds](docs/GUIDE.md#optional-phase-ordering). The default screen keeps the original independent ranges.
+
 - **[One-at-a-time sensitivity](docs/GUIDE.md#one-at-a-time-sensitivity)** -- Compare full-range slopes across five seeds with uncertainty and possible ranks. The grid and tornado chart use the first seed.
 - **[OULAD comparison](docs/GUIDE.md#validate_against_oulad--reference-comparison)** -- Pass the fitted result to track the calibration modules and validate on separate simulation seeds.
-- **Sobol Sensitivity** -- Rank 66 parameters by cross-seed total effects using seeds 42, 7 and 123 by default. See conditional intervals and per-seed estimates. Vary `--sample-seed` to check [ranking stability](docs/CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior).
+- **Sobol Sensitivity** -- Rank 66 parameters by cross-seed total effects using seeds 42, 7 and 123 by default. See conditional intervals and per-seed estimates. Vary `--sample-seed` to check [ranking stability](docs/CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior). Results depend on the [screening ranges](docs/CALIBRATION_METHODOLOGY.md#screening-domain-and-profile-limits), including parameters later held fixed.
+- **Optional optimizer profile screen** -- Add `--screen-at-optimizer-profile` to calibration to vary only the 53 searchable parameters while holding the optimizer's population and institution fixed. See [scope and workload](docs/CALIBRATION_METHODOLOGY.md#screening-at-the-optimizer-profile).
 - **NSGA-II Calibration** -- Multi-objective optimization with Pareto front, parallel `--workers N` support, adaptive parameter bounds
 - **5-Level Validation Suite** -- Checks distributions, correlations, temporal coherence, synthetic-record uniqueness and backstories. Reports count passed, failed and unassessed checks. Whole-year ages and default prior GPA are generator consistency checks. Final transcript GPA spread remains unvalidated. Nine correlations use expected directions as model assumptions. See [validation methods](docs/THEORY.md#-validation-suite) and [how to read the results](docs/GUIDE.md#failed-validation-checks).
 

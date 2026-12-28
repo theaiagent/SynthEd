@@ -76,6 +76,56 @@ GPA. The three metrics share the simulation budget.
 These budgets give no fixed precision or detection guarantee. Check the
 intervals and ranking stability for the study at hand.
 
+### Screening at the optimizer profile
+
+The ordinary design varies eight population and five institutional inputs
+that search later holds fixed. With `--screen-at-optimizer-profile`, the
+screen omits those 13 coordinates from the design. Each row starts with the
+optimizer's profile persona and uses the same fixed overrides as NSGA-II.
+All 53 remaining parameters keep their original order and bounds. Full
+selection still uses 20 parameters, quick selection 10, with the same
+three mandatory slots. The option changes the question to sensitivity
+conditional on that population distribution and institution. It cannot
+measure interactions with the excluded inputs.
+
+The optimizer uses runner defaults for the environment and for unsampled
+grading settings. For example, its coursework and final weights are
+40% and 60%, while the standalone default benchmark uses 30% and 70%
+and a different coursework mix. The screen follows the optimizer.
+The `grading.*` coordinates still vary. The CLI and the independent
+Python screen accept this option. An implicit screen started inside
+`NSGAIICalibrator.run()` retains the ordinary design.
+
+For three seeds the optional screen takes 84,480 simulations in full mode
+(`3 × 512 × 55`) and 21,120 in quick mode (`3 × 128 × 55`). These are
+screening counts only. A fixed design seed cannot pair all coordinates
+when the number of dimensions changes.
+
+**Matched row check.** We repeated the comparison on `dfacd54` with
+`model_enrollment=True` in every run, 100 students, one 14-week term,
+one worker and seeds 42, 7 and 123. Within each context we varied only
+(`engine._TD_EFFECT_FACTOR`, `grading.grade_floor`) between the two
+corners shown. The left numbers use the ordinary runner defaults, the
+right the default optimizer context. Each mean gives equal weight to
+the seeds. This checks the simulation inputs and cannot establish a
+ranking or the effect of either coordinate separately.
+
+| Pair | Metric | Seed 42 | Seed 7 | Seed 123 | Mean |
+| --- | --- | --- | --- | --- | --- |
+| 0.01, 0.30 | Dropout | 23% → 29% | 27% → 33% | 34% → 34% | 28.00% → 32.00% |
+| 0.01, 0.30 | GPA | 2.5508 → 2.5409 | 2.5560 → 2.5437 | 2.5382 → 2.5419 | 2.5483 → 2.5422 |
+| 0.01, 0.30 | Engagement | 0.1723 → 0.1762 | 0.1712 → 0.1715 | 0.1786 → 0.1754 | 0.1740 → 0.1744 |
+| 0.06, 0.55 | Dropout | 23% → 28% | 26% → 29% | 25% → 24% | 24.67% → 27.00% |
+| 0.06, 0.55 | GPA | 3.0893 → 3.0726 | 3.1000 → 3.0939 | 3.0906 → 3.1024 | 3.0933 → 3.0896 |
+| 0.06, 0.55 | Engagement | 0.2174 → 0.2447 | 0.2696 → 0.2790 | 0.2815 → 0.2675 | 0.2562 → 0.2637 |
+
+Six direct optimizer-context calls and six ordinary calls established
+the baseline. Repeating both sets with the updated analyzer reproduced
+all seven metrics on each row (24 simulations total). The
+[measurement record](measurements/screening-domain.json) includes the
+unrounded results, settings, dependencies and source hashes. No optimization
+or full Sobol ranking was run for this comparison.
+
 ### Cross-seed estimates
 
 Changing a parameter can change how many random draws a simulation consumes.
@@ -131,7 +181,48 @@ parameters.
 
 ### Parameter: `sobol_top_n = 20`
 
-The CLI uses the dropout ST ranking. It excludes 8 `config.*` and 5 `inst.*` candidates, leaving exactly 53 eligible parameters, and selects 20 in full mode or 10 in quick mode. The Sobol screen itself uses `PersonaConfig()` and runner defaults, not the named benchmark profile.
+The CLI uses the dropout ST ranking. It excludes 8 `config.*` and 5 `inst.*` candidates, leaving exactly 53 eligible parameters, and selects 20 in full mode or 10 in quick mode. The ordinary screen starts from `PersonaConfig()` and runner defaults. The [optional profile screen](#screening-at-the-optimizer-profile) fixes those inputs before sampling.
+
+#### Screening domain and profile limits
+
+The built-in screen varies the 13 population and institutional parameters
+that calibration subsequently fixes. Its ranking averages over their
+ranges. It cannot establish the ordering at any one profile. An earlier
+experiment in [#259](https://github.com/theaiagent/SynthEd/issues/259)
+reported a group total effect for dropout of 0.633, 0.647 and 0.617
+(mean 0.632) at seeds 42, 7 and 123, with 100 students and 128 base rows.
+That estimate includes interactions. The reported intervals were wide,
+approximately 0.46 to 0.83. Those measurements used an earlier model and
+screen. They do not quantify the current profile's effect or show that a
+different set of parameters would be selected.
+
+The phase thresholds also vary independently. Their default order for
+non-fit and transitions 1→2, 2→3 and 3→4 is 0.40 > 0.36 > 0.32 > 0.25.
+Under independent uniform draws, this order holds in 31.54% of the
+built-in domain and 15.40% of the default `auto_bounds()` domain.
+The hard non-fit threshold reaches or exceeds the soft threshold in
+40.00% and 39.06% of the respective domains. In that case the hard
+condition already covers the low-engagement region where mastery can
+trigger non-fit.
+
+These are volumes of parameter space computed from the bounds. For each
+possible 1→2 threshold, multiply the probability of a higher hard cutoff
+by the probability that the two remaining cutoffs descend below it, then
+average over the 1→2 range. The built-in screen fixes 1→2 at 0.36 and the
+soft cutoff at 0.45. For the second comparison, average the probability
+of a hard cutoff at or above each soft value. These calculations describe
+the raw parameters before institutional scaling. They give no frequency
+of student transitions. The [unit-scale limits](GUIDE.md#generated-bounds-on-a-unit-scale)
+apply only to automatically generated ranges and leave this ordering
+unconstrained.
+
+At the default margin, three of 165 generated upper bounds changed from
+1.05 to 1.00. We checked each of these parameters separately at both
+endpoints using 200 students, one 14-week term, enrollment enabled and
+seeds 42, 7 and 123. The seven metrics agreed at both endpoints for each
+seed on both revisions. Together with the unmodified controls this took
+42 simulations. Narrowing a range still changes the distribution of
+sampled values and can change a sensitivity ranking.
 
 **Force-included parameters.** The CLI ranks parameters by their effect on dropout. To retain parameters that can change mean GPA even when they rank low for dropout, it reserves three places in the search.
 

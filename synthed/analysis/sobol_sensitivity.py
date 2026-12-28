@@ -217,6 +217,8 @@ SOBOL_PARAMETER_SPACE: tuple[SobolParameter, ...] = (
 
 def resolve_parameters(
     parameters: Iterable[SobolParameter] | None,
+    *,
+    strict_phase_order: bool = False,
 ) -> tuple[SobolParameter, ...]:
     """Return the parameters an analysis will vary, checked before any work.
 
@@ -228,7 +230,24 @@ def resolve_parameters(
     selected = SOBOL_PARAMETER_SPACE if parameters is None else tuple(parameters)
     if not selected:
         raise ValueError("parameters must not be empty; use None for defaults")
-    validate_parameter_domain(selected)
+    validate_parameter_domain(selected, strict_phase_order=strict_phase_order)
+    return selected
+
+
+def optimizer_screen_parameters(
+    parameters: Iterable[SobolParameter] | None = None,
+    *,
+    strict_phase_order: bool = False,
+) -> tuple[SobolParameter, ...]:
+    """Use the optimizer's search space or an explicit subset with identical bounds."""
+    eligible = tuple(p for p in SOBOL_PARAMETER_SPACE if not p.name.startswith(("config.", "inst.")))
+    if parameters is None:
+        return resolve_parameters(eligible, strict_phase_order=strict_phase_order)
+    selected = resolve_parameters(parameters, strict_phase_order=strict_phase_order)
+    bounds = {p.name: (p.lower, p.upper) for p in eligible}
+    for p in selected:
+        if bounds.get(p.name) != (p.lower, p.upper):
+            raise ValueError(f"{p.name}: optimizer screening requires an eligible built-in parameter and bounds")
     return selected
 
 
@@ -262,6 +281,7 @@ class SobolResult:
     st_by_seed: tuple[tuple[float, ...], ...] = ()
     st_seed_mean: tuple[float, ...] = ()
     st_mean_of_indices: tuple[float, ...] = ()
+    optimizer_profile: str | None = None
 
 
 @dataclass(frozen=True)
@@ -475,8 +495,17 @@ class SobolAnalyzer:
         sample_seed: int | None = None,
         *,
         seeds: Iterable[int] | None = None,
+        strict_phase_order: bool = False,
+        optimizer_profile: str | None = None,
     ):
-        """Default to paired simulations. Use seed or a one-item list for a single noisy ST."""
+        """Default to paired simulations. Use seed or a one-item list for a single noisy ST.
+
+        With an optimizer profile, vary only searchable parameters and reuse
+        NSGA-II's persona and institutional settings. The optimizer uses
+        runner defaults for unsampled grading fields and the environment.
+
+        Set strict_phase_order to reject overlapping raw Baulke engagement gates.
+        """
         self.n_students = n_students
         if seed is not _UNSET:
             if seeds is not None:
@@ -485,10 +514,25 @@ class SobolAnalyzer:
         else:
             self._seeds = DEFAULT_SOBOL_SEEDS if seeds is None else checked_seeds(seeds, "seeds")
         self._sample_seed = None if sample_seed is None else _integer_seed(sample_seed, "sample_seed")
-        self.parameters = resolve_parameters(parameters)
+        self.optimizer_profile = optimizer_profile
+        self._fixed_overrides: dict[str, float] = {}
+        if optimizer_profile is None:
+            self.parameters = resolve_parameters(parameters, strict_phase_order=strict_phase_order)
+            self._default_config = PersonaConfig()
+        else:
+            # Imported here because the calibrator itself uses SobolAnalyzer.
+            from ..benchmarks.profiles import PROFILES
+            from .nsga2_calibrator import NSGAIICalibrator
+
+            if optimizer_profile not in PROFILES:
+                raise ValueError(f"Unknown optimizer profile {optimizer_profile!r}")
+            profile = PROFILES[optimizer_profile]
+            self.parameters = optimizer_screen_parameters(parameters, strict_phase_order=strict_phase_order)
+            self._default_config = profile.persona_config
+            self._fixed_overrides = NSGAIICalibrator()._build_fixed_overrides(profile)
+        self._strict_phase_order = strict_phase_order
         self._n_workers = max(1, n_workers)
         self._problem = self._build_problem()
-        self._default_config = PersonaConfig()  # cached to avoid repeated construction
         self._validate_parameters()
 
     @property
@@ -670,6 +714,7 @@ class SobolAnalyzer:
             s1=tuple(cross.s1.tolist()), s1_conf=tuple(cross.s1_conf.tolist()),
             st=tuple(cross.st.tolist()), st_conf=tuple(cross.st_conf.tolist()),
             n_simulations=n * len(rows), seed=self.seed, sample_seed=sample_seed,
+            optimizer_profile=self.optimizer_profile,
             seeds=self.seeds, estimator="cross_seed", contains_seed_noise=False,
             st_low=tuple(cross.st_low.tolist()), st_high=tuple(cross.st_high.tolist()),
             st_by_seed=st_by_seed,
@@ -694,10 +739,15 @@ class SobolAnalyzer:
         for i, row in enumerate(samples):
             overrides = dict(zip(self._problem["names"], row))
             try:
-                for name, value in overrides.items():
+                for parameter, value in zip(self.parameters, row, strict=True):
                     if not is_finite_number(value):
-                        raise ValueError(f"{name} must be a finite number, got {value!r}")
-                validate_theory_values(overrides)
+                        raise ValueError(f"{parameter.name} must be a finite number, got {value!r}")
+                    if self.optimizer_profile is not None and not parameter.lower <= value <= parameter.upper:
+                        raise ValueError(
+                            f"{parameter.name}={value} is outside optimizer bounds "
+                            f"[{parameter.lower}, {parameter.upper}]"
+                        )
+                validate_theory_values(overrides, strict_phase_order=self._strict_phase_order)
                 targets = {
                     key: overrides[f"config.{key}"]
                     for key in ("self_regulation_mean", "self_regulation_std", "financial_stress_mean")
@@ -727,6 +777,7 @@ class SobolAnalyzer:
             n_simulations=n_total,
             seed=self.seed,
             sample_seed=sample_seed,
+            optimizer_profile=self.optimizer_profile,
         )
         _validate_indices(result)
         return result
@@ -814,7 +865,8 @@ class SobolAnalyzer:
     def _run_simulations(self, samples: np.ndarray) -> list[dict]:
         """Run one simulation per sample row, collecting output metrics."""
         override_list = [
-            dict(zip(self._problem["names"], row)) for row in samples
+            {**self._fixed_overrides, **dict(zip(self._problem["names"], row, strict=True))}
+            for row in samples
         ]
         if self._n_workers <= 1:
             return self._run_sequential(override_list)

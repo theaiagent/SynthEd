@@ -5,6 +5,7 @@ Usage:
     python run_calibration.py                    # Full run
     python run_calibration.py --quick            # Smaller screening and search budgets
     python run_calibration.py --profile default  # Single profile (only 'default' available)
+    python run_calibration.py --screen-at-optimizer-profile  # Hold the optimizer context fixed
 """
 from __future__ import annotations
 
@@ -47,6 +48,7 @@ OUTPUT_DIR = Path("calibration_output")
 def run_sobol(
     n_students: int, seed: int | None = None, n_workers: int = 1, n_samples: int = 128,
     *, sample_seed: int | None = None, seeds: tuple[int, ...] | None = None,
+    optimizer_profile: str | None = None,
 ) -> list[SobolRanking]:
     """Run single Sobol analysis and return dropout rankings."""
     t0 = time.time()
@@ -54,7 +56,10 @@ def run_sobol(
         if seeds is not None:
             raise ValueError("Provide either seed or seeds")
         seeds = (seed,)
-    analyzer = SobolAnalyzer(n_students=n_students, seeds=seeds, n_workers=n_workers, sample_seed=sample_seed)
+    analyzer = SobolAnalyzer(
+        n_students=n_students, seeds=seeds, n_workers=n_workers, sample_seed=sample_seed,
+        optimizer_profile=optimizer_profile,
+    )
     logger.info(
         "Running Sobol analysis (n_students=%d, n_samples=%d, n_workers=%d, seeds=%s, sample_seed=%d)",
         n_students, n_samples, n_workers, analyzer.seeds, analyzer.sample_seed,
@@ -194,6 +199,10 @@ def main():
     parser = argparse.ArgumentParser(description="NSGA-II benchmark calibration")
     parser.add_argument("--quick", action="store_true", help="Quick test run")
     parser.add_argument("--profile", type=str, help="Profile name (default: 'default')")
+    parser.add_argument(
+        "--screen-at-optimizer-profile", action="store_true",
+        help="Screen only searchable parameters with the optimizer's fixed persona and institutional settings.",
+    )
     parser.add_argument("--workers", type=int, default=1,
                         help="Parallel workers (capped at CPU count)")
     group = parser.add_mutually_exclusive_group()
@@ -222,6 +231,9 @@ def main():
         n_students, pop_size, n_trials, sobol_top_n, sobol_n_samples = 500, 200, 62_000, 20, 512
 
     profiles = [args.profile] if args.profile else PROFILE_NAMES
+    if args.screen_at_optimizer_profile and len(profiles) != 1:
+        parser.error("--screen-at-optimizer-profile requires a single profile. Use --profile NAME.")
+    optimizer_profile = profiles[0] if args.screen_at_optimizer_profile else None
     for name in profiles:
         if name not in PROFILES:
             parser.error(f"Unknown profile {name!r}")
@@ -243,7 +255,8 @@ def main():
     # Step 1: Sobol (once)
     sample_seed = seeds[0] if args.sample_seed is None else args.sample_seed
     rankings = run_sobol(n_students=n_students, seeds=seeds, n_workers=args.workers,
-                         n_samples=sobol_n_samples, sample_seed=sample_seed)
+                         n_samples=sobol_n_samples, sample_seed=sample_seed,
+                         optimizer_profile=optimizer_profile)
     selected = {p.name for p in select_nsga2_parameters(
         rankings, top_n=sobol_top_n, force_include=GPA_FORCE_INCLUDE,
     )}
@@ -258,6 +271,9 @@ def main():
             {**asdict(row), "selected": row.parameter in selected} for row in rankings
         ],
     }
+
+    if optimizer_profile is not None:
+        sobol["optimizer_profile"] = optimizer_profile
 
     # Step 2: Calibrate each profile with replicated seeds
     calibration_seeds = plan.optimizer_seeds
