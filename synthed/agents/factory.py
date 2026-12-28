@@ -158,14 +158,17 @@ class StudentFactory:
         big_five = self._sample_big_five()
 
         # ── CLUSTER 3: External Factors (Bean & Metzner) ──
-        if self.rng.random() < cfg.employment_rate:
-            employment_intensity = round(float(np.clip(self.rng.beta(2.5, 3), EMPLOYMENT_STATUS_THRESHOLD, 1.0)), 2)
-        else:
-            employment_intensity = 0.0
-        if self.rng.random() < cfg.has_family_rate:
-            family_responsibility_level = round(float(np.clip(self.rng.beta(2, 4), FAMILY_STATUS_THRESHOLD, 1.0)), 2)
-        else:
-            family_responsibility_level = 0.0
+        # Always draw each magnitude so a rate change cannot shift later draws.
+        employed = self.rng.random() < cfg.employment_rate
+        intensity = self.rng.beta(2.5, 3)
+        employment_intensity = (
+            round(float(np.clip(intensity, EMPLOYMENT_STATUS_THRESHOLD, 1.0)), 2) if employed else 0.0
+        )
+        has_family = self.rng.random() < cfg.has_family_rate
+        responsibility = self.rng.beta(2, 4)
+        family_responsibility_level = (
+            round(float(np.clip(responsibility, FAMILY_STATUS_THRESHOLD, 1.0)), 2) if has_family else 0.0
+        )
 
         socioeconomic_level = self.rng.choice(
             list(cfg.socioeconomic_distribution.keys()),
@@ -328,9 +331,11 @@ class StudentFactory:
             goal_orientation=goal_orientation,
         )
 
-        # Disability severity — drawn AFTER all other attributes (Option B: RNG isolation)
-        if self.rng.random() < cfg.disability_rate:
-            severity = float(np.clip(self.rng.beta(2, 5), 0.05, 0.95))
+        # Keep the next student's draws aligned even when this flag changes.
+        has_disability = self.rng.random() < cfg.disability_rate
+        severity_draw = self.rng.beta(2, 5)
+        if has_disability:
+            severity = float(np.clip(severity_draw, 0.05, 0.95))
             new_dl = round(float(np.clip(
                 persona.digital_literacy - severity * 0.15, 0.05, 0.95
             )), 2)

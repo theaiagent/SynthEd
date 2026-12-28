@@ -326,6 +326,26 @@ that these columns do not form a set of mutually independent labels.
 For institutional comparisons, document which relationships the generator
 omits. Use institutional data to assess associations outside the model.
 
+### Comparing prevalence settings
+
+Use the same seed and compare students by `display_id` when changing
+`employment_rate`, `has_family_rate` or `disability_rate` alone. The generator
+always draws both presence and magnitude. Where the trait is absent the
+stored magnitude remains zero. Increasing a rate preserves the old cases
+and includes additional cases when the new cutoff passes a draw.
+
+Employment changes can affect engagement and risk. Family responsibility
+also enters financial stress and perceived cost-benefit. In population mode
+the generator adjusts the stress location for the specified family rate, so
+stress can shift even for an unchanged family status. Disability can change
+digital literacy and time management. Differences can spread through peer
+interactions during simulation. The guarantee applies to unrelated inputs
+at generation, and does not extend to the outcomes or arbitrary settings.
+
+The change shifts seeded cohorts once. Earlier examples of grading and
+population spread use the previous draws. See the [measurements](RATE_CHANGES.md)
+before replaying earlier scenarios or applying earlier calibration tables.
+
 ### Population targets and saved settings
 
 In `population` mode the three values above specify the moments of the population **after clipping and rounding to two decimals**. Individual samples fluctuate. For example, a target self-regulation SD of 0.20 gives a wider population than the old input of 0.20, which produced an SD near 0.125.
@@ -602,17 +622,20 @@ New runs target the share outside enrollment at the close of the requested
 semester. A pending decision does not count until the registration is missed.
 The last-week rule can change even a single term's outcome. Earlier files
 without the switch use the archived curve for permanent withdrawals.
+That curve predates the [change to population draws](RATE_CHANGES.md).
+Use the original revision to replay an older cohort even with enrollment disabled.
 
 | Duration | Mean current dropout at base rate 0.46 | Base rate selected for 30–45% | Independent mean | Within range |
 | --- | ---: | ---: | ---: | ---: |
-| 1 semester (14 weeks) | 24.16% | 0.95 | 31.52% | 4/5 |
-| 2 semesters (28 weeks) | 56.88% | 0.01 | 49.68% | 0/5 |
-| 4 semesters (56 weeks) | 73.84% | 0.01 | 64.20% | 0/5 |
+| 1 semester (14 weeks) | 25.04% | 0.90 | 30.92% | 4/5 |
+| 2 semesters (28 weeks) | 56.40% | 0.01 | 48.28% | 2/5 |
+| 4 semesters (56 weeks) | 72.64% | 0.01 | 62.44% | 0/5 |
 
 The training seeds were 42–46 and the independent seeds were 142–146,
 each with 500 students. The midpoint of 37.5% lies outside all three
-measured ranges. The nearest endpoint is used in each case. Two base
-rates give the two-term minimum. The lowest one is selected.
+measured ranges. Two base rates give the same one-term maximum of
+32.04%. The mapper selects the lower one, 0.90. The two- and four-term
+lookups use the minimum base rate, 0.01.
 See the [individual observations and assumptions](DROPOUT_TARGETING.md).
 
 `dropout_targeting` reports the measured mean range (`observed_dropout_range`),
@@ -911,7 +934,7 @@ md = gen.generate_report(output_dir="./benchmarks")  # writes benchmark_report.m
 
 The default profile uses seed 3. `python run_pipeline.py --benchmark --seed 0` or `BenchmarkGenerator(seed=0)` overrides the seed for that invocation. The report and `benchmark_results.json` record the effective value. If you reserved several cohorts with `--benchmark-seeds` in calibration, run the benchmark separately with each seed and a different output directory.
 
-With 1,000 students and seed 3, the default benchmark's dropout rate fell from 34.9% to 30.1% when the final decision began using active shocks. With enrollment enabled the rate falls from 30.1% to 26.5% at the same seed. All three results fall within the unchanged 20–45% range. This comparison alone cannot establish whether the new behavior is more realistic.
+With 1,000 students and seed 3, the default benchmark's dropout rate fell from 34.9% to 30.1% when the final decision began using active shocks. Enabling enrollment reduced it to 26.5%. Drawing all three trait magnitudes changed the cohort and moved the result to [31.2%](RATE_CHANGES.md#benchmark). All four results fall within the unchanged 20–45% range. This comparison alone cannot establish whether the new behavior is more realistic.
 
 Both entry points apply the profile's persona, environment, reference, institutional and grading settings. `SynthEdPipeline.from_profile()` enables dropout targeting to the profile's expected range. `BenchmarkGenerator` (including CLI `--benchmark`) uses the profile's seed by default and its population size without targeting. The expected range is only a check on the observed result. Benchmark runs predating this correction omitted institutional/grading settings and used pipeline defaults, so their results must not be presented as measurements of the corrected profile. Profile coefficients and expected ranges are unchanged. Applying the full configuration can change dropout, GPA, engagement and validation results.
 

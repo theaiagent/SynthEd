@@ -112,6 +112,11 @@ print(f"Dropout: {report['simulation_summary']['dropout_rate']:.1%}")
 
 ## Population settings and reproducibility
 
+The same seed now creates a different population than earlier versions.
+Employment, family responsibility and disability prevalence experiments
+preserve unrelated generated traits for each student. See the
+[paired comparisons](docs/RATE_CHANGES.md) and pin the revision when replaying a cohort.
+
 Match the cohort size when comparing peer networks. Larger classes offer more opportunities to connect. A demographic label in the export does not imply a causal effect on grades or dropout. See [attribute roles](docs/GUIDE.md#population-attributes-and-outcomes) and [network size](docs/GUIDE.md#cohort-size-and-peer-exposure).
 
 The default self-regulation and financial stress settings now describe stored population values. Existing unmarked JSON files load with a warning and retain the old parameter meanings. Direct Python callers should [check their targets](docs/GUIDE.md#population-targets-and-saved-settings).

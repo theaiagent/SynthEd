@@ -664,6 +664,10 @@ class TestSobolIntegration:
         )
         analyzer = SobolAnalyzer(n_students=15, seed=42, parameters=subset)
         results = analyzer.run(n_samples=16)
+        # Exercise real worker serialization and compare all three metrics and indices.
+        parallel = SobolAnalyzer(n_students=15, seed=42, parameters=subset, n_workers=2)
+        assert parallel._n_workers == 2
+        assert parallel.run(n_samples=16) == results
 
         # Should produce 3 results (dropout_rate, mean_engagement, mean_gpa)
         assert len(results) == 3
@@ -684,26 +688,21 @@ class TestSobolIntegration:
         assert rankings[1].rank == 2
 
     @pytest.mark.slow
-    def test_parallel_run_matches_sequential_structure(self):
-        """
-        Parallel branch (`n_workers=2`) must produce the same dict structure
-        and result count as sequential. Uses real ProcessPoolExecutor — mocking
-        would skip the picklability + IPC paths we rely on in production.
-        """
+    def test_parallel_and_sequential_reject_the_same_constant_dropout(self):
+        """The aligned ten-student cohort loses one student in every design row."""
         subset = (
             SobolParameter("config.dropout_base_rate", 0.50, 0.90, "Dropout scaling"),
         )
-        analyzer = SobolAnalyzer(
-            n_students=10, seed=42, parameters=subset, n_workers=2,
-        )
-        assert analyzer._n_workers == 2  # guard against silent fallback to sequential
-        results = analyzer.run(n_samples=16)
-        # 1 param → 1*(D+2) = 3 results per metric; 3 metrics
-        assert len(results) == 3
-        for r in results:
-            assert len(r.s1) == 1
-            assert len(r.st) == 1
-            assert r.n_simulations == 16 * (1 + 2)
+        for workers in (1, 2):
+            analyzer = SobolAnalyzer(
+                n_students=10, seed=42, parameters=subset, n_workers=workers,
+            )
+            assert analyzer._n_workers == workers
+            with pytest.raises(
+                InvalidSobolMetricError,
+                match=r"dropout_rate.*zero_variance at the input stage.*all 48 values equal 0\.1,",
+            ):
+                analyzer.run(n_samples=16)
 
     @pytest.mark.slow
     def test_engine_and_theory_overrides_in_run(self):

@@ -224,8 +224,10 @@ def test_stress_and_self_regulation_share_the_top_two_ranks():
     # The magnitude intervals overlap, so neither leading parameter has a unique rank.
     assert {r.parameter for r in rows[:2]} == {"financial_stress_mean", "self_regulation_mean"}
     assert rows[-1].parameter == "has_family_rate"
-    assert [(r.rank_min, r.rank_max) for r in rows] == [(1, 2), (1, 2), (None, None)]
-    assert rows[-1].status == "indistinguishable_from_noise"
+    # Aligned draws give a positive family-rate interval below both leading magnitudes.
+    assert [(r.rank_min, r.rank_max) for r in rows] == [(1, 2), (1, 2), (3, 3)]
+    assert rows[-1].status == "ranked"
+    assert rows[-1].ci95 is not None and rows[-1].ci95[0] > 0
     slopes = {row.parameter: row.slopes for row in rows}
     for i, seed in enumerate(analyzer.seeds):
         stress = slopes["financial_stress_mean"][i]
