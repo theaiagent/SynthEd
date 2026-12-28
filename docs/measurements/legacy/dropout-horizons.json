@@ -1,0 +1,7222 @@
+{
+  "git_revision": "40fd571def8ab9bcd09db1f54ea743f02b5f9e3c",
+  "source_sha256": {
+    "scripts/measure_dropout_horizons.py": "71c1ec9adfae9e760a0ee4f1035d144ded917f97a5ca5e6c549e00ed14d02daa",
+    "synthed/__init__.py": "306f49931c6272c210f397ccc2d93abd1d5953f528badc5babe46f9175461aaa",
+    "synthed/agents/__init__.py": "4a8ac78c83080c8ced2507317fffcc66bc776f8eb1e1aff698a04a11cd46d0e0",
+    "synthed/agents/backstory_templates.py": "9a2b89f275c78fbf898ae53cc732788f8e55875b89d9c224ffb4a148797cb1f7",
+    "synthed/agents/education.py": "2e60941bd55d919c98e28969ea4a419423591ebfbce2e5c541dadeda80fdfc33",
+    "synthed/agents/factory.py": "305720a4067623284ce2efa393ed005107d2f64fda4ac0b97d012ae6e3a621a3",
+    "synthed/agents/name_pools.py": "22c7783defaece3d8f7835658cae28a0677fb650222317651b91b93245788ac2",
+    "synthed/agents/persona.py": "6aebef0399ad178544785e00c215fdd631c041ec44f1ebc4d6b192cd2a7ba272",
+    "synthed/agents/population_moments.py": "b6278c0d22013fd36a92dad44a3b5693e7c01c2cfbec0d17aa9c8bdef3847783",
+    "synthed/analysis/__init__.py": "250c9edd34a3cd9e9e2c0929a9e7aff996ca2aa0c13ce97e7d6feb5938037a22",
+    "synthed/analysis/_calibration_seeds.py": "4deb238a56506edb9819a29e17bb86adf0ea9e4618dfb0321c2051231330bd02",
+    "synthed/analysis/_seeds.py": "e84a40111c8584f27dd5ada695973b951e33fc634d469ca55f36478957f0b499",
+    "synthed/analysis/_sim_runner.py": "761e00fb819b09e9330dd5961b99c0b53368291c05a0d73109be9220e62fdfaf",
+    "synthed/analysis/_sobol_cross.py": "83748f753d042c7ddb24e4c826a02381e83f75a7dd1247d093f86b8dfdb7a281",
+    "synthed/analysis/auto_bounds.py": "b61984e51f984b741eec01358db3c9548335a33c150443984a6d0dddbd063967",
+    "synthed/analysis/nsga2_calibrator.py": "cf0519e035309230009cea8d234de46730cc22d1bf234097f150828e18a2db0b",
+    "synthed/analysis/oulad_targets.py": "e5d5ccd4faf6893c6dba94be46b9dae520bf5cf8ee6ad61810276ddcd766f6f9",
+    "synthed/analysis/oulad_validator.py": "e339b342720a653f4a2c42cf290a6d943fa0bec3004d0b833e33dd516b34f745",
+    "synthed/analysis/parameter_constraints.py": "bbe2a9374468c3d16e64705e4442ab48451674242a25f16b51a41fa800779605",
+    "synthed/analysis/pareto_utils.py": "2df13fd77a3dd453c4ae31a9fb4c3bf629f666a4e547593997307254070eda93",
+    "synthed/analysis/sensitivity.py": "76a1564c40280c54610bb99b8dc3552a7ed94c1de296ef37e71cfe48fb7518a8",
+    "synthed/analysis/sobol_sensitivity.py": "a756572aa262acda42a9744d451acec39b8df662f69d7c3f43efd269ed685238",
+    "synthed/analysis/trait_calibrator.py": "cc7b9fdf70d9fcaf74327089541321e5b6ea8632e48b0510df6cb4977a062311",
+    "synthed/benchmarks/__init__.py": "b053ef8feab053ec9cd08378bd096beed0f50ea35bd98ce4ab07bdb95f5bea8e",
+    "synthed/benchmarks/generator.py": "7f51bb4021dad69d752060dcd30718690454a39b06101d44b99b3a23a69fc685",
+    "synthed/benchmarks/profiles.py": "29cc75de76fc73c0cacf198dd4c794022d87550607b24974ed4ee0a93c0b6991",
+    "synthed/calibration.py": "c3fc85af017cd3cc06a45bd5739439b1ddb437cc8a0d5e576e48d68727bf1606",
+    "synthed/dashboard/__init__.py": "1ddc4bfc0fe1cb58ca44573a5693fe8a628cefdd90f6041b2e9de166d7197091",
+    "synthed/dashboard/__main__.py": "e7faaf5f4fef5496dc8685e63aa4aac0c8df6e8c8c4da403e33e5898a08db1ab",
+    "synthed/dashboard/app.py": "b6a1db4bf04222683e0653bc739bb02865a3b232a0a22d997624c73216cdb4a7",
+    "synthed/dashboard/charts.py": "9a373d9ddf591b53bc2a7d51c8503039bfa369c8cc91c4598df58324151e3211",
+    "synthed/dashboard/components/__init__.py": "ea226d924226df5fa79bb2b578773ffaf04aa401aee6337685ed8d2b611fe903",
+    "synthed/dashboard/components/calibrate_panel.py": "d0921791aa9d8497283a68fbb5d64923e76684a5c62d2485de62ff36b2e1101b",
+    "synthed/dashboard/components/distribution_editor.py": "bd3a3a880ab31c0d53deeadd86453e41780cd58bfe6758e9f8d9f580e2899a86",
+    "synthed/dashboard/components/param_panel.py": "32217e949f0af87f629b7b9965d94894c661b36a21b93c6ee1f4ad33fcccb8d6",
+    "synthed/dashboard/components/results_panel.py": "c5df6d9c86096a3fe2ec8df18b423947129a68e45224f096d24b951476077325",
+    "synthed/dashboard/components/warnings.py": "fe092afd8e239d7ff515b18e047b612f22a01d9ccb08d9c12e68a024bcb72b0a",
+    "synthed/dashboard/config_bridge.py": "23f408992bba88b0363a37592daff1f9be355b5d76869c08a6eb5cbee07311a2",
+    "synthed/dashboard/theme.py": "a6f0537e2d765dd66d94f64aec5d853e91020b1fd54425a066fcc35d8435ea9b",
+    "synthed/data_output/__init__.py": "36999e0de7e228397c71e90c9d4791fa79ff2bb0c87787f45f09461a7d20e404",
+    "synthed/data_output/exporter.py": "70ced7741c7588c9a676127fa5caa7e24e7736f87c3e58e1a38fd9e9c6309efa",
+    "synthed/data_output/oulad_exporter.py": "adcb3ddd655ccbf51e296c26fe601af5bc4cdf4b1d1f480c74b56ae46ef0997d",
+    "synthed/data_output/oulad_mappings.py": "c57f5b62ebaa47f9f23e1fa0712ad5d5b53d12b00a6cdd8e712de34ad5706bc7",
+    "synthed/doc_facts.py": "589e6f6044db35fb66d9b6e220939c37fca6064dc26b08461ccaeb996bbce615",
+    "synthed/pipeline.py": "01d5669bb4465ee331a3a76a88509a45c9c7600203e470bade2972cdc3efe647",
+    "synthed/pipeline_config.py": "ae4715452ea706bf38659b2d3a66d9793530dd5b06c288c086a975800eb30360",
+    "synthed/report/__init__.py": "5fb3d4e4e48b9a5111a64c69f071c27fe34e42552d14486302f3dbb8f2a37132",
+    "synthed/report/chart_data.py": "d6d3a280f36ab8fd137e56177d23d028118318d312413c888fd12fbcc7524859",
+    "synthed/report/charts.py": "a12e1b6e1858fa3b40639d68cc471938e9a861640b57830988d24a1b5d7a73a1",
+    "synthed/report/errors.py": "49e5285e4b77bcee70806e98eb3ed1644c2a6a15adc0154f2cb23fc3ccf8ada6",
+    "synthed/report/generator.py": "d187050974d92bc0a82b44fbbc8c50da290a2714e1fcd108a1e13be546b67dff",
+    "synthed/report/translations.py": "62d5b8d3283520a2bf3ad0dbae0166cad6d99e87af6c6cd030b0e97945dd74d0",
+    "synthed/simulation/__init__.py": "5eef48748c1cada68d50e83a1f8c07230554a250c56805ebaa39c51453b988a5",
+    "synthed/simulation/course_grading.py": "680f2e44d6628e6e2adc03374e9a82b8b0505d6f52cfe3f98846472407e41366",
+    "synthed/simulation/engine.py": "c9d653396cbc44845652a9abc761e6e83738615a7723bfa59bddde19b3efd598",
+    "synthed/simulation/engine_config.py": "03cea206f625461fa4014ea6a030b90c11426b0d7dcae1f9434766e35dbb0866",
+    "synthed/simulation/environment.py": "daf8ad0e7edebb695467161f57bcbf14eabc6486f6bcbd0e87d248b8bcf084bf",
+    "synthed/simulation/grading.py": "496d35603dc4959104427354925079558145c8ce5bed5e338b02d0dfba8c368c",
+    "synthed/simulation/institutional.py": "ca99078a5a39a4fa0927879f46be7b398b575ae5094026ec1480c875cbce5b4d",
+    "synthed/simulation/positive_events.py": "265c024e39383f17ae872d1572e353be8f1c639cacb614840a3dad6cc5a36730",
+    "synthed/simulation/semester.py": "bc8389a2ecacbd71c4b3e16fd980ae84a1fbef74351d17d150df1207695dead0",
+    "synthed/simulation/social_network.py": "f118dfc18a8fb39b80fd64e1598ba81d48ae9c0046115b1aacdc1ef30df05782",
+    "synthed/simulation/state.py": "c0f5dfbd32ea60dd8ac905e4a7e209777035c803eed0f0c66b9ad13fea700c4f",
+    "synthed/simulation/statistics.py": "7e52027ee0d004742dac0974c2bf6af2940cc67ebf0ae9f2dfeb3302d6ae1180",
+    "synthed/simulation/theories/__init__.py": "975eb67c47183c6ba0bf15d231d8f5f11218b022ef2bd58bdd79c7552dd2d747",
+    "synthed/simulation/theories/academic_exhaustion.py": "855845e5d70360201fd55c94bc0236a159471ce3b4d6d1819a0466c08dbd0e04",
+    "synthed/simulation/theories/baulke.py": "a22c25fabfbd626bb9348f4fa52560ea4b198680f51c415766ef290153b1286d",
+    "synthed/simulation/theories/bean_metzner.py": "4b7f4a909cb5c5bd65fd69746b9266fe60b9e3d6cc65e333b2c13ef175ef62ab",
+    "synthed/simulation/theories/epstein_axtell.py": "7a9d3e66ee0c334e69d5c3e9f618a689f69ce73cf73e2d16db603ae90930c48a",
+    "synthed/simulation/theories/garrison_coi.py": "71c370d7d105a2effcc0222ea8a1e993884505156b5a0d48113b23e96206cb92",
+    "synthed/simulation/theories/kember.py": "54213e59f57e47029e79c71730814e4e8cd9338286308946344eccd57494a932",
+    "synthed/simulation/theories/moore_td.py": "71e37347f41d2d7247450ba7991387c389517df0f510ff4f1e5d6463faf12dd2",
+    "synthed/simulation/theories/protocol.py": "c9f6dca40933413a5a2f46a78be5648ad34cab990170d9be94e750fc91953684",
+    "synthed/simulation/theories/rovai.py": "56b14874cc09bb839ac2e1f894d414761160647e3e001a92a062a232d4978e63",
+    "synthed/simulation/theories/sdt_motivation.py": "99b752dd3c0eac0891a4d2a5842a805d69023d7a61306322e82cea8ae20fdf6d",
+    "synthed/simulation/theories/tinto.py": "468fcb9c5b686098d2d6b9fffe70dc83055a1ab3c9e0ff5ff14d28a63fb50ee3",
+    "synthed/simulation/unavoidable_withdrawal.py": "418db7a44111b6f68a1398142626c75f3f8627e38cc4692dbac2cb6e7fd6430a",
+    "synthed/utils/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "synthed/utils/histogram.py": "cc1126a8e5f345ec94c7a813d657f93a61898678745e8527e89e9cda6a38f5f2",
+    "synthed/utils/llm.py": "f724f22fa3eb1d3673d98e9f83f8eac22517c290709d3790078862fc16532a6b",
+    "synthed/utils/llm_memory.py": "01334bde164cb8676f1bc6992d5451916450bf81ea4c51b728d4ffb69df08e43",
+    "synthed/utils/log_config.py": "2f555056c217e887a6e862cc65c29a7fbe67738fa9397ec58d9a5f22b05fa5d9",
+    "synthed/utils/random_streams.py": "4ec41cc2698715a84551d49c04cabb42cc0e41e4059a6f48e010dce67514467e",
+    "synthed/utils/validation.py": "9df32da1c92bb87aa4b6e8063b29ef298d07b72d8bc27833aeff1433e5fea6c8",
+    "synthed/validation/__init__.py": "84115374dc9587934770806aa7efcca877f7cf775c3ad12d33fb559d3f581c7e",
+    "synthed/validation/age.py": "44b232f988e817812f742fc899ba8cec713661c7479153250297071e2b3b7c00",
+    "synthed/validation/prior_gpa.py": "271ca20b3e05b002433cb0579d289eee3a6b28f6824c83e9fa10397cca594193",
+    "synthed/validation/report_contract.py": "fc15863aaa8f0a7c599178bffc490d5687349e88f1788e340c564949553cadff",
+    "synthed/validation/types.py": "435d6b96ff59bb507aa5508b0bab4ff69836f7043683f8a4556043c204c6bbed",
+    "synthed/validation/validator.py": "6de3c5815eff80b77c7db607d32f809615a07c6db89f272bc4786118af130bf5"
+  },
+  "python": "3.14.11",
+  "dependencies": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "uuid-utils": "1.3.0"
+  },
+  "n_students": 500,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "base_rates": [
+    0.01,
+    0.025,
+    0.05,
+    0.075,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.46,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    0.95
+  ],
+  "config": {
+    "persona_config": {
+      "age_range": [
+        18,
+        55
+      ],
+      "gender_distribution": {
+        "male": 0.55,
+        "female": 0.45
+      },
+      "employment_rate": 0.69,
+      "has_family_rate": 0.52,
+      "financial_stress_mean": 0.5979364874,
+      "prior_gpa_mean": 2.3,
+      "prior_gpa_std": 0.8,
+      "digital_literacy_mean": 0.5,
+      "digital_literacy_std": 0.22,
+      "self_regulation_mean": 0.460014563,
+      "self_regulation_std": 0.1248617503,
+      "motivation_levels": {
+        "intrinsic": 0.25,
+        "extrinsic": 0.45,
+        "amotivation": 0.3
+      },
+      "socioeconomic_distribution": {
+        "low": 0.3,
+        "middle": 0.5,
+        "high": 0.2
+      },
+      "prior_education_distribution": {
+        "high_school": 0.5,
+        "associate": 0.3,
+        "bachelor": 0.2
+      },
+      "device_distribution": {
+        "laptop": 0.4,
+        "desktop": 0.15,
+        "mobile": 0.35,
+        "tablet": 0.1
+      },
+      "goal_orientation_distribution": {
+        "mastery": 0.35,
+        "performance": 0.4,
+        "avoidance": 0.25
+      },
+      "learning_style_distribution": {
+        "visual": 0.35,
+        "auditory": 0.2,
+        "reading": 0.3,
+        "kinesthetic": 0.15
+      },
+      "dropout_base_rate": 0.46,
+      "unavoidable_withdrawal_rate": 0.003,
+      "disability_rate": 0.1,
+      "generate_names": false,
+      "parameter_semantics": "population"
+    },
+    "environment": {
+      "semester_name": "Fall 2026",
+      "total_weeks": 14,
+      "courses": [
+        {
+          "id": "CS101",
+          "name": "Introduction to Computer Science",
+          "difficulty": 0.4,
+          "weekly_workload_hours": 5,
+          "has_forum": true,
+          "has_live_sessions": true,
+          "num_assignments": 4,
+          "midterm_week": 7,
+          "final_week": 14,
+          "assignment_weeks": [
+            3,
+            6,
+            10,
+            13
+          ],
+          "structure_level": 0.6,
+          "dialogue_frequency": 0.5,
+          "instructor_responsiveness": 0.6
+        },
+        {
+          "id": "MATH201",
+          "name": "Statistics for Social Sciences",
+          "difficulty": 0.6,
+          "weekly_workload_hours": 6,
+          "has_forum": true,
+          "has_live_sessions": false,
+          "num_assignments": 5,
+          "midterm_week": 7,
+          "final_week": 14,
+          "assignment_weeks": [
+            2,
+            5,
+            8,
+            11,
+            13
+          ],
+          "structure_level": 0.7,
+          "dialogue_frequency": 0.2,
+          "instructor_responsiveness": 0.4
+        },
+        {
+          "id": "EDU301",
+          "name": "Foundations of Distance Education",
+          "difficulty": 0.3,
+          "weekly_workload_hours": 4,
+          "has_forum": true,
+          "has_live_sessions": true,
+          "num_assignments": 3,
+          "midterm_week": 7,
+          "final_week": 14,
+          "assignment_weeks": [
+            4,
+            9,
+            13
+          ],
+          "structure_level": 0.3,
+          "dialogue_frequency": 0.6,
+          "instructor_responsiveness": 0.7
+        },
+        {
+          "id": "PSY202",
+          "name": "Educational Psychology",
+          "difficulty": 0.5,
+          "weekly_workload_hours": 5,
+          "has_forum": true,
+          "has_live_sessions": false,
+          "num_assignments": 4,
+          "midterm_week": 7,
+          "final_week": 14,
+          "assignment_weeks": [
+            3,
+            6,
+            10,
+            13
+          ],
+          "structure_level": 0.5,
+          "dialogue_frequency": 0.3,
+          "instructor_responsiveness": 0.5
+        }
+      ],
+      "scheduled_events": {
+        "1": "semester_start",
+        "3": "first_assignment_deadline",
+        "7": "midterm_exams",
+        "10": "registration_withdrawal_deadline",
+        "13": "final_assignment_deadline",
+        "14": "final_exams"
+      },
+      "positive_events": {
+        "1": "orientation_welcome",
+        "3": "financial_aid_disbursement",
+        "7": "semester_break",
+        "10": "peer_study_group"
+      }
+    },
+    "institutional_config": {
+      "instructional_design_quality": 0.5,
+      "teaching_presence_baseline": 0.5,
+      "support_services_quality": 0.5,
+      "technology_quality": 0.5,
+      "curriculum_flexibility": 0.5
+    },
+    "grading_config": {
+      "assessment_mode": "mixed",
+      "midterm_weight": 0.4,
+      "final_weight": 0.6,
+      "midterm_components": {
+        "exam": 0.5,
+        "assignment": 0.3,
+        "forum": 0.2
+      },
+      "grading_method": "absolute",
+      "grade_floor": 0.45,
+      "pass_threshold": 0.64,
+      "distinction_threshold": 0.73,
+      "dual_hurdle": false,
+      "component_pass_thresholds": {},
+      "exam_eligibility_threshold": null,
+      "late_penalty": 0.05,
+      "missing_policy": "zero",
+      "relative_cutoff_table": [
+        [
+          80.0,
+          37.0,
+          57.0
+        ],
+        [
+          70.0,
+          39.0,
+          59.0
+        ],
+        [
+          62.5,
+          41.0,
+          61.0
+        ],
+        [
+          57.5,
+          43.0,
+          63.0
+        ],
+        [
+          52.5,
+          45.0,
+          65.0
+        ],
+        [
+          47.5,
+          47.0,
+          67.0
+        ],
+        [
+          42.5,
+          49.0,
+          69.0
+        ],
+        [
+          0.0,
+          51.0,
+          71.0
+        ]
+      ]
+    },
+    "engine_config": {
+      "_LOGIN_ENG_MULTIPLIER": 5.0,
+      "_LOGIN_LITERACY_FLOOR": 0.5,
+      "_LOGIN_LITERACY_SCALE": 0.5,
+      "_LOGIN_DURATION_MEAN_FACTOR": 25.0,
+      "_LOGIN_DURATION_STD": 12.0,
+      "_LOGIN_DURATION_MIN": 5.0,
+      "_FORUM_READ_ENG_FACTOR": 0.7,
+      "_FORUM_READ_LITERACY_FLOOR": 0.5,
+      "_FORUM_READ_LITERACY_SCALE": 0.5,
+      "_FORUM_READ_EXP_MEAN": 10.0,
+      "_FORUM_POST_ENG_FACTOR": 0.25,
+      "_FORUM_POST_EXTRA_FLOOR": 0.4,
+      "_FORUM_POST_EXTRA_WEIGHT": 0.3,
+      "_FORUM_POST_SOCIAL_WEIGHT": 0.3,
+      "_FORUM_POST_DURATION_MEAN": 15.0,
+      "_FORUM_POST_DURATION_STD": 5.0,
+      "_FORUM_POST_LENGTH_MEAN": 80.0,
+      "_FORUM_POST_LENGTH_STD": 30.0,
+      "_ASSIGN_SUBMIT_REG_WEIGHT": 0.3,
+      "_ASSIGN_SUBMIT_TIME_WEIGHT": 0.2,
+      "_ASSIGN_SUBMIT_CONSC_WEIGHT": 0.2,
+      "_ASSIGN_SUBMIT_BASE": 0.3,
+      "_ASSIGN_GPA_WEIGHT": 0.25,
+      "_ASSIGN_ENG_WEIGHT": 0.25,
+      "_ASSIGN_EFFICACY_WEIGHT": 0.2,
+      "_ASSIGN_READING_WEIGHT": 0.15,
+      "_ASSIGN_NOISE_WEIGHT": 0.15,
+      "_ASSIGN_NOISE_STD": 0.15,
+      "_GPA_SCALE": 4.0,
+      "_MISSED_IMPACT": -0.3,
+      "_LIVE_ENG_FACTOR": 0.5,
+      "_LIVE_EMPLOYED_PENALTY": 0.4,
+      "_LIVE_DURATION_MEAN": 55.0,
+      "_LIVE_DURATION_STD": 10.0,
+      "_EXAM_TAKE_HIGH_ENG_PROB": 0.95,
+      "_EXAM_TAKE_ENG_THRESHOLD": 0.3,
+      "_EXAM_TAKE_LOW_MULTIPLIER": 2.5,
+      "_EXAM_GPA_WEIGHT": 0.2,
+      "_EXAM_ENG_WEIGHT": 0.2,
+      "_EXAM_EFFICACY_WEIGHT": 0.2,
+      "_EXAM_REG_WEIGHT": 0.15,
+      "_EXAM_READING_WEIGHT": 0.1,
+      "_EXAM_NOISE_WEIGHT": 0.15,
+      "_EXAM_NOISE_STD": 0.18,
+      "_DECAY_DAMPING_FACTOR": 0.5,
+      "_TINTO_ACADEMIC_WEIGHT": 0.06,
+      "_TINTO_SOCIAL_WEIGHT": 0.02,
+      "_TINTO_DECAY_BASE": 0.05,
+      "_MOTIVATION_INTRINSIC_BOOST": 0.02,
+      "_MOTIVATION_AMOTIVATION_PENALTY": 0.025,
+      "_TD_EFFECT_FACTOR": 0.03,
+      "_COI_SOCIAL_WEIGHT": 0.01,
+      "_COI_COGNITIVE_WEIGHT": 0.02,
+      "_COI_TEACHING_WEIGHT": 0.01,
+      "_COI_BASELINE_OFFSET": 0.016,
+      "_HIGH_QUALITY_THRESHOLD": 0.7,
+      "_HIGH_QUALITY_BOOST": 0.025,
+      "_LOW_QUALITY_THRESHOLD": 0.3,
+      "_LOW_QUALITY_PENALTY": 0.035,
+      "_MISSED_STREAK_PENALTY": 0.04,
+      "_MISSED_STREAK_CAP": 3,
+      "_NEUROTICISM_EXAM_FACTOR": 0.04,
+      "_CB_FEEDBACK_FACTOR": 0.02,
+      "_ENGAGEMENT_CLIP_LO": 0.01,
+      "_ENGAGEMENT_CLIP_HI": 0.99,
+      "_INST_QUALITY_SCALE_LOW": 0.7,
+      "_INST_QUALITY_SCALE_HIGH": 1.3,
+      "_NETWORK_DECAY_RATE": 0.02,
+      "_COI_DEGREE_FACTOR": 0.005,
+      "_COI_DEGREE_CAP": 0.03
+    },
+    "reference_stats": {
+      "age_mean": 28.0,
+      "age_std": 8.0,
+      "gender_distribution": {
+        "male": 0.55,
+        "female": 0.45
+      },
+      "employment_rate": 0.69,
+      "gpa_mean": 3.03,
+      "gpa_std": 0.75,
+      "dropout_rate": 0.312,
+      "dropout_range": [
+        0.2,
+        0.45
+      ],
+      "pass_rate": null,
+      "distinction_rate": null,
+      "avg_weekly_logins": null,
+      "avg_forum_posts_per_student": null,
+      "prior_gpa_mean": 2.3,
+      "prior_gpa_std": 0.8
+    },
+    "seed": 42,
+    "n_semesters": 4,
+    "carry_over_config": null,
+    "target_dropout_range": null,
+    "output_dir": null,
+    "export_oulad": false,
+    "llm_model": "gpt-4o-mini",
+    "llm_base_url": null,
+    "use_llm": false,
+    "cost_threshold": 1.0
+  },
+  "resolved_carry_over": {
+    "engagement_recovery": 0.05,
+    "engagement_recovery_cap": 0.8,
+    "social_integration_decay": 0.7,
+    "network_link_decay": 0.3,
+    "dropout_phase_regression": 1,
+    "exhaustion_recovery": 0.6,
+    "cost_benefit_recovery": 0.03,
+    "prior_gpa_blend_alpha": 0.6,
+    "coping_retention": 0.7,
+    "coi_social_retention": 0.6,
+    "coi_cognitive_retention": 0.7,
+    "coi_teaching_retention": 0.8
+  },
+  "runs": [
+    {
+      "base_rate": 0.01,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 5,
+          "conditional_dropout_rate": 0.01,
+          "cumulative_dropout_rate": 0.01
+        },
+        {
+          "semester": 2,
+          "at_risk": 495,
+          "dropped": 28,
+          "conditional_dropout_rate": 0.05656565656565657,
+          "cumulative_dropout_rate": 0.066
+        },
+        {
+          "semester": 3,
+          "at_risk": 467,
+          "dropped": 28,
+          "conditional_dropout_rate": 0.059957173447537475,
+          "cumulative_dropout_rate": 0.122
+        },
+        {
+          "semester": 4,
+          "at_risk": 439,
+          "dropped": 35,
+          "conditional_dropout_rate": 0.07972665148063782,
+          "cumulative_dropout_rate": 0.192
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 21,
+        "failed": 1,
+        "not_assessed": 2,
+        "pass_rate": 0.9545454545454546,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.01,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 15,
+          "conditional_dropout_rate": 0.03,
+          "cumulative_dropout_rate": 0.03
+        },
+        {
+          "semester": 2,
+          "at_risk": 485,
+          "dropped": 24,
+          "conditional_dropout_rate": 0.049484536082474224,
+          "cumulative_dropout_rate": 0.078
+        },
+        {
+          "semester": 3,
+          "at_risk": 461,
+          "dropped": 35,
+          "conditional_dropout_rate": 0.07592190889370933,
+          "cumulative_dropout_rate": 0.148
+        },
+        {
+          "semester": 4,
+          "at_risk": 426,
+          "dropped": 34,
+          "conditional_dropout_rate": 0.07981220657276995,
+          "cumulative_dropout_rate": 0.216
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 22,
+        "failed": 0,
+        "not_assessed": 2,
+        "pass_rate": 1.0,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.01,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 13,
+          "conditional_dropout_rate": 0.026,
+          "cumulative_dropout_rate": 0.026
+        },
+        {
+          "semester": 2,
+          "at_risk": 487,
+          "dropped": 23,
+          "conditional_dropout_rate": 0.04722792607802875,
+          "cumulative_dropout_rate": 0.072
+        },
+        {
+          "semester": 3,
+          "at_risk": 464,
+          "dropped": 31,
+          "conditional_dropout_rate": 0.0668103448275862,
+          "cumulative_dropout_rate": 0.134
+        },
+        {
+          "semester": 4,
+          "at_risk": 433,
+          "dropped": 27,
+          "conditional_dropout_rate": 0.06235565819861432,
+          "cumulative_dropout_rate": 0.188
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 21,
+        "failed": 1,
+        "not_assessed": 2,
+        "pass_rate": 0.9545454545454546,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.01,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 12,
+          "conditional_dropout_rate": 0.024,
+          "cumulative_dropout_rate": 0.024
+        },
+        {
+          "semester": 2,
+          "at_risk": 488,
+          "dropped": 27,
+          "conditional_dropout_rate": 0.055327868852459015,
+          "cumulative_dropout_rate": 0.078
+        },
+        {
+          "semester": 3,
+          "at_risk": 461,
+          "dropped": 32,
+          "conditional_dropout_rate": 0.06941431670281996,
+          "cumulative_dropout_rate": 0.142
+        },
+        {
+          "semester": 4,
+          "at_risk": 429,
+          "dropped": 46,
+          "conditional_dropout_rate": 0.10722610722610723,
+          "cumulative_dropout_rate": 0.234
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 22,
+        "failed": 0,
+        "not_assessed": 2,
+        "pass_rate": 1.0,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.01,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 9,
+          "conditional_dropout_rate": 0.018,
+          "cumulative_dropout_rate": 0.018
+        },
+        {
+          "semester": 2,
+          "at_risk": 491,
+          "dropped": 28,
+          "conditional_dropout_rate": 0.05702647657841141,
+          "cumulative_dropout_rate": 0.074
+        },
+        {
+          "semester": 3,
+          "at_risk": 463,
+          "dropped": 34,
+          "conditional_dropout_rate": 0.0734341252699784,
+          "cumulative_dropout_rate": 0.142
+        },
+        {
+          "semester": 4,
+          "at_risk": 429,
+          "dropped": 43,
+          "conditional_dropout_rate": 0.10023310023310024,
+          "cumulative_dropout_rate": 0.228
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 21,
+        "failed": 1,
+        "not_assessed": 2,
+        "pass_rate": 0.9545454545454546,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.025,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 14,
+          "conditional_dropout_rate": 0.028,
+          "cumulative_dropout_rate": 0.028
+        },
+        {
+          "semester": 2,
+          "at_risk": 486,
+          "dropped": 29,
+          "conditional_dropout_rate": 0.059670781893004114,
+          "cumulative_dropout_rate": 0.086
+        },
+        {
+          "semester": 3,
+          "at_risk": 457,
+          "dropped": 38,
+          "conditional_dropout_rate": 0.08315098468271334,
+          "cumulative_dropout_rate": 0.162
+        },
+        {
+          "semester": 4,
+          "at_risk": 419,
+          "dropped": 42,
+          "conditional_dropout_rate": 0.10023866348448687,
+          "cumulative_dropout_rate": 0.246
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 21,
+        "failed": 1,
+        "not_assessed": 2,
+        "pass_rate": 0.9545454545454546,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.025,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 20,
+          "conditional_dropout_rate": 0.04,
+          "cumulative_dropout_rate": 0.04
+        },
+        {
+          "semester": 2,
+          "at_risk": 480,
+          "dropped": 32,
+          "conditional_dropout_rate": 0.06666666666666667,
+          "cumulative_dropout_rate": 0.104
+        },
+        {
+          "semester": 3,
+          "at_risk": 448,
+          "dropped": 37,
+          "conditional_dropout_rate": 0.08258928571428571,
+          "cumulative_dropout_rate": 0.178
+        },
+        {
+          "semester": 4,
+          "at_risk": 411,
+          "dropped": 41,
+          "conditional_dropout_rate": 0.09975669099756691,
+          "cumulative_dropout_rate": 0.26
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 22,
+        "failed": 0,
+        "not_assessed": 2,
+        "pass_rate": 1.0,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.025,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 16,
+          "conditional_dropout_rate": 0.032,
+          "cumulative_dropout_rate": 0.032
+        },
+        {
+          "semester": 2,
+          "at_risk": 484,
+          "dropped": 35,
+          "conditional_dropout_rate": 0.07231404958677685,
+          "cumulative_dropout_rate": 0.102
+        },
+        {
+          "semester": 3,
+          "at_risk": 449,
+          "dropped": 38,
+          "conditional_dropout_rate": 0.08463251670378619,
+          "cumulative_dropout_rate": 0.178
+        },
+        {
+          "semester": 4,
+          "at_risk": 411,
+          "dropped": 33,
+          "conditional_dropout_rate": 0.08029197080291971,
+          "cumulative_dropout_rate": 0.244
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 22,
+        "failed": 0,
+        "not_assessed": 2,
+        "pass_rate": 1.0,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.025,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 15,
+          "conditional_dropout_rate": 0.03,
+          "cumulative_dropout_rate": 0.03
+        },
+        {
+          "semester": 2,
+          "at_risk": 485,
+          "dropped": 36,
+          "conditional_dropout_rate": 0.07422680412371134,
+          "cumulative_dropout_rate": 0.102
+        },
+        {
+          "semester": 3,
+          "at_risk": 449,
+          "dropped": 33,
+          "conditional_dropout_rate": 0.07349665924276169,
+          "cumulative_dropout_rate": 0.168
+        },
+        {
+          "semester": 4,
+          "at_risk": 416,
+          "dropped": 57,
+          "conditional_dropout_rate": 0.13701923076923078,
+          "cumulative_dropout_rate": 0.282
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 22,
+        "failed": 0,
+        "not_assessed": 2,
+        "pass_rate": 1.0,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.025,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 10,
+          "conditional_dropout_rate": 0.02,
+          "cumulative_dropout_rate": 0.02
+        },
+        {
+          "semester": 2,
+          "at_risk": 490,
+          "dropped": 36,
+          "conditional_dropout_rate": 0.07346938775510205,
+          "cumulative_dropout_rate": 0.092
+        },
+        {
+          "semester": 3,
+          "at_risk": 454,
+          "dropped": 44,
+          "conditional_dropout_rate": 0.09691629955947137,
+          "cumulative_dropout_rate": 0.18
+        },
+        {
+          "semester": 4,
+          "at_risk": 410,
+          "dropped": 50,
+          "conditional_dropout_rate": 0.12195121951219512,
+          "cumulative_dropout_rate": 0.28
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 21,
+        "failed": 1,
+        "not_assessed": 2,
+        "pass_rate": 0.9545454545454546,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.05,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 23,
+          "conditional_dropout_rate": 0.046,
+          "cumulative_dropout_rate": 0.046
+        },
+        {
+          "semester": 2,
+          "at_risk": 477,
+          "dropped": 46,
+          "conditional_dropout_rate": 0.09643605870020965,
+          "cumulative_dropout_rate": 0.138
+        },
+        {
+          "semester": 3,
+          "at_risk": 431,
+          "dropped": 64,
+          "conditional_dropout_rate": 0.14849187935034802,
+          "cumulative_dropout_rate": 0.266
+        },
+        {
+          "semester": 4,
+          "at_risk": 367,
+          "dropped": 66,
+          "conditional_dropout_rate": 0.17983651226158037,
+          "cumulative_dropout_rate": 0.398
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 22,
+        "failed": 0,
+        "not_assessed": 2,
+        "pass_rate": 1.0,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.05,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 33,
+          "conditional_dropout_rate": 0.066,
+          "cumulative_dropout_rate": 0.066
+        },
+        {
+          "semester": 2,
+          "at_risk": 467,
+          "dropped": 44,
+          "conditional_dropout_rate": 0.09421841541755889,
+          "cumulative_dropout_rate": 0.154
+        },
+        {
+          "semester": 3,
+          "at_risk": 423,
+          "dropped": 56,
+          "conditional_dropout_rate": 0.13238770685579196,
+          "cumulative_dropout_rate": 0.266
+        },
+        {
+          "semester": 4,
+          "at_risk": 367,
+          "dropped": 54,
+          "conditional_dropout_rate": 0.14713896457765668,
+          "cumulative_dropout_rate": 0.374
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 22,
+        "failed": 0,
+        "not_assessed": 2,
+        "pass_rate": 1.0,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.05,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 30,
+          "conditional_dropout_rate": 0.06,
+          "cumulative_dropout_rate": 0.06
+        },
+        {
+          "semester": 2,
+          "at_risk": 470,
+          "dropped": 56,
+          "conditional_dropout_rate": 0.11914893617021277,
+          "cumulative_dropout_rate": 0.172
+        },
+        {
+          "semester": 3,
+          "at_risk": 414,
+          "dropped": 49,
+          "conditional_dropout_rate": 0.11835748792270531,
+          "cumulative_dropout_rate": 0.27
+        },
+        {
+          "semester": 4,
+          "at_risk": 365,
+          "dropped": 53,
+          "conditional_dropout_rate": 0.14520547945205478,
+          "cumulative_dropout_rate": 0.376
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 22,
+        "failed": 0,
+        "not_assessed": 2,
+        "pass_rate": 1.0,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.05,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 23,
+          "conditional_dropout_rate": 0.046,
+          "cumulative_dropout_rate": 0.046
+        },
+        {
+          "semester": 2,
+          "at_risk": 477,
+          "dropped": 74,
+          "conditional_dropout_rate": 0.15513626834381553,
+          "cumulative_dropout_rate": 0.194
+        },
+        {
+          "semester": 3,
+          "at_risk": 403,
+          "dropped": 53,
+          "conditional_dropout_rate": 0.1315136476426799,
+          "cumulative_dropout_rate": 0.3
+        },
+        {
+          "semester": 4,
+          "at_risk": 350,
+          "dropped": 67,
+          "conditional_dropout_rate": 0.19142857142857142,
+          "cumulative_dropout_rate": 0.434
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 22,
+        "failed": 0,
+        "not_assessed": 2,
+        "pass_rate": 1.0,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.05,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 23,
+          "conditional_dropout_rate": 0.046,
+          "cumulative_dropout_rate": 0.046
+        },
+        {
+          "semester": 2,
+          "at_risk": 477,
+          "dropped": 63,
+          "conditional_dropout_rate": 0.1320754716981132,
+          "cumulative_dropout_rate": 0.172
+        },
+        {
+          "semester": 3,
+          "at_risk": 414,
+          "dropped": 63,
+          "conditional_dropout_rate": 0.15217391304347827,
+          "cumulative_dropout_rate": 0.298
+        },
+        {
+          "semester": 4,
+          "at_risk": 351,
+          "dropped": 70,
+          "conditional_dropout_rate": 0.19943019943019943,
+          "cumulative_dropout_rate": 0.438
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 21,
+        "failed": 1,
+        "not_assessed": 2,
+        "pass_rate": 0.9545454545454546,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.075,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 32,
+          "conditional_dropout_rate": 0.064,
+          "cumulative_dropout_rate": 0.064
+        },
+        {
+          "semester": 2,
+          "at_risk": 468,
+          "dropped": 70,
+          "conditional_dropout_rate": 0.14957264957264957,
+          "cumulative_dropout_rate": 0.204
+        },
+        {
+          "semester": 3,
+          "at_risk": 398,
+          "dropped": 71,
+          "conditional_dropout_rate": 0.17839195979899497,
+          "cumulative_dropout_rate": 0.346
+        },
+        {
+          "semester": 4,
+          "at_risk": 327,
+          "dropped": 62,
+          "conditional_dropout_rate": 0.18960244648318042,
+          "cumulative_dropout_rate": 0.47
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 21,
+        "failed": 1,
+        "not_assessed": 2,
+        "pass_rate": 0.9545454545454546,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.075,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 41,
+          "conditional_dropout_rate": 0.082,
+          "cumulative_dropout_rate": 0.082
+        },
+        {
+          "semester": 2,
+          "at_risk": 459,
+          "dropped": 60,
+          "conditional_dropout_rate": 0.13071895424836602,
+          "cumulative_dropout_rate": 0.202
+        },
+        {
+          "semester": 3,
+          "at_risk": 399,
+          "dropped": 69,
+          "conditional_dropout_rate": 0.17293233082706766,
+          "cumulative_dropout_rate": 0.34
+        },
+        {
+          "semester": 4,
+          "at_risk": 330,
+          "dropped": 69,
+          "conditional_dropout_rate": 0.20909090909090908,
+          "cumulative_dropout_rate": 0.478
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 21,
+        "failed": 1,
+        "not_assessed": 2,
+        "pass_rate": 0.9545454545454546,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.075,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 42,
+          "conditional_dropout_rate": 0.084,
+          "cumulative_dropout_rate": 0.084
+        },
+        {
+          "semester": 2,
+          "at_risk": 458,
+          "dropped": 70,
+          "conditional_dropout_rate": 0.15283842794759825,
+          "cumulative_dropout_rate": 0.224
+        },
+        {
+          "semester": 3,
+          "at_risk": 388,
+          "dropped": 65,
+          "conditional_dropout_rate": 0.16752577319587628,
+          "cumulative_dropout_rate": 0.354
+        },
+        {
+          "semester": 4,
+          "at_risk": 323,
+          "dropped": 57,
+          "conditional_dropout_rate": 0.17647058823529413,
+          "cumulative_dropout_rate": 0.468
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 21,
+        "failed": 1,
+        "not_assessed": 2,
+        "pass_rate": 0.9545454545454546,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.075,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 38,
+          "conditional_dropout_rate": 0.076,
+          "cumulative_dropout_rate": 0.076
+        },
+        {
+          "semester": 2,
+          "at_risk": 462,
+          "dropped": 84,
+          "conditional_dropout_rate": 0.18181818181818182,
+          "cumulative_dropout_rate": 0.244
+        },
+        {
+          "semester": 3,
+          "at_risk": 378,
+          "dropped": 60,
+          "conditional_dropout_rate": 0.15873015873015872,
+          "cumulative_dropout_rate": 0.364
+        },
+        {
+          "semester": 4,
+          "at_risk": 318,
+          "dropped": 66,
+          "conditional_dropout_rate": 0.20754716981132076,
+          "cumulative_dropout_rate": 0.496
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 21,
+        "failed": 1,
+        "not_assessed": 2,
+        "pass_rate": 0.9545454545454546,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.075,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 37,
+          "conditional_dropout_rate": 0.074,
+          "cumulative_dropout_rate": 0.074
+        },
+        {
+          "semester": 2,
+          "at_risk": 463,
+          "dropped": 82,
+          "conditional_dropout_rate": 0.1771058315334773,
+          "cumulative_dropout_rate": 0.238
+        },
+        {
+          "semester": 3,
+          "at_risk": 381,
+          "dropped": 75,
+          "conditional_dropout_rate": 0.1968503937007874,
+          "cumulative_dropout_rate": 0.388
+        },
+        {
+          "semester": 4,
+          "at_risk": 306,
+          "dropped": 69,
+          "conditional_dropout_rate": 0.22549019607843138,
+          "cumulative_dropout_rate": 0.526
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 19,
+        "failed": 3,
+        "not_assessed": 2,
+        "pass_rate": 0.8636363636363636,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.1,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 37,
+          "conditional_dropout_rate": 0.074,
+          "cumulative_dropout_rate": 0.074
+        },
+        {
+          "semester": 2,
+          "at_risk": 463,
+          "dropped": 86,
+          "conditional_dropout_rate": 0.1857451403887689,
+          "cumulative_dropout_rate": 0.246
+        },
+        {
+          "semester": 3,
+          "at_risk": 377,
+          "dropped": 82,
+          "conditional_dropout_rate": 0.21750663129973474,
+          "cumulative_dropout_rate": 0.41
+        },
+        {
+          "semester": 4,
+          "at_risk": 295,
+          "dropped": 63,
+          "conditional_dropout_rate": 0.2135593220338983,
+          "cumulative_dropout_rate": 0.536
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.1,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 54,
+          "conditional_dropout_rate": 0.108,
+          "cumulative_dropout_rate": 0.108
+        },
+        {
+          "semester": 2,
+          "at_risk": 446,
+          "dropped": 73,
+          "conditional_dropout_rate": 0.16367713004484305,
+          "cumulative_dropout_rate": 0.254
+        },
+        {
+          "semester": 3,
+          "at_risk": 373,
+          "dropped": 78,
+          "conditional_dropout_rate": 0.20911528150134048,
+          "cumulative_dropout_rate": 0.41
+        },
+        {
+          "semester": 4,
+          "at_risk": 295,
+          "dropped": 67,
+          "conditional_dropout_rate": 0.2271186440677966,
+          "cumulative_dropout_rate": 0.544
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.1,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 49,
+          "conditional_dropout_rate": 0.098,
+          "cumulative_dropout_rate": 0.098
+        },
+        {
+          "semester": 2,
+          "at_risk": 451,
+          "dropped": 81,
+          "conditional_dropout_rate": 0.17960088691796008,
+          "cumulative_dropout_rate": 0.26
+        },
+        {
+          "semester": 3,
+          "at_risk": 370,
+          "dropped": 68,
+          "conditional_dropout_rate": 0.1837837837837838,
+          "cumulative_dropout_rate": 0.396
+        },
+        {
+          "semester": 4,
+          "at_risk": 302,
+          "dropped": 59,
+          "conditional_dropout_rate": 0.19536423841059603,
+          "cumulative_dropout_rate": 0.514
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.1,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 45,
+          "conditional_dropout_rate": 0.09,
+          "cumulative_dropout_rate": 0.09
+        },
+        {
+          "semester": 2,
+          "at_risk": 455,
+          "dropped": 108,
+          "conditional_dropout_rate": 0.23736263736263735,
+          "cumulative_dropout_rate": 0.306
+        },
+        {
+          "semester": 3,
+          "at_risk": 347,
+          "dropped": 76,
+          "conditional_dropout_rate": 0.21902017291066284,
+          "cumulative_dropout_rate": 0.458
+        },
+        {
+          "semester": 4,
+          "at_risk": 271,
+          "dropped": 65,
+          "conditional_dropout_rate": 0.23985239852398524,
+          "cumulative_dropout_rate": 0.588
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.1,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 44,
+          "conditional_dropout_rate": 0.088,
+          "cumulative_dropout_rate": 0.088
+        },
+        {
+          "semester": 2,
+          "at_risk": 456,
+          "dropped": 103,
+          "conditional_dropout_rate": 0.22587719298245615,
+          "cumulative_dropout_rate": 0.294
+        },
+        {
+          "semester": 3,
+          "at_risk": 353,
+          "dropped": 87,
+          "conditional_dropout_rate": 0.24645892351274787,
+          "cumulative_dropout_rate": 0.468
+        },
+        {
+          "semester": 4,
+          "at_risk": 266,
+          "dropped": 63,
+          "conditional_dropout_rate": 0.23684210526315788,
+          "cumulative_dropout_rate": 0.594
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 19,
+        "failed": 3,
+        "not_assessed": 2,
+        "pass_rate": 0.8636363636363636,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.2,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 62,
+          "conditional_dropout_rate": 0.124,
+          "cumulative_dropout_rate": 0.124
+        },
+        {
+          "semester": 2,
+          "at_risk": 438,
+          "dropped": 122,
+          "conditional_dropout_rate": 0.2785388127853881,
+          "cumulative_dropout_rate": 0.368
+        },
+        {
+          "semester": 3,
+          "at_risk": 316,
+          "dropped": 86,
+          "conditional_dropout_rate": 0.2721518987341772,
+          "cumulative_dropout_rate": 0.54
+        },
+        {
+          "semester": 4,
+          "at_risk": 230,
+          "dropped": 59,
+          "conditional_dropout_rate": 0.2565217391304348,
+          "cumulative_dropout_rate": 0.658
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.2,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 86,
+          "conditional_dropout_rate": 0.172,
+          "cumulative_dropout_rate": 0.172
+        },
+        {
+          "semester": 2,
+          "at_risk": 414,
+          "dropped": 102,
+          "conditional_dropout_rate": 0.2463768115942029,
+          "cumulative_dropout_rate": 0.376
+        },
+        {
+          "semester": 3,
+          "at_risk": 312,
+          "dropped": 78,
+          "conditional_dropout_rate": 0.25,
+          "cumulative_dropout_rate": 0.532
+        },
+        {
+          "semester": 4,
+          "at_risk": 234,
+          "dropped": 62,
+          "conditional_dropout_rate": 0.26495726495726496,
+          "cumulative_dropout_rate": 0.656
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.2,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 87,
+          "conditional_dropout_rate": 0.174,
+          "cumulative_dropout_rate": 0.174
+        },
+        {
+          "semester": 2,
+          "at_risk": 413,
+          "dropped": 109,
+          "conditional_dropout_rate": 0.2639225181598063,
+          "cumulative_dropout_rate": 0.392
+        },
+        {
+          "semester": 3,
+          "at_risk": 304,
+          "dropped": 76,
+          "conditional_dropout_rate": 0.25,
+          "cumulative_dropout_rate": 0.544
+        },
+        {
+          "semester": 4,
+          "at_risk": 228,
+          "dropped": 49,
+          "conditional_dropout_rate": 0.2149122807017544,
+          "cumulative_dropout_rate": 0.642
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.2,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 84,
+          "conditional_dropout_rate": 0.168,
+          "cumulative_dropout_rate": 0.168
+        },
+        {
+          "semester": 2,
+          "at_risk": 416,
+          "dropped": 137,
+          "conditional_dropout_rate": 0.3293269230769231,
+          "cumulative_dropout_rate": 0.442
+        },
+        {
+          "semester": 3,
+          "at_risk": 279,
+          "dropped": 73,
+          "conditional_dropout_rate": 0.2616487455197133,
+          "cumulative_dropout_rate": 0.588
+        },
+        {
+          "semester": 4,
+          "at_risk": 206,
+          "dropped": 51,
+          "conditional_dropout_rate": 0.24757281553398058,
+          "cumulative_dropout_rate": 0.69
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.2,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 76,
+          "conditional_dropout_rate": 0.152,
+          "cumulative_dropout_rate": 0.152
+        },
+        {
+          "semester": 2,
+          "at_risk": 424,
+          "dropped": 144,
+          "conditional_dropout_rate": 0.33962264150943394,
+          "cumulative_dropout_rate": 0.44
+        },
+        {
+          "semester": 3,
+          "at_risk": 280,
+          "dropped": 105,
+          "conditional_dropout_rate": 0.375,
+          "cumulative_dropout_rate": 0.65
+        },
+        {
+          "semester": 4,
+          "at_risk": 175,
+          "dropped": 51,
+          "conditional_dropout_rate": 0.2914285714285714,
+          "cumulative_dropout_rate": 0.752
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18,
+        "failed": 4,
+        "not_assessed": 2,
+        "pass_rate": 0.8181818181818182,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 11,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.3,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 88,
+          "conditional_dropout_rate": 0.176,
+          "cumulative_dropout_rate": 0.176
+        },
+        {
+          "semester": 2,
+          "at_risk": 412,
+          "dropped": 133,
+          "conditional_dropout_rate": 0.32281553398058255,
+          "cumulative_dropout_rate": 0.442
+        },
+        {
+          "semester": 3,
+          "at_risk": 279,
+          "dropped": 74,
+          "conditional_dropout_rate": 0.26523297491039427,
+          "cumulative_dropout_rate": 0.59
+        },
+        {
+          "semester": 4,
+          "at_risk": 205,
+          "dropped": 58,
+          "conditional_dropout_rate": 0.28292682926829266,
+          "cumulative_dropout_rate": 0.706
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.3,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 107,
+          "conditional_dropout_rate": 0.214,
+          "cumulative_dropout_rate": 0.214
+        },
+        {
+          "semester": 2,
+          "at_risk": 393,
+          "dropped": 118,
+          "conditional_dropout_rate": 0.30025445292620867,
+          "cumulative_dropout_rate": 0.45
+        },
+        {
+          "semester": 3,
+          "at_risk": 275,
+          "dropped": 68,
+          "conditional_dropout_rate": 0.24727272727272728,
+          "cumulative_dropout_rate": 0.586
+        },
+        {
+          "semester": 4,
+          "at_risk": 207,
+          "dropped": 54,
+          "conditional_dropout_rate": 0.2608695652173913,
+          "cumulative_dropout_rate": 0.694
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.3,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 118,
+          "conditional_dropout_rate": 0.236,
+          "cumulative_dropout_rate": 0.236
+        },
+        {
+          "semester": 2,
+          "at_risk": 382,
+          "dropped": 117,
+          "conditional_dropout_rate": 0.306282722513089,
+          "cumulative_dropout_rate": 0.47
+        },
+        {
+          "semester": 3,
+          "at_risk": 265,
+          "dropped": 73,
+          "conditional_dropout_rate": 0.27547169811320754,
+          "cumulative_dropout_rate": 0.616
+        },
+        {
+          "semester": 4,
+          "at_risk": 192,
+          "dropped": 32,
+          "conditional_dropout_rate": 0.16666666666666666,
+          "cumulative_dropout_rate": 0.68
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.3,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 116,
+          "conditional_dropout_rate": 0.232,
+          "cumulative_dropout_rate": 0.232
+        },
+        {
+          "semester": 2,
+          "at_risk": 384,
+          "dropped": 130,
+          "conditional_dropout_rate": 0.3385416666666667,
+          "cumulative_dropout_rate": 0.492
+        },
+        {
+          "semester": 3,
+          "at_risk": 254,
+          "dropped": 81,
+          "conditional_dropout_rate": 0.3188976377952756,
+          "cumulative_dropout_rate": 0.654
+        },
+        {
+          "semester": 4,
+          "at_risk": 173,
+          "dropped": 46,
+          "conditional_dropout_rate": 0.2658959537572254,
+          "cumulative_dropout_rate": 0.746
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.3,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 106,
+          "conditional_dropout_rate": 0.212,
+          "cumulative_dropout_rate": 0.212
+        },
+        {
+          "semester": 2,
+          "at_risk": 394,
+          "dropped": 148,
+          "conditional_dropout_rate": 0.3756345177664975,
+          "cumulative_dropout_rate": 0.508
+        },
+        {
+          "semester": 3,
+          "at_risk": 246,
+          "dropped": 95,
+          "conditional_dropout_rate": 0.3861788617886179,
+          "cumulative_dropout_rate": 0.698
+        },
+        {
+          "semester": 4,
+          "at_risk": 151,
+          "dropped": 49,
+          "conditional_dropout_rate": 0.32450331125827814,
+          "cumulative_dropout_rate": 0.796
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18,
+        "failed": 4,
+        "not_assessed": 2,
+        "pass_rate": 0.8181818181818182,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 11,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.4,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 110,
+          "conditional_dropout_rate": 0.22,
+          "cumulative_dropout_rate": 0.22
+        },
+        {
+          "semester": 2,
+          "at_risk": 390,
+          "dropped": 132,
+          "conditional_dropout_rate": 0.3384615384615385,
+          "cumulative_dropout_rate": 0.484
+        },
+        {
+          "semester": 3,
+          "at_risk": 258,
+          "dropped": 74,
+          "conditional_dropout_rate": 0.2868217054263566,
+          "cumulative_dropout_rate": 0.632
+        },
+        {
+          "semester": 4,
+          "at_risk": 184,
+          "dropped": 42,
+          "conditional_dropout_rate": 0.22826086956521738,
+          "cumulative_dropout_rate": 0.716
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.4,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 129,
+          "conditional_dropout_rate": 0.258,
+          "cumulative_dropout_rate": 0.258
+        },
+        {
+          "semester": 2,
+          "at_risk": 371,
+          "dropped": 119,
+          "conditional_dropout_rate": 0.32075471698113206,
+          "cumulative_dropout_rate": 0.496
+        },
+        {
+          "semester": 3,
+          "at_risk": 252,
+          "dropped": 65,
+          "conditional_dropout_rate": 0.25793650793650796,
+          "cumulative_dropout_rate": 0.626
+        },
+        {
+          "semester": 4,
+          "at_risk": 187,
+          "dropped": 47,
+          "conditional_dropout_rate": 0.25133689839572193,
+          "cumulative_dropout_rate": 0.72
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.4,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 137,
+          "conditional_dropout_rate": 0.274,
+          "cumulative_dropout_rate": 0.274
+        },
+        {
+          "semester": 2,
+          "at_risk": 363,
+          "dropped": 116,
+          "conditional_dropout_rate": 0.31955922865013775,
+          "cumulative_dropout_rate": 0.506
+        },
+        {
+          "semester": 3,
+          "at_risk": 247,
+          "dropped": 63,
+          "conditional_dropout_rate": 0.2550607287449393,
+          "cumulative_dropout_rate": 0.632
+        },
+        {
+          "semester": 4,
+          "at_risk": 184,
+          "dropped": 31,
+          "conditional_dropout_rate": 0.16847826086956522,
+          "cumulative_dropout_rate": 0.694
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.4,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 144,
+          "conditional_dropout_rate": 0.288,
+          "cumulative_dropout_rate": 0.288
+        },
+        {
+          "semester": 2,
+          "at_risk": 356,
+          "dropped": 122,
+          "conditional_dropout_rate": 0.34269662921348315,
+          "cumulative_dropout_rate": 0.532
+        },
+        {
+          "semester": 3,
+          "at_risk": 234,
+          "dropped": 76,
+          "conditional_dropout_rate": 0.3247863247863248,
+          "cumulative_dropout_rate": 0.684
+        },
+        {
+          "semester": 4,
+          "at_risk": 158,
+          "dropped": 44,
+          "conditional_dropout_rate": 0.27848101265822783,
+          "cumulative_dropout_rate": 0.772
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.4,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 130,
+          "conditional_dropout_rate": 0.26,
+          "cumulative_dropout_rate": 0.26
+        },
+        {
+          "semester": 2,
+          "at_risk": 370,
+          "dropped": 154,
+          "conditional_dropout_rate": 0.41621621621621624,
+          "cumulative_dropout_rate": 0.568
+        },
+        {
+          "semester": 3,
+          "at_risk": 216,
+          "dropped": 84,
+          "conditional_dropout_rate": 0.3888888888888889,
+          "cumulative_dropout_rate": 0.736
+        },
+        {
+          "semester": 4,
+          "at_risk": 132,
+          "dropped": 42,
+          "conditional_dropout_rate": 0.3181818181818182,
+          "cumulative_dropout_rate": 0.82
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18,
+        "failed": 4,
+        "not_assessed": 2,
+        "pass_rate": 0.8181818181818182,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 11,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.46,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 124,
+          "conditional_dropout_rate": 0.248,
+          "cumulative_dropout_rate": 0.248
+        },
+        {
+          "semester": 2,
+          "at_risk": 376,
+          "dropped": 131,
+          "conditional_dropout_rate": 0.3484042553191489,
+          "cumulative_dropout_rate": 0.51
+        },
+        {
+          "semester": 3,
+          "at_risk": 245,
+          "dropped": 66,
+          "conditional_dropout_rate": 0.2693877551020408,
+          "cumulative_dropout_rate": 0.642
+        },
+        {
+          "semester": 4,
+          "at_risk": 179,
+          "dropped": 46,
+          "conditional_dropout_rate": 0.2569832402234637,
+          "cumulative_dropout_rate": 0.734
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18,
+        "failed": 4,
+        "not_assessed": 2,
+        "pass_rate": 0.8181818181818182,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 10,
+            "failed": 3,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.46,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 140,
+          "conditional_dropout_rate": 0.28,
+          "cumulative_dropout_rate": 0.28
+        },
+        {
+          "semester": 2,
+          "at_risk": 360,
+          "dropped": 118,
+          "conditional_dropout_rate": 0.3277777777777778,
+          "cumulative_dropout_rate": 0.516
+        },
+        {
+          "semester": 3,
+          "at_risk": 242,
+          "dropped": 60,
+          "conditional_dropout_rate": 0.24793388429752067,
+          "cumulative_dropout_rate": 0.636
+        },
+        {
+          "semester": 4,
+          "at_risk": 182,
+          "dropped": 49,
+          "conditional_dropout_rate": 0.2692307692307692,
+          "cumulative_dropout_rate": 0.734
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.46,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 145,
+          "conditional_dropout_rate": 0.29,
+          "cumulative_dropout_rate": 0.29
+        },
+        {
+          "semester": 2,
+          "at_risk": 355,
+          "dropped": 118,
+          "conditional_dropout_rate": 0.3323943661971831,
+          "cumulative_dropout_rate": 0.526
+        },
+        {
+          "semester": 3,
+          "at_risk": 237,
+          "dropped": 57,
+          "conditional_dropout_rate": 0.24050632911392406,
+          "cumulative_dropout_rate": 0.64
+        },
+        {
+          "semester": 4,
+          "at_risk": 180,
+          "dropped": 29,
+          "conditional_dropout_rate": 0.16111111111111112,
+          "cumulative_dropout_rate": 0.698
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.46,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 156,
+          "conditional_dropout_rate": 0.312,
+          "cumulative_dropout_rate": 0.312
+        },
+        {
+          "semester": 2,
+          "at_risk": 344,
+          "dropped": 123,
+          "conditional_dropout_rate": 0.35755813953488375,
+          "cumulative_dropout_rate": 0.558
+        },
+        {
+          "semester": 3,
+          "at_risk": 221,
+          "dropped": 75,
+          "conditional_dropout_rate": 0.3393665158371041,
+          "cumulative_dropout_rate": 0.708
+        },
+        {
+          "semester": 4,
+          "at_risk": 146,
+          "dropped": 35,
+          "conditional_dropout_rate": 0.23972602739726026,
+          "cumulative_dropout_rate": 0.778
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.46,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 140,
+          "conditional_dropout_rate": 0.28,
+          "cumulative_dropout_rate": 0.28
+        },
+        {
+          "semester": 2,
+          "at_risk": 360,
+          "dropped": 158,
+          "conditional_dropout_rate": 0.4388888888888889,
+          "cumulative_dropout_rate": 0.596
+        },
+        {
+          "semester": 3,
+          "at_risk": 202,
+          "dropped": 80,
+          "conditional_dropout_rate": 0.39603960396039606,
+          "cumulative_dropout_rate": 0.756
+        },
+        {
+          "semester": 4,
+          "at_risk": 122,
+          "dropped": 35,
+          "conditional_dropout_rate": 0.28688524590163933,
+          "cumulative_dropout_rate": 0.826
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18,
+        "failed": 4,
+        "not_assessed": 2,
+        "pass_rate": 0.8181818181818182,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 11,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.5,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 133,
+          "conditional_dropout_rate": 0.266,
+          "cumulative_dropout_rate": 0.266
+        },
+        {
+          "semester": 2,
+          "at_risk": 367,
+          "dropped": 126,
+          "conditional_dropout_rate": 0.34332425068119893,
+          "cumulative_dropout_rate": 0.518
+        },
+        {
+          "semester": 3,
+          "at_risk": 241,
+          "dropped": 64,
+          "conditional_dropout_rate": 0.26556016597510373,
+          "cumulative_dropout_rate": 0.646
+        },
+        {
+          "semester": 4,
+          "at_risk": 177,
+          "dropped": 45,
+          "conditional_dropout_rate": 0.2542372881355932,
+          "cumulative_dropout_rate": 0.736
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18,
+        "failed": 4,
+        "not_assessed": 2,
+        "pass_rate": 0.8181818181818182,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 10,
+            "failed": 3,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.5,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 144,
+          "conditional_dropout_rate": 0.288,
+          "cumulative_dropout_rate": 0.288
+        },
+        {
+          "semester": 2,
+          "at_risk": 356,
+          "dropped": 119,
+          "conditional_dropout_rate": 0.3342696629213483,
+          "cumulative_dropout_rate": 0.526
+        },
+        {
+          "semester": 3,
+          "at_risk": 237,
+          "dropped": 62,
+          "conditional_dropout_rate": 0.2616033755274262,
+          "cumulative_dropout_rate": 0.65
+        },
+        {
+          "semester": 4,
+          "at_risk": 175,
+          "dropped": 50,
+          "conditional_dropout_rate": 0.2857142857142857,
+          "cumulative_dropout_rate": 0.75
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.5,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 149,
+          "conditional_dropout_rate": 0.298,
+          "cumulative_dropout_rate": 0.298
+        },
+        {
+          "semester": 2,
+          "at_risk": 351,
+          "dropped": 112,
+          "conditional_dropout_rate": 0.3190883190883191,
+          "cumulative_dropout_rate": 0.522
+        },
+        {
+          "semester": 3,
+          "at_risk": 239,
+          "dropped": 58,
+          "conditional_dropout_rate": 0.24267782426778242,
+          "cumulative_dropout_rate": 0.638
+        },
+        {
+          "semester": 4,
+          "at_risk": 181,
+          "dropped": 32,
+          "conditional_dropout_rate": 0.17679558011049723,
+          "cumulative_dropout_rate": 0.702
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.5,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 164,
+          "conditional_dropout_rate": 0.328,
+          "cumulative_dropout_rate": 0.328
+        },
+        {
+          "semester": 2,
+          "at_risk": 336,
+          "dropped": 124,
+          "conditional_dropout_rate": 0.36904761904761907,
+          "cumulative_dropout_rate": 0.576
+        },
+        {
+          "semester": 3,
+          "at_risk": 212,
+          "dropped": 75,
+          "conditional_dropout_rate": 0.35377358490566035,
+          "cumulative_dropout_rate": 0.726
+        },
+        {
+          "semester": 4,
+          "at_risk": 137,
+          "dropped": 29,
+          "conditional_dropout_rate": 0.2116788321167883,
+          "cumulative_dropout_rate": 0.784
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.5,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 151,
+          "conditional_dropout_rate": 0.302,
+          "cumulative_dropout_rate": 0.302
+        },
+        {
+          "semester": 2,
+          "at_risk": 349,
+          "dropped": 152,
+          "conditional_dropout_rate": 0.4355300859598854,
+          "cumulative_dropout_rate": 0.606
+        },
+        {
+          "semester": 3,
+          "at_risk": 197,
+          "dropped": 79,
+          "conditional_dropout_rate": 0.4010152284263959,
+          "cumulative_dropout_rate": 0.764
+        },
+        {
+          "semester": 4,
+          "at_risk": 118,
+          "dropped": 32,
+          "conditional_dropout_rate": 0.2711864406779661,
+          "cumulative_dropout_rate": 0.828
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 19,
+        "failed": 3,
+        "not_assessed": 2,
+        "pass_rate": 0.8636363636363636,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.6,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 138,
+          "conditional_dropout_rate": 0.276,
+          "cumulative_dropout_rate": 0.276
+        },
+        {
+          "semester": 2,
+          "at_risk": 362,
+          "dropped": 130,
+          "conditional_dropout_rate": 0.35911602209944754,
+          "cumulative_dropout_rate": 0.536
+        },
+        {
+          "semester": 3,
+          "at_risk": 232,
+          "dropped": 62,
+          "conditional_dropout_rate": 0.2672413793103448,
+          "cumulative_dropout_rate": 0.66
+        },
+        {
+          "semester": 4,
+          "at_risk": 170,
+          "dropped": 44,
+          "conditional_dropout_rate": 0.25882352941176473,
+          "cumulative_dropout_rate": 0.748
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18,
+        "failed": 4,
+        "not_assessed": 2,
+        "pass_rate": 0.8181818181818182,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 10,
+            "failed": 3,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.6,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 154,
+          "conditional_dropout_rate": 0.308,
+          "cumulative_dropout_rate": 0.308
+        },
+        {
+          "semester": 2,
+          "at_risk": 346,
+          "dropped": 118,
+          "conditional_dropout_rate": 0.34104046242774566,
+          "cumulative_dropout_rate": 0.544
+        },
+        {
+          "semester": 3,
+          "at_risk": 228,
+          "dropped": 59,
+          "conditional_dropout_rate": 0.25877192982456143,
+          "cumulative_dropout_rate": 0.662
+        },
+        {
+          "semester": 4,
+          "at_risk": 169,
+          "dropped": 51,
+          "conditional_dropout_rate": 0.30177514792899407,
+          "cumulative_dropout_rate": 0.764
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.6,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 165,
+          "conditional_dropout_rate": 0.33,
+          "cumulative_dropout_rate": 0.33
+        },
+        {
+          "semester": 2,
+          "at_risk": 335,
+          "dropped": 106,
+          "conditional_dropout_rate": 0.3164179104477612,
+          "cumulative_dropout_rate": 0.542
+        },
+        {
+          "semester": 3,
+          "at_risk": 229,
+          "dropped": 58,
+          "conditional_dropout_rate": 0.25327510917030566,
+          "cumulative_dropout_rate": 0.658
+        },
+        {
+          "semester": 4,
+          "at_risk": 171,
+          "dropped": 33,
+          "conditional_dropout_rate": 0.19298245614035087,
+          "cumulative_dropout_rate": 0.724
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.6,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 175,
+          "conditional_dropout_rate": 0.35,
+          "cumulative_dropout_rate": 0.35
+        },
+        {
+          "semester": 2,
+          "at_risk": 325,
+          "dropped": 123,
+          "conditional_dropout_rate": 0.37846153846153846,
+          "cumulative_dropout_rate": 0.596
+        },
+        {
+          "semester": 3,
+          "at_risk": 202,
+          "dropped": 67,
+          "conditional_dropout_rate": 0.3316831683168317,
+          "cumulative_dropout_rate": 0.73
+        },
+        {
+          "semester": 4,
+          "at_risk": 135,
+          "dropped": 31,
+          "conditional_dropout_rate": 0.22962962962962963,
+          "cumulative_dropout_rate": 0.792
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.6,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 164,
+          "conditional_dropout_rate": 0.328,
+          "cumulative_dropout_rate": 0.328
+        },
+        {
+          "semester": 2,
+          "at_risk": 336,
+          "dropped": 154,
+          "conditional_dropout_rate": 0.4583333333333333,
+          "cumulative_dropout_rate": 0.636
+        },
+        {
+          "semester": 3,
+          "at_risk": 182,
+          "dropped": 76,
+          "conditional_dropout_rate": 0.4175824175824176,
+          "cumulative_dropout_rate": 0.788
+        },
+        {
+          "semester": 4,
+          "at_risk": 106,
+          "dropped": 24,
+          "conditional_dropout_rate": 0.22641509433962265,
+          "cumulative_dropout_rate": 0.836
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 19,
+        "failed": 3,
+        "not_assessed": 2,
+        "pass_rate": 0.8636363636363636,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.7,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 148,
+          "conditional_dropout_rate": 0.296,
+          "cumulative_dropout_rate": 0.296
+        },
+        {
+          "semester": 2,
+          "at_risk": 352,
+          "dropped": 126,
+          "conditional_dropout_rate": 0.35795454545454547,
+          "cumulative_dropout_rate": 0.548
+        },
+        {
+          "semester": 3,
+          "at_risk": 226,
+          "dropped": 59,
+          "conditional_dropout_rate": 0.2610619469026549,
+          "cumulative_dropout_rate": 0.666
+        },
+        {
+          "semester": 4,
+          "at_risk": 167,
+          "dropped": 46,
+          "conditional_dropout_rate": 0.2754491017964072,
+          "cumulative_dropout_rate": 0.758
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 19,
+        "failed": 3,
+        "not_assessed": 2,
+        "pass_rate": 0.8636363636363636,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 11,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.7,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 162,
+          "conditional_dropout_rate": 0.324,
+          "cumulative_dropout_rate": 0.324
+        },
+        {
+          "semester": 2,
+          "at_risk": 338,
+          "dropped": 118,
+          "conditional_dropout_rate": 0.34911242603550297,
+          "cumulative_dropout_rate": 0.56
+        },
+        {
+          "semester": 3,
+          "at_risk": 220,
+          "dropped": 58,
+          "conditional_dropout_rate": 0.2636363636363636,
+          "cumulative_dropout_rate": 0.676
+        },
+        {
+          "semester": 4,
+          "at_risk": 162,
+          "dropped": 44,
+          "conditional_dropout_rate": 0.2716049382716049,
+          "cumulative_dropout_rate": 0.764
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.7,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 179,
+          "conditional_dropout_rate": 0.358,
+          "cumulative_dropout_rate": 0.358
+        },
+        {
+          "semester": 2,
+          "at_risk": 321,
+          "dropped": 98,
+          "conditional_dropout_rate": 0.3052959501557632,
+          "cumulative_dropout_rate": 0.554
+        },
+        {
+          "semester": 3,
+          "at_risk": 223,
+          "dropped": 58,
+          "conditional_dropout_rate": 0.2600896860986547,
+          "cumulative_dropout_rate": 0.67
+        },
+        {
+          "semester": 4,
+          "at_risk": 165,
+          "dropped": 29,
+          "conditional_dropout_rate": 0.17575757575757575,
+          "cumulative_dropout_rate": 0.728
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 19,
+        "failed": 3,
+        "not_assessed": 2,
+        "pass_rate": 0.8636363636363636,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 11,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.7,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 187,
+          "conditional_dropout_rate": 0.374,
+          "cumulative_dropout_rate": 0.374
+        },
+        {
+          "semester": 2,
+          "at_risk": 313,
+          "dropped": 120,
+          "conditional_dropout_rate": 0.38338658146964855,
+          "cumulative_dropout_rate": 0.614
+        },
+        {
+          "semester": 3,
+          "at_risk": 193,
+          "dropped": 62,
+          "conditional_dropout_rate": 0.32124352331606215,
+          "cumulative_dropout_rate": 0.738
+        },
+        {
+          "semester": 4,
+          "at_risk": 131,
+          "dropped": 31,
+          "conditional_dropout_rate": 0.2366412213740458,
+          "cumulative_dropout_rate": 0.8
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.7,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 174,
+          "conditional_dropout_rate": 0.348,
+          "cumulative_dropout_rate": 0.348
+        },
+        {
+          "semester": 2,
+          "at_risk": 326,
+          "dropped": 149,
+          "conditional_dropout_rate": 0.4570552147239264,
+          "cumulative_dropout_rate": 0.646
+        },
+        {
+          "semester": 3,
+          "at_risk": 177,
+          "dropped": 79,
+          "conditional_dropout_rate": 0.4463276836158192,
+          "cumulative_dropout_rate": 0.804
+        },
+        {
+          "semester": 4,
+          "at_risk": 98,
+          "dropped": 22,
+          "conditional_dropout_rate": 0.22448979591836735,
+          "cumulative_dropout_rate": 0.848
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 19,
+        "failed": 3,
+        "not_assessed": 2,
+        "pass_rate": 0.8636363636363636,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.8,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 155,
+          "conditional_dropout_rate": 0.31,
+          "cumulative_dropout_rate": 0.31
+        },
+        {
+          "semester": 2,
+          "at_risk": 345,
+          "dropped": 129,
+          "conditional_dropout_rate": 0.3739130434782609,
+          "cumulative_dropout_rate": 0.568
+        },
+        {
+          "semester": 3,
+          "at_risk": 216,
+          "dropped": 50,
+          "conditional_dropout_rate": 0.23148148148148148,
+          "cumulative_dropout_rate": 0.668
+        },
+        {
+          "semester": 4,
+          "at_risk": 166,
+          "dropped": 49,
+          "conditional_dropout_rate": 0.29518072289156627,
+          "cumulative_dropout_rate": 0.766
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18,
+        "failed": 4,
+        "not_assessed": 2,
+        "pass_rate": 0.8181818181818182,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 10,
+            "failed": 3,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.8,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 170,
+          "conditional_dropout_rate": 0.34,
+          "cumulative_dropout_rate": 0.34
+        },
+        {
+          "semester": 2,
+          "at_risk": 330,
+          "dropped": 115,
+          "conditional_dropout_rate": 0.3484848484848485,
+          "cumulative_dropout_rate": 0.57
+        },
+        {
+          "semester": 3,
+          "at_risk": 215,
+          "dropped": 62,
+          "conditional_dropout_rate": 0.28837209302325584,
+          "cumulative_dropout_rate": 0.694
+        },
+        {
+          "semester": 4,
+          "at_risk": 153,
+          "dropped": 38,
+          "conditional_dropout_rate": 0.24836601307189543,
+          "cumulative_dropout_rate": 0.77
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.8,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 186,
+          "conditional_dropout_rate": 0.372,
+          "cumulative_dropout_rate": 0.372
+        },
+        {
+          "semester": 2,
+          "at_risk": 314,
+          "dropped": 96,
+          "conditional_dropout_rate": 0.3057324840764331,
+          "cumulative_dropout_rate": 0.564
+        },
+        {
+          "semester": 3,
+          "at_risk": 218,
+          "dropped": 58,
+          "conditional_dropout_rate": 0.26605504587155965,
+          "cumulative_dropout_rate": 0.68
+        },
+        {
+          "semester": 4,
+          "at_risk": 160,
+          "dropped": 25,
+          "conditional_dropout_rate": 0.15625,
+          "cumulative_dropout_rate": 0.73
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.8,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 196,
+          "conditional_dropout_rate": 0.392,
+          "cumulative_dropout_rate": 0.392
+        },
+        {
+          "semester": 2,
+          "at_risk": 304,
+          "dropped": 122,
+          "conditional_dropout_rate": 0.40131578947368424,
+          "cumulative_dropout_rate": 0.636
+        },
+        {
+          "semester": 3,
+          "at_risk": 182,
+          "dropped": 56,
+          "conditional_dropout_rate": 0.3076923076923077,
+          "cumulative_dropout_rate": 0.748
+        },
+        {
+          "semester": 4,
+          "at_risk": 126,
+          "dropped": 25,
+          "conditional_dropout_rate": 0.1984126984126984,
+          "cumulative_dropout_rate": 0.798
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.8,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 184,
+          "conditional_dropout_rate": 0.368,
+          "cumulative_dropout_rate": 0.368
+        },
+        {
+          "semester": 2,
+          "at_risk": 316,
+          "dropped": 148,
+          "conditional_dropout_rate": 0.46835443037974683,
+          "cumulative_dropout_rate": 0.664
+        },
+        {
+          "semester": 3,
+          "at_risk": 168,
+          "dropped": 71,
+          "conditional_dropout_rate": 0.4226190476190476,
+          "cumulative_dropout_rate": 0.806
+        },
+        {
+          "semester": 4,
+          "at_risk": 97,
+          "dropped": 23,
+          "conditional_dropout_rate": 0.23711340206185566,
+          "cumulative_dropout_rate": 0.852
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 19,
+        "failed": 3,
+        "not_assessed": 2,
+        "pass_rate": 0.8636363636363636,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.9,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 155,
+          "conditional_dropout_rate": 0.31,
+          "cumulative_dropout_rate": 0.31
+        },
+        {
+          "semester": 2,
+          "at_risk": 345,
+          "dropped": 129,
+          "conditional_dropout_rate": 0.3739130434782609,
+          "cumulative_dropout_rate": 0.568
+        },
+        {
+          "semester": 3,
+          "at_risk": 216,
+          "dropped": 54,
+          "conditional_dropout_rate": 0.25,
+          "cumulative_dropout_rate": 0.676
+        },
+        {
+          "semester": 4,
+          "at_risk": 162,
+          "dropped": 48,
+          "conditional_dropout_rate": 0.2962962962962963,
+          "cumulative_dropout_rate": 0.772
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18,
+        "failed": 4,
+        "not_assessed": 2,
+        "pass_rate": 0.8181818181818182,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 10,
+            "failed": 3,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.9,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 171,
+          "conditional_dropout_rate": 0.342,
+          "cumulative_dropout_rate": 0.342
+        },
+        {
+          "semester": 2,
+          "at_risk": 329,
+          "dropped": 120,
+          "conditional_dropout_rate": 0.364741641337386,
+          "cumulative_dropout_rate": 0.582
+        },
+        {
+          "semester": 3,
+          "at_risk": 209,
+          "dropped": 61,
+          "conditional_dropout_rate": 0.291866028708134,
+          "cumulative_dropout_rate": 0.704
+        },
+        {
+          "semester": 4,
+          "at_risk": 148,
+          "dropped": 33,
+          "conditional_dropout_rate": 0.22297297297297297,
+          "cumulative_dropout_rate": 0.77
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.9,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 190,
+          "conditional_dropout_rate": 0.38,
+          "cumulative_dropout_rate": 0.38
+        },
+        {
+          "semester": 2,
+          "at_risk": 310,
+          "dropped": 97,
+          "conditional_dropout_rate": 0.31290322580645163,
+          "cumulative_dropout_rate": 0.574
+        },
+        {
+          "semester": 3,
+          "at_risk": 213,
+          "dropped": 55,
+          "conditional_dropout_rate": 0.25821596244131456,
+          "cumulative_dropout_rate": 0.684
+        },
+        {
+          "semester": 4,
+          "at_risk": 158,
+          "dropped": 24,
+          "conditional_dropout_rate": 0.1518987341772152,
+          "cumulative_dropout_rate": 0.732
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.9,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 202,
+          "conditional_dropout_rate": 0.404,
+          "cumulative_dropout_rate": 0.404
+        },
+        {
+          "semester": 2,
+          "at_risk": 298,
+          "dropped": 117,
+          "conditional_dropout_rate": 0.3926174496644295,
+          "cumulative_dropout_rate": 0.638
+        },
+        {
+          "semester": 3,
+          "at_risk": 181,
+          "dropped": 57,
+          "conditional_dropout_rate": 0.3149171270718232,
+          "cumulative_dropout_rate": 0.752
+        },
+        {
+          "semester": 4,
+          "at_risk": 124,
+          "dropped": 24,
+          "conditional_dropout_rate": 0.1935483870967742,
+          "cumulative_dropout_rate": 0.8
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.9,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 184,
+          "conditional_dropout_rate": 0.368,
+          "cumulative_dropout_rate": 0.368
+        },
+        {
+          "semester": 2,
+          "at_risk": 316,
+          "dropped": 153,
+          "conditional_dropout_rate": 0.48417721518987344,
+          "cumulative_dropout_rate": 0.674
+        },
+        {
+          "semester": 3,
+          "at_risk": 163,
+          "dropped": 67,
+          "conditional_dropout_rate": 0.4110429447852761,
+          "cumulative_dropout_rate": 0.808
+        },
+        {
+          "semester": 4,
+          "at_risk": 96,
+          "dropped": 22,
+          "conditional_dropout_rate": 0.22916666666666666,
+          "cumulative_dropout_rate": 0.852
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 19,
+        "failed": 3,
+        "not_assessed": 2,
+        "pass_rate": 0.8636363636363636,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.95,
+      "seed": 42,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 155,
+          "conditional_dropout_rate": 0.31,
+          "cumulative_dropout_rate": 0.31
+        },
+        {
+          "semester": 2,
+          "at_risk": 345,
+          "dropped": 129,
+          "conditional_dropout_rate": 0.3739130434782609,
+          "cumulative_dropout_rate": 0.568
+        },
+        {
+          "semester": 3,
+          "at_risk": 216,
+          "dropped": 55,
+          "conditional_dropout_rate": 0.25462962962962965,
+          "cumulative_dropout_rate": 0.678
+        },
+        {
+          "semester": 4,
+          "at_risk": 161,
+          "dropped": 47,
+          "conditional_dropout_rate": 0.2919254658385093,
+          "cumulative_dropout_rate": 0.772
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18,
+        "failed": 4,
+        "not_assessed": 2,
+        "pass_rate": 0.8181818181818182,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 10,
+            "failed": 3,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.95,
+      "seed": 43,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 171,
+          "conditional_dropout_rate": 0.342,
+          "cumulative_dropout_rate": 0.342
+        },
+        {
+          "semester": 2,
+          "at_risk": 329,
+          "dropped": 123,
+          "conditional_dropout_rate": 0.3738601823708207,
+          "cumulative_dropout_rate": 0.588
+        },
+        {
+          "semester": 3,
+          "at_risk": 206,
+          "dropped": 58,
+          "conditional_dropout_rate": 0.2815533980582524,
+          "cumulative_dropout_rate": 0.704
+        },
+        {
+          "semester": 4,
+          "at_risk": 148,
+          "dropped": 36,
+          "conditional_dropout_rate": 0.24324324324324326,
+          "cumulative_dropout_rate": 0.776
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.95,
+      "seed": 44,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 190,
+          "conditional_dropout_rate": 0.38,
+          "cumulative_dropout_rate": 0.38
+        },
+        {
+          "semester": 2,
+          "at_risk": 310,
+          "dropped": 98,
+          "conditional_dropout_rate": 0.3161290322580645,
+          "cumulative_dropout_rate": 0.576
+        },
+        {
+          "semester": 3,
+          "at_risk": 212,
+          "dropped": 54,
+          "conditional_dropout_rate": 0.25471698113207547,
+          "cumulative_dropout_rate": 0.684
+        },
+        {
+          "semester": 4,
+          "at_risk": 158,
+          "dropped": 28,
+          "conditional_dropout_rate": 0.17721518987341772,
+          "cumulative_dropout_rate": 0.74
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.95,
+      "seed": 45,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 203,
+          "conditional_dropout_rate": 0.406,
+          "cumulative_dropout_rate": 0.406
+        },
+        {
+          "semester": 2,
+          "at_risk": 297,
+          "dropped": 118,
+          "conditional_dropout_rate": 0.39730639730639733,
+          "cumulative_dropout_rate": 0.642
+        },
+        {
+          "semester": 3,
+          "at_risk": 179,
+          "dropped": 53,
+          "conditional_dropout_rate": 0.29608938547486036,
+          "cumulative_dropout_rate": 0.748
+        },
+        {
+          "semester": 4,
+          "at_risk": 126,
+          "dropped": 28,
+          "conditional_dropout_rate": 0.2222222222222222,
+          "cumulative_dropout_rate": 0.804
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20,
+        "failed": 2,
+        "not_assessed": 2,
+        "pass_rate": 0.9090909090909091,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 4,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    },
+    {
+      "base_rate": 0.95,
+      "seed": 46,
+      "semesters": [
+        {
+          "semester": 1,
+          "at_risk": 500,
+          "dropped": 185,
+          "conditional_dropout_rate": 0.37,
+          "cumulative_dropout_rate": 0.37
+        },
+        {
+          "semester": 2,
+          "at_risk": 315,
+          "dropped": 152,
+          "conditional_dropout_rate": 0.48253968253968255,
+          "cumulative_dropout_rate": 0.674
+        },
+        {
+          "semester": 3,
+          "at_risk": 163,
+          "dropped": 68,
+          "conditional_dropout_rate": 0.4171779141104294,
+          "cumulative_dropout_rate": 0.81
+        },
+        {
+          "semester": 4,
+          "at_risk": 95,
+          "dropped": 22,
+          "conditional_dropout_rate": 0.23157894736842105,
+          "cumulative_dropout_rate": 0.854
+        }
+      ],
+      "validation_summary": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 19,
+        "failed": 3,
+        "not_assessed": 2,
+        "pass_rate": 0.8636363636363636,
+        "by_level": [
+          {
+            "level": 1,
+            "name": "Marginal distributions",
+            "total_tests": 5,
+            "assessed_tests": 5,
+            "passed": 3,
+            "failed": 2,
+            "not_assessed": 0
+          },
+          {
+            "level": 2,
+            "name": "Correlation structure",
+            "total_tests": 13,
+            "assessed_tests": 13,
+            "passed": 12,
+            "failed": 1,
+            "not_assessed": 0
+          },
+          {
+            "level": 3,
+            "name": "Temporal coherence",
+            "total_tests": 3,
+            "assessed_tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 4,
+            "name": "Privacy",
+            "total_tests": 1,
+            "assessed_tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "not_assessed": 0
+          },
+          {
+            "level": 5,
+            "name": "Backstory",
+            "total_tests": 2,
+            "assessed_tests": 0,
+            "passed": 0,
+            "failed": 0,
+            "not_assessed": 2
+          }
+        ],
+        "assessment_complete": false
+      }
+    }
+  ]
+}
