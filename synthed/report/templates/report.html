@@ -275,7 +275,7 @@
     <div class="section-simulation">
         <h2>{{ t.simulation_results }}</h2>{% if enrollment_rows %}
         <table style="font-size: 11px;">
-            <caption>Enrollment at semester close</caption>
+            <caption>{{ t.enrollment_caption }}</caption>
             <thead>
                 <tr>{% for heading in enrollment_columns %}<th scope="col">{{ heading }}</th>{% endfor %}</tr>
             </thead>
@@ -285,7 +285,7 @@
                 {% endfor %}
             </tbody>
         </table>
-        <p class="chart-note">{{ enrollment_note }}</p>{% endif %}
+        <p class="chart-note">{{ t.enrollment_note }}</p>{% endif %}
         <div class="chart-grid">
             <div class="chart-item">
                 <div class="chart-title">{{ t.dropout_timeline }}</div>

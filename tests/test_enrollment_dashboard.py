@@ -156,6 +156,23 @@ def test_html_uses_recorded_semester_rates_without_inventing_a_week():
     assert "Cumulative Dropout" not in html
 
 
+@pytest.mark.parametrize("lang,caption,headings,note", [
+    ("en", "Enrollment at semester close", list(chart_data.ENROLLMENT_COLUMNS),
+     chart_data.ENROLLMENT_NOTE),
+    ("tr", "Dönem sonunda kayıt durumu",
+     ["Dönem", "Kayıtlı", "Kayıt yenilemeyen", "Ayrılan", "Kaydı silinen", "Geri dönen",
+      "Güncel bırakma", "En az bir kez ayrılan"],
+     "Güncel bırakma, dönem sonunda kayıtlı olmayan herkesi sayar."),
+])
+def test_html_enrollment_table_uses_the_report_language(lang, caption, headings, note):
+    pytest.importorskip("jinja2")
+    with patch("synthed.report.generator.figure_to_png", return_value=b"image"):
+        html = ReportGenerator(_report(), lang=lang).render_html()
+    assert f"<caption>{caption}</caption>" in html
+    assert re.findall(r'<th scope="col">([^<]+)</th>', html) == headings
+    assert note in html
+
+
 def test_enabled_report_without_status_rows_cannot_revert_to_a_cumulative_plot():
     report = _report()
     del report["semester_summary"]

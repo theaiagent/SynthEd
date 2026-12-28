@@ -2,6 +2,17 @@
 
 from __future__ import annotations
 
+from .chart_data import ENROLLMENT_COLUMNS, ENROLLMENT_NOTE
+
+# Headings of the enrollment table, in the order of chart_data.enrollment_cells().
+ENROLLMENT_HEADINGS: dict[str, tuple[str, ...]] = {
+    "en": ENROLLMENT_COLUMNS,
+    "tr": (
+        "Dönem", "Kayıtlı", "Kayıt yenilemeyen", "Ayrılan", "Kaydı silinen",
+        "Geri dönen", "Güncel bırakma", "En az bir kez ayrılan",
+    ),
+}
+
 TRANSLATIONS: dict[str, dict[str, str]] = {
     "en": {
         # Section headings
@@ -32,6 +43,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "female": "Female",
         "employed": "Employed",
         "not_employed": "Not Employed",
+        # Enrollment table
+        "enrollment_caption": "Enrollment at semester close",
+        "enrollment_note": ENROLLMENT_NOTE,
         # Simulation chart titles
         "dropout_timeline": "Dropout Timeline",
         "engagement_distribution": "Final-Week Engagement of Retained Students",
@@ -137,6 +151,14 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "female": "Kadın",
         "employed": "Çalışan",
         "not_employed": "Çalışmayan",
+        # Enrollment table
+        "enrollment_caption": "Dönem sonunda kayıt durumu",
+        "enrollment_note": (
+            "Güncel bırakma, dönem sonunda kayıtlı olmayan herkesi sayar. "
+            "İki yüzde de başlangıçtaki öğrenci sayısına göre hesaplanır. "
+            "Geri dönüşler olay olarak sayılır ve aynı dönemdeki bir ayrılmayla çakışabilir. "
+            "Bırakma zamanlaması yalnız kayıtlı olmayan ve ayrılma haftası gözlenen öğrencileri kapsar."
+        ),
         # Simulation chart titles
         "dropout_timeline": "Bırakma Zaman Çizelgesi",
         "engagement_distribution": "Devam Eden Öğrencilerin Son Hafta Katılımı",
