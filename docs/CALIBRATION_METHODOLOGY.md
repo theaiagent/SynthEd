@@ -4,6 +4,10 @@
 
 ## 1. Overview
 
+The [calibration scope study](CALIBRATION_SCOPE.md) separates the grading
+policy from behavioral fit, compares the populations behind the OULAD
+references and reports weighted loss components by seed.
+
 SynthEd screens 66 tunable simulation parameters spanning 13 prefixes (engine, theory anchors, grading, institutional, persona), then optimizes 20 against the scalar OULAD reference targets stored in `synthed/benchmarks/profiles.py`. Persona/institutional float fields are fixed to profile values; non-selected engine/theory/grading fields retain implementation defaults. (Note: the dashboard's "Engine Constants" panel exposes all 70 fields of the `EngineConfig` dataclass; only 15 of those are in the Sobol candidate set.)
 
 ```

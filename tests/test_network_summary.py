@@ -13,6 +13,19 @@ from synthed.pipeline_config import PipelineConfig
 _N_STUDENTS = 200
 
 
+@pytest.mark.parametrize("model_enrollment", [False, True])
+@pytest.mark.parametrize("seed", [42, 7, 123])
+def test_coactivity_connects_more_peers_in_the_larger_cohort(seed, model_enrollment):
+    """Characterize the two measured sizes without assuming monotonicity at every N."""
+    def mean_degree(size):
+        pipeline = SynthEdPipeline(config=PipelineConfig(
+            seed=seed, output_dir=None, model_enrollment=model_enrollment,
+        ))
+        return pipeline.run(n_students=size)["network_summary"]["mean_degree"]
+
+    assert mean_degree(500) > mean_degree(50)
+
+
 @pytest.mark.parametrize("n_semesters", [1, 2])
 @pytest.mark.parametrize("seed", [42, 7, 123])
 def test_network_summary_matches_exported_degrees(tmp_path, seed, n_semesters):

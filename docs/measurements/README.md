@@ -103,3 +103,31 @@ reversed sign. At N=200, term four, seed 42, network degree versus engagement
 was unassessed in the earlier run. The empty cells preserve that distinction.
 Five other checks changed pass status, all at N=200. A failed significance
 test alone does not establish the absence of a relationship.
+
+## Model assumption studies
+
+These separate studies used Python 3.14.11, NumPy 2.5.5, SciPy 1.18.1,
+uuid-utils 1.3.0, 14-week terms and seeds 42, 7 and 123. Enrollment
+modeling was off by default at `f8d5383`. It is on by default from
+`d69bc6d` onward. The studies explicitly distinguish the two settings.
+
+| Study | Runs underlying the tables |
+|---|---|
+| [Semester breaks](../THEORY.md#semester-breaks) | 36 at `f8d5383` across both settings. N=200 over two terms and N=1,000 over four used the default floor and blend. N=500 over two terms crossed floors 0 and 0.45 with blend weights 0 and 0.60. The two GPA tables use the enabled runs. |
+| [Peer exposure](../GUIDE.md#cohort-size-and-peer-exposure) | 15 legacy runs at `f8d5383` over one term with N=50, 100, 200, 500 and 1,000. |
+| [Engagement](engagement-evidence.json) | 12 one-term runs per revision at `f8d5383` and `43ab6ed`, crossing N=200 and 1,000 with both settings. Regrading reused the same work. |
+| [Calibration scope](calibration-scope.json) | 12 legacy runs at `f8d5383`, then 24 runs per revision at `d69bc6d` and `43ab6ed` across both settings. Each setting used one term with N=500 at three floors and N=200 at floor 0.45. |
+
+The source digest covers the 90 Python files under `synthed/`. Use
+`file_digest` from `scripts/build_calibration_points.py` on each file and
+pass the mapping of repository-relative POSIX paths to hashes to
+`manifest_digest`. Both helpers normalize the input for comparison
+across checkouts. The observer in `scripts/measure_engagement_evidence.py`
+has a separate file digest of
+`41355c9c546625ce46c147b26417bd7830ffd37fb431aa040bc8a500d6d8c43f`.
+
+| Revision | Source manifest SHA-256 |
+|---|---|
+| `f8d5383` | `589214692057006ad568fd2394dc9e15a4a3a136f52f843e6eaf2bf9efa6f494` |
+| `d69bc6d` | `03b970016bb88292821e766a702c92214dbb1816bffb8c8fac1ad698569a7f39` |
+| `43ab6ed` | `e296b0eaa06eecb632495db2e12283e1735130e02dcfc8b6cfd95a19341b0fc3` |
