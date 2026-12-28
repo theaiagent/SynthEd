@@ -2,14 +2,30 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from shiny import ui
 
-from ...agents.persona import PersonaConfig
-from ...simulation.enrollment import EnrollmentConfig
-from ..config_bridge import (
-    MAX_SEMESTERS,
-    get_description,
-)
+from ...pipeline_config import PipelineConfig
+from ..config_bridge import BINDINGS, HURDLES, get_description, widget_values
+
+
+_DEFAULTS = widget_values(PipelineConfig())
+
+
+def _control(input_id: str, label, **kwargs) -> ui.Tag:
+    """Build each control from the metadata used to validate imported values."""
+    binding = BINDINGS[input_id]
+    options = binding.options()
+    if binding.kind == "select":
+        return ui.input_select(input_id, label, selected=_DEFAULTS[input_id], **options)
+    constructors: dict[str, Callable[..., ui.Tag]] = {
+        "slider": ui.input_slider, "checkbox": ui.input_checkbox,
+        "numeric": ui.input_numeric, "text": ui.input_text,
+    }
+    constructor = constructors[binding.kind]
+    value = kwargs.pop("value", None)
+    return constructor(input_id, label, value=_DEFAULTS[input_id] if value is None else value, **options, **kwargs)
 
 
 def _snake_to_title(name: str) -> str:
@@ -48,39 +64,11 @@ def _tooltip_icon(field_name: str) -> ui.Tag | str:
     )
 
 
-def _slider_input(
-    input_id: str,
-    label: str,
-    value: float,
-    min_val: float = 0.0,
-    max_val: float = 1.0,
-    step: float = 0.01,
-) -> ui.Tag:
-    """Slider + hint text for a float parameter."""
-    human_label = _snake_to_title(label)
+def _slider_input(input_id: str, label: str | None = None, value: float | None = None) -> ui.Tag:
+    """Show a labeled control and its hint."""
+    label = _snake_to_title(label or input_id.split("_", 1)[1])
     return ui.div(
-        ui.input_slider(
-            input_id,
-            ui.span(human_label, " ", _tooltip_icon(input_id)),
-            min=min_val, max=max_val, value=value, step=step,
-        ),
-        _hint_text(input_id),
-    )
-
-
-def _population_input(field: str, minimum: float, maximum: float) -> ui.Tag:
-    """Keep every decimal of population targets when loading defaults or presets."""
-    input_id = f"persona_{field}"
-    return ui.div(
-        ui.input_numeric(
-            input_id,
-            ui.span(_snake_to_title(field), " ", _tooltip_icon(input_id)),
-            value=getattr(PersonaConfig, field),
-            min=minimum,
-            max=maximum,
-            # HTML accepts "any" to preserve the exact decimal preset.
-            step="any",  # type: ignore[arg-type]
-        ),
+        _control(input_id, ui.span(label, " ", _tooltip_icon(input_id)), value=value),
         _hint_text(input_id),
     )
 
@@ -92,32 +80,18 @@ def pipeline_controls() -> ui.Tag:
         ui.row(
             ui.column(4, ui.input_numeric("n_students", ui.span("Students ", _tooltip_icon("n_students")),
                                           value=200, min=10, max=10000, step=10)),
-            ui.column(4, ui.input_numeric("seed", ui.span("Seed ", _tooltip_icon("seed")),
-                                          value=42, min=0)),
-            ui.column(4, ui.input_numeric("n_semesters", ui.span("Semesters ", _tooltip_icon("n_semesters")),
-                                          value=1, min=1, max=MAX_SEMESTERS)),
+            ui.column(4, _control("seed", ui.span("Seed ", _tooltip_icon("seed")))),
+            ui.column(4, _control("n_semesters", ui.span("Semesters ", _tooltip_icon("n_semesters")))),
         ),
+        _control("model_enrollment", ui.span("Model enrollment ", _tooltip_icon("model_enrollment"))),
         ui.row(
-            ui.column(12, ui.input_checkbox(
-                "model_enrollment", ui.span("Model enrollment ", _tooltip_icon("model_enrollment")),
-                value=True,
-            )),
-        ),
-        ui.row(
-            ui.column(6, ui.input_numeric(
-                "return_threshold", ui.span("Return threshold ", _tooltip_icon("return_threshold")),
-                value=EnrollmentConfig.return_threshold, min=0, max=1,
-                step="any",  # type: ignore[arg-type]
-            )),
-            ui.column(6, ui.input_numeric(
-                "removal_after", ui.span("Misses to removal ", _tooltip_icon("removal_after")),
-                value=EnrollmentConfig.removal_after, min=1, step=1,
-            )),
+            ui.column(6, _control("return_threshold", ui.span("Return threshold ", _tooltip_icon("return_threshold")))),
+            ui.column(6, _control("removal_after", ui.span("Misses to removal ", _tooltip_icon("removal_after")))),
         ),
         ui.div("These assumptions apply only when enrollment modeling is on.", class_="param-hint"),
         ui.row(
-            ui.column(6, ui.input_checkbox("export_oulad", "Export OULAD Format", value=False)),
-            ui.column(6, ui.input_text("output_dir", "Output Directory", value="./output")),
+            ui.column(6, _control("export_oulad", "Export OULAD Format")),
+            ui.column(6, _control("output_dir", "Output Directory")),
         ),
         ui.hr(style="border-color:var(--border,#1E2130);margin:8px 0;"),
         ui.row(
@@ -127,6 +101,8 @@ def pipeline_controls() -> ui.Tag:
                                        accept=[".json"], button_label="Import",
                                        width="100%")),
         ),
+        ui.div(ui.input_numeric("import_generation", None, value=0), style="display:none"),
+        ui.output_ui("imported_settings"),
         value="pipeline",
         icon=ui.tags.i(class_="bi bi-gear"),
     )
@@ -138,31 +114,27 @@ def persona_config_panel() -> ui.Tag:
         "Persona",
         # Demographics
         ui.h6("Demographics", class_="text-secondary mt-2"),
-        _slider_input("persona_employment_rate", "employment_rate", 0.69),
-        _slider_input("persona_has_family_rate", "has_family_rate", 0.52),
-        _population_input("financial_stress_mean", 0.0, 1.0),
-        _slider_input("persona_disability_rate", "disability_rate", 0.10),
+        _slider_input("persona_employment_rate"),
+        _slider_input("persona_has_family_rate"),
+        _slider_input("persona_financial_stress_mean"),
+        _slider_input("persona_disability_rate"),
 
         # Academic
         ui.h6("Academic", class_="text-secondary mt-3"),
         ui.row(
-            ui.column(6, ui.input_numeric("persona_prior_gpa_mean",
-                                          ui.span("Prior GPA Mean ", _tooltip_icon("prior_gpa_mean")),
-                                          value=2.3, min=0.0, max=4.0, step=0.1)),
-            ui.column(6, ui.input_numeric("persona_prior_gpa_std", "Prior GPA Std",
-                                          value=0.8, min=0.0, max=2.0, step=0.1)),
+            ui.column(6, _control("persona_prior_gpa_mean", ui.span("Prior GPA Mean ", _tooltip_icon("prior_gpa_mean")))),
+            ui.column(6, _control("persona_prior_gpa_std", "Prior GPA Std")),
         ),
-        _slider_input("persona_digital_literacy_mean", "digital_literacy_mean", 0.50),
-        _population_input("self_regulation_mean", 0.05, 0.95),
-        _population_input("self_regulation_std", 0.0, 0.45),
+        _slider_input("persona_digital_literacy_mean"),
+        _slider_input("persona_self_regulation_mean"),
+        _slider_input("persona_self_regulation_std"),
 
         # Risk
         ui.h6("Risk", class_="text-secondary mt-3"),
-        _slider_input("persona_dropout_base_rate", "dropout_base_rate", 0.46, min_val=0.01),
-        _slider_input("persona_unavoidable_withdrawal_rate", "unavoidable_withdrawal_rate", 0.003,
-                      max_val=0.05, step=0.001),
+        _slider_input("persona_dropout_base_rate"),
+        _slider_input("persona_unavoidable_withdrawal_rate"),
 
-        ui.input_checkbox("persona_generate_names", "Generate Names", value=False),
+        _control("persona_generate_names", "Generate Names"),
 
         value="persona",
         icon=ui.tags.i(class_="bi bi-people"),
@@ -171,16 +143,9 @@ def persona_config_panel() -> ui.Tag:
 
 def institutional_config_panel() -> ui.Tag:
     """InstitutionalConfig — 5 quality sliders."""
-    inst_fields = [
-        ("inst_instructional_design_quality", "instructional_design_quality", 0.5),
-        ("inst_teaching_presence_baseline", "teaching_presence_baseline", 0.5),
-        ("inst_support_services_quality", "support_services_quality", 0.5),
-        ("inst_technology_quality", "technology_quality", 0.5),
-        ("inst_curriculum_flexibility", "curriculum_flexibility", 0.5),
-    ]
     return ui.accordion_panel(
         "Institutional",
-        *[_slider_input(fid, label, val) for fid, label, val in inst_fields],
+        *[_slider_input(key) for key in BINDINGS if key.startswith("inst_")],
         value="institutional",
         icon=ui.tags.i(class_="bi bi-building"),
     )
@@ -191,42 +156,48 @@ def grading_config_panel() -> ui.Tag:
     return ui.accordion_panel(
         "Grading",
         # Modes
-        ui.input_select("grading_assessment_mode", "Assessment Mode",
-                        {"mixed": "Mixed", "exam_only": "Exam Only", "continuous": "Continuous"}),
-        ui.input_select("grading_grading_method", "Grading Method",
-                        {"absolute": "Absolute", "relative": "Relative"}),
+        _control("grading_assessment_mode", "Assessment Mode"),
+        _control("grading_grading_method", "Grading Method"),
         # Weights
         ui.h6("Weights", class_="text-secondary mt-3"),
-        _slider_input("grading_midterm_weight", "midterm_weight", 0.40),
-        _slider_input("grading_final_weight", "final_weight", 0.60),
+        _slider_input("grading_midterm_weight"),
+        _slider_input("grading_final_weight"),
         # Thresholds
         ui.h6("Thresholds", class_="text-secondary mt-3"),
-        _slider_input("grading_grade_floor", "grade_floor", 0.45),
-        _slider_input("grading_pass_threshold", "pass_threshold", 0.64),
-        _slider_input("grading_distinction_threshold", "distinction_threshold", 0.73),
+        _slider_input("grading_grade_floor"),
+        _slider_input("grading_pass_threshold"),
+        _slider_input("grading_distinction_threshold"),
         # Dual hurdle
-        ui.input_checkbox("grading_dual_hurdle", "Dual Hurdle", value=False),
-        ui.output_ui("dual_hurdle_thresholds"),
+        _control("grading_dual_hurdle", "Dual Hurdle"),
+        # Conditional visibility keeps the bindings mounted during an import.
+        ui.panel_conditional(
+            "input.grading_dual_hurdle",
+            *[ui.div(
+                _control(f"hurdle_{key}_enabled", f"Require {key}"),
+                ui.panel_conditional(
+                    f"input.hurdle_{key}_enabled",
+                    _control(f"hurdle_{key}_threshold", f"{key.title()} threshold"),
+                ),
+            ) for key in HURDLES],
+        ),
         # Other
-        _slider_input("grading_late_penalty", "late_penalty", 0.05),
-        ui.input_select("grading_missing_policy", "Missing Policy",
-                        {"zero": "Zero", "redistribute": "Redistribute"}),
+        _slider_input("grading_late_penalty"),
+        _control("grading_missing_policy", "Missing Policy"),
         value="grading",
         icon=ui.tags.i(class_="bi bi-mortarboard"),
     )
 
 
-def _engine_group(group_name: str, field_names: list[tuple[str, float]]) -> ui.Tag:
+def _engine_group(group_name: str, field_names: list[str]) -> ui.Tag:
     """Render a sub-group of EngineConfig fields."""
     inputs = []
-    for field_id, default_val in field_names:
+    for field_id in field_names:
         clean_name = field_id.removeprefix("engine_")
         inputs.append(
             ui.row(
                 ui.column(7, ui.tags.label(clean_name, class_="text-secondary",
                                            style="font-size:11px;font-family:'JetBrains Mono',monospace;")),
-                ui.column(5, ui.input_numeric(field_id, None, value=default_val, step=0.001,
-                                              width="100%")),
+                ui.column(5, _control(field_id, None, width="100%")),
                 class_="mb-1",
             )
         )
@@ -242,11 +213,10 @@ def engine_config_offcanvas() -> ui.Tag:
     from ...simulation.engine_config import EngineConfig
 
     ec = EngineConfig()
-    groups: dict[str, list[tuple[str, float]]] = {}
+    groups: dict[str, list[str]] = {}
     for f in dc_fields(ec):
         name = f.name
         fid = f"engine_{name}"
-        val = getattr(ec, name)
         if "LOGIN" in name:
             g = "Login"
         elif "FORUM" in name:
@@ -265,7 +235,7 @@ def engine_config_offcanvas() -> ui.Tag:
             g = "Quality Thresholds"
         else:
             g = "Other"
-        groups.setdefault(g, []).append((fid, val))
+        groups.setdefault(g, []).append(fid)
 
     sub_groups = [_engine_group(g, fs) for g, fs in groups.items()]
 
@@ -316,6 +286,9 @@ def preset_buttons() -> ui.Tag:
     return ui.div(
         ui.h6("Presets", class_="section-heading mb-2"),
         ui.output_ui("preset_buttons_ui"),
+        ui.input_action_button("reset_config", "Reset to defaults", class_="btn btn-outline-secondary mt-2"),
+        ui.p("Presets replace imported settings with defaults and preset values. Reset also cancels a pending import.",
+             class_="param-hint"),
         class_="mb-3",
     )
 

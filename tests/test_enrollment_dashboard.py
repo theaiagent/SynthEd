@@ -64,29 +64,26 @@ def test_pipeline_controls_and_flat_values_keep_enrollment_settings():
             assert f'id="{key}"' in str(app.app_ui)
 
 
-@pytest.mark.parametrize("fallback", [False, True])
-def test_import_does_not_discard_a_conflicting_target(tmp_path, monkeypatch, fallback):
-    payload = {"model_enrollment": True, "target_dropout_range": [.2, .4]}
-    if fallback:
-        payload["__bridge_fallback"] = True
-        payload["persona_parameter_semantics"] = "population"
-    else:
-        payload["persona_config"] = {"parameter_semantics": "population"}
+def test_old_flat_target_is_preserved_only_for_offline_migration(tmp_path, monkeypatch):
+    payload = {"__bridge_fallback": True, "persona_parameter_semantics": "population",
+               "target_dropout_range": [.2, .4]}
     path = tmp_path / "target.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
     notices = []
     monkeypatch.setattr(app.ui, "notification_show", lambda text, **kwargs: notices.append(text))
     _dashboard_callback("_import_config", None, import_config=[{"datapath": str(path)}])
-    assert "targeting" in notices[0] and "model_enrollment" in notices[0]
-    with pytest.raises(ValueError, match="targeting.*model_enrollment"):
-        dashboard_config_from_dict(payload)
+    assert "__bridge_fallback" in notices[0]
+    migrated = dashboard_config_from_dict(payload)
+    assert migrated.model_enrollment is False
+    assert migrated.target_dropout_range == (.2, .4)
 
 
 @pytest.mark.parametrize("enabled", [True, False])
 def test_import_updates_widgets_and_resets_old_files(tmp_path, monkeypatch, enabled):
     changed = {}
-    for kind in ("checkbox", "numeric"):
+    for kind in ("checkbox", "numeric", "slider", "text"):
         monkeypatch.setattr(app.ui, f"update_{kind}", lambda key, value: changed.update({key: value}))
+    monkeypatch.setattr(app.ui, "update_select", lambda key, selected: changed.update({key: selected}))
     monkeypatch.setattr(app.ui, "notification_show", lambda *args, **kwargs: None)
     payload = PipelineConfig(n_semesters=4, seed=7).to_dict()
     payload.pop("model_enrollment")

@@ -115,11 +115,62 @@ Opens at `http://127.0.0.1:8080` by default. Environment variables:
 - **Presets**: Default, High Risk, Low Dropout — one-click configuration
 - **Distributions**: 7 probability distributions with slider + numeric stepper, reactive sum validation (must equal 1.0)
 - **Run Simulation**: Produces 4 summary cards (Dropout Rate, Final-Week Engagement, Mean GPA, Validation) and 4 Plotly charts. The cards and charts show the same figures as the report and are read as described under [Optional HTML/PDF Reports](#optional-htmlpdf-reports)
-- **Export/Import**: Save and load configurations as JSON
+- **Export/Import** saves and loads [dashboard configuration files](#dashboard-configuration-files).
 
 **Security:** User-specified output paths are restricted to the working directory, JSON imports are capped at 512 KiB and student count at 10,000. An empty output field uses an operating-system temporary directory; the dashboard does not automatically remove it. Unexpected errors use a generic UI message. The dashboard has no built-in authentication and defaults to a local bind address.
 
 ---
+
+### Dashboard configuration files
+
+Use the dashboard locally with trusted configurations. Windows UNC and device
+paths are rejected before resolving the output directory. Imported calendars
+have no upper bound on the number of weeks. Check the calendar before running
+because a long synchronous run can make the dashboard unresponsive.
+
+Select **Export Config** to save the current `PipelineConfig` as UTF-8 JSON.
+**Import** also accepts a JSON object from `PipelineConfig.to_dict()`.
+Student count is a run control and stays unchanged. The CLI profile format
+has a different schema. Files containing a top-level `n_students` or the
+legacy `__bridge_fallback` marker are rejected. For an old flat file, use
+`dashboard_config_from_dict()` in Python to inspect the available settings
+and save the reconstructed configuration with `to_dict()`. A flat file cannot
+recover fields that were absent when it was saved.
+
+New runs, presets and resets start with enrollment modeling on. Importing a
+file without `model_enrollment` restores the legacy behavior with the switch off.
+A saved `target_dropout_range` remains active through edits, exports and runs.
+It overrides the dropout base rate at run time. The enrollment switch chooses
+the current or legacy curve. Both curves cover one to four semesters. An
+unsupported target horizon blocks import, run and export. Reset or import a
+file without the target to use the base rate directly.
+
+The dashboard checks the entire file before applying it. Wait for
+**Settings applied** before running, exporting or choosing a preset. During
+this step all three actions are blocked. The browser confirms every control
+including both members of a distribution pair. Numeric echoes allow an
+absolute difference of 1e-9 for browser representation only. This never
+changes a simulation or validation threshold. **Reset to defaults** cancels
+a pending import. Each preset starts from the default configuration and
+replaces imported values. Earlier results retain their original settings.
+
+**Imported settings (read-only)** shows the fields without controls, including
+the calendar and courses, reference statistics, semester carry-over policy,
+age range and custom grade tables. A later edit to a visible field preserves
+these settings for the next run and export. **Dual Hurdle** controls whether
+component thresholds apply. Disabling it preserves the saved thresholds.
+Clearing the checkbox for a specific component removes just its threshold.
+
+The file must be smaller than 512 KiB. Use a nonempty output directory
+within the working directory. A null path, unknown fields, enabled LLM
+enrichment and multi-term OULAD export are rejected. The dashboard has no
+payment approval flow. Each distribution must have exactly the displayed
+categories and fit the sliders' 0.01 step. Editing a share rebalances the
+others in whole slider steps. Imported values must fit each control's range
+and precision. The prior GPA inputs use 0.1 steps. Engine controls use
+0.001 steps except the integer streak cap. Population targets and the
+return threshold retain their saved precision. Use the Python API for
+configurations the form cannot represent.
 
 ## 🐍 Python API
 
@@ -251,7 +302,7 @@ report = pipeline.run(n_students=300)
 In `population` mode the three values above specify the moments of the population **after clipping and rounding to two decimals**. Individual samples fluctuate. For example, a target self-regulation SD of 0.20 gives a wider population than the old input of 0.20, which produced an SD near 0.125.
 
 - **New Python configurations** use population targets. To reproduce the old default inputs explicitly, use `PersonaConfig(parameter_semantics="legacy", self_regulation_mean=0.42, self_regulation_std=0.20, financial_stress_mean=0.55)`. In legacy mode the first two inputs define the normal component averaged with conscientiousness. The third is the stress location before socioeconomic and family adjustments.
-- **Saved settings** carry `persona_config.parameter_semantics`. An unmarked file, including v2.0.0 JSON, warns and restores legacy meanings and omitted defaults in the CLI, `PipelineConfig.from_dict` and dashboard validation. The dashboard's flat fallback uses `persona_parameter_semantics`. Save with `"legacy"` to keep these inputs without a warning. For `"population"`, replace all three numbers with the desired population values or omit them to get the new defaults. Changing only the marker changes what the numbers mean. Dashboard import validates the population settings and leaves those controls unchanged. It applies only enrollment settings, semester count and seed. Keep the original file for rollback. Older readers reject the new marker, and removing it from a population file would reinterpret its numbers.
+- **Saved settings** carry `persona_config.parameter_semantics`. An unmarked file, including v2.0.0 JSON, warns and restores legacy meanings and omitted defaults in the CLI, `PipelineConfig.from_dict` and dashboard validation. The offline loader reads `persona_parameter_semantics` from older flat files. Save with `"legacy"` to keep these inputs without a warning. For `"population"`, replace all three numbers with the desired population values or omit them to get the new defaults. Changing only the marker changes what the numbers mean. Dashboard import applies the population controls and preserves the imported semantics across edits and exports. Keep the original file for rollback. Older readers reject the new marker, and removing it from a population file would reinterpret its numbers.
 - **Limits** depend on the mean. At a self-regulation mean of 0.50 the SD must stay below 0.45. At 0.10 it must stay below about 0.20616. An SD of zero requires an exact hundredth. Stress means must be strictly between 0 and 1. Unreachable or numerically unresolved targets raise an error. See the [equations and numerical guard](THEORY.md#population-model).
 
 The benchmark and dashboard [preset values and search ranges](CALIBRATION_METHODOLOGY.md#population-parameters) preserve their original inputs at the stated family rates. Enter the full values to reproduce a preset. The changes to education apply in both modes.
@@ -649,8 +700,8 @@ terms = report["semester_summary"]
 
 The dashboard saves and loads the switch, both policy values, semester count
 and seed. Importing an older file without the switch turns enrollment
-modeling off and restores any missing policy settings to their defaults. The dashboard accepts one to eight terms. Other controls
-retain their form values on import. For direct inspection of a simulation,
+modeling off and restores any missing policy settings to their defaults. The dashboard accepts one to eight terms and restores
+[other supported controls](#dashboard-configuration-files). For direct inspection of a simulation,
 use the engine and semester runner.
 
 ```python
