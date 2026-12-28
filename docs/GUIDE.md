@@ -123,12 +123,32 @@ Opens at `http://127.0.0.1:8080` by default. Environment variables:
 
 ---
 
+### Dashboard simulation jobs
+
+**Run Simulation** captures the current settings, including imported fields,
+the student count and the output location. While **Running...** is visible,
+you can edit the form. Changes apply to the next run. The last successful
+result stays visible until a new run succeeds.
+
+Each app process starts one worker process on demand. Starting it costs time
+and memory, but the dashboard can respond while the worker computes. All
+sessions on that app process share one slot. This is an operational limit.
+If you see **Simulation busy**, the request was rejected. Try again once the
+current run finishes. Repeated clicks never queue extra runs.
+
+Only the browser session that started a run can receive its result. Closing
+that session leaves the worker running and the slot occupied until the job
+finishes. The worker can still write files. Use separate output directories
+to keep later runs from overwriting earlier files. A new session cannot
+resume a disconnected run. Normal shutdown waits for the worker. There is
+no forced cancellation or time limit for a stuck job.
+
 ### Dashboard configuration files
 
 Use the dashboard locally with trusted configurations. Windows UNC and device
 paths are rejected before resolving the output directory. Imported calendars
 have no upper bound on the number of weeks. Check the calendar before running
-because a long synchronous run can make the dashboard unresponsive.
+because a long simulation occupies the shared slot for its full duration.
 
 Select **Export Config** to save the current `PipelineConfig` as UTF-8 JSON.
 **Import** also accepts a JSON object from `PipelineConfig.to_dict()`.

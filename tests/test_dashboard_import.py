@@ -1,5 +1,7 @@
 """Atomic dashboard imports, typed controls and preserved hidden settings."""
 
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from html.parser import HTMLParser
 import json
@@ -16,7 +18,7 @@ from synthed.dashboard.config_bridge import (
 )
 from synthed.simulation.environment import ODLEnvironment
 from synthed.simulation.semester import SemesterCarryOverConfig
-from tests.test_dashboard import _dashboard_callback, _dashboard_context
+from tests.test_dashboard import _dashboard_callback, _dashboard_context, _deliver_simulation
 
 
 @pytest.mark.parametrize("output_dir", ["file.txt", "file.txt/nested"])
@@ -201,6 +203,19 @@ def _transaction(monkeypatch):
     return callbacks, inputs, queued, notices
 
 
+def _run_import(callbacks, monkeypatch, **runner_options):
+    """Exercise the real session task with a local executor for import assertions."""
+    async def run():
+        callbacks["_run_simulation"]()
+        await _deliver_simulation(callbacks)
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        runner = app.JobRunner(executor=executor, **runner_options)
+        monkeypatch.setattr(app, "_runner", runner)
+        callbacks["_runner"] = runner
+        asyncio.run(run())
+
+
 @pytest.mark.parametrize("bound", ["LO", "HI"])
 def test_blank_clip_bound_blocks_run_with_validation_error(monkeypatch, bound):
     callbacks, inputs, _, notices = _transaction(monkeypatch)
@@ -276,7 +291,7 @@ def test_imported_target_reaches_the_selected_curve_after_edits(tmp_path, monkey
     exported = PipelineConfig.from_dict(json.loads(next(callbacks["export_config"]())))
     assert exported.target_dropout_range == target
     assert exported.model_enrollment is (saved is True)
-    callbacks["_run_simulation"]()
+    _run_import(callbacks, monkeypatch)
     result = callbacks["sim_results"].get()
     assert result["config"]["seed"] == 7
     assert result["config"].get("model_enrollment", False) is (saved is True)
@@ -354,15 +369,11 @@ def test_seed_zero_edit_export_run_and_preset_use_the_same_base(monkeypatch):
     assert list(updated.persona_config.gender_distribution) == ["female", "male"]
     calls = []
 
-    class Capture:
-        def __init__(self, config):
-            calls.append(config)
+    def capture(config, n_students):
+        calls.append(config)
+        return {"students": n_students}
 
-        def run(self, n_students):
-            return {"students": n_students}
-
-    callbacks["SynthEdPipeline"] = Capture
-    callbacks["_run_simulation"]()
+    _run_import(callbacks, monkeypatch, worker=capture)
     assert calls[0].enrollment_config.return_threshold == .4000000008
     assert calls == [replace(updated, output_dir=str(app.validate_output_dir(updated.output_dir)))]
     assert callbacks["sim_results"].get() == {"students": 20}

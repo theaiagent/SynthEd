@@ -457,6 +457,8 @@ def _dashboard_context(report, inputs, *names):
     tree = ast.parse(inspect.getsource(app))
     wanted = {*names, "_get_chart_settings", "_start_import", "_import_pending",
               "_collect_current_values", "_apply_preset", "_sync_distribution"}
+    if "_run_simulation" in wanted:
+        wanted.update(("_finish_simulation", "_disconnect", "sim_status_indicator"))
     callbacks = [node for node in ast.walk(tree)
                  if isinstance(node, ast.FunctionDef) and node.name in wanted]
     for callback in callbacks:
@@ -485,12 +487,37 @@ def _dashboard_context(report, inputs, *names):
 
     default = PipelineConfig()
     namespace = dict(vars(app), default_config=default, base_config=_Value(default),
-                     sim_results=_Value(report), sim_running=_Value(False),
+                     sim_results=_Value(report),
                      pending_import=_Value(None), import_generation=_Value(0), widget_echo=_Value({}),
                      active_preset=_Value("default"))
     namespace["input"] = _Inputs()
     exec(compile(ast.Module(body=callbacks, type_ignores=[]), app.__file__, "exec"), namespace)
+    if "_run_simulation" in wanted:
+        namespace["simulation"] = app.reactive.extended_task(app._run_job)
+        namespace["run_id"] = _Value(0)
+        for name in ("_run_simulation", "sim_status_indicator"):
+            namespace[name] = app.reactive.isolate()(namespace[name])
     return namespace, read
+
+
+async def _deliver_simulation(callbacks):
+    """Flush the actual extended task and deliver its terminal state to the session."""
+    import asyncio
+    from shiny import reactive
+
+    settled = asyncio.Event()
+
+    @reactive.effect
+    def finish():
+        if callbacks["simulation"].status() in ("success", "error", "cancelled"):
+            callbacks["_finish_simulation"]()
+            settled.set()
+
+    try:
+        await reactive.flush()
+        await asyncio.wait_for(settled.wait(), timeout=10)
+    finally:
+        finish.destroy()
 
 
 @pytest.fixture(scope="module")
