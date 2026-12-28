@@ -56,7 +56,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 - **Continuous Persona Spectrum** -- Employment intensity, family responsibility and internet reliability use [0,1] scales. Employment and family responsibility combine zero-valued groups with Beta-distributed positive levels; the model also retains categorical states and decision thresholds
 - **Multi-Semester Simulation** -- Carry engagement, GPA, coping and dropout phases across terms. Set `simulation.n_semesters` and optional `carry_over_config` in a [CLI profile](docs/GUIDE.md#custom-institution-profile-json).
 - **Enrollment history** -- New runs model nonrenewal, return and removal. Dropout counts students outside enrollment at the reporting date. See [status and file formats](docs/GUIDE.md#enrollment-history). Earlier files without the switch keep the legacy model. Set `model_enrollment=False` to reproduce it explicitly.
-- **Grade Feedback Loop** -- Raw perceived mastery informs cost-benefit, non-fit perception and competence beliefs; transcript GPA separately applies the configured grade floor
+- **Grade Feedback Loop** -- Raw perceived mastery informs cost-benefit, non-fit perception and competence beliefs. At [semester breaks](docs/THEORY.md#semester-breaks) the transcript GPA feeds into prior GPA, so the grade floor can change later raw scores.
 
 ### Calibration & Validation
 
@@ -112,6 +112,8 @@ print(f"Dropout: {report['simulation_summary']['dropout_rate']:.1%}")
 
 ## Population settings and reproducibility
 
+Match the cohort size when comparing peer networks. Larger classes offer more opportunities to connect. A demographic label in the export does not imply a causal effect on grades or dropout. See [attribute roles](docs/GUIDE.md#population-attributes-and-outcomes) and [network size](docs/GUIDE.md#cohort-size-and-peer-exposure).
+
 The default self-regulation and financial stress settings now describe stored population values. Existing unmarked JSON files load with a warning and retain the old parameter meanings. Direct Python callers should [check their targets](docs/GUIDE.md#population-targets-and-saved-settings).
 
 The new defaults preserve the draws for these two traits. **The same seed can still give different outcomes** because prior education and time away from study now depend on age. The corrected history feeds academic integration and skills. See the [assumptions and limits](docs/THEORY.md#population-model).
@@ -132,6 +134,8 @@ The new defaults preserve the draws for these two traits. **The same seed can st
 | **[Theory & Architecture](docs/THEORY.md)** | 10 theoretical anchors, factor clusters, architecture diagram, project structure, validation suite, test inventory |
 | **[Dropout Targeting](docs/DROPOUT_TARGETING.md)** | Horizon-specific curves, measurement provenance, held-out seed checks and targeting limits |
 | **[Calibration Methodology](docs/CALIBRATION_METHODOLOGY.md)** | Sobol and NSGA-II settings, sampling uncertainty and identifiability limits |
+| **[Calibration Scope](docs/CALIBRATION_SCOPE.md)** | Paired grading policies, reference populations and loss components |
+| **[Scores and Engagement](docs/ENGAGEMENT_EVIDENCE.md)** | Score spread, grading modes and weekly engagement under both enrollment settings |
 | **[Long-Horizon Diagnosis](docs/LONG_HORIZON_DIAGNOSIS.md)** | Engagement trajectories, mechanism ablations and the next calibration steps |
 | **[Contributing](CONTRIBUTING.md)** | Development checks, theory registration and review requirements |
 

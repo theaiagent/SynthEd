@@ -240,7 +240,16 @@ config = PipelineConfig.from_dict(data)
 
 `from_dict()` also accepts a mapping for each of the seven blocks. It accepts a mapping, a `SemesterCarryOverConfig` or `null` for `carry_over_config`. A list, string or number in place of a block raises `TypeError` naming the key. Event calendars accept positive integer keys and canonical decimal strings such as `"7"`. Booleans, zero, negative weeks, `"07"`, `"7.0"` and normalization collisions are rejected. Positive weeks beyond the current horizon remain valid, and input dictionaries are not modified. This serialization format differs from the CLI's `--config` profile format described under [Customization](#custom-institution-profile-json).
 
-Entries in `scheduled_events` are descriptive labels: they fill the week context's `event` key, which no model component reads, so changing them does not change results. Assignment and exam timing comes from the course definitions. `positive_events` entries do affect students: any non-empty entry slightly raises that week's recovery from academic exhaustion, and entries with a known event name also change engagement, social integration, cost-benefit or teaching presence. The withdrawal-deadline trigger of the Baulke process is computed as `int(total_weeks * 0.70)` (week 9 of 14) and does not follow the `registration_withdrawal_deadline` label, which is in week 10 of the default calendar.
+Entries in `scheduled_events` are calendar labels. The default
+`registration_withdrawal_deadline` label is in week 10. Moving it leaves the
+Baulke trigger at `int(total_weeks * 0.70)`, week 9 of 14. The fraction 0.70
+is a modeling assumption. Assignment and exam timing comes from the courses.
+
+The week context fields `event`, `semester_progress`, `total_workload_hours`
+and `lms_available` are descriptive. Kember computes progress from the week and
+term length directly. A nonempty `positive_events` entry raises that week's
+recovery from academic exhaustion. A recognized event name can also change
+engagement, social integration, cost-benefit or teaching presence.
 
 **Term length and courses:** the default course catalogue is a fixed 14-week calendar (midterm in week 7, final in week 14, assignments in weeks 2-13). It is not rescaled when you change `total_weeks`; exams and assignments after the last week do not take place, and a warning names each such course and week:
 
@@ -296,6 +305,26 @@ config = PersonaConfig(
 pipeline = SynthEdPipeline(config=PipelineConfig(persona_config=config, seed=42))
 report = pipeline.run(n_students=300)
 ```
+
+### Population attributes and outcomes
+
+The following roles describe the built-in generator and simulation. Their links
+are modeling assumptions. A difference between groups in a generated sample
+does not establish a real association or a causal effect.
+
+| Attribute | How it enters the model |
+| --- | --- |
+| Gender, goal orientation, preferred learning style | Descriptive labels. Gender can affect generated names and appears in grouping and validation. None of the three enters a behavioral equation directly. Goal commitment and motivation type are separate inputs. |
+| Device type | Metadata for activity records. Internet reliability is a separate input. |
+| Age, prior qualification, years since education | Age constrains the qualification and feasible gap. Age above 30 raises the inputs to distance-learning beliefs and autonomy. Qualification affects reading and writing skill, which contributes to scores. The reduction in initial academic integration grows with the first ten years away from education and then stays constant. |
+| Employment and family responsibilities | Independent prevalence draws. Their intensities affect engagement, withdrawal risk and workload. Family responsibilities also enter financial stress. No age gradient is imposed on either prevalence. |
+| Socioeconomic level | Affects financial stress and internet reliability. |
+| Disability severity | Influences digital literacy, time management, environmental pressure and the engagement floor when support is low. |
+
+The age and education constraints and the modeled skill differences mean
+that these columns do not form a set of mutually independent labels.
+For institutional comparisons, document which relationships the generator
+omits. Use institutional data to assess associations outside the model.
 
 ### Population targets and saved settings
 
@@ -361,6 +390,17 @@ All values range 0-1 (default 0.5 = neutral). Higher values strengthen the assoc
 
 ## 📊 Grading Configuration
 
+All three modes share the same absolute thresholds by default. Mixed assessment
+combines coursework and a final, exam-only grading uses the final, and continuous
+assessment uses coursework. A threshold pair can therefore yield different pass
+and distinction rates even with identical student work. Set both thresholds for
+the intended policy and check course outcomes separately for each mode.
+
+The [score and engagement study](ENGAGEMENT_EVIDENCE.md) shows the
+observed spread, denominator for each comparison and limits of the evidence.
+It also covers the personal engagement floor, assignment submission and lateness,
+missed streaks, weeks without assessments, term decay and phase recovery.
+
 `GradingConfig` controls institution-level grading policy: midterm/final weighting, pass/fail thresholds, and outcome classification.
 
 ```python
@@ -394,7 +434,7 @@ pipeline = SynthEdPipeline(config=PipelineConfig(grading_config=config))
 | `assessment_mode` | `"mixed"` | `"mixed"` (midterm + final), `"continuous"` (complete weighted component aggregate; the final is not part of the grade), or `"exam_only"` (final only) |
 
 **Notes:**
-- `grade_floor` affects transcript GPA, outcome classification and the `score` column of the OULAD export only. Theory modules (Kember, SDT, Baulke) use `perceived_mastery` (raw, no floor) for dropout signals.
+- `grade_floor` affects transcript GPA, outcome classification and the `score` column of the OULAD export. Kember, SDT and Baulke use raw `perceived_mastery` for dropout signals. From the second term onward the floor can affect raw assignment and exam scores through the [prior GPA blend](THEORY.md#semester-breaks).
 - Sobol sensitivity analysis uses the `grading.*` prefix for GradingConfig parameters.
 - GradingConfig is a frozen dataclass -- use `dataclasses.replace()` for overrides.
 - Earlier versions also had the settings `scale`, `distribution`, `dist_alpha`, `dist_beta` and `noise_std`, the helpers `GradingScale`, `piecewise_gpa()`, `convert_scale()`, `compute_grade()` and `sample_base_quality()`, and a `grading_scale` entry in the summary. No simulated grade used them, so they were removed and results do not change. Passing one of the five to `GradingConfig` raises `TypeError`. `PipelineConfig.from_dict()` still loads a configuration saved by an earlier version: it leaves the five settings out and logs a warning that names them.
@@ -526,6 +566,10 @@ The table was taken over as published and was not tuned to these results.
 
 ## 🎯 Dropout Targeting
 
+Read the [calibration scope study](CALIBRATION_SCOPE.md) before choosing
+a target. The OULAD withdrawal fraction spans whole presentations and
+includes pre-start withdrawals. It does not measure 14-week retention.
+
 Choose the desired **dropout range at the end of the run**.
 
 ```python
@@ -647,14 +691,18 @@ shares are model choices without an empirical source. A returning student who en
 a semester at the starting values therefore begins the next one there, like a new
 student, instead of below them.
 
-`network_link_decay` is an absolute amount, not a percentage. In
-default runs measured before the Community of Inquiry change above and before the changes to peer ties and
-link decay ([#228](https://github.com/theaiagent/SynthEd/issues/228), [#229](https://github.com/theaiagent/SynthEd/issues/229)) (N=200, seeds 42, 7 and 123) every link was weaker than 0.30 at the
-semester break, so the break removed all of them and the next semester started with an empty peer network.
-The same was measured with 500 and 1,000 students. The largest strength at the first
-break was 0.08, 0.05 and 0.05 with 200 students (mean 0.06), 0.11, 0.08 and 0.10 with 500 (mean 0.10)
-and 0.17, 0.10 and 0.12 with 1,000 (mean 0.13). Strengths tend to grow with cohort size, so
-links could survive in larger cohorts.
+The default break subtracts 0.30 from every peer link. A link needs strength
+of at least 0.31 before the break to retain the minimum 0.01. In the
+[first-break measurements](THEORY.md#semester-breaks) all links disappeared.
+Stronger links can survive. The three presence settings above work independently
+of link strength.
+
+The default `prior_gpa_blend_alpha` of 0.60 gives the transcript GPA 60%
+weight at each break once a student has a graded item. This raised prior GPA
+for most continuing students and narrowed its spread in the measured runs.
+Set the weight to zero to keep the original prior GPA rounded to two decimal
+places and isolate subsequent raw scores from the grade floor. The transcript
+still uses the floor.
 
 The SDT needs are initialized again from the carried-over persona, and the current
 motivation type is classified from them, as described under
@@ -1404,6 +1452,34 @@ The comparison scales the numerical allowance from [#229](https://github.com/the
 | `link_type_distribution` | Linked pairs by the activity that formed the link (`forum`, `live_session`); a pair formed by both is counted under both |
 | `dropout_neighbor_overlap` | Linked pairs in which both students withdrew |
 | `total_link_events` | Link attempts across all semesters, counting both directions of each proposed tie, including attempts to strengthen an existing link and attempts refused by the degree cap |
+
+#### Cohort size and peer exposure
+
+The engine links students within courses. It does not split them into
+fixed-size tutor groups. Compare degree, social integration and social
+presence at matched cohort sizes, calendars and participation settings.
+Dividing degree by cohort size cannot correct for the degree cap.
+
+The table shows **legacy results**. These 15 one-term runs on `f8d5383` used
+`model_enrollment=False`, 14 weeks and seeds 42, 7 and 123. New runs have
+used `model_enrollment=True` by default since [#327](https://github.com/theaiagent/SynthEd/pull/327).
+Each seed contributes equally to the means. See the [measurement record](measurements/README.md#model-assumption-studies).
+Final degree includes isolates.
+Week 4 uses students who reached that week's peer step. The boost is
+the proposed social integration increment per active student-week,
+before clipping the resulting state.
+
+| N | Final degree 42 | 7 | 123 | Mean | Week 4 mean | Mean boost | Mean dropout |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 50 | 0.680 | 0.280 | 0.920 | 0.627 | 3.84 | 0.00617 | 30.67% |
+| 100 | 0.720 | 1.080 | 1.460 | 1.087 | 6.65 | 0.00822 | 29.00% |
+| 200 | 1.990 | 1.510 | 1.290 | 1.597 | 9.99 | 0.00936 | 25.00% |
+| 500 | 4.944 | 2.656 | 3.588 | 3.729 | 12.80 | 0.01024 | 25.60% |
+| 1000 | 5.590 | 4.592 | 5.218 | 5.133 | 12.79 | 0.01087 | 26.43% |
+
+The larger cohorts had more peers on average at term close. Week 4
+degree did not rise at every size. Dropout did not move monotonically
+with cohort size. No behavioral parameter was changed.
 
 `network_degree` in `outcomes.csv` counts the peers in a student's own link list.
 Forum and live-session ties are mutual. A new pair needs a free place on both

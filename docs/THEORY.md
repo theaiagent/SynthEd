@@ -117,6 +117,10 @@ Organized using Rovai's (2003) composite persistence model:
 
 ### Population model
 
+[Attribute roles](GUIDE.md#population-attributes-and-outcomes) distinguish
+descriptive labels from variables that influence the equations. The model
+does not infer educational differences from gender, device or learning style.
+
 **Self-regulation.** Let C be conscientiousness, drawn from a normal distribution with mean 0.5 and SD 0.15, clipped to [0.05, 0.95]. Before clipping the traits, the original model implied `r = 0.5 × 0.15 / 0.125 = 0.60`. This is a modeling assumption inherited from the original parameters. Evidence for the association remains a [source review question](https://github.com/theaiagent/SynthEd/issues/143).
 
 For independent standard normal Z, the input is `m + (r s / 0.15)(C − 0.5) + s sqrt(1 − r²) Z`. The solver finds m and s by matching the mean and SD after clipping to [0.05, 0.95] and rounding to hundredths. It integrates over C, including the probability at both ends, and sums probabilities across half-cent thresholds. The default m = 0.46 and s = 0.125 recover a loading of 0.5 and residual SD of 0.10. The default and preset calculations retain the original arithmetic order.
@@ -150,7 +154,7 @@ Following Bean & Metzner's emphasis on non-traditional students, SynthEd **weigh
 
 Financial stress above 0.70 used to contribute a trigger every eligible week. The new rule replaces only that trigger. Low engagement, missed assignments, low cost-benefit, exhaustion, low perceived mastery and the withdrawal deadline still contribute separately. Scheduled positive events and unavoidable withdrawals are separate mechanisms.
 
-**Scheduled events.** The four default events in a 14-week term give each participating student the same nominal increments. Across all four, these total +0.08 engagement, +0.035 social integration, +0.03 perceived cost-benefit and +0.03 teaching presence. These are assumptions before clipping. Students who leave early miss later events. Each event also contributes to exhaustion recovery. An empty `positive_events` mapping disables the schedule.
+**Positive events.** The four default events in a 14-week term give each participating student the same nominal increments. Across all four, these total +0.08 engagement, +0.035 social integration, +0.03 perceived cost-benefit and +0.03 teaching presence. These are assumptions before clipping. Students who leave early miss later events. Each event also contributes to exhaustion recovery. An empty `positive_events` mapping disables the schedule. The separate `scheduled_events` calendar supplies descriptive labels only.
 
 ### Phase thresholds in sensitivity designs
 
@@ -269,10 +273,61 @@ The following `SemesterCarryOverConfig` defaults are modeling assumptions. The c
 | `social_integration_decay`, `coping_retention` | Keep 70% of each value before clipping. |
 | `exhaustion_recovery` | Remove 60% of exhaustion. Recovery capacity carries over unchanged. |
 | `network_link_decay` | Subtract 0.30 from each link strength in absolute units. Remove links that fall below 0.01. |
+| `prior_gpa_blend_alpha` | With at least one graded item, use 60% cumulative transcript GPA and 40% of the previous prior GPA. Otherwise keep the previous prior GPA. In both cases store the result on the 0–4 scale to two decimal places. |
+
+**Peer ties.** Posting in the same forum adds 0.05 and attending the same live session adds
+0.03. At the first break the measured network lost every link. For 200
+students, seeds 42, 7 and 123 had 199, 151 and 129 mutual pairs before
+the break (mean 159.67), with maximum strengths 0.05, 0.08 and 0.08
+(mean 0.07). At 500 students the maxima were 0.11, 0.08 and 0.08 (mean
+0.09), and at 1,000 they were 0.12, 0.09 and 0.09 (mean 0.10).
+These results held with enrollment modeling both on and off.
+
+**Transcript feedback.** Assignment and exam quality depend on
+`prior_gpa / 4`. The blend therefore transmits the grade floor to raw
+scores after a break. At 500 students the table compares mean second-term
+raw quality over submitted assignments and exams taken, before rounding.
+Term 1 interaction records matched across floors. Setting the blend weight
+to zero also made term 2 interaction records identical across floors.
+The last column counts a rise in prior GPA among students entering term 2.
+
+| Seed | Floor 0.45 | Floor 0 | Either floor, blend weight 0 | Higher prior GPA |
+| ---: | ---: | ---: | ---: | ---: |
+| 42 | 0.5170 | 0.4876 | 0.4960 | 77.62% |
+| 7 | 0.5159 | 0.4869 | 0.4998 | 78.11% |
+| 123 | 0.5149 | 0.4883 | 0.4990 | 74.80% |
+| Mean | 0.5159 | 0.4876 | 0.4983 | 76.84% |
+
+At 1,000 students, the table follows the same people in each term to
+separate changes in prior GPA from changes in attendance. It includes only
+students who entered all four terms. SD uses the population denominator.
+
+| Seed | Students | Prior GPA means, terms 1–4 | Prior GPA SDs, terms 1–4 |
+| ---: | ---: | --- | --- |
+| 42 | 245 | 2.397, 2.729, 2.856, 2.903 | 0.799, 0.414, 0.261, 0.193 |
+| 7 | 217 | 2.436, 2.746, 2.858, 2.899 | 0.738, 0.378, 0.240, 0.182 |
+| 123 | 217 | 2.454, 2.760, 2.874, 2.917 | 0.787, 0.418, 0.278, 0.213 |
+| Mean | 226.33 | 2.429, 2.745, 2.863, 2.906 | 0.775, 0.403, 0.259, 0.196 |
+
+These measurements use `f8d5383` and 14-week terms. Both GPA tables explicitly
+enable `model_enrollment=True`, now the default for new runs.
+Other settings use their defaults unless specified. Means give equal weight
+to each seed before rounding. These are simulated effects of model assumptions.
 
 ---
 
 ## 🌐 Emergent Properties
+
+**Group size.** Each week, forum posters and live attendees form separate
+groups per course and activity. Below 40 distinct members all pairs are
+proposed. At 40 or more each member proposes 20 peers. An incoming
+proposal can add another neighbor, subject to the limit of 25 on both
+students' lists. The model keeps this cohort dependence because students
+share the course activity. It assumes no separate tutorial sections.
+For degree `d`, proposed weekly increases are `min(0.003 × d, 0.02)`
+for social integration and `min(0.005 × d, 0.03)` for social presence.
+These values and group rules are assumptions. See the
+[cohort size comparison](GUIDE.md#cohort-size-and-peer-exposure).
 
 SynthEd implements peer mechanisms inspired by Epstein & Axtell's ABSS framework that can produce **emergent collective phenomena**:
 
@@ -400,7 +455,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3811 pytest tests across 121 files
+├── tests/                       # 3829 pytest tests across 123 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -487,7 +542,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3811 pytest tests across 121 files:
+3829 pytest tests across 123 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -521,6 +576,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_doc_facts.py` | 21 | the source-derived test counts in doc_facts |
 | `test_dual_track_gpa.py` | 12 | dual-track GPA: transcript GPA vs perceived mastery |
 | `test_education_history.py` | 31 | Age-eligible education histories, marginal shares and conditional study gaps |
+| `test_engagement_evidence.py` | 3 | Guard the denominators and passive observations in the decision record |
 | `test_engine.py` | 30 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
 | `test_engine_grading.py` | 19 | GradingConfig |
@@ -557,7 +613,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_name_pools.py` | 11 | name_pools module |
 | `test_network_scaling.py` | 17 | network scaling: sampling, degree caps, backward compatibility |
 | `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |
-| `test_network_summary.py` | 6 | The report's network summary describes the same students as outcomes.csv |
+| `test_network_summary.py` | 12 | The report's network summary describes the same students as outcomes.csv |
 | `test_nsga2_calibrator.py` | 34 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
 | `test_optimizer_screen.py` | 11 | Sobol rows in the fixed context used by the NSGA-II search |
@@ -589,6 +645,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_report.py` | 68 | SynthEd report generation module |
 | `test_screening_combination.py` | 2 | Joint checks for the three independent screening changes |
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |
+| `test_semester_assumptions.py` | 9 | Break effects on ties and raw quality, and the limits of calendar metadata |
 | `test_sensitivity.py` | 29 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 20 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 135 | Sobol sensitivity analysis |
