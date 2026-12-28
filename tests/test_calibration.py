@@ -65,17 +65,18 @@ class TestCalibrationMap:
         assert 0.35 <= result.estimated_dropout_base_rate <= 0.55
         assert result.confidence == "high"
 
-    def test_two_term_plateau_exposes_both_measured_matches(self):
+    def test_one_term_plateau_exposes_both_measured_matches(self):
+        """The two highest grid points now have the same observed dropout."""
         grid = {p.dropout_base_rate: p.observed_dropout_rate for p in CALIBRATION_DATA
-                if p.n_semesters == 2}
-        assert grid[0.01] == grid[0.025]
-        result = CalibrationMap().estimate(grid[0.01], 2)
+                if p.n_semesters == 1}
+        assert grid[0.90] == grid[0.95]
+        result = CalibrationMap().estimate(grid[0.90], 1)
         assert result.mapping_status == "multiple_matches"
         assert result.confidence == "low"
-        assert result.candidate_base_rates == (0.01, 0.025)
-        assert result.estimated_dropout_base_rate == 0.01
+        assert result.candidate_base_rates == (0.90, 0.95)
+        assert result.estimated_dropout_base_rate == 0.90
 
-    @pytest.mark.parametrize("horizon", [1, 3, 4])
+    @pytest.mark.parametrize("horizon", [1, 2, 3, 4])
     def test_risk_floor_segment_has_low_coverage_only_between_measurements(self, horizon):
         cal = CalibrationMap()
         grid = {p.dropout_base_rate: p.observed_dropout_rate for p in CALIBRATION_DATA
@@ -202,6 +203,38 @@ class TestCalibrationMap:
             assert point.observed_dropout_rate == pytest.approx(
                 dropped / (point.n_students * point.seed_count)
             )
+
+    def test_published_holdout_uses_the_published_training_curve(self):
+        """A new measurement must replace the independent checks as well as the curve."""
+        import json
+        from pathlib import Path
+
+        from scripts.build_calibration_points import file_digest
+
+        folder = Path(__file__).resolve().parents[1] / "docs/measurements"
+        curve = folder / "dropout-horizons.json"
+        training = json.loads(curve.read_text(encoding="utf-8"))
+        holdout = json.loads((folder / "dropout-targeting-holdout.json").read_text(encoding="utf-8"))
+        assert holdout["complete"] and training["complete"]
+        assert training["seeds"] == [42, 43, 44, 45, 46]
+        assert holdout["seeds"] == [142, 143, 144, 145, 146]
+        assert holdout["target_range"] == [0.30, 0.45]
+        assert holdout["completed_runs"] == holdout["expected_runs"] == 15
+        assert holdout["curve_sha256"] == file_digest(curve)
+        for field in ("model_sha256", "dependency_sha256", "n_students"):
+            assert holdout[field] == training[field]
+        assert set(holdout["seeds"]).isdisjoint(training["seeds"])
+        assert sorted((r["n_semesters"], r["seed"]) for r in holdout["runs"]) == [
+            (terms, seed) for terms in (1, 2, 4) for seed in sorted(holdout["seeds"])
+        ]
+        lower, upper = holdout["target_range"]
+        for run in holdout["runs"]:
+            lookup = CalibrationMap().estimate_from_range((lower, upper), run["n_semesters"])
+            target = run["dropout_targeting"]
+            assert target["estimated_base_rate"] == lookup.estimated_dropout_base_rate
+            observed = run["semesters"][-1]["dropouts"] / holdout["n_students"]
+            assert target["actual_dropout_rate"] == observed
+            assert target["target_achieved"] == (lower <= observed <= upper)
 
     def test_custom_calibration_data(self):
         """CalibrationMap accepts custom calibration points."""

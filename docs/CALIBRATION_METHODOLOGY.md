@@ -105,7 +105,8 @@ For three seeds the optional screen takes 84,480 simulations in full mode
 screening counts only. A fixed design seed cannot pair all coordinates
 when the number of dimensions changes.
 
-**Matched row check.** We repeated the comparison on `dfacd54` with
+**Matched row check.** These results predate the [population draw change](RATE_CHANGES.md).
+We repeated the comparison on `dfacd54` with
 `model_enrollment=True` in every run, 100 students, one 14-week term,
 one worker and seeds 42, 7 and 123. Within each context we varied only
 (`engine._TD_EFFECT_FACTOR`, `grading.grade_floor`) between the two

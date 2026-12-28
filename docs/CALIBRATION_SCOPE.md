@@ -14,6 +14,8 @@ The left side has `model_enrollment=False` and reproduces all 12 runs on
 `f8d5383` exactly. The right side has `model_enrollment=True`, the default
 for new runs since [#327](https://github.com/theaiagent/SynthEd/pull/327).
 Repeating all 24 cases on `43ab6ed` gave the same results as `d69bc6d`.
+The [change to population draws](RATE_CHANGES.md) came later. Pin the
+revision to reproduce the numbers in these tables.
 
 The first table covers 500 students, 14 weeks and three grade floors.
 Rates are proportions. Pass and distinction use all course registrations

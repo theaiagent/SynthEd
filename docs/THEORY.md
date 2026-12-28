@@ -121,6 +121,17 @@ Organized using Rovai's (2003) composite persistence model:
 descriptive labels from variables that influence the equations. The model
 does not infer educational differences from gender, device or learning style.
 
+**Conditional draws.** Employment, family responsibility and disability
+each have a prevalence draw and a potential magnitude. The factory draws
+both before masking the magnitude to zero for absent cases. This preserves
+the original conditional distributions and clips while matching each
+student's unrelated random inputs across prevalence scenarios. It does
+not require a fixed number of raw generator words for a beta variate.
+The same variate is requested in either branch. Earlier draws that
+depend on other settings remain outside this guarantee.
+See the [seeded comparison](RATE_CHANGES.md). The original trait and
+semester-break studies below predate the change to conditional draws.
+
 **Self-regulation.** Let C be conscientiousness, drawn from a normal distribution with mean 0.5 and SD 0.15, clipped to [0.05, 0.95]. Before clipping the traits, the original model implied `r = 0.5 × 0.15 / 0.125 = 0.60`. This is a modeling assumption inherited from the original parameters. Evidence for the association remains a [source review question](https://github.com/theaiagent/SynthEd/issues/143).
 
 For independent standard normal Z, the input is `m + (r s / 0.15)(C − 0.5) + s sqrt(1 − r²) Z`. The solver finds m and s by matching the mean and SD after clipping to [0.05, 0.95] and rounding to hundredths. It integrates over C, including the probability at both ends, and sums probabilities across half-cent thresholds. The default m = 0.46 and s = 0.125 recover a loading of 0.5 and residual SD of 0.10. The default and preset calculations retain the original arithmetic order.
@@ -223,11 +234,12 @@ one current withdrawal. The [reporting guide](GUIDE.md#enrollment-history)
 lists the validation groups and the limits of the unchanged references.
 
 The [measured curve](DROPOUT_TARGETING.md) uses current dropout. At the
-default base rate of 0.46, the five training cohorts averaged 24.16%,
-56.88%, 66.92% and 73.84% over terms 1–4. At term four, 78.20% had
+default base rate of 0.46, the five training cohorts averaged 25.04%,
+56.40%, 66.28% and 72.64% over terms 1–4. At term four, 76.72% had
 left at least once. The underlying counts are for the same five cohorts,
 each with 500 students. The legacy curve applies only when registration
-modeling is off. Both sets are simulation estimates.
+modeling is off. It predates the change to conditional draws. Both sets
+are simulation estimates.
 
 ### Return rule comparison
 
@@ -455,7 +467,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3829 pytest tests across 123 files
+├── tests/                       # 3843 pytest tests across 123 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -542,7 +554,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3829 pytest tests across 123 files:
+3843 pytest tests across 123 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -551,7 +563,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_backstory_templates.py` | 17 | backstory template selection and prompt building |
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 20 | benchmark profiles and generator |
-| `test_calibration.py` | 27 | CalibrationMap interpolation and estimation |
+| `test_calibration.py` | 29 | CalibrationMap interpolation and estimation |
 | `test_calibration_seed_output.py` | 20 | Calibration output distinguishes Sobol design and simulation seeds from optimizer seeds |
 | `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |
 | `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
@@ -588,7 +600,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_environment_checks.py` | 77 | Weeks, course ids and calendars that ODLEnvironment refuses or reports at build and run time |
 | `test_environmental_shocks.py` | 26 | Environmental Shocks (Bean & Metzner Phase 3 — stochastic life events) |
 | `test_exam_context_scope.py` | 13 | Exam-week effects are limited to each student's active courses |
-| `test_factory.py` | 26 | StudentFactory population generation |
+| `test_factory.py` | 38 | StudentFactory population generation |
 | `test_final_aggregation.py` | 37 | Per-course final scores and the finals each course is expected to have |
 | `test_final_only_grading.py` | 37 | Final-only grading and the evidence a required midterm needs |
 | `test_gender_labels.py` | 19 | Gender labels other than male and female in the OULAD export and the report chart |

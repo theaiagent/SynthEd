@@ -19,6 +19,10 @@ These are model properties. The numerical mechanisms below remain **unverified a
 
 ## Reproduction
 
+Use `8177d9a` for the original population draws when reproducing these tables
+with the included script. Later [changes to prevalence draws](RATE_CHANGES.md)
+produce different cohorts at the same seeds.
+
 The twelve runs on [`43ab6ed`](https://github.com/theaiagent/SynthEd/commit/43ab6ed) reproduced the original `f8d5383` aggregate records exactly with Python 3.14.11, NumPy 2.5.5 and SciPy 1.18.1. **On** means `model_enrollment=True`, the default for new runs since [#327](https://github.com/theaiagent/SynthEd/pull/327). **Off** means `model_enrollment=False`, the legacy setting. Tables without a mode column report values shared by both settings.
 
 Run `python -m scripts.measure_engagement_evidence` from the repository root to refresh the [aggregate run records](measurements/engagement-evidence.json). The twelve full pipeline runs include validation. Each covers 14 weeks with default settings except for cohort size, seed, enrollment mode and disabled file export. The observer wraps the existing phase step without drawing random numbers. All grading modes use copies of the same course records with default missing-score handling. Means weight the three seeds equally and use unrounded run values. The cohorts at the two sizes share seeds. These are descriptive results.

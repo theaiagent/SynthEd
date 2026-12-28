@@ -1,5 +1,10 @@
 # Random streams and peer influence
 
+Population generation now draws employment, family and disability magnitudes
+even when the corresponding flag is false. See [the prevalence comparison](RATE_CHANGES.md)
+for the current rule. The historical measurements below predate that change
+and use the permanent-withdrawal model.
+
 The comparison separates two changes from [#241](https://github.com/theaiagent/SynthEd/issues/241) and [#258](https://github.com/theaiagent/SynthEd/issues/258). The first assigns distinct streams under one root seed to the simulation and OULAD export, keeping the original persona draws. Student streams use a stable label and an absolute week. Network draws use their own weekly stream. The second changes the peer model. See the [peer model](THEORY.md) and the [replay conditions](GUIDE.md#student-ids-differ-between-runs).
 
 For the same 20 seeds, the largest mean dropout change from the baseline was −1.03 percentage points at 500 students over one semester. Three of the 36 exploratory intervals exclude zero. The evidence does not support attributing every change to seed noise. No model coefficient, decision threshold or validation tolerance was adjusted.

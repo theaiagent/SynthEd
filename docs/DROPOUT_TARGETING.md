@@ -3,7 +3,8 @@
 ## What the calibration estimates
 
 The curves below use the [active environmental shock rule](#effect-of-the-active-shock-rule)
-for the phase 4 decision, along with the current semester break settings,
+for the phase 4 decision, along with [aligned population draws](RATE_CHANGES.md),
+the current semester break settings,
 [student-week streams and synchronous peer update](RANDOM_STREAMS.md) and
 [age-conditioned education model](THEORY.md#population-model).
 New runs count everyone outside enrollment at the end of the requested
@@ -20,7 +21,10 @@ Existing JSON files without the enrollment switch and explicit
 `model_enrollment=False` use the legacy permanent-withdrawal table.
 Its [training](https://github.com/theaiagent/SynthEd/blob/f8d5383/docs/measurements/dropout-horizons.json)
 and [independent checks](https://github.com/theaiagent/SynthEd/blob/f8d5383/docs/measurements/dropout-targeting-holdout.json)
-remain available at the earlier revision.
+remain available at the earlier revision. That historical table was trained
+before the prevalence draws changed. Disabling enrollment restores the
+permanent-withdrawal rules but cannot recreate those cohorts. Use the
+original revision for exact replay.
 
 This mapper is separate from the NSGA-II parameter search described in
 [Calibration Methodology](CALIBRATION_METHODOLOGY.md). It uses the midpoint of
@@ -61,8 +65,8 @@ reports `mapping_status=risk_floor_interpolation`, `confidence=low` and
 `clamped=false`. Exact measurements keep their usual status. This flag uses the
 grid interval because there is no single cutoff for every cohort. Actual dropout
 can fall below the requested midpoint.
-For example, the lowest two four-term means are 63.88% and 64.20%.
-A midpoint of 64% lies between them.
+For example, the lowest two four-term means are 63.08% and 63.32%.
+A midpoint of 63.20% lies between them.
 
 The individual risk is also capped at 0.90, so the parameter saturates at the upper end.
 In default populations of 5,000 students (seeds 42, 7 and 123) the cap binds for nobody up
@@ -74,9 +78,8 @@ measured at revision `f433d50` and predate the active-shock rule.
 The current measured grid ends at 0.95.
 
 Interpolation connects adjacent **base-rate** measurements. The current
-curves have no downward steps. At two semesters, base rates 0.01 and
-0.025 both give 50.20%. At three semesters, 0.90 and 0.95 both give
-70.32%. For exact matches at these levels, the mapper exposes both
+curves have no downward steps. At one semester, base rates 0.90 and
+0.95 both give 32.04%. For an exact match at this level, the mapper exposes both
 candidates with `mapping_status=multiple_matches` and selects the lower rate. For a flat segment, its reported
 endpoints represent an interval of matching parameters. Outside the measured mean range,
 the nearest observed mean is used with `clamped=true`. No horizon borrows another
@@ -149,21 +152,21 @@ same weight. No smoothing or monotonicity adjustment was applied.
 
 | Base rate | 14 weeks | 28 weeks | 42 weeks | 56 weeks |
 |---:|---:|---:|---:|---:|
-| 0.01 | 2.04% | 50.20% | 58.80% | 63.88% |
-| 0.025 | 2.64% | 50.20% | 58.84% | 64.20% |
-| 0.05 | 4.76% | 50.56% | 59.28% | 65.28% |
-| 0.075 | 6.64% | 51.08% | 59.72% | 66.00% |
-| 0.1 | 7.96% | 51.36% | 60.52% | 66.48% |
-| 0.2 | 13.36% | 53.16% | 62.60% | 68.96% |
-| 0.3 | 18.32% | 54.52% | 64.40% | 71.16% |
-| 0.4 | 22.00% | 56.00% | 66.72% | 72.76% |
-| 0.46 | 24.16% | 56.88% | 66.92% | 73.84% |
-| 0.5 | 25.48% | 57.40% | 67.36% | 73.92% |
-| 0.6 | 28.04% | 58.48% | 68.32% | 74.84% |
-| 0.7 | 30.08% | 59.24% | 69.32% | 75.48% |
-| 0.8 | 31.56% | 59.76% | 69.84% | 76.12% |
-| 0.9 | 32.08% | 60.20% | 70.32% | 76.40% |
-| 0.95 | 32.16% | 60.36% | 70.32% | 76.48% |
+| 0.01 | 1.56% | 49.52% | 58.60% | 63.08% |
+| 0.025 | 2.24% | 49.64% | 58.76% | 63.32% |
+| 0.05 | 4.04% | 50.20% | 59.20% | 64.40% |
+| 0.075 | 6.20% | 50.72% | 59.88% | 65.08% |
+| 0.1 | 7.96% | 51.32% | 60.36% | 66.20% |
+| 0.2 | 14.04% | 53.32% | 62.44% | 68.44% |
+| 0.3 | 19.40% | 54.68% | 64.52% | 69.52% |
+| 0.4 | 23.24% | 56.08% | 65.96% | 71.80% |
+| 0.46 | 25.04% | 56.40% | 66.28% | 72.64% |
+| 0.5 | 25.80% | 56.92% | 66.48% | 73.00% |
+| 0.6 | 27.72% | 57.72% | 67.48% | 73.88% |
+| 0.7 | 29.36% | 58.84% | 67.88% | 74.08% |
+| 0.8 | 31.04% | 59.44% | 68.28% | 74.88% |
+| 0.9 | 32.04% | 60.08% | 68.96% | 75.36% |
+| 0.95 | 32.04% | 60.20% | 69.16% | 75.44% |
 
 ### Targeting on independent seeds
 
@@ -173,15 +176,17 @@ as a percentage of the original cohort.
 
 | Terms | Selected base rate | 142 | 143 | 144 | 145 | 146 | Mean | Min–max | In range |
 |---:|---:|---:|---:|---:|---:|---:|---:|:---|---:|
-| 1 | 0.95 | 33.4 | 28.6 | 31.2 | 33.4 | 31.0 | 31.52 | 28.6–33.4 | 4/5 |
-| 2 | 0.01 | 51.2 | 47.6 | 48.6 | 49.0 | 52.0 | 49.68 | 47.6–52.0 | 0/5 |
-| 4 | 0.01 | 64.2 | 61.8 | 67.4 | 62.8 | 64.8 | 64.20 | 61.8–67.4 | 0/5 |
+| 1 | 0.90 | 26.4 | 36.2 | 31.2 | 30.6 | 30.2 | 30.92 | 26.4–36.2 | 4/5 |
+| 2 | 0.01 | 44.4 | 53.8 | 49.0 | 49.4 | 44.8 | 48.28 | 44.4–53.8 | 2/5 |
+| 4 | 0.01 | 60.4 | 66.4 | 61.2 | 61.6 | 62.6 | 62.44 | 60.4–66.4 | 0/5 |
 
 All fifteen lookups clamped. The requested midpoint of 37.5% exceeded
-the one-term maximum of 32.16% and fell below the two- and four-term
-minima of 50.20% and 63.88%. None had an exact multiple match for
-the requested midpoint. The two-term minimum is shared by two grid
-points. The mapper chose 0.01. These measurements do not support a
+the one-term maximum of 32.04% and fell below the two- and four-term
+minima of 49.52% and 63.08%. The one-term maximum occurs twice. The
+mapper selected 0.90, the lower base rate, instead of the previous 0.95.
+The other two horizons still use 0.01. Nine of the fifteen independent
+runs missed the range, compared with eleven on [the previous curve](https://github.com/theaiagent/SynthEd/blob/8177d9a/docs/DROPOUT_TARGETING.md#targeting-on-independent-seeds).
+These measurements do not support a
 claim that the requested range can be reached reliably. The seeds and
 the range were fixed before the experiment.
 
@@ -194,10 +199,10 @@ both. The table reports means of the five seed-level quantities.
 
 | Term | Entrants | Returns | Conditional withdrawal | Current dropout | Ever left |
 |---:|---:|---:|---:|---:|---:|
-| 1 | 500.0 | 0.0 | 24.16% | 24.16% | 24.16% |
-| 2 | 252.2 | 0.0 | 14.59% | 56.88% | 56.88% |
-| 3 | 204.8 | 44.4 | 19.44% | 66.92% | 70.72% |
-| 4 | 169.2 | 45.4 | 22.93% | 73.84% | 78.20% |
+| 1 | 500.0 | 0.0 | 25.04% | 25.04% | 25.04% |
+| 2 | 256.6 | 0.0 | 15.03% | 56.40% | 56.40% |
+| 3 | 206.8 | 42.2 | 18.53% | 66.28% | 70.04% |
+| 4 | 174.0 | 44.0 | 21.43% | 72.64% | 76.72% |
 
 A high second-term current dropout rate can coexist with a lower
 conditional rate because many students do not register. Conditional
@@ -237,7 +242,8 @@ establish that the new timing is more realistic.
 
 The separate, untargeted default benchmark uses seed 3, 1,000 students
 and its own profile. Dropout fell from 34.9% to 30.1%, within the
-unchanged 20–45% range.
+unchanged 20–45% range. Enabling enrollment later moved the result to
+26.5%. With the [new population draws](RATE_CHANGES.md#benchmark) it is 31.2%.
 
 The [long-horizon diagnosis](LONG_HORIZON_DIAGNOSIS.md) retains the eight-scenario
 pre-fix analysis, records the workload and Kember corrections' before/after
@@ -249,10 +255,14 @@ calibration steps.
 Every run assessed 22 of 24 checks. Two backstory checks were
 unassessed. At the four-term training endpoint all 75 runs failed the
 unchanged dropout reference and 33 failed the phase prevalence check.
+The motivation comparison failed 19 times. Gender, age, employment
+and the goal commitment–engagement correlation each failed 15 times.
+Reusing each seed across the grid repeats the same initial population.
 The single-term reference does not establish a suitable four-term
 benchmark. The independent runs used the requested interval for
-dropout and failed it 11 times. Early attrition failed on all five
-one-term runs. One run failed the motivation comparison.
+dropout and failed it nine times. Early attrition failed on all five
+one-term runs. Employment failed six times, the motivation comparison
+four times and the goal commitment–engagement correlation once.
 
 A behavioral exit can first occur in week 5. Unavoidable withdrawal
 can occur from week 1. A returning student restarts at phase 0. Early

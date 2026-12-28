@@ -1,12 +1,50 @@
 """Tests for StudentFactory population generation."""
 
-from dataclasses import replace
+from dataclasses import fields, replace
 
 import numpy as np
 import pytest
 
 from synthed.agents.factory import StudentFactory
 from synthed.agents.persona import PersonaConfig, StudentPersona
+
+
+@pytest.mark.parametrize("seed", [42, 7, 123])
+@pytest.mark.parametrize("rate,attribute,related", [
+    ("employment_rate", "employment_intensity", set()),
+    ("has_family_rate", "family_responsibility_level", {"financial_stress", "perceived_cost_benefit"}),
+    ("disability_rate", "disability_severity", {"digital_literacy", "time_management"}),
+])
+def test_changing_rate_preserves_unrelated_attributes(seed, rate, attribute, related):
+    """A one-point prevalence change must not silently replace the cohort."""
+    cfg = PersonaConfig()
+    higher = replace(cfg, **{rate: getattr(cfg, rate) + 0.01})
+    before = StudentFactory(config=cfg, seed=seed).generate_population(500)
+    after = StudentFactory(config=higher, seed=seed).generate_population(500)
+    changed = {"id", attribute, "base_dropout_risk", "base_engagement_probability"} | related
+    matched = [f.name for f in fields(StudentPersona) if f.name not in changed]
+
+    assert any(getattr(a, attribute) != getattr(b, attribute)
+               for a, b in zip(before, after, strict=True))
+    for first, second in zip(before, after, strict=True):
+        for name in matched:
+            assert getattr(first, name) == getattr(second, name), (first.display_id, name)
+        if getattr(first, attribute) > 0:
+            assert getattr(first, attribute) == getattr(second, attribute)
+
+
+@pytest.mark.parametrize("rate,attribute", [
+    ("employment_rate", "employment_intensity"),
+    ("has_family_rate", "family_responsibility_level"),
+    ("disability_rate", "disability_severity"),
+])
+def test_extreme_rates_change_prevalence_without_shifting_the_next_batch(rate, attribute):
+    """A factory can draw successive batches without resetting its seed."""
+    absent = StudentFactory(config=PersonaConfig(**{rate: 0.0}), seed=42)
+    present = StudentFactory(config=PersonaConfig(**{rate: 1.0}), seed=42)
+    assert all(getattr(p, attribute) == 0 for p in absent.generate_population(10))
+    assert all(getattr(p, attribute) > 0 for p in present.generate_population(10))
+    assert absent.generate_population(1)[0].personality == present.generate_population(1)[0].personality
 
 
 class TestStudentFactory:

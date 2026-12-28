@@ -27,13 +27,16 @@ python -m scripts.diagnose_dropout_horizons --output output/enrollment-diagnosti
 | [Independent check](dropout-targeting-holdout.json) | 3 horizons × 5 different seeds, 15 runs | Actual lookup and final validation for every run |
 | [Diagnostic trace](enrollment-diagnostics.json) | 5 training seeds, base 0.46 | Four terms, same model and separate mechanism observations |
 
-The recorded git revision `f8d5383` is the parent of the working tree
-used for this change. Reproduce from the measured source files in this
-change. Both training and holdout have the same full source manifest.
+The recorded git revision `8177d9a` is the parent of the working tree
+with [aligned prevalence draws](../RATE_CHANGES.md). To reproduce these
+runs use the changed factory and lookup in this revision. The first
+75 runs supplied the new lookup. Repeating the grid with that lookup
+installed reproduced all 75 run records exactly. The published training
+and independent checks have the same full source manifest.
 The SHA-256 digest of the model excluding only the generated lookup block
-is `f7829ed174b084f0cda9c1abc774a4430e6a3210ac92add93c22bb3011692de9`.
+is `ccca806ef57e8d1202a9ffc68471608d0950b194fec281140e30c26d4b7a8b17`.
 The [curve file](dropout-horizons.json) has normalized UTF-8 SHA-256
-`648b5a4c3b933c7533a55ac0e4beea8c966ead93f32a0d5410afb5934996e606`.
+`30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866`.
 Hashes normalize CRLF to LF. Regeneration at a different commit changes
 the revision in the JSON and therefore the file hash. Check the source
 manifest, dependencies, run identities and values separately.
@@ -63,10 +66,19 @@ were unassessed. The default reference is for a single term. Comparing
 four terms with that reference cannot establish model fit. Targeted runs
 check their requested interval. No threshold or reference was tuned.
 
+We paired the 11 reported correlations per run with the corresponding
+rows on [`8177d9a`](https://github.com/theaiagent/SynthEd/tree/8177d9a/docs/measurements)
+by base rate or horizon, seed and test name. All 825 training and 165
+independent pairs were assessed and kept their sign at the reported
+precision. In training, 17 checks moved from failed to passed and 15
+from passed to failed. In the independent runs one moved from passed to
+failed. The repeated seeds make these comparisons dependent.
+
 ## Paired defaults
 
-The left side is the default on `f8d5383` and the right side is the new
-default. Both use the same population seed. Runs used the standard
+This historical comparison predates the [population change](../RATE_CHANGES.md).
+The left side is the default on `f8d5383` and the right side is the enrollment
+default introduced in `d69bc6d`. Both use the same population seed. Runs used the standard
 pipeline without targeting. These paired checks are separate from curve
 training and qualification. GPA is transcript GPA. Engagement is the
 end-of-term mean among enrolled students. Checks are passed / assessed,
@@ -106,7 +118,8 @@ test alone does not establish the absence of a relationship.
 
 ## Model assumption studies
 
-These separate studies used Python 3.14.11, NumPy 2.5.5, SciPy 1.18.1,
+These studies also predate the change to prevalence draws. Reproduce
+them at the listed revisions. They used Python 3.14.11, NumPy 2.5.5, SciPy 1.18.1,
 uuid-utils 1.3.0, 14-week terms and seeds 42, 7 and 123. Enrollment
 modeling was off by default at `f8d5383`. It is on by default from
 `d69bc6d` onward. The studies explicitly distinguish the two settings.
