@@ -1760,7 +1760,7 @@ ModuleNotFoundError: No module named 'synthed'
 ERROR: Package 'synthedu' requires a different Python: 3.12.13 not in '>=3.14'
 ```
 
-**Context:** SynthEd 2 requires Python 3.14. `pip install synthedu` on Python 3.10–3.12 selects the latest 1.x release instead of failing; a source checkout of 2.x is refused with the message above.
+**Context:** SynthEd 2 and 3 require Python 3.14. `pip install synthedu` on Python 3.10–3.12 selects the latest 1.x release instead of failing; a source checkout of 2.x or 3.x is refused with the message above.
 
 **Action:**
 1. `python --version` -- must be 3.14

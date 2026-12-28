@@ -461,7 +461,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3876 pytest tests across 124 files
+├── tests/                       # 3878 pytest tests across 124 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -548,7 +548,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3876 pytest tests across 124 files:
+3878 pytest tests across 124 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -586,7 +586,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_engine.py` | 30 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
 | `test_engine_grading.py` | 19 | GradingConfig |
-| `test_enrollment_dashboard.py` | 18 | Enrollment settings, status counts and point-in-time plots in the UI |
+| `test_enrollment_dashboard.py` | 20 | Enrollment settings, status counts and point-in-time plots in the UI |
 | `test_enrollment_output_guards.py` | 20 | Enrollment exports use complete snapshots and actual semesters of attendance |
 | `test_enrollment_reporting.py` | 7 | Reconcile enrollment reports against the files a consumer actually reads |
 | `test_enrollment_status.py` | 9 | Term-end decisions, registration history and withdrawals under model_enrollment |

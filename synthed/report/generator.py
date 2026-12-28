@@ -24,7 +24,7 @@ from .charts import (
     message_chart,
 )
 from .errors import INSTALL_HINT, ReportRenderingError, describe_failure
-from .translations import TRANSLATIONS
+from .translations import ENROLLMENT_HEADINGS, TRANSLATIONS
 
 _TEMPLATE_DIR = Path(__file__).parent / "templates"
 _EM_DASH = "\u2014"
@@ -219,8 +219,7 @@ class ReportGenerator:
             "validation_levels": val_summary["by_level"],
             "validation_results": val_results,
             "enrollment_rows": [chart_data.enrollment_cells(row) for row in chart_data.enrollment_terms(self._data)],
-            "enrollment_columns": chart_data.ENROLLMENT_COLUMNS,
-            "enrollment_note": chart_data.ENROLLMENT_NOTE,
+            "enrollment_columns": ENROLLMENT_HEADINGS.get(self._lang, ENROLLMENT_HEADINGS["en"]),
             "enrollment_reference": val.get("enrollment_note"),
             # Charts (base64)
             **charts,
