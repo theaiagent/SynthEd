@@ -39,6 +39,10 @@ class EnrollmentRoster(dict[str, SimulationState]):
     """Mark an enrollment-aware roster even when nobody attended this term."""
 
 
+class SingleTermRoster(EnrollmentRoster):
+    """A standalone engine result covers the entire population for one term."""
+
+
 class EnrollmentFinalRoster(EnrollmentRoster):
     """Last attended states from multiple terms, never a single presentation."""
 
@@ -137,6 +141,8 @@ def current_dropouts(
     states: Mapping[str, SimulationState], enrollment: Mapping[str, EnrollmentRecord] | None,
 ) -> set[str]:
     """Classify the full cohort at observation time, including students away."""
+    if enrollment is None and isinstance(states, SingleTermRoster):
+        enrollment = enrollment_snapshot(states, None)
     if enrollment is None:
         require_legacy_states(states)
         return {sid for sid, state in states.items() if getattr(state, "has_dropped_out", False)}

@@ -30,6 +30,8 @@ See [Quick Start](#quick-start) for the repository scripts and development setup
 
 The final dropout decision now counts environmental shocks during their active weeks. In default runs, fewer students left in the first semester and more left later. The updated [dropout targeting curves](docs/DROPOUT_TARGETING.md) can select a different base rate for the same target.
 
+**Registration changes seeded results.** A behavioral decision in the last week now leaves a student enrolled with grades until the next registration. At N=500 the [independent targeting check](docs/DROPOUT_TARGETING.md#targeting-on-independent-seeds) reached 30–45% in four of five one-term runs and none at two or four terms.
+
 **Replaying earlier work.** The same seed now gives different results from the previous revision. Student generation, weekly simulation, network formation and OULAD export use separate random streams. A separate model change makes all students read the same pre-update peer values. Pin the revision and dependencies when reproducing earlier results. See the [three-stage comparison](docs/RANDOM_STREAMS.md) and [rules for student IDs](docs/GUIDE.md#student-ids-differ-between-runs).
 
 SynthEd models each student's evolving motivations, decisions, and life context. Calibration fits selected aggregate outcomes; passing validation checks does not establish that every simulated trajectory matches a real learner.
@@ -53,7 +55,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 - **TheoryModule Protocol** -- 4-phase dispatch (individual, network, post-peer, engagement). Phase-method classes with no-argument constructors are auto-discovered; engagement-only classes require engine instantiation and inclusion in the engagement dispatch list
 - **Continuous Persona Spectrum** -- Employment intensity, family responsibility and internet reliability use [0,1] scales. Employment and family responsibility combine zero-valued groups with Beta-distributed positive levels; the model also retains categorical states and decision thresholds
 - **Multi-Semester Simulation** -- Carry engagement, GPA, coping and dropout phases across terms. Set `simulation.n_semesters` and optional `carry_over_config` in a [CLI profile](docs/GUIDE.md#custom-institution-profile-json).
-- **Enrollment history preview** -- Set `model_enrollment=True` in [PipelineConfig, a CLI profile or the dashboard](docs/GUIDE.md#enrollment-history-preview) to model nonrenewal, return and removal. The default remains off. With the preview on, reports separate current non-enrollment from ever having left, and the export includes one registration record per student and semester.
+- **Enrollment history** -- New runs model nonrenewal, return and removal. Dropout counts students outside enrollment at the reporting date. See [status and file formats](docs/GUIDE.md#enrollment-history). Earlier files without the switch keep the legacy model. Set `model_enrollment=False` to reproduce it explicitly.
 - **Grade Feedback Loop** -- Raw perceived mastery informs cost-benefit, non-fit perception and competence beliefs; transcript GPA separately applies the configured grade floor
 
 ### Calibration & Validation

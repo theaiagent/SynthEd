@@ -32,17 +32,21 @@ def show_result_details(row: Mapping[str, Any]) -> bool:
             or row.get("test") in ("age_distribution", "gpa_distribution"))
 
 
-def describe_enrollment_checks(report: dict, outcomes: Sequence[dict], semesters: int) -> None:
+def describe_enrollment_checks(report: dict, outcomes: Sequence[dict], semesters: int, *,
+                               range_requested: bool = False) -> None:
     """Explain the changed groups without changing any reference or pass decision."""
     absent = [o for o in outcomes if o["has_dropped_out"]]
     timed = sum(o["dropout_week"] is not None for o in absent)
     note = (
         f"Dropout counts everyone outside enrollment at the end of semester {semesters} "
-        f"({len(absent)} of {len(outcomes)}). The unchanged reference was not validated "
-        "for this definition."
+        f"({len(absent)} of {len(outcomes)})."
     )
-    if semesters > 1:
-        note += " The default single-term reference does not match this multi-term horizon."
+    if range_requested:
+        note += " The dropout check uses the requested target range. This is not independent validation."
+    else:
+        note += " The unchanged reference was not validated for this definition."
+        if semesters > 1:
+            note += " The default single-term reference does not match this multi-term horizon."
     report["enrollment_note"] = note
     binary = "Uses current non-enrollment for each student with a complete pair."
     scope = {

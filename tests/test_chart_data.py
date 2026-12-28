@@ -29,7 +29,9 @@ def _backstory_prompt(persona: StudentPersona) -> str:
 def _run(seed: int, n_semesters: int = 1, n_students: int = 200):
     """Run the default pipeline in memory and keep the report and the final states."""
     pipeline = SynthEdPipeline(config=PipelineConfig(
-        output_dir=None, seed=seed, n_semesters=n_semesters,
+        # These fixtures check the legacy weekly chart. The enrollment timeline
+        # is tested against every row of the exported history in test_enrollment_dashboard.
+        output_dir=None, seed=seed, n_semesters=n_semesters, model_enrollment=False,
     ))
     captured = {}
     original = pipeline.engine.summary_statistics

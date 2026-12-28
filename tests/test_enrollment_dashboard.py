@@ -89,6 +89,8 @@ def test_import_updates_widgets_and_resets_old_files(tmp_path, monkeypatch, enab
         monkeypatch.setattr(app.ui, f"update_{kind}", lambda key, value: changed.update({key: value}))
     monkeypatch.setattr(app.ui, "notification_show", lambda *args, **kwargs: None)
     payload = PipelineConfig(n_semesters=4, seed=7).to_dict()
+    payload.pop("model_enrollment")
+    payload.pop("enrollment_config")
     if enabled:
         payload.update(model_enrollment=True, enrollment_config={"return_threshold": .41, "removal_after": 2})
     path = tmp_path / "settings.json"

@@ -36,8 +36,9 @@ def test_component_streams_are_distinct_and_replayable(tmp_path, seed):
     assert states[0] == np.random.default_rng(seed).bit_generator.state
 
 
-def _without_peers(seed):
-    engine = SimulationEngine(ODLEnvironment(), seed=seed, unavoidable_withdrawal_rate=0.003)
+def _without_peers(seed, *, model_enrollment=True):
+    engine = SimulationEngine(ODLEnvironment(), seed=seed, unavoidable_withdrawal_rate=0.003,
+                              model_enrollment=model_enrollment)
     engine.theories.remove(engine.epstein_axtell)
     return engine
 
@@ -89,7 +90,7 @@ class _RecordStreams:
 @pytest.mark.parametrize("labels", [("", "", ""), ("X", "X", "Y"), ("A", " ", "B")])
 def test_manual_fallback_warns_once_keeps_distinct_streams_across_terms(labels):
     cohort = [StudentPersona(display_id=label) for label in labels]
-    engine = _without_peers(42)
+    engine = _without_peers(42, model_enrollment=False)  # One-week partial terms.
     observed = _RecordStreams()
     engine.theories.append(observed)
     with pytest.warns(UserWarning, match="same seed and student order.*unique display_id") as caught:
@@ -111,7 +112,7 @@ def test_positional_keys_survive_a_withdrawal_at_the_semester_break():
                 ctx.state.dropout_phase = 5
 
     def trajectory(drop_first):
-        engine = _without_peers(42)
+        engine = _without_peers(42, model_enrollment=False)  # One-week partial terms.
         if drop_first:
             engine.theories.append(FirstExit())
         with pytest.warns(UserWarning, match="display_id") as caught:

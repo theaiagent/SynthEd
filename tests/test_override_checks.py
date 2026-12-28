@@ -62,16 +62,23 @@ def no_simulation(monkeypatch):
     monkeypatch.setattr(_sim_runner, "SynthEdPipeline", refuse)
 
 
-@pytest.mark.parametrize("name", ["model_enrollment", "engine.model_enrollment", "config.model_enrollment"])
+@pytest.mark.parametrize("name", ["engine.model_enrollment", "config.model_enrollment"])
 def test_calibration_cannot_silently_skip_enrollment(name, no_simulation):
     with pytest.raises(ValueError, match="model_enrollment"):
         run_simulation_with_overrides({name: True}, 10, 42, PersonaConfig(), calibration_mode=True)
 
 
-def test_explicitly_disabled_enrollment_still_allows_calibration():
-    args = (10, 42, PersonaConfig())
-    expected = run_simulation_with_overrides({}, *args, calibration_mode=True)
-    assert run_simulation_with_overrides({"model_enrollment": False}, *args, calibration_mode=True) == expected
+@pytest.mark.parametrize("seed", [42, 7, 123])
+def test_calibration_uses_the_selected_enrollment_model(seed):
+    from synthed.pipeline import SynthEdPipeline
+    from synthed.pipeline_config import PipelineConfig
+
+    for enabled in (True, False):
+        overrides = {} if enabled else {"model_enrollment": False}
+        observed = run_simulation_with_overrides(overrides, 50, seed, PersonaConfig(), calibration_mode=True)
+        config = PipelineConfig(output_dir=None, seed=seed, model_enrollment=enabled)
+        expected = SynthEdPipeline(config=config).run(n_students=50)
+        assert observed["dropout_rate"] == expected["simulation_summary"]["dropout_rate"]
 
 
 class TestTheoryValues:

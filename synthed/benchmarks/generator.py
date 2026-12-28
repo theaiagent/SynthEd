@@ -19,9 +19,10 @@ logger = logging.getLogger(__name__)
 class BenchmarkGenerator:
     """Generate and validate benchmark datasets from pre-defined profiles."""
 
-    def __init__(self, seed: int | None = None):
+    def __init__(self, seed: int | None = None, *, model_enrollment: bool = True):
         """Override each profile's seed only when an explicit seed is supplied."""
         self.seed = seed
+        self.model_enrollment = model_enrollment
 
     def generate(
         self,
@@ -41,6 +42,7 @@ class BenchmarkGenerator:
         logger.info("Generating benchmark: %s (%s)", profile.name, profile.description)
 
         config = PipelineConfig(
+            model_enrollment=self.model_enrollment,
             persona_config=profile.persona_config,
             environment=profile.environment,
             institutional_config=profile.institutional_config,

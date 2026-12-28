@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import pytest
 
@@ -255,12 +257,12 @@ _EXPECTED = [
 ]
 
 
-def _final_states(scenario: _Scenario, seed: int) -> list[SimulationState]:
+def _final_states(scenario: _Scenario, seed: int, model_enrollment: bool) -> list[SimulationState]:
     students = StudentFactory(config=scenario.persona, seed=seed).generate_population(
         n=_N_STUDENTS,
     )
     engine = SimulationEngine(
-        scenario.environment, seed=seed,
+        scenario.environment, seed=seed, model_enrollment=model_enrollment,
         unavoidable_withdrawal_rate=scenario.persona.unavoidable_withdrawal_rate,
         institutional_config=scenario.institution, grading_config=scenario.grading,
     )
@@ -271,10 +273,22 @@ def _final_states(scenario: _Scenario, seed: int) -> list[SimulationState]:
     return list(states.values())
 
 
+# Same scenarios, recorded independently on f8d5383 with enrollment enabled.
+_ENROLLMENT_EXPECTED = {
+    (scenario, seed): (labels, grades)
+    for scenario, seed, labels, grades in json.loads(
+        (Path(__file__).parent / "fixtures" / "enrollment_grading.json").read_text(encoding="utf-8")
+    )
+}
+
+
+@pytest.mark.parametrize("model_enrollment", [False, True])
 @pytest.mark.parametrize("name,seed,outcomes,grades", _EXPECTED)
-def test_outcomes_and_grades_are_unchanged(name, seed, outcomes, grades):
+def test_outcomes_and_grades_are_unchanged(model_enrollment, name, seed, outcomes, grades):
+    if model_enrollment:
+        outcomes, grades = _ENROLLMENT_EXPECTED[name, seed]
     results = [
-        list(state.course_outcomes.values()) for state in _final_states(_SCENARIOS[name], seed)
+        list(state.course_outcomes.values()) for state in _final_states(_SCENARIOS[name], seed, model_enrollment)
     ]
 
     assert " ".join(

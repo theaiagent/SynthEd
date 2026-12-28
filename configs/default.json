@@ -27,6 +27,7 @@
     "dropout_rate": 0.312
   },
   "simulation": {
+    "model_enrollment": true,
     "n_students": 200,
     "seed": 42,
     "use_llm": false,

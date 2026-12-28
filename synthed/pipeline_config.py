@@ -175,14 +175,14 @@ def _not_a_block(key: str, block: type, value: Any, *, optional: bool = False) -
 
 
 class EnrollmentTargetingError(ValueError):
-    """A saved or submitted target requires a curve for enrollment-aware dropout."""
+    """A settings consumer cannot apply the requested dropout target."""
 
 
 @dataclass(frozen=True)
 class PipelineConfig:
     """Frozen configuration for :class:`SynthEdPipeline`.
 
-    Enrollment modeling is opt-in. Older configurations keep the
+    Enrollment modeling is enabled for new runs. Older configurations keep the
     original permanent-withdrawal behavior.
 
     Use ``dataclasses.replace()`` for overrides::
@@ -221,14 +221,12 @@ class PipelineConfig:
     cost_threshold: float = _DEFAULT_COST_THRESHOLD_USD
 
     # Append new settings to preserve positional construction.
-    model_enrollment: bool = False
+    model_enrollment: bool = True
     enrollment_config: EnrollmentConfig = field(default_factory=EnrollmentConfig)
 
     def __post_init__(self) -> None:
         if not isinstance(self.model_enrollment, bool):
             raise TypeError("model_enrollment must be a boolean")
-        if self.model_enrollment and self.target_dropout_range is not None:
-            raise EnrollmentTargetingError("Dropout targeting does not yet support model_enrollment")
         for key, block in _NESTED_FIELDS.items():
             value = getattr(self, key)
             if not isinstance(value, block):
@@ -308,9 +306,6 @@ class PipelineConfig:
         result: dict[str, Any] = {}
         for f in fields(self):
             result[f.name] = _serialize(getattr(self, f.name))
-        # Keep the legacy wire format unless there is a setting to preserve.
-        if not self.model_enrollment and self.enrollment_config == EnrollmentConfig():
-            del result["model_enrollment"], result["enrollment_config"]
         return result
 
     @classmethod
@@ -347,6 +342,8 @@ class PipelineConfig:
                     raise TypeError(_not_a_block(key, SemesterCarryOverConfig, val, optional=True))
             else:
                 kwargs[key] = val
+        # Profiles saved before enrollment modeling did not store the switch.
+        kwargs.setdefault("model_enrollment", False)
         if "persona_config" not in kwargs:
             kwargs["persona_config"] = persona_from_settings({})
         return cls(**kwargs)

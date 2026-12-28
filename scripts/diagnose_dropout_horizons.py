@@ -9,43 +9,24 @@ not proposed defaults or estimates of causal effects in real learners.
 from __future__ import annotations
 
 import argparse
-import hashlib
-import json
 import logging
 import math
-import os
 from collections import Counter, defaultdict
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
 from pathlib import Path
 from statistics import mean
-from tempfile import NamedTemporaryFile
 from unittest.mock import patch
 
-from scripts.measure_dropout_horizons import _provenance
+from scripts.build_calibration_points import file_digest, manifest_digest
+from scripts.measure_dropout_horizons import _provenance, _write_checkpoint as _write_checkpoint
+from synthed.simulation.statistics import enrollment_summary
 from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
 from synthed.simulation.semester import MultiSemesterRunner, SemesterCarryOverConfig
 from synthed.validation.validator import _DROPOUT_TREND_MIN_OBSERVATIONS, _STANDARD_TESTS
 
 logger = logging.getLogger(__name__)
-
-
-def _write_checkpoint(output: Path, data: dict) -> None:
-    """Publish complete JSON atomically, preserving the previous file on errors."""
-    temporary = None
-    try:
-        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
-                                prefix=output.name + ".", suffix=".tmp", delete=False) as stream:
-            temporary = Path(stream.name)
-            json.dump(data, stream, indent=2, allow_nan=False)
-            stream.write("\n")
-            stream.flush()
-            os.fsync(stream.fileno())
-        temporary.replace(output)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
 
 
 def _skipped_validation_checks(students, outcomes, histories, report) -> list[dict]:
@@ -275,15 +256,17 @@ def run_diagnostic(n_students: int, seed: int, scenario: str) -> dict:
         result = MultiSemesterRunner(pipeline.engine, 4, carry_over=carry_over).run(students)
     validation_data = pipeline._prepare_validation_data(
         students, result.final_states, result.final_network, engagement_histories=result.engagement_histories,
-        semester_states=[semester.states for semester in result.semester_results])
-    validation = pipeline.validator.validate_all(*validation_data, total_weeks=4 * config.environment.total_weeks)
+        semester_states=[semester.states for semester in result.semester_results],
+        enrollment=result.semester_results[-1].enrollment)
+    validation = pipeline.validator.validate_all(
+        *validation_data, total_weeks=4 * config.environment.total_weeks, enrollment_semesters=config.n_semesters,
+    )
     skipped_checks = _skipped_validation_checks(*validation_data, validation)
     validation, undefined_fields = _finite_validation(validation)
     rows = trace.summaries()
-    cumulative = 0
-    for row in rows:
-        cumulative += row["dropped"]
-        row["cumulative_dropout_rate"] = cumulative / n_students
+    for row, term in zip(rows, result.semester_results, strict=True):
+        row.update(enrollment_summary(row["semester"], len(term.states), term.enrollment))
+        row["cumulative_dropout_rate"] = row["ever_left_rate"]
     return {"seed": seed, "scenario": scenario, "config": config.to_dict(),
             "resolved_carry_over": asdict(carry_over), "semesters": rows, "validation": validation,
             "undefined_validation_fields": undefined_fields, "skipped_validation_checks": skipped_checks}
@@ -299,8 +282,8 @@ def measure(n_students: int, seeds: list[int], scenarios: list[str], output: Pat
     data = {**_provenance(root), "n_students": n_students, "seeds": seeds,
             "scenarios": scenarios, "expected_runs": len(seeds) * len(scenarios),
             "complete": False, "runs": []}
-    data["source_sha256"][Path(__file__).relative_to(root).as_posix()] = hashlib.sha256(
-        Path(__file__).read_bytes()).hexdigest()
+    data["source_sha256"][Path(__file__).relative_to(root).as_posix()] = file_digest(Path(__file__))
+    data["source_manifest_sha256"] = manifest_digest(data["source_sha256"])
     output.parent.mkdir(parents=True, exist_ok=True)
     for scenario in scenarios:
         for seed in seeds:
@@ -308,8 +291,8 @@ def measure(n_students: int, seeds: list[int], scenarios: list[str], output: Pat
             data["runs"].append(run)
             data["complete"] = len(data["runs"]) == data["expected_runs"]
             _write_checkpoint(output, data)
-            logger.info("%s seed=%d cumulative=%s", scenario, seed,
-                        [round(s["cumulative_dropout_rate"], 4) for s in run["semesters"]])
+            logger.info("%s seed=%d current=%s", scenario, seed,
+                        [round(s["dropout_rate"], 4) for s in run["semesters"]])
 
 
 def main() -> None:

@@ -9,7 +9,7 @@ from synthed.data_output.oulad_exporter import OuladExporter
 from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
 from synthed.simulation.engine import SimulationEngine
-from synthed.simulation.enrollment import EnrollmentConfig
+from synthed.simulation.enrollment import EnrollmentConfig, EnrollmentRoster
 from synthed.simulation.environment import ODLEnvironment
 from synthed.simulation.semester import MultiSemesterRunner
 from synthed.simulation.statistics import course_outcome_summary, summary_statistics
@@ -21,12 +21,23 @@ def enrollment_run():
     engine = SimulationEngine(ODLEnvironment(), seed=42, model_enrollment=True)
     records, states, network = engine.run(students)
     assert states[students[0].id].enrollment is not None
-    return students, engine, records, states, network
+    # A generic roster can be one slice of a longer run. Its reporting
+    # semester cannot be inferred in the absence of a complete history.
+    return students, engine, records, EnrollmentRoster(states), network
+
+
+def test_standalone_run_can_report_one_semester_without_a_history_argument(tmp_path):
+    students = [StudentPersona(display_id="S-0001")]
+    engine = SimulationEngine(ODLEnvironment(), seed=42)
+    records, states, network = engine.run(students)
+    assert engine.summary_statistics(states)["dropout_rate"] == float(next(iter(states.values())).has_dropped_out)
+    DataExporter(str(tmp_path)).export_all(students, records, states, network)
+    assert len(_rows(tmp_path / "enrollment_history.csv")) == 1
 
 
 def test_pipeline_rejects_mismatched_engine_before_simulation(tmp_path, monkeypatch):
     output = tmp_path / "output"
-    pipeline = SynthEdPipeline(config=PipelineConfig(output_dir=str(output)))
+    pipeline = SynthEdPipeline(config=PipelineConfig(model_enrollment=False, output_dir=str(output)))
     pipeline.engine = SimulationEngine(pipeline.environment, model_enrollment=True)
     monkeypatch.setattr(
         pipeline.factory, "generate_population", lambda **kwargs: pytest.fail("Population generation started"),
@@ -44,15 +55,15 @@ def test_legacy_summaries_and_validation_reject_enrollment_states(enrollment_run
         summary_statistics(states)
     with pytest.raises(ValueError, match="model_enrollment"):
         network.network_statistics(states)
-    pipeline = SynthEdPipeline(config=PipelineConfig(output_dir=None))
+    pipeline = SynthEdPipeline(config=PipelineConfig(model_enrollment=False, output_dir=None))
     with pytest.raises(ValueError, match="model_enrollment"):
         pipeline._prepare_validation_data(students, states, network)
 
 
 def test_legacy_consumers_check_the_history_even_with_unmarked_final_states(tmp_path, enrollment_run):
     students, _, records, history, network = enrollment_run
-    _, states, _ = SimulationEngine(ODLEnvironment(), seed=42).run(students)
-    pipeline = SynthEdPipeline(config=PipelineConfig(output_dir=None))
+    _, states, _ = SimulationEngine(ODLEnvironment(), seed=42, model_enrollment=False).run(students)
+    pipeline = SynthEdPipeline(config=PipelineConfig(model_enrollment=False, output_dir=None))
     with pytest.raises(ValueError, match="model_enrollment"):
         pipeline._prepare_validation_data(students, states, network, semester_states=[history])
     output = tmp_path / "output"
@@ -230,7 +241,7 @@ def test_invalid_semester_length_stops_before_export(tmp_path, monkeypatch, leng
 
 def test_disabled_export_warns_and_leaves_an_existing_history_alone(tmp_path):
     students = [StudentPersona(display_id="S-0001")]
-    records, states, network = SimulationEngine(ODLEnvironment(), seed=42).run(students)
+    records, states, network = SimulationEngine(ODLEnvironment(), seed=42, model_enrollment=False).run(students)
     stale = tmp_path / "enrollment_history.csv"
     stale.write_bytes(b"previous results")
     with pytest.warns(UserWarning, match="enrollment_history.csv"):
@@ -242,7 +253,7 @@ def test_disabled_export_warns_and_leaves_an_existing_history_alone(tmp_path):
 
 def test_direct_course_export_checks_every_term_before_creating_output(tmp_path, enrollment_run):
     students, _, _, states, _ = enrollment_run
-    _, legacy, _ = SimulationEngine(ODLEnvironment(), seed=42).run(students)
+    _, legacy, _ = SimulationEngine(ODLEnvironment(), seed=42, model_enrollment=False).run(students)
     output = tmp_path / "output"
     with pytest.raises(ValueError, match="model_enrollment"):
         DataExporter(str(output)).export_course_outcomes(students, [legacy, states])
