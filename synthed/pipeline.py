@@ -33,6 +33,7 @@ from .simulation.institutional import InstitutionalConfig
 from .simulation.statistics import course_outcome_summary, enrollment_summary, student_course_summary
 from .data_output.exporter import DataExporter
 from .data_output.oulad_exporter import OuladExporter
+from .data_output.oulad_mappings import semester_to_presentation
 from .validation import SyntheticDataValidator, ReferenceStatistics
 from .validation.report_contract import validation_summary
 from .utils.llm import LLMClient
@@ -587,6 +588,11 @@ class SynthEdPipeline:
                     students, records, states, self.environment,
                 )
                 report["exported_files"]["oulad"] = oulad_paths
+                if self.config.model_enrollment:
+                    report["config"].update(
+                        semester_name=self.environment.semester_name,
+                        code_presentation=semester_to_presentation(self.environment.semester_name),
+                    )
                 logger.info("OULAD-compatible export completed: 7 tables")
         else:
             report["exported_files"] = {}
