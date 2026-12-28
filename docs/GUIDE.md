@@ -1264,7 +1264,8 @@ Without an explicit name the environment uses the local year and month
 at construction. January–May gives Spring, June–July Summer and August–December
 Fall. After a successful export with `model_enrollment=True`, the `config`
 section in `pipeline_report.json` records `semester_name` and
-`code_presentation`. Save the original configuration too. For replay, set
+`code_presentation`. The exporter and report use the semester name captured
+at preflight. Save the original configuration too. For replay, set
 its `environment.semester_name` to the recorded name and keep the seed,
 population size and other inputs fixed. Legacy reports
 (`model_enrollment=False`) omit both fields, so save the name in advance.

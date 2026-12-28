@@ -1,9 +1,9 @@
 {
   "baseline_git_revision": "44ecdbbf15c637da63a29db72fef430522d7b5d8",
-  "candidate_parent": "44ecdbbf15c637da63a29db72fef430522d7b5d8",
+  "candidate_parent": "76567abbd127920ce8268499ebb930bb4ea16d47",
   "pipeline_working_tree_sha256": {
     "baseline": "c1fd6e1c03af2431f42a46f4202400aa9df7680f5efce3f7d4dd048599254532",
-    "candidate": "531bd311388c1896e81fdb3f169c4a779c32caa474822801a26cc427a471153a"
+    "candidate": "6f77d1d3b46dbb82b5fbd71c0356c7e03cae297ebf8bbdbfc3fc7bca89aaa502"
   },
   "versions": {
     "python": "3.14.11",

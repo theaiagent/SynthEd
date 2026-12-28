@@ -400,7 +400,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3808 pytest tests across 121 files
+├── tests/                       # 3811 pytest tests across 121 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -487,7 +487,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3808 pytest tests across 121 files:
+3811 pytest tests across 121 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -567,7 +567,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_oulad_identities.py` | 36 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
 | `test_oulad_multisemester.py` | 2 | Reference rows for the proposed multi-semester export (#145). |
 | `test_oulad_outcomes.py` | 39 | OULAD final_result: each course row carries the outcome of that course |
-| `test_oulad_presentation.py` | 5 | Presentation provenance in the single-term pipeline report (#257) |
+| `test_oulad_presentation.py` | 8 | Presentation provenance in the single-term pipeline report (#257) |
 | `test_oulad_target_scope.py` | 37 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_oulad_values.py` | 28 | Exported values: OULAD score scale, late submissions, and times that are not simulated |
 | `test_override_checks.py` | 169 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |
