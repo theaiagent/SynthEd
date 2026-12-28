@@ -319,6 +319,8 @@ The engine keeps two performance tracks: `cumulative_gpa` is the mean floor-adju
 
 The standard `outcomes.csv` exports transcript GPA as `final_gpa` (blank when no items were graded) and the student's course totals. It does not export `perceived_mastery`. The pipeline report and the optional OULAD export use the course outcomes.
 
+In OULAD output, `studentInfo.final_result` carries the course decision. The placeholder `assessments.weight` omits forum contributions and assigns a weight of zero to midterms. Click counts are export assumptions. See the [measurement and replay notes](GUIDE.md#replaying-and-interpreting-an-oulad-export) before interpreting either field.
+
 The engine assigns a grade, an outcome and a reason to every enrollment, defined as student x course x semester (`SimulationState.course_outcomes`, `course_outcomes.csv`). The same grading policy is applied to one course's evidence at a time. A component the course does not offer is left out under both missing policies, while a missed one follows `missing_policy`. In the modes that require a final, a course whose final was offered and not sat is failed. A course that needs a final, through the mode or a final hurdle, has no outcome if that final lies outside the simulated weeks. Relative grading forms one cohort per course. A student as a whole has no outcome: the courses taken, passed and graded and the mean course grade are reported instead, and the mean leaves out courses without a grade. These are modeling decisions without an empirical source. See the [guide](GUIDE.md#course-outcomes) for the reasons, their order and the default results.
 
 ---
@@ -398,7 +400,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3801 pytest tests across 119 files
+├── tests/                       # 3811 pytest tests across 121 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -485,7 +487,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3801 pytest tests across 119 files:
+3811 pytest tests across 121 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -563,7 +565,9 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_oulad_export.py` | 65 | OULAD-compatible export |
 | `test_oulad_export_scope.py` | 38 | OULAD export scope: one term only, and no output when a request is rejected |
 | `test_oulad_identities.py` | 36 | OULAD student identifiers: unique, deterministic, and shared by all student tables |
+| `test_oulad_multisemester.py` | 2 | Reference rows for the proposed multi-semester export (#145). |
 | `test_oulad_outcomes.py` | 39 | OULAD final_result: each course row carries the outcome of that course |
+| `test_oulad_presentation.py` | 8 | Presentation provenance in the single-term pipeline report (#257) |
 | `test_oulad_target_scope.py` | 37 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_oulad_values.py` | 28 | Exported values: OULAD score scale, late submissions, and times that are not simulated |
 | `test_override_checks.py` | 169 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |

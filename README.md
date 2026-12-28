@@ -77,7 +77,7 @@ Custom Sobol screens can require [ordered engagement thresholds](docs/GUIDE.md#o
 - **PipelineConfig** -- Frozen dataclass grouping 18 pipeline settings. JSON reload automatically restores event-week keys and custom carry-over objects for reproducibility ([example](docs/GUIDE.md#pipelineconfig-recommended))
 
 ### Data & Integration
-- **OULAD Schema Export** -- 7 CSV tables with OULAD column names and ordering; mapped attributes and heuristic click counts do not establish statistical or semantic equivalence to OULAD. Single-semester runs only: combining it with `n_semesters > 1` fails before anything is written (multi-semester export is tracked in [#145](https://github.com/theaiagent/SynthEd/issues/145))
+- **OULAD schema export** writes seven CSV tables for one semester. Keep `environment.semester_name` fixed to replay a presentation across dates. Use `studentInfo.final_result` for course outcomes. Assessment weights are placeholders. [Click counts](docs/GUIDE.md#replaying-and-interpreting-an-oulad-export) averaged 30.77 per active enrollment in three 500-student runs, with 12 of 22 sites unused. The simulated activity mix and volumes differ from OULAD. A combined export still fails before writing files. The [multi-semester design](docs/specs/multisemester-oulad.md) describes a proposed extension.
 - **Optional LLM Enrichment** -- Add persona-grounded backstories via OpenAI, Ollama or a compatible provider while keeping the same simulated students and outcomes for a given seed
 - **Benchmark Reports** -- The default profile uses seed 3. Pass `--benchmark --seed 0` to override it. Reserve benchmark cohorts separately from [calibration and validation](docs/CALIBRATION_METHODOLOGY.md#4-cross-seed-validation).
 

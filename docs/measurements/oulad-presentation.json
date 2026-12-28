@@ -1,0 +1,167 @@
+{
+  "baseline_git_revision": "44ecdbbf15c637da63a29db72fef430522d7b5d8",
+  "candidate_parent": "76567abbd127920ce8268499ebb930bb4ea16d47",
+  "pipeline_working_tree_sha256": {
+    "baseline": "c1fd6e1c03af2431f42a46f4202400aa9df7680f5efce3f7d4dd048599254532",
+    "candidate": "6f77d1d3b46dbb82b5fbd71c0356c7e03cae297ebf8bbdbfc3fc7bca89aaa502"
+  },
+  "versions": {
+    "python": "3.14.11",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1"
+  },
+  "model_enrollment": true,
+  "semesters": 1,
+  "weeks": 14,
+  "workers": 1,
+  "seeds": [
+    42,
+    7,
+    123
+  ],
+  "runs_per_revision": 15,
+  "completed_runs": 30,
+  "paired_csv_comparisons": 105,
+  "all_paired_csv_files_identical": true,
+  "report_config_additions": [
+    "semester_name",
+    "code_presentation"
+  ],
+  "activity": {
+    "n_students": 500,
+    "date": "2026-12-15",
+    "semester_name": "Fall 2026",
+    "code_presentation": "2026J",
+    "sites": 22,
+    "unused_sites_by_type": {
+      "oucontent": 4,
+      "resource": 4,
+      "subpage": 4
+    },
+    "all_registration_keys_observed": true,
+    "mean_definition": "The mean field measures clicks per studentVle row. Daily volume uses 98 days per registration.",
+    "per_seed": [
+      {
+        "seed": 42,
+        "one_click_rows": 27897,
+        "rows": 31891,
+        "clicks_total": 46095,
+        "registrations": 1461,
+        "active": 1461,
+        "one_percent": 87.47609043303754,
+        "mean": 1.4453921168981845,
+        "per_active": 31.550308008213552,
+        "per_reg_day": 0.3219419184511587
+      },
+      {
+        "seed": 7,
+        "one_click_rows": 26019,
+        "rows": 29708,
+        "clicks_total": 43136,
+        "registrations": 1420,
+        "active": 1420,
+        "one_percent": 87.58246936852026,
+        "mean": 1.4519994614245322,
+        "per_active": 30.377464788732393,
+        "per_reg_day": 0.3099741304972693
+      },
+      {
+        "seed": 123,
+        "one_click_rows": 26114,
+        "rows": 29844,
+        "clicks_total": 43477,
+        "registrations": 1431,
+        "active": 1431,
+        "one_percent": 87.50167537863557,
+        "mean": 1.456808738774963,
+        "per_active": 30.382250174703003,
+        "per_reg_day": 0.3100229609663572
+      }
+    ],
+    "equal_seed_means": {
+      "one_percent": 87.5200783933978,
+      "mean": 1.4514001056992265,
+      "per_active": 30.770007657216315,
+      "per_reg_day": 0.31397966997159504
+    },
+    "EDU301_weights": [
+      33,
+      33,
+      33,
+      0,
+      100
+    ]
+  },
+  "replay": {
+    "n_students": 300,
+    "dates": [
+      "2026-12-15",
+      "2027-03-15"
+    ],
+    "auto": [
+      "Fall 2026",
+      "Spring 2027"
+    ],
+    "fixed": [
+      "Fall 2026",
+      "Fall 2026"
+    ],
+    "codes": {
+      "Fall 2026": "2026J",
+      "Spring 2027": "2027B"
+    },
+    "changed_tables_by_seed_and_mode": [
+      {
+        "seed": 42,
+        "mode": "auto",
+        "changed": [
+          "courses",
+          "assessments",
+          "vle",
+          "studentInfo",
+          "studentRegistration",
+          "studentVle"
+        ]
+      },
+      {
+        "seed": 42,
+        "mode": "fixed",
+        "changed": []
+      },
+      {
+        "seed": 7,
+        "mode": "auto",
+        "changed": [
+          "courses",
+          "assessments",
+          "vle",
+          "studentInfo",
+          "studentRegistration",
+          "studentVle"
+        ]
+      },
+      {
+        "seed": 7,
+        "mode": "fixed",
+        "changed": []
+      },
+      {
+        "seed": 123,
+        "mode": "auto",
+        "changed": [
+          "courses",
+          "assessments",
+          "vle",
+          "studentInfo",
+          "studentRegistration",
+          "studentVle"
+        ]
+      },
+      {
+        "seed": 123,
+        "mode": "fixed",
+        "changed": []
+      }
+    ]
+  }
+}

@@ -1247,12 +1247,87 @@ This is schema compatibility. Region/IMD categories, `highest_education` and cli
 - **Education:** `high_school` becomes `Lower Than A Level`, `associate` becomes `A Level or Equivalent` and `bachelor` becomes `HE Qualification`. The labels keep the model's order of prior education and keep the three levels apart; they do not claim that the qualifications are equivalent. `No Formal quals` and `Post Graduate Qualification` are never written.
 - **Gender:** `male` is written as `M` and `female` as `F`. OULAD has no other value, so `PipelineConfig` raises `ValueError` when `export_oulad=True` and `gender_distribution` gives another label a probability above 0. Without the export other labels are allowed, and the report chart shows every category.
 - **Placeholder columns:** `region` is drawn independently of the student, with weights that have no documented source. `imd_band` is uniform within the bands assigned to the socioeconomic level, uses the label `10-20%` where OULAD writes `10-20`, and is never blank. `date_registration` is uniform from -180 to -11. `num_of_prev_attempts` and `is_banked` are always 0. The age band `55<=` does not occur with the default age range.
-- **Shared random numbers:** the exporter's generator starts from the same state as the persona generator. The first student's region and gender, for example, come from the same random number. Do not analyze `region`, `imd_band` or `date_registration` against persona attributes.
+- **Random fields:** the exporter uses a dedicated random stream derived from the same seed as the persona generator. The placeholder mappings offer no empirical basis for interpreting associations with persona attributes.
 - **Dates:** only logins have a time within the week. Forum and live-session clicks are dated on the first day of their week, because `studentVle.csv` needs a date. `date_submitted` is the first day of the assessment's week, the same date as in `assessments.csv` (where the final's date is blank), and one day later for a late assignment. As in OULAD, `date_submitted` after `date` therefore means late, and it agrees with `is_late` in `interactions.csv`. The one day is a marker: how many days late a submission is, is not simulated.
 
- The exporter builds one presentation and assessment catalog from the environment, so OULAD export supports `n_semesters=1` only. `code_presentation` is derived from `ODLEnvironment.semester_name`: the year followed by `J` for `Fall` and by `B` for `Spring` and `Summer`, so `"Fall 2026"` gives `2026J`. The name must be one of these three seasons, in any case, followed by a four-digit year. Any other name, such as `"2026 Fall"` or `"Autumn 2026"`, raises `ValueError`: from `PipelineConfig` when `export_oulad=True`, and from `OuladExporter.validate()` and `export_all()` before a file is written. The export also needs an output directory: `export_oulad=True` with `output_dir=None` is rejected by `PipelineConfig`.
+### Replaying and interpreting an OULAD export
 
-Requesting it together with `n_semesters > 1` raises `ValueError` at the start of `run()`, before students are generated and before any directory, CSV or report is written; an existing output directory is left as it was. The dashboard's pre-flight check reports the same combination as an error, so the run does not start. `OuladExporter.export_all()` applies the same limit to data passed to it directly: a record whose `metadata["semester"]` is anything but the integer `1`, or a record week or `dropout_week` outside `1..environment.total_weeks`, is rejected with the student, field and value before the `oulad/` directory is created. Records are never dropped, re-dated or relabelled to make an export fit. Multi-semester export needs a presentation and date design of its own, tracked in [TRACK-04](https://github.com/theaiagent/SynthEd/issues/145).
+The exporter builds one presentation and assessment catalog for `n_semesters=1`.
+Set `ODLEnvironment(semester_name="Fall 2026")` to get `2026J`. The mapper
+accepts a season in any case followed by a four-digit year. Fall maps to
+`J` and both Spring and Summer to `B`. A name like `"2026 Fall"` or
+`"Autumn 2026"` raises `ValueError` in `PipelineConfig` with export enabled
+and in `OuladExporter.validate()` and `export_all()` before any write.
+`export_oulad=True` also requires a non-null `output_dir`.
+
+Without an explicit name the environment uses the local year and month
+at construction. January–May gives Spring, June–July Summer and August–December
+Fall. After a successful export with `model_enrollment=True`, the `config`
+section in `pipeline_report.json` records `semester_name` and
+`code_presentation`. The exporter and report use the semester name captured
+at preflight. Save the original configuration too. For replay, set
+its `environment.semester_name` to the recorded name and keep the seed,
+population size and other inputs fixed. Legacy reports
+(`model_enrollment=False`) omit both fields, so save the name in advance.
+At 300 students and each seed below, moving the simulated clock from
+15 December 2026 to 15 March 2027 changed six tables. Only
+`studentAssessment` lacks the code. Holding `Fall 2026` fixed reproduced
+all seven files byte for byte.
+
+The [measurement record](measurements/oulad-presentation.json) covers
+15 runs on `44ecdbb` and 15 with presentation reporting enabled. All
+105 corresponding CSV files matched byte for byte across revisions.
+
+**Grades.** Treat `assessments.weight` as a placeholder. Each assignment
+gets `round(100 / assignment_count)`, so EDU301's three total 99. The
+midterm is a zero-weight TMA and the final has weight 100. In default
+mixed grading the midterm supplies half of the coursework component and
+forum work supplies a fifth, yet forum posts have no assessment rows.
+Read `studentInfo.final_result` for the course outcome. Weighting the
+exported scores cannot reconstruct the grading policy.
+
+**Activity.** Each mapped non-assessment interaction produces one
+`studentVle` row. Logins count as one click. The other counts are integer
+quotients with a minimum of one. The divisors are assumptions, with no
+empirical source. Forum reads use minutes divided by 3, posts use post
+length divided by 20, live sessions use minutes divided by 10 and a fallback
+uses minutes divided by 5. The built-in interactions leave `oucontent`,
+`resource` and `subpage` unused, 12 of 22 sites across four courses.
+
+Measured at revision `44ecdbb` with 500 students, one 14-week semester,
+enrollment modeling enabled and the default courses. Each active enrollment
+is a distinct student, course and presentation with at least one VLE row.
+All registrations had a row in these runs. Daily volume divides total
+clicks by all registrations times 98 calendar days, including days after
+withdrawal. Means weight each seed equally.
+
+| Seed | One-click rows | Clicks per row | Clicks per active enrollment | Clicks per registration per calendar day |
+| --- | ---: | ---: | ---: | ---: |
+| 42 | 87.48% | 1.445 | 31.55 | 0.322 |
+| 7 | 87.58% | 1.452 | 30.38 | 0.310 |
+| 123 | 87.50% | 1.457 | 30.38 | 0.310 |
+| Mean | 87.52% | 1.451 | 30.77 | 0.314 |
+
+For scale, the earlier public-table comparison in
+[#257](https://github.com/theaiagent/SynthEd/issues/257) reports 48.0%
+one-click rows, 3.7 clicks per row and about 1,215 clicks per registration.
+That comparison found roughly 17 to 20 times as many daily clicks in
+the public data as in the simulation used at the time. These historical
+figures were not remeasured here. Presentation lengths and activity
+coverage differ. Do not transfer click-volume thresholds
+between the two datasets. Simulated clicks do not drive course grades or
+dropout. The [multi-semester design](specs/multisemester-oulad.md) is
+for review only.
+
+Requesting OULAD export with `n_semesters > 1` raises `ValueError` at
+the start of `run()`, before generating students or writing any directory,
+CSV or report. Existing output remains untouched. The dashboard's
+preflight check blocks the same combination. For direct calls,
+`OuladExporter.export_all()` rejects any supplied `metadata["semester"]`
+other than the integer `1`, or a record week or `dropout_week` outside
+`1..environment.total_weeks`. It identifies the student, field and value
+before creating the `oulad/` directory. Records are never dropped, re-dated
+or relabelled to make an export fit.
 
 ### Module Filter for Split Analysis
 

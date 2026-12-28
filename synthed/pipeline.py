@@ -13,6 +13,7 @@ import json
 import logging
 import time
 from collections.abc import Sequence
+from copy import copy
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable
@@ -33,6 +34,7 @@ from .simulation.institutional import InstitutionalConfig
 from .simulation.statistics import course_outcome_summary, enrollment_summary, student_course_summary
 from .data_output.exporter import DataExporter
 from .data_output.oulad_exporter import OuladExporter
+from .data_output.oulad_mappings import semester_to_presentation
 from .validation import SyntheticDataValidator, ReferenceStatistics
 from .validation.report_contract import validation_summary
 from .utils.llm import LLMClient
@@ -570,10 +572,18 @@ class SynthEdPipeline:
             # leave them beside the tables and report of an earlier run.
             oulad_exporter = None
             if self.export_oulad:
+                # Pin the semester name before preflight, even if the caller
+                # renames the shared calendar while the files are written.
+                oulad_environment = copy(self.environment)
                 oulad_exporter = OuladExporter(
                     str(self.output_dir), seed=self.seed, grading_config=self.grading_config,
                 )
-                oulad_exporter.validate(students, records, states, self.environment)
+                oulad_exporter.validate(students, records, states, oulad_environment)
+                if self.config.model_enrollment:
+                    report["config"].update(
+                        semester_name=oulad_environment.semester_name,
+                        code_presentation=semester_to_presentation(oulad_environment.semester_name),
+                    )
             file_paths = self.exporter.export_all(
                 students, records, states, network, semester_states=semester_states, **export_options,
             )
@@ -584,7 +594,7 @@ class SynthEdPipeline:
             # Stage 4: OULAD export (optional)
             if oulad_exporter is not None:
                 oulad_paths = oulad_exporter.export_all(
-                    students, records, states, self.environment,
+                    students, records, states, oulad_environment,
                 )
                 report["exported_files"]["oulad"] = oulad_paths
                 logger.info("OULAD-compatible export completed: 7 tables")
