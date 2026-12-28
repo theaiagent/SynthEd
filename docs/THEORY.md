@@ -152,6 +152,25 @@ Financial stress above 0.70 used to contribute a trigger every eligible week. Th
 
 **Scheduled events.** The four default events in a 14-week term give each participating student the same nominal increments. Across all four, these total +0.08 engagement, +0.035 social integration, +0.03 perceived cost-benefit and +0.03 teaching presence. These are assumptions before clipping. Students who leave early miss later events. Each event also contributes to exhaustion recovery. An empty `positive_events` mapping disables the schedule.
 
+### Phase thresholds in sensitivity designs
+
+The model allows independent engagement gates. When the hard non-fit
+threshold reaches or exceeds the soft threshold, the hard condition
+already covers every engagement level that can activate the soft
+condition, including the mastery pathway.
+
+For independent uniform draws over the raw bounds at `dfacd54`, the order
+hard non-fit > 1→2 > 2→3 > 3→4 holds in 31.54% of the built-in domain
+and 15.40% of the default generated domain. Separately, hard ≥ soft in
+40.00% and 39.06% respectively. The first calculation integrates the
+probability of a higher hard gate times the probability of two lower,
+descending gates over the 1→2 range. The second integrates the probability
+of hard ≥ soft over the soft range. Unsampled coordinates are fixed at
+their defaults. These are parameter-space volumes before institutional
+scaling. They say nothing about the frequency of student transitions.
+The [optional order check](GUIDE.md#optional-phase-ordering) enforces
+both order constraints across the whole supplied domain.
+
 ### Registration at term close
 
 The [enrollment model](GUIDE.md#enrollment-history) uses a separate
@@ -379,7 +398,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3768 pytest tests across 117 files
+├── tests/                       # 3801 pytest tests across 119 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -466,12 +485,12 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3768 pytest tests across 117 files:
+3801 pytest tests across 119 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
 |-----------|-------|----------|
-| `test_auto_bounds.py` | 42 | auto_bounds parameter generation |
+| `test_auto_bounds.py` | 62 | auto_bounds parameter generation |
 | `test_backstory_templates.py` | 17 | backstory template selection and prompt building |
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 20 | benchmark profiles and generator |
@@ -539,6 +558,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_network_summary.py` | 6 | The report's network summary describes the same students as outcomes.csv |
 | `test_nsga2_calibrator.py` | 34 | NSGA-II calibration, Pareto front, knee-point, parallel branch, profile-object signatures |
 | `test_opportunity_cost.py` | 5 | Kember opportunity cost mechanism |
+| `test_optimizer_screen.py` | 11 | Sobol rows in the fixed context used by the NSGA-II search |
 | `test_oulad_enrollments.py` | 35 | Term-start course enrollments: recorded by the engine, exported as registrations |
 | `test_oulad_export.py` | 65 | OULAD-compatible export |
 | `test_oulad_export_scope.py` | 38 | OULAD export scope: one term only, and no output when a request is rejected |
@@ -563,6 +583,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_registration.py` | 32 | Return, missed registrations and academic history across gaps |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 68 | SynthEd report generation module |
+| `test_screening_combination.py` | 2 | Joint checks for the three independent screening changes |
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_sensitivity.py` | 29 | sensitivity analysis module |
 | `test_shock_lifecycle.py` | 20 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |

@@ -87,6 +87,21 @@ _DRAW_PAIRS = (_SHOCK_DURATION_PAIR, _SHOCK_MAGNITUDE_PAIR)
 
 _THEORY_PAIRS = _CLIP_PAIRS + _DRAW_PAIRS
 
+# An optional design assumption for the direct engagement gates. The final
+# decision counts multiple triggers and has no mandatory engagement gate.
+_PHASE_PAIRS = (
+    ("baulke._NONFIT_ENG_THRESHOLD", "baulke._NONFIT_ENG_SOFT"),
+    ("baulke._PHASE_1_TO_2_ENG", "baulke._NONFIT_ENG_THRESHOLD"),
+    ("baulke._PHASE_2_TO_3_ENG", "baulke._PHASE_1_TO_2_ENG"),
+    ("baulke._PHASE_3_TO_4_ENG", "baulke._PHASE_2_TO_3_ENG"),
+)
+
+
+def _theory_pairs(strict_phase_order: bool) -> tuple[tuple[str, str], ...]:
+    if not isinstance(strict_phase_order, bool):
+        raise TypeError("strict_phase_order must be a boolean")
+    return _THEORY_PAIRS + _PHASE_PAIRS if strict_phase_order else _THEORY_PAIRS
+
 
 def _theory_constant(name: str) -> float | None:
     """Return the default of a theory constant, or None for a name the runner skips.
@@ -127,7 +142,9 @@ def _order_rule(pair: tuple[str, str]) -> str:
     return "must not exceed" if pair in _DRAW_PAIRS else "must stay below"
 
 
-def validate_theory_values(overrides: Mapping[str, object]) -> None:
+def validate_theory_values(
+    overrides: Mapping[str, object], *, strict_phase_order: bool = False,
+) -> None:
     """Raise ``ValueError`` for theory constants that a simulation cannot use.
 
     Every value must be a finite real number (``bool`` is not one), and paired limits
@@ -138,7 +155,7 @@ def validate_theory_values(overrides: Mapping[str, object]) -> None:
     for name, value in values.items():
         if not is_finite_number(value):
             raise ValueError(f"{name} must be a finite number, got {value!r}")
-    for pair in _THEORY_PAIRS:
+    for pair in _theory_pairs(strict_phase_order):
         if not any(name in values for name in pair):
             continue
         low, high = (values.get(name, _default_value(name)) for name in pair)
@@ -167,13 +184,17 @@ def _reject_repeated_names(parameters: Iterable[SobolParameter]) -> None:
         )
 
 
-def validate_parameter_domain(parameters: Iterable[SobolParameter]) -> None:
+def validate_parameter_domain(
+    parameters: Iterable[SobolParameter], *, strict_phase_order: bool = False,
+) -> None:
     """Raise ``ValueError`` for repeated names, invalid bounds or conflicting pairs.
 
     Names must be unique and bounds finite and increasing. An engine range must stay
     inside the range that ``EngineConfig`` accepts, and a theory name must be a numeric
     constant. For every ordered pair the largest lower-member value must fit the
     smallest upper-member value; a member that is not sampled stays at its default.
+    With strict_phase_order the raw Baulke engagement gates must descend from
+    soft non-fit through hard non-fit to phase 3→4 before institutional scaling.
     Supplied ranges are never adjusted: narrowing them would change the question asked.
     """
     selected = tuple(parameters)
@@ -187,7 +208,7 @@ def validate_parameter_domain(parameters: Iterable[SobolParameter]) -> None:
         _validate_engine_range(p)
     sampled = {p.name: p for p in selected}
     _validate_population_domain(sampled)
-    for pair in (*ORDERED_ENGINE_PAIRS, *_GRADING_PAIRS, *_THEORY_PAIRS):
+    for pair in (*ORDERED_ENGINE_PAIRS, *_GRADING_PAIRS, *_theory_pairs(strict_phase_order)):
         low_name, high_name = pair
         if low_name not in sampled and high_name not in sampled:
             continue
@@ -273,6 +294,37 @@ def clip_to_engine_ranges(parameters: Iterable[SobolParameter]) -> tuple[SobolPa
             p = _narrow(p, lowest, highest, purpose="keep every value valid")
         clipped.append(p)
     return tuple(clipped)
+
+
+# Screening policy for constants that compare with a normalized signal or
+# represent a fraction. EngineConfig already limits the attendance probability,
+# retained attendance fraction and network decay. Other generated coefficients
+# keep their sign and margin. In particular the shock severity threshold uses
+# the magnitude draw's units, which can exceed one.
+_UNIT_SCALE_CONSTANTS = frozenset({
+    "engine._EXAM_TAKE_ENG_THRESHOLD", "engine._LOW_QUALITY_THRESHOLD",
+    "engine._HIGH_QUALITY_THRESHOLD",
+    "bean._FINANCIAL_STRESS_THRESHOLD", "bean._COPING_MAX", "bean._SHOCK_BASE_PROB",
+    "baulke._NONFIT_ENG_THRESHOLD", "baulke._NONFIT_ENG_SOFT",
+    "baulke._NONFIT_COG_THRESHOLD", "baulke._NONFIT_TD_THRESHOLD",
+    "baulke._EXHAUSTION_THRESHOLD", "baulke._NONFIT_MASTERY_THRESHOLD",
+    "baulke._RECOVERY_1_TO_0", "baulke._PHASE_1_TO_2_ENG", "baulke._PHASE_1_SOCIAL_THRESHOLD",
+    "baulke._RECOVERY_2_TO_1", "baulke._PHASE_2_TO_3_ENG",
+    "baulke._RECOVERY_3_TO_2", "baulke._PHASE_3_TO_4_ENG", "baulke._PHASE_3_TO_4_CB",
+    "baulke._RECOVERY_4_TO_3_ENG", "baulke._RECOVERY_4_TO_3_CB",
+    "baulke._TRIGGER_ENG_THRESHOLD", "baulke._TRIGGER_CB_THRESHOLD",
+    "baulke._TRIGGER_MASTERY_THRESHOLD", "baulke._WITHDRAWAL_WEEK_FRACTION",
+    "sdt._INTRINSIC_THRESHOLD", "sdt._EXTRINSIC_THRESHOLD",
+    "rovai._DISABILITY_SUPPORT_THRESHOLD", "rovai._DISABILITY_FLOOR_PENALTY",
+})
+
+
+def clip_to_unit_scales(parameters: Iterable[SobolParameter]) -> tuple[SobolParameter, ...]:
+    """Restrict generated ranges on a unit scale before any context-specific scaling."""
+    return tuple(
+        _narrow(p, 0.0, 1.0, purpose="stay on the unit scale") if p.name in _UNIT_SCALE_CONSTANTS else p
+        for p in parameters
+    )
 
 
 def clip_to_ordered_pairs(parameters: Iterable[SobolParameter]) -> tuple[SobolParameter, ...]:

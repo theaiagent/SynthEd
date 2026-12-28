@@ -911,6 +911,72 @@ The multi-seed calculation removes the within-seed noise term in expectation. Fi
 
 **Repeating one design does not establish ranking reliability.** Compare the order and membership of the top parameters across several design seeds. If a bootstrap resample has constant base outputs, increase the number of base samples or students. See [calibration methodology](CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior).
 
+**Optional screening at the optimizer profile.** Use
+`python run_calibration.py --profile default --screen-at-optimizer-profile`
+for a single named profile. Add `--quick` for the smaller budget. These
+commands include the optimization stage. To run only the screen, construct
+`SobolAnalyzer(optimizer_profile="default", seeds=(42, 7, 123))` and use
+`run()` as above. The analyzer and each result identify `optimizer_profile`.
+The CLI adds `sobol.optimizer_profile` to the saved ranking when enabled.
+
+This design holds the profile's population and institutional inputs fixed.
+It follows the optimizer's runner defaults for the environment and unsampled
+grading settings. See the [grading distinction and measured examples](CALIBRATION_METHODOLOGY.md#screening-at-the-optimizer-profile).
+The helper `optimizer_screen_parameters()` in
+`synthed.analysis.sobol_sensitivity` returns the 53 eligible built-in
+parameters in order. An explicit subset must keep the built-in names
+and bounds. Descriptions can differ.
+Fixed coordinates, altered bounds, an empty selection and supplied matrix
+values outside the selected bounds raise errors before simulation.
+Generate a new design when changing modes. The 66-column design does
+not fit this screen.
+
+#### Optional phase ordering
+
+The full optimizer profile includes overlapping phase ranges. Combining
+that entire box with strict ordering raises a domain error before sampling.
+For a strict profile study, select a compatible subset of the optimizer
+parameters. The remaining thresholds stay at their defaults. No generated
+row is dropped or reordered.
+
+Use `strict_phase_order=True` to require descending raw engagement
+thresholds in a custom sensitivity design. This is an optional modeling
+assumption. In decreasing order the gates are soft non-fit (0.45),
+hard non-fit (0.40), 1→2 (0.36), 2→3 (0.32) and 3→4 (0.25) at defaults.
+The check precedes institutional scaling. It excludes recovery criteria
+and the probabilistic 4→5 decision, where low engagement is only one of
+several triggers.
+
+```python
+from synthed.analysis.parameter_constraints import validate_parameter_domain
+from synthed.analysis.sobol_sensitivity import SobolAnalyzer, SobolParameter
+
+# Illustrative ranges, chosen only to demonstrate strict separation.
+box = (
+    SobolParameter("baulke._NONFIT_ENG_THRESHOLD", 0.38, 0.43, "Hard non-fit"),
+    SobolParameter("baulke._PHASE_2_TO_3_ENG", 0.29, 0.34, "Deliberation"),
+)
+validate_parameter_domain(box, strict_phase_order=True)
+analyzer = SobolAnalyzer(parameters=box, strict_phase_order=True)
+```
+
+The analyzer performs this check itself before building the design. The
+standalone call is useful for other workflows. An omitted threshold stays
+at its class default. For every neighboring pair, even the largest value of
+the lower gate must be below the smallest value of the higher gate.
+Touching or overlapping ranges raise `ValueError` with both names and
+limits. Supplied matrices are checked for phase order before the first
+simulation. No sample is filtered, reordered or redrawn.
+
+The built-in ranges and the default `auto_bounds()` ranges overlap.
+Calling `SobolAnalyzer(strict_phase_order=True)` without a custom box or
+`auto_bounds(strict_phase_order=True)` at its default margin raises an
+error. Choose and document a new design explicitly. The option never
+narrows phase ranges. A strict design changes the population of parameter
+combinations studied. It can keep the soft gate meaningful, at the cost of
+excluding some independent combinations. The standard calibration command,
+parameter selection and default Sobol design remain unchanged.
+
 #### 2. NSGA-II Multi-Objective Calibration
 
 NSGA-II explores dropout and GPA errors jointly. The [knee-point rule](CALIBRATION_METHODOLOGY.md#strengthening-re-evaluation-and-replication) selects the non-dominated solution with the largest signed distance toward the ideal corner after scaling both errors. Ties favor lower dropout error, then input order. Full CLI runs recompute the front and knee after averaging across seeds.
@@ -1091,7 +1157,35 @@ and a custom Sobol screen rejects it. The default Sobol parameter list is unchan
 
 Some engine constants must stay in order: `_ENGAGEMENT_CLIP_LO` < `_ENGAGEMENT_CLIP_HI`, `_LOW_QUALITY_THRESHOLD` < `_HIGH_QUALITY_THRESHOLD` and `_INST_QUALITY_SCALE_LOW` < `_INST_QUALITY_SCALE_HIGH`. Samples are drawn independently, so `auto_bounds()` cuts a range at the midpoint of the two defaults whenever the range crosses that midpoint, even if the two ranges do not overlap, and logs a warning with the old and new range. If one member is excluded, the other is limited by its default. The narrowing is one-sided, so the default is no longer the centre of an affected range. Sensitivity indices then describe the narrowed ranges, not the full margin.
 
-Two more cuts are logged in the same way. A range ends where `EngineConfig` stops accepting values, so the exam attendance probability `_EXAM_TAKE_HIGH_ENG_PROB` ends at 1 instead of 1.425 at the default margin. The shock magnitudes `bean._SHOCK_MIN_MAGNITUDE` and `bean._SHOCK_MAX_MAGNITUDE` are cut in the middle of their overlap, which starts at a margin of 0.54.
+### Generated bounds on a unit scale
+
+`auto_bounds()` applies the limits accepted by `EngineConfig`. For example,
+the exam attendance probability `_EXAM_TAKE_HIGH_ENG_PROB` ends at 1
+even though a 50% increase would give 1.425. Automatic ranges also respect
+the [0, 1] scale of normalized signal thresholds and fractions. This is a
+screening assumption. The limits apply to base values before institutional
+scaling. Each such cut logs the parameter name and the old and new bounds.
+
+At the default margin of 0.5 the following upper bounds drop from 1.05 to
+1.00. The lower bounds stay unchanged.
+
+| Parameter | Scale |
+| --- | --- |
+| `engine._HIGH_QUALITY_THRESHOLD` | Quality score |
+| `baulke._EXHAUSTION_THRESHOLD` | Exhaustion level |
+| `baulke._WITHDRAWAL_WEEK_FRACTION` | Fraction of the semester |
+
+For wider margins the same rule covers the other normalized engine and
+phase thresholds, motivation and support cutoffs, the coping cap, the
+baseline shock probability and the maximum fractional reduction in the
+engagement floor. The exact list is `_UNIT_SCALE_CONSTANTS` in
+`synthed/analysis/parameter_constraints.py`. Multipliers and weights
+can exceed one. Shock severity uses the magnitude draw's units, which
+can also exceed one. The ranges of `bean._SHOCK_MIN_MAGNITUDE` and
+`bean._SHOCK_MAX_MAGNITUDE` are split at the middle of any overlap.
+For reproducibility save the actual ranges along with the seed.
+Read the [phase ordering and profile limitations](CALIBRATION_METHODOLOGY.md#screening-domain-and-profile-limits)
+before interpreting ranks.
 
 Ranges you supply yourself are never narrowed. `SobolAnalyzer` and `TraitCalibrator` raise `ValueError` during setup, naming both parameters and their ranges, if any combination could break the order; a member you do not sample counts as fixed at its default. They also reject non-finite bounds, a parameter name that occurs more than once, an engine range that leaves the values `EngineConfig` accepts, and the name of a theory attribute that is not a numeric constant. The order also covers `grading.grade_floor`, which must stay below the pass and distinction thresholds, and the paired theory limits listed under [Parameter Naming Convention](#parameter-naming-convention).
 

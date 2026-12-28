@@ -1,0 +1,397 @@
+{
+  "baseline_git_revision": "dfacd54e0dd0e760fb0d5225460dfcf66d1c3107",
+  "candidate_parent": "dfacd54e0dd0e760fb0d5225460dfcf66d1c3107",
+  "python": "3.14.11",
+  "dependencies": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "SALib": "1.6.0",
+    "optuna": "5.1.0"
+  },
+  "seeds": [
+    42,
+    7,
+    123
+  ],
+  "workers": 1,
+  "model_enrollment": true,
+  "semesters": 1,
+  "weeks": 14,
+  "calibration_mode": true,
+  "completed_runs": 66,
+  "matched_rows": {
+    "n_students": 100,
+    "simulations_per_revision": 12,
+    "parameters": [
+      "engine._TD_EFFECT_FACTOR",
+      "grading.grade_floor"
+    ],
+    "rows": [
+      [
+        0.01,
+        0.3
+      ],
+      [
+        0.06,
+        0.55
+      ]
+    ],
+    "profile": "default",
+    "fixed_overrides": {
+      "config.employment_rate": 0.69,
+      "config.has_family_rate": 0.55,
+      "config.financial_stress_mean": 0.5988802788,
+      "config.prior_gpa_mean": 2.3,
+      "config.prior_gpa_std": 0.8,
+      "config.digital_literacy_mean": 0.45,
+      "config.digital_literacy_std": 0.22,
+      "config.self_regulation_mean": 0.4500205331,
+      "config.self_regulation_std": 0.1248446835,
+      "config.dropout_base_rate": 0.46,
+      "config.unavoidable_withdrawal_rate": 0.003,
+      "config.disability_rate": 0.1,
+      "inst.instructional_design_quality": 0.5,
+      "inst.teaching_presence_baseline": 0.45,
+      "inst.support_services_quality": 0.4,
+      "inst.technology_quality": 0.6,
+      "inst.curriculum_flexibility": 0.4
+    },
+    "baseline": "Ordinary screen and direct calls with the optimizer's profile persona and fixed overrides.",
+    "candidate": "Ordinary screen and optimizer_profile screen on the same two rows.",
+    "results_identical": true,
+    "results_for_both_revisions": [
+      {
+        "seed": 42,
+        "ordinary": [
+          {
+            "dropout_rate": 0.23,
+            "mean_engagement": 0.1723113075635501,
+            "std_engagement": 0.1207982803245486,
+            "mean_gpa": 2.5508269132179615,
+            "course_pass_rate": 0.07973421926910298,
+            "course_distinction_rate": 0.0,
+            "course_fail_rate": 0.6810631229235881
+          },
+          {
+            "dropout_rate": 0.23,
+            "mean_engagement": 0.21743772137545886,
+            "std_engagement": 0.17140715660044473,
+            "mean_gpa": 3.089349471687017,
+            "course_pass_rate": 0.11627906976744186,
+            "course_distinction_rate": 0.2558139534883721,
+            "course_fail_rate": 0.38870431893687707
+          }
+        ],
+        "profiled": [
+          {
+            "dropout_rate": 0.29,
+            "mean_engagement": 0.1762341509513567,
+            "std_engagement": 0.12226403969547003,
+            "mean_gpa": 2.5408530439309938,
+            "course_pass_rate": 0.0756578947368421,
+            "course_distinction_rate": 0.0,
+            "course_fail_rate": 0.625
+          },
+          {
+            "dropout_rate": 0.28,
+            "mean_engagement": 0.24473684980554486,
+            "std_engagement": 0.1999399849864276,
+            "mean_gpa": 3.0726385668511464,
+            "course_pass_rate": 0.13486842105263158,
+            "course_distinction_rate": 0.2598684210526316,
+            "course_fail_rate": 0.3190789473684211
+          }
+        ]
+      },
+      {
+        "seed": 7,
+        "ordinary": [
+          {
+            "dropout_rate": 0.27,
+            "mean_engagement": 0.17120567717999563,
+            "std_engagement": 0.11919438105510954,
+            "mean_gpa": 2.5559681430116075,
+            "course_pass_rate": 0.04912280701754386,
+            "course_distinction_rate": 0.007017543859649123,
+            "course_fail_rate": 0.6385964912280702
+          },
+          {
+            "dropout_rate": 0.26,
+            "mean_engagement": 0.2695543293569849,
+            "std_engagement": 0.1984740144267983,
+            "mean_gpa": 3.1000161022248958,
+            "course_pass_rate": 0.10526315789473684,
+            "course_distinction_rate": 0.30526315789473685,
+            "course_fail_rate": 0.2912280701754386
+          }
+        ],
+        "profiled": [
+          {
+            "dropout_rate": 0.33,
+            "mean_engagement": 0.17152398919767772,
+            "std_engagement": 0.12437967779093023,
+            "mean_gpa": 2.543725213817818,
+            "course_pass_rate": 0.04225352112676056,
+            "course_distinction_rate": 0.01056338028169014,
+            "course_fail_rate": 0.573943661971831
+          },
+          {
+            "dropout_rate": 0.29,
+            "mean_engagement": 0.27895144012235484,
+            "std_engagement": 0.2069840653026031,
+            "mean_gpa": 3.093888183313835,
+            "course_pass_rate": 0.09154929577464789,
+            "course_distinction_rate": 0.323943661971831,
+            "course_fail_rate": 0.25704225352112675
+          }
+        ]
+      },
+      {
+        "seed": 123,
+        "ordinary": [
+          {
+            "dropout_rate": 0.34,
+            "mean_engagement": 0.1786272962443596,
+            "std_engagement": 0.15257931594012078,
+            "mean_gpa": 2.5381538024020647,
+            "course_pass_rate": 0.06143344709897611,
+            "course_distinction_rate": 0.013651877133105802,
+            "course_fail_rate": 0.5665529010238908
+          },
+          {
+            "dropout_rate": 0.25,
+            "mean_engagement": 0.2814675514622514,
+            "std_engagement": 0.23405365598983807,
+            "mean_gpa": 3.0906003676419003,
+            "course_pass_rate": 0.11262798634812286,
+            "course_distinction_rate": 0.33447098976109213,
+            "course_fail_rate": 0.3037542662116041
+          }
+        ],
+        "profiled": [
+          {
+            "dropout_rate": 0.34,
+            "mean_engagement": 0.17538788890468893,
+            "std_engagement": 0.14440219725731138,
+            "mean_gpa": 2.541940152306873,
+            "course_pass_rate": 0.041666666666666664,
+            "course_distinction_rate": 0.013888888888888888,
+            "course_fail_rate": 0.5902777777777778
+          },
+          {
+            "dropout_rate": 0.24,
+            "mean_engagement": 0.26751345014314293,
+            "std_engagement": 0.2191442297948412,
+            "mean_gpa": 3.1023727792356657,
+            "course_pass_rate": 0.09722222222222222,
+            "course_distinction_rate": 0.3506944444444444,
+            "course_fail_rate": 0.3194444444444444
+          }
+        ]
+      }
+    ]
+  },
+  "domains": {
+    "n_students": 200,
+    "simulations_per_revision": 21,
+    "margin": 0.5,
+    "generated_parameters": 165,
+    "built_in_parameters": 66,
+    "built_in_unchanged": true,
+    "changed_bounds": {
+      "engine._HIGH_QUALITY_THRESHOLD": {
+        "baseline": [
+          0.5000000000000001,
+          1.05
+        ],
+        "candidate": [
+          0.5000000000000001,
+          1.0
+        ]
+      },
+      "baulke._EXHAUSTION_THRESHOLD": {
+        "baseline": [
+          0.35,
+          1.05
+        ],
+        "candidate": [
+          0.35,
+          1.0
+        ]
+      },
+      "baulke._WITHDRAWAL_WEEK_FRACTION": {
+        "baseline": [
+          0.35,
+          1.05
+        ],
+        "candidate": [
+          0.35,
+          1.0
+        ]
+      }
+    },
+    "built_in_volumes": {
+      "ordered": 0.31540000000000007,
+      "hard_ge_soft": 0.4
+    },
+    "generated_volumes": {
+      "ordered": 0.1539596693250868,
+      "hard_ge_soft": 0.390625
+    },
+    "method": "One default simulation and six single-parameter overrides per seed. Values at 1.0 and 1.05 were identical in all nine comparisons on each revision.",
+    "results_identical": true,
+    "results_for_both_revisions": {
+      "42": {
+        "base": {
+          "dropout_rate": 0.205,
+          "mean_engagement": 0.17634482314851604,
+          "std_engagement": 0.1289051382546066,
+          "mean_gpa": 2.87387284446279,
+          "course_pass_rate": 0.22093023255813954,
+          "course_distinction_rate": 0.059800664451827246,
+          "course_fail_rate": 0.5049833887043189
+        },
+        "engine._HIGH_QUALITY_THRESHOLD": {
+          "both_endpoints": {
+            "dropout_rate": 0.205,
+            "mean_engagement": 0.17867681297265897,
+            "std_engagement": 0.13054154636049142,
+            "mean_gpa": 2.8739053139028203,
+            "course_pass_rate": 0.22259136212624583,
+            "course_distinction_rate": 0.06312292358803986,
+            "course_fail_rate": 0.5
+          }
+        },
+        "baulke._EXHAUSTION_THRESHOLD": {
+          "both_endpoints": {
+            "dropout_rate": 0.205,
+            "mean_engagement": 0.17634482314851604,
+            "std_engagement": 0.1289051382546066,
+            "mean_gpa": 2.87387284446279,
+            "course_pass_rate": 0.22093023255813954,
+            "course_distinction_rate": 0.059800664451827246,
+            "course_fail_rate": 0.5049833887043189
+          }
+        },
+        "baulke._WITHDRAWAL_WEEK_FRACTION": {
+          "both_endpoints": {
+            "dropout_rate": 0.185,
+            "mean_engagement": 0.174557159618497,
+            "std_engagement": 0.12752341587184537,
+            "mean_gpa": 2.8737838308386627,
+            "course_pass_rate": 0.22591362126245848,
+            "course_distinction_rate": 0.05813953488372093,
+            "course_fail_rate": 0.5249169435215947
+          }
+        }
+      },
+      "7": {
+        "base": {
+          "dropout_rate": 0.215,
+          "mean_engagement": 0.18083623178648434,
+          "std_engagement": 0.13674380966734104,
+          "mean_gpa": 2.8683019670921652,
+          "course_pass_rate": 0.23826714801444043,
+          "course_distinction_rate": 0.04693140794223827,
+          "course_fail_rate": 0.47833935018050544
+        },
+        "engine._HIGH_QUALITY_THRESHOLD": {
+          "both_endpoints": {
+            "dropout_rate": 0.22,
+            "mean_engagement": 0.17843532632932152,
+            "std_engagement": 0.1326579069870107,
+            "mean_gpa": 2.868542833899954,
+            "course_pass_rate": 0.23465703971119134,
+            "course_distinction_rate": 0.04512635379061372,
+            "course_fail_rate": 0.47833935018050544
+          }
+        },
+        "baulke._EXHAUSTION_THRESHOLD": {
+          "both_endpoints": {
+            "dropout_rate": 0.215,
+            "mean_engagement": 0.18083623178648434,
+            "std_engagement": 0.13674380966734104,
+            "mean_gpa": 2.8683019670921652,
+            "course_pass_rate": 0.23826714801444043,
+            "course_distinction_rate": 0.04693140794223827,
+            "course_fail_rate": 0.47833935018050544
+          }
+        },
+        "baulke._WITHDRAWAL_WEEK_FRACTION": {
+          "both_endpoints": {
+            "dropout_rate": 0.2,
+            "mean_engagement": 0.1790930421335757,
+            "std_engagement": 0.1347854182546463,
+            "mean_gpa": 2.868455683971016,
+            "course_pass_rate": 0.23826714801444043,
+            "course_distinction_rate": 0.04693140794223827,
+            "course_fail_rate": 0.49097472924187724
+          }
+        }
+      },
+      "123": {
+        "base": {
+          "dropout_rate": 0.24,
+          "mean_engagement": 0.17134568723100516,
+          "std_engagement": 0.14354438570480177,
+          "mean_gpa": 2.8612740950060966,
+          "course_pass_rate": 0.1989247311827957,
+          "course_distinction_rate": 0.05555555555555555,
+          "course_fail_rate": 0.4838709677419355
+        },
+        "engine._HIGH_QUALITY_THRESHOLD": {
+          "both_endpoints": {
+            "dropout_rate": 0.25,
+            "mean_engagement": 0.17281441440005949,
+            "std_engagement": 0.1411744346138091,
+            "mean_gpa": 2.861647707583392,
+            "course_pass_rate": 0.2060931899641577,
+            "course_distinction_rate": 0.05734767025089606,
+            "course_fail_rate": 0.46415770609318996
+          }
+        },
+        "baulke._EXHAUSTION_THRESHOLD": {
+          "both_endpoints": {
+            "dropout_rate": 0.24,
+            "mean_engagement": 0.17134568723100516,
+            "std_engagement": 0.14354438570480177,
+            "mean_gpa": 2.8612740950060966,
+            "course_pass_rate": 0.1989247311827957,
+            "course_distinction_rate": 0.05555555555555555,
+            "course_fail_rate": 0.4838709677419355
+          }
+        },
+        "baulke._WITHDRAWAL_WEEK_FRACTION": {
+          "both_endpoints": {
+            "dropout_rate": 0.22,
+            "mean_engagement": 0.16801245251753466,
+            "std_engagement": 0.1402840739843108,
+            "mean_gpa": 2.860502561523195,
+            "course_pass_rate": 0.1989247311827957,
+            "course_distinction_rate": 0.05555555555555555,
+            "course_fail_rate": 0.503584229390681
+          }
+        }
+      }
+    }
+  },
+  "source_hash_method": "SHA-256 on working-tree file bytes. All unchanged sources come from the baseline revision.",
+  "changed_sources": {
+    "synthed/analysis/auto_bounds.py": {
+      "baseline": "cf53a5b3c18073841a15719f5a6ec1d146d5ff9549e19054a43f6380e381f81c",
+      "candidate": "b103b79759d029e353f5e3496f0878aee31e47d1d107accdcb822669a8da63bd"
+    },
+    "synthed/analysis/parameter_constraints.py": {
+      "baseline": "123cc3ec56595373be0c0a99bc179f41e5aa1e28307e4eaf6dbea252c3725b18",
+      "candidate": "cf4b851c8a20ceeb343beda3d9335391d0d3482bc8099d26db1362d6026906e9"
+    },
+    "synthed/analysis/sobol_sensitivity.py": {
+      "baseline": "13ce80701ce222cc70d985636b618fb5adfe89c544cf1c083dfc55738462646b",
+      "candidate": "d0462083ce11415ac3d4adeaec51734b418837ba3069d21c6bdb7097daf8a0bc"
+    },
+    "run_calibration.py": {
+      "baseline": "59b38ffca3b73e5cab2ad6672dac336c27d22ddca5d9fe289120f3214e29b579",
+      "candidate": "ce149ab938adc59fc67830a6d16431d472a7d267a50132d618070b404073c49c"
+    }
+  }
+}
