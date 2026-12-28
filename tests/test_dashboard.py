@@ -443,14 +443,20 @@ class TestSecurityValidation:
 
 def _dashboard_callback(name: str, report: dict | None, **inputs):
     """Run a nested results callback of the app outside a reactive session."""
+    namespace, read = _dashboard_context(report, inputs, name)
+    return namespace[name](), read
+
+
+def _dashboard_context(report, inputs, *names):
+    """Share the real callbacks, controls and state across a sequence of events."""
     import ast
     import inspect
-    from types import SimpleNamespace
 
     from synthed.dashboard import app
 
     tree = ast.parse(inspect.getsource(app))
-    wanted = {name, "_get_chart_settings"}
+    wanted = {*names, "_get_chart_settings", "_start_import", "_import_pending",
+              "_collect_current_values", "_apply_preset", "_sync_distribution"}
     callbacks = [node for node in ast.walk(tree)
                  if isinstance(node, ast.FunctionDef) and node.name in wanted]
     for callback in callbacks:
@@ -467,11 +473,24 @@ def _dashboard_callback(name: str, report: dict | None, **inputs):
         def __getattr__(self, key):
             return self[key]
 
-    namespace = dict(vars(app))
-    namespace["sim_results"] = SimpleNamespace(get=lambda: report)
+    class _Value:
+        def __init__(self, value):
+            self.set(value)
+
+        def get(self):
+            return self.value
+
+        def set(self, value):
+            self.value = value
+
+    default = PipelineConfig()
+    namespace = dict(vars(app), default_config=default, base_config=_Value(default),
+                     sim_results=_Value(report), sim_running=_Value(False),
+                     pending_import=_Value(None), import_generation=_Value(0), widget_echo=_Value({}),
+                     active_preset=_Value("default"))
     namespace["input"] = _Inputs()
     exec(compile(ast.Module(body=callbacks, type_ignores=[]), app.__file__, "exec"), namespace)
-    return namespace[name](), read
+    return namespace, read
 
 
 @pytest.fixture(scope="module")

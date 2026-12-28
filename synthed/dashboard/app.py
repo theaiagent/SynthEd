@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import tempfile
 
 from shiny import App, reactive, render, ui
 
 from ..pipeline import SynthEdPipeline
-from ..pipeline_config import EnrollmentTargetingError, PipelineConfig
+from ..pipeline_config import PipelineConfig
 from ..utils.validation import sums_to_one
 from ..report import chart_data
 from ..validation.report_contract import (
@@ -20,18 +19,25 @@ from ..validation.report_contract import (
     validation_summary,
 )
 
-from ..agents.education import InfeasibleEducationError
 from .theme import CUSTOM_CSS
 from .config_bridge import (
+    DashboardImport,
     DashboardRunError,
+    BINDINGS,
+    normalize_distribution,
+    DISTRIBUTIONS,
+    HURDLES,
+    SCALAR_BINDINGS,
     config_to_dict,
-    dashboard_config_from_dict,
+    prepare_controls,
+    prepare_dashboard_import,
+    readonly_values,
+    widget_matches,
     dict_to_config,
+    validate_dashboard_target,
     validate_output_dir,
     DISTRIBUTION_FIELDS,
-    ENROLLMENT_INPUTS,
     PRESETS,
-    POPULATION_INPUTS,
     MAX_IMPORT_SIZE_BYTES,
     MAX_N_STUDENTS,
 )
@@ -40,6 +46,7 @@ from .components.calibrate_panel import (
     empty_state,
     scorecard_table,
 )
+from .components.distribution_editor import distribution_editor
 from .components.param_panel import config_accordion
 from .components.results_panel import results_layout
 from .components.warnings import validate_config, preflight_checklist_ui
@@ -50,6 +57,8 @@ logger = logging.getLogger(__name__)
 
 # ── UI Layout ──
 
+
+_DEFAULT_PERSONA = PipelineConfig().persona_config
 
 app_ui = ui.page_navbar(
     ui.head_content(
@@ -163,7 +172,8 @@ app_ui = ui.page_navbar(
                 # Distribution editors for PersonaConfig
                 ui.hr(style="border-color:var(--border,#1E2130);"),
                 ui.h6("Distributions", class_="section-heading"),
-                ui.output_ui("distribution_editors"),
+                *[distribution_editor(f"persona_{key}", label, getattr(_DEFAULT_PERSONA, key))
+                  for key, label in DISTRIBUTION_FIELDS.items()],
                 width="420px",
                 bg="#12141C",
             ),
@@ -333,6 +343,67 @@ def server(input, output, session):
     sim_results = reactive.value(None)
     active_preset = reactive.value("default")
     default_config = PipelineConfig()
+    base_config = reactive.value(default_config)
+    pending_import = reactive.value(None)
+    widget_echo = reactive.value({})
+    import_generation = reactive.value(0)
+
+    def _import_pending() -> bool:
+        """Keep a partially acknowledged form out of the pipeline and exports."""
+        if pending_import.get() is None:
+            return False
+        ui.notification_show("Settings are pending. Wait for confirmation or reset to defaults.", type="warning")
+        return True
+
+    def _start_import(request: DashboardImport, preset: str | None = None) -> None:
+        """Send a complete prepared transaction and its generation to the browser."""
+        generation = import_generation.get() + 1
+        import_generation.set(generation)
+        pending_import.set(request)
+        base_config.set(request.config)
+        active_preset.set(preset)
+        for update in request.updates:
+            if update.kind == "select":
+                ui.update_select(update.input_id, selected=update.value)
+            else:
+                getattr(ui, f"update_{update.kind}")(update.input_id, value=update.value)
+        ui.update_numeric("import_generation", value=generation)
+
+    @reactive.effect(priority=-1)
+    def _confirm_import():
+        """Finish only after every control has acknowledged this exact transaction."""
+        request = pending_import.get()
+        if request is None or input.import_generation() != import_generation.get():
+            return
+        if all(widget_matches(item.value, input[item.input_id]()) for item in request.updates):
+            widget_echo.set({item.input_id: input[item.input_id]() for item in request.updates})
+            pending_import.set(None)
+            ui.notification_show("Settings applied.", type="message", duration=3)
+
+    @render.ui
+    def imported_settings():
+        if pending_import.get() is not None:
+            return ui.p("Waiting for all controls to match. Reset to defaults to cancel.", role="status")
+        if active_preset.get() is not None:
+            return ui.div()
+        settings = readonly_values(base_config.get())
+        details = ui.tags.details(
+            ui.tags.summary("Imported settings (read-only)"),
+            ui.p("These fields remain part of each run and export. Earlier results keep their original settings."),
+            ui.tags.pre(json.dumps(settings, indent=2, ensure_ascii=False, allow_nan=False)),
+        )
+        target = base_config.get().target_dropout_range
+        if target is None:
+            return details
+        return ui.div(
+            ui.p(
+                f"The imported dropout target {target[0]}–{target[1]} overrides the dropout base rate "
+                "for this run. The selected enrollment mode determines the targeting curve. "
+                "Reset or load a file without a target to set the base rate directly.",
+                role="status",
+            ),
+            details,
+        )
 
     # ── Preset buttons (reactive active state) ──
     @render.ui
@@ -365,69 +436,56 @@ def server(input, output, session):
         issues = validate_config(vals)
         return preflight_checklist_ui(issues)
 
-    # ── Dual hurdle conditional thresholds ──
-    @render.ui
-    def dual_hurdle_thresholds():
-        if not input.grading_dual_hurdle():
-            return ui.div()
-        return ui.div(
-            ui.h6("Component Pass Thresholds", class_="text-secondary mt-2", style="font-size:12px;"),
-            ui.input_slider("grading_component_exam_threshold", "Exam threshold",
-                            min=0.0, max=1.0, value=0.40, step=0.01),
-            ui.input_slider("grading_component_assignment_threshold", "Assignment threshold",
-                            min=0.0, max=1.0, value=0.40, step=0.01),
-        )
+    _dist_registry = DISTRIBUTIONS
 
-    # ── Distribution editors + reactive sums ──
-    _pc = default_config.persona_config
-    _dist_registry = {
-        f"persona_{fn}": list(getattr(_pc, fn, {}).keys())
-        for fn in DISTRIBUTION_FIELDS
-    }
+    def _sync_distribution(field: str, key: str, *, numeric: bool) -> None:
+        """Rebalance only user edits, never a programmatic import or its echoes."""
+        if pending_import.get() is not None:
+            return
+        slider_id = f"{field}_{key}"
+        number_id = f"{slider_id}_num"
+        slider, number = input[slider_id](), input[number_id]()
+        if widget_matches(slider, number):
+            return
+        value = number if numeric else slider
+        try:
+            BINDINGS[slider_id].validate(slider_id, value)
+        except ValueError as exc:
+            ui.update_numeric(number_id, value=slider)
+            ui.notification_show(str(exc), type="error")
+            return
+        shares = {k: input[f"{field}_{k}"]() for k in DISTRIBUTIONS[field]}
+        shares[key] = value
+        adjusted = normalize_distribution(shares, key)
+        # Balance rounding in whole slider steps, preserving the user's share.
+        step = BINDINGS[slider_id].step
+        if not isinstance(step, (int, float)) or step <= 0:
+            raise ValueError(f"{slider_id} requires a positive numeric step")
+        units = round(1 / step)
+        steps = {k: round(v * units) for k, v in adjusted.items()}
+        largest_other = max((k for k in steps if k != key), key=steps.__getitem__)
+        steps[largest_other] += units - sum(steps.values())
+        for category, count in steps.items():
+            control = f"{field}_{category}"
+            ui.update_slider(control, value=count / units)
+            ui.update_numeric(f"{control}_num", value=count / units)
 
-    @render.ui
-    def distribution_editors():
-        from .components.distribution_editor import distribution_editor
-        pc = default_config.persona_config
-        editors = []
-        for field_name, label in DISTRIBUTION_FIELDS.items():
-            dist_val = getattr(pc, field_name, {})
-            editors.append(distribution_editor(f"persona_{field_name}", label, dist_val))
-        return ui.div(*editors)
-
-    # ── Sync slider <-> numeric for distributions ──
-    _sync_pairs: list[tuple[str, str]] = []
-    for _oid, _ks in _dist_registry.items():
-        for _k in _ks:
-            _sync_pairs.append((f"{_oid}_{_k}", f"{_oid}_{_k}_num"))
-
-    def _make_sync(slider_id: str, num_id: str):
+    def _make_sync(field: str, key: str):
         @reactive.effect
-        @reactive.event(input[slider_id])
+        @reactive.event(input[f"{field}_{key}"])
         def _sync_to_num():
-            try:
-                slider_val = float(input[slider_id]())
-                num_val = float(input[num_id]())
-                if abs(slider_val - num_val) > 0.001:
-                    ui.update_numeric(num_id, value=slider_val)
-            except (ValueError, TypeError):
-                pass
+            _sync_distribution(field, key, numeric=False)
 
         @reactive.effect
-        @reactive.event(input[num_id])
+        @reactive.event(input[f"{field}_{key}_num"])
         def _sync_to_slider():
-            try:
-                num_val = float(input[num_id]())
-                slider_val = float(input[slider_id]())
-                if abs(num_val - slider_val) > 0.001:
-                    ui.update_slider(slider_id, value=num_val)
-            except (ValueError, TypeError):
-                pass
+            _sync_distribution(field, key, numeric=True)
 
-    for _sid, _nid in _sync_pairs:
-        _make_sync(_sid, _nid)
+    for field, keys in _dist_registry.items():
+        for key in keys:
+            _make_sync(field, key)
 
-    def _dist_sum_ui(input_id: str, keys: list[str]):
+    def _dist_sum_ui(input_id: str, keys: tuple[str, ...]):
         total = 0.0
         for key in keys:
             try:
@@ -492,6 +550,8 @@ def server(input, output, session):
     @reactive.effect
     @reactive.event(input.run_simulation)
     def _run_simulation():
+        if _import_pending():
+            return
         vals = _collect_current_values()
         issues = validate_config(vals)
         errors = [i for i in issues if i["level"] == "error"]
@@ -512,12 +572,15 @@ def server(input, output, session):
                 vals["output_dir"] = tempfile.mkdtemp(prefix="synthed_dash_")
             else:
                 vals["output_dir"] = validate_output_dir(output_dir)
-            config = dict_to_config(vals)
+            config = dict_to_config(vals, base_config=base_config.get())
+            validate_dashboard_target(config)
             pipeline = SynthEdPipeline(config=config)
             report = pipeline.run(n_students=n_students)
 
             sim_results.set(report)
             ui.notification_show("Simulation complete!", type="message", duration=3)
+        except DashboardRunError as exc:
+            ui.notification_show(str(exc), type="error", duration=10)
         except Exception:
             logger.exception("Simulation failed")
             ui.notification_show(
@@ -699,127 +762,93 @@ def server(input, output, session):
     # ── Config export ──
     @render.download(filename="synthed_config.json")
     def export_config():
-        vals = _collect_current_values()
+        """Export only settings that the dashboard can actually reload."""
+        if _import_pending():
+            return
         try:
-            config = dict_to_config(vals)
-            config_dict = config.to_dict()
-        except Exception:
-            logger.exception("Config export: dict_to_config failed, using raw values")
-            config_dict = {**vals, "__bridge_fallback": True}
-        yield json.dumps(config_dict, indent=2, default=str)
+            config = dict_to_config(_collect_current_values(), base_config=base_config.get())
+            payload = config.to_dict()
+            prepare_dashboard_import(payload)
+            encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False)
+            if len(encoded.encode("utf-8")) >= MAX_IMPORT_SIZE_BYTES:
+                raise ValueError("The configuration exceeds the dashboard import size limit")
+        except (TypeError, ValueError, OSError) as exc:
+            ui.notification_show(f"Export failed. {exc}", type="error", duration=10)
+            return
+        yield encoded
 
-    # ── Config import ──
     @reactive.effect
     @reactive.event(input.import_config)
     def _import_config():
+        """Prepare the entire file before changing any session state."""
         file_info = input.import_config()
-        if not file_info:
+        if not file_info or _import_pending():
             return
         try:
-            path = file_info[0]["datapath"]
-            file_size = os.path.getsize(path)
-            if file_size > MAX_IMPORT_SIZE_BYTES:
-                ui.notification_show(
-                    f"Import failed: file exceeds {MAX_IMPORT_SIZE_BYTES // 1024}KB limit",
-                    type="error",
-                    duration=5,
-                )
-                return
-            with open(path, "r") as f:
-                config_dict = json.load(f)
-            if "n_students" in config_dict:
-                config_dict["n_students"] = min(config_dict["n_students"], MAX_N_STUDENTS)
-            loaded = dashboard_config_from_dict(config_dict)
-            # Apply the enrollment controls, including defaults for older files.
-            ui.update_checkbox("model_enrollment", value=loaded.model_enrollment)
-            for key in ENROLLMENT_INPUTS:
-                ui.update_numeric(key, value=getattr(loaded.enrollment_config, key))
-            for key in ("n_semesters", "seed"):
-                ui.update_numeric(key, value=getattr(loaded, key))
-            ui.notification_show(
-                "Applied enrollment settings, semesters and seed. Other controls are unchanged.",
-                type="message",
-                duration=3,
-            )
-        except (InfeasibleEducationError, EnrollmentTargetingError, DashboardRunError) as exc:
-            ui.notification_show(str(exc), type="error", duration=10)
-        except Exception:
+            with open(file_info[0]["datapath"], "rb") as stream:
+                raw = stream.read(MAX_IMPORT_SIZE_BYTES)
+            if len(raw) >= MAX_IMPORT_SIZE_BYTES:
+                raise ValueError("File must be smaller than 512 KiB")
+            request = prepare_dashboard_import(json.loads(raw.decode("utf-8")))
+        except (TypeError, ValueError, OverflowError, AttributeError, RecursionError) as exc:
+            ui.notification_show(f"Import failed. {exc}", type="error", duration=10)
+            return
+        except OSError:
             logger.exception("Config import failed")
-            ui.notification_show(
-                "Import failed: invalid configuration file",
-                type="error",
-                duration=5,
-            )
+            ui.notification_show("Import failed. Cannot read the configuration file.", type="error")
+            return
+        _start_import(request)
 
-    # ── Preset handlers ──
     def _apply_preset(preset_name: str) -> None:
-        overrides = PRESETS.get(preset_name, {})
-        defaults = config_to_dict(default_config)
-        merged = {**defaults, **overrides}
-        for key, val in merged.items():
-            try:
-                if key == "model_enrollment":
-                    ui.update_checkbox(key, value=val)
-                elif key in POPULATION_INPUTS or key in ENROLLMENT_INPUTS:
-                    ui.update_numeric(key, value=val)
-                elif isinstance(val, (int, float)):
-                    ui.update_slider(key, value=val)
-                elif isinstance(val, str):
-                    ui.update_text(key, value=val)
-            except Exception as exc:
-                logger.debug("Preset update skipped for key=%s: %s", key, exc)
+        """Build presets from defaults, never from an imported experiment."""
+        config = dict_to_config(PRESETS[preset_name], base_config=default_config)
+        # Reset must work even if the default output directory is unavailable.
+        _start_import(prepare_controls(config), preset_name)
+
+    @reactive.effect
+    @reactive.event(input.reset_config)
+    def _reset_config():
+        # A new generation supersedes any outstanding browser acknowledgment.
+        _apply_preset("default")
 
     @reactive.effect
     @reactive.event(input.preset_default)
     def _preset_default():
-        active_preset.set("default")
-        _apply_preset("default")
+        if not _import_pending():
+            _apply_preset("default")
 
     @reactive.effect
     @reactive.event(input.preset_high_risk)
     def _preset_high_risk():
-        active_preset.set("high_risk")
-        _apply_preset("high_risk")
+        if not _import_pending():
+            _apply_preset("high_risk")
 
     @reactive.effect
     @reactive.event(input.preset_low_dropout)
     def _preset_low_dropout():
-        active_preset.set("low_dropout")
-        _apply_preset("low_dropout")
+        if not _import_pending():
+            _apply_preset("low_dropout")
 
-    # ── Helper: collect current UI values ──
     def _collect_current_values() -> dict:
-        """Collect current values from all UI inputs into a flat dict."""
-        vals = config_to_dict(default_config)
+        """Overlay only mounted controls. Hidden settings keep their saved values."""
+        vals = config_to_dict(base_config.get())
+        echoed = widget_echo.get()
 
-        # Override with current input values where available
-        for key in list(vals.keys()):
-            try:
-                input_val = input[key]()
-                if input_val is not None or key in POPULATION_INPUTS or key in ENROLLMENT_INPUTS:
-                    vals[key] = input_val
-            except Exception:
-                pass
+        def current(key, original):
+            """Keep the saved precision until the acknowledged control changes."""
+            value = input[key]()
+            return original if key in echoed and value == echoed[key] else value
 
-        # Pipeline scalars
-        for key in ("seed", "n_semesters", "output_dir", "export_oulad", "cost_threshold"):
-            try:
-                val = input[key]()
-                if val is not None:
-                    vals[key] = val
-            except Exception:
-                pass
-
-        # Distribution dicts: read individual slider values
-        for input_id, keys in _dist_registry.items():
-            dist = {}
-            for sub_key in keys:
-                try:
-                    dist[sub_key] = float(input[f"{input_id}_{sub_key}"]())
-                except Exception:
-                    dist[sub_key] = vals.get(input_id, {}).get(sub_key, 0.0)
-            vals[input_id] = dist
-
+        for key in SCALAR_BINDINGS:
+            vals[key] = current(key, vals[key])
+        for field in DISTRIBUTIONS:
+            # Preserve category order because the sampler uses it.
+            vals[field] = {key: current(f"{field}_{key}", value) for key, value in vals[field].items()}
+        thresholds = vals["grading_component_pass_thresholds"]
+        vals["grading_component_pass_thresholds"] = {
+            key: current(f"hurdle_{key}_threshold", thresholds.get(key, 0.0))
+            for key in HURDLES if input[f"hurdle_{key}_enabled"]()
+        }
         return vals
 
     # ── Calibrate tab renders ──

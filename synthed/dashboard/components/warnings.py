@@ -85,7 +85,13 @@ def validate_config(values: dict[str, Any]) -> list[dict[str, str]]:
     # Cross-field: CLIP_LO < CLIP_HI
     clip_lo = values.get("engine__ENGAGEMENT_CLIP_LO", 0.01)
     clip_hi = values.get("engine__ENGAGEMENT_CLIP_HI", 0.99)
-    if clip_lo >= clip_hi:
+    if clip_lo is None or clip_hi is None:
+        issues.append({
+            "field": "CLIP_LO/CLIP_HI",
+            "message": "CLIP_LO and CLIP_HI both require a number",
+            "level": "error",
+        })
+    elif clip_lo >= clip_hi:
         issues.append({
             "field": "CLIP_LO/CLIP_HI",
             "message": f"CLIP_LO ({clip_lo}) must be < CLIP_HI ({clip_hi})",

@@ -359,7 +359,7 @@ SynthEd/
 │   │   ├── app.py               # Shiny for Python app (reactive UI, simulation runner)
 │   │   ├── theme.py             # Dark/light theme color palette (WCAG AA contrast)
 │   │   ├── charts.py            # Plotly chart builders (on-screen)
-│   │   ├── config_bridge.py     # Frozen config dataclasses <-> reactive UI values
+│   │   ├── config_bridge.py     # Validated dashboard imports, control bindings and saved configuration
 │   │   └── components/          # param_panel, distribution_editor, warnings, results_panel, calibrate_panel
 │   ├── report/
 │   │   ├── generator.py         # HTML/PDF report generator (optional deps: jinja2, playwright)
@@ -379,7 +379,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3723 pytest tests across 116 files
+├── tests/                       # 3768 pytest tests across 117 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -466,7 +466,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3723 pytest tests across 116 files:
+3768 pytest tests across 117 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -494,6 +494,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dashboard.py` | 75 | SynthEd Dashboard config bridge, distribution normalization, and charts |
 | `test_dashboard_a11y.py` | 5 | dashboard (audit P1-6/P1-7/P1-10/P3-2). |
 | `test_dashboard_calibrate.py` | 40 | the Calibrate tab UI components (PR B scorecard) |
+| `test_dashboard_import.py` | 46 | Atomic dashboard imports, typed controls and preserved hidden settings |
 | `test_dashboard_nav.py` | 3 | the two-tab mode-split skeleton (PR A). |
 | `test_dashboard_theme.py` | 7 | dashboard theme & layout fixes (v1.7.0). |
 | `test_doc_facts.py` | 21 | the source-derived test counts in doc_facts |
@@ -502,7 +503,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_engine.py` | 30 | the SimulationEngine |
 | `test_engine_config.py` | 19 | EngineConfig frozen dataclass |
 | `test_engine_grading.py` | 19 | GradingConfig |
-| `test_enrollment_dashboard.py` | 19 | Enrollment settings, status counts and point-in-time plots in the UI |
+| `test_enrollment_dashboard.py` | 18 | Enrollment settings, status counts and point-in-time plots in the UI |
 | `test_enrollment_output_guards.py` | 20 | Enrollment exports use complete snapshots and actual semesters of attendance |
 | `test_enrollment_reporting.py` | 7 | Reconcile enrollment reports against the files a consumer actually reads |
 | `test_enrollment_status.py` | 9 | Term-end decisions, registration history and withdrawals under model_enrollment |

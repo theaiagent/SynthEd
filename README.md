@@ -66,6 +66,7 @@ SynthEd models each student's evolving motivations, decisions, and life context.
 - **5-Level Validation Suite** -- Checks distributions, correlations, temporal coherence, synthetic-record uniqueness and backstories. Reports count passed, failed and unassessed checks. Whole-year ages and default prior GPA are generator consistency checks. Final transcript GPA spread remains unvalidated. Nine correlations use expected directions as model assumptions. See [validation methods](docs/THEORY.md#-validation-suite) and [how to read the results](docs/GUIDE.md#failed-validation-checks).
 
 ### Configuration
+- **[Dashboard imports](docs/GUIDE.md#dashboard-configuration-files)** -- Restore the complete saved configuration, edit visible controls and retain the original calendar, references and semester carry-over settings. A pending import can be cancelled with Reset.
 - **InstitutionalConfig** -- 5 institution-level quality parameters that modulate theory constants. `support_services_quality` scales 13 Baulke dropout phase thresholds
 - **GradingConfig** -- Dual-hurdle pass requirements, exam-only and continuous assessment modes, relative grading with t-score cohort normalization
 - **EngineConfig** -- 70 frozen engine constants with validation, overridable via `dataclasses.replace()`
