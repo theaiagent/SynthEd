@@ -470,7 +470,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3871 pytest tests across 124 files
+├── tests/                       # 3876 pytest tests across 124 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -557,7 +557,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3871 pytest tests across 124 files:
+3876 pytest tests across 124 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -642,7 +642,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_oulad_target_scope.py` | 37 | OULAD target extraction is scoped to selected module/presentation enrollments |
 | `test_oulad_values.py` | 28 | Exported values: OULAD score scale, late submissions, and times that are not simulated |
 | `test_override_checks.py` | 169 | Checks of parameter values, custom ranges and sample matrices before a simulation starts |
-| `test_parameter_inventory.py` | 28 | Reconcile documented parameter identities with source and archived measurements |
+| `test_parameter_inventory.py` | 33 | Reconcile documented parameter identities with source and archived measurements |
 | `test_parameter_space_reads.py` | 13 | Every constant offered for sensitivity analysis is read by the simulation |
 | `test_pareto_utils.py` | 26 | Pareto dominance, front extraction, utilities |
 | `test_peer_snapshot.py` | 4 | Synchronous peer exposure after individual behavior and network formation |

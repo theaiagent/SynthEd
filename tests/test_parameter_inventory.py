@@ -163,7 +163,8 @@ def evidence(tmp_path):
         terms = [{"semester": i, "dropped": count} for i, count in enumerate((2, 1, 0, 0), 1)]
         if enabled:
             for term, count in zip(terms, (2, 4, 4, 4)):
-                term["dropouts"] = count
+                term.update(enrolled=10 - count, withdrawn=term["dropped"], removed=0,
+                            not_registered=count - term["dropped"], dropouts=count, dropout_rate=count / 10)
             curve.update(expected_runs=1, completed_runs=1)
             holdout.update(expected_runs=3, completed_runs=3)
         curve.update(seeds=[42], base_rates=[0.1], n_students=10,
@@ -208,6 +209,11 @@ def _change_holdout_model(curve, holdout):
 
 
 @pytest.mark.parametrize("folder,change", [
+    pytest.param("", lambda c, h: c["runs"][0]["semesters"][0].update(enrolled=0), id="fit-enrolled"),
+    pytest.param("", lambda c, h: c["runs"][0]["semesters"][1].update(dropout_rate=0.5), id="fit-rate"),
+    pytest.param("", lambda c, h: h["runs"][1]["semesters"][0].update(dropouts=3), id="holdout-intermediate"),
+    pytest.param("", lambda c, h: h["runs"][0]["semesters"][0].update(removed=False), id="holdout-boolean"),
+    pytest.param("", lambda c, h: h["runs"][0]["semesters"][0].update(dropout_rate=0.3), id="holdout-rate"),
     pytest.param("", _change_holdout_model, id="different-model"),
     pytest.param("", lambda c, h: c["config"].update(model_enrollment=False), id="fit-policy"),
     pytest.param("legacy", lambda c, h: h["config"].update(model_enrollment=True), id="holdout-policy"),

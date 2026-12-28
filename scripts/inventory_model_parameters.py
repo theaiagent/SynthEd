@@ -238,6 +238,15 @@ def _check_grid(archive: dict, current: bool, axis: str, levels) -> None:
         if (archive.get("complete") is not True or archive.get("completed_runs") != len(runs)
                 or archive.get("expected_runs") != len(runs)):
             raise ValueError(f"Incomplete {axis} measurement")
+    if current:
+        for run in runs:
+            for term in run["semesters"]:
+                counts = [term.get(k) for k in ("enrolled", "withdrawn", "not_registered", "removed")]
+                rate = term.get("dropout_rate")
+                if (any(type(c) is not int or c < 0 for c in counts) or sum(counts) != size
+                        or type(term.get("dropouts")) is not int or term["dropouts"] != size - counts[0]
+                        or type(rate) not in (int, float) or rate != term["dropouts"] / size):
+                    raise ValueError(f"Inconsistent enrollment counts in {axis} run for seed {run['seed']}")
 
 
 def _check_provenance(curve: dict, holdout: dict, current: bool) -> None:
@@ -277,7 +286,7 @@ def _check_provenance(curve: dict, holdout: dict, current: bool) -> None:
         rate = result["actual_dropout_rate"]
         if (result["target_range"] != target or result["n_semesters"] != run["n_semesters"]
                 or not 0 <= rate <= 1 or result["target_achieved"] is not (target[0] <= rate <= target[1])
-                or current and (len(run["semesters"]) != run["n_semesters"]
+                or current and ([t["semester"] for t in run["semesters"]] != list(range(1, run["n_semesters"] + 1))
                                 or run["semesters"][-1]["dropouts"] / holdout["n_students"] != rate)):
             raise ValueError("Inconsistent holdout result")
 
@@ -330,8 +339,6 @@ def _point(root: Path, key: str, node: ast.Call, data: dict) -> dict:
         if len(terms) != n:
             raise ValueError(f"Inconsistent horizon for {key}")
         if data["current"]:
-            if type(terms[-1].get("dropouts")) is not int or not 0 <= terms[-1]["dropouts"] <= size:
-                raise ValueError(f"Missing or invalid current dropout for {key}")
             total += terms[-1]["dropouts"]
         else:
             counts = [t.get("dropped") for t in terms]
