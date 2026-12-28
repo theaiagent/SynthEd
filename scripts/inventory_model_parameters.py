@@ -27,7 +27,7 @@ _CUTOFFS = (
 _CONTEXT = {
     "academic_exhaustion": f"Gonzalez et al. (doi:{GONZALEZ}) studied intention. No weekly coefficient follows.",
     "institutional": "Institutional scale chosen for simulation. See the Gonzalez claim on intention.",
-    "moore_td": "Moore (1993), p. 3 of the linked copy, motivates the constructs only.",
+    "moore_td": "Moore (1993) motivates the constructs only.",
     "bean_metzner": "Bean and Metzner motivate environmental pressures. Shock risks and durations are assumptions.",
     "baulke": "Bäulke et al. motivate phases. Transition and recovery thresholds are assumed.",
     "sdt_motivation": "Self-determination theory motivates the needs. Their numerical effects are assumed.",
@@ -37,7 +37,7 @@ _CONTEXT = {
     "grading": "The grade transformation, floor and outcome mapping are modeling choices.",
     "enrollment": "The return and removal rules are assumptions. No legal or population estimate is implied.",
     "population_moments": "Parameters reproduce a historical model distribution. No empirical population fit.",
-    "education": "EducationUSA describes a possible path. The generation constraints and gap scale are assumed.",
+    "education": "The completion ages, shares, generation constraints and gap scale are assumed.",
 }
 _OPERATIONAL = {
     "id", "display_id", "seed", "n_students", "n_semesters", "cost_threshold",
@@ -169,8 +169,7 @@ def _annotate(row: dict) -> None:
     elif field == "unavoidable_withdrawal_rate" or owner == "UnavoidableWithdrawal":
         row.update(unit="probability per semester" if field == "unavoidable_withdrawal_rate"
                    else "conditional probability given forced withdrawal",
-                   mapping_note="Assumption. The Illinois and IGNOU surveys cover self-reported departures, "
-                                "without the required forced-event denominator.")
+                   mapping_note="Modeling assumption without a numerical source.")
     elif field == "_default_relative_cutoffs":
         i, j = map(int, parts[1:])
         if row["code_value"] != _CUTOFFS[i][j]:
@@ -512,9 +511,9 @@ def collect_parameters(root: Path) -> list[dict]:
 def _claims(root: Path) -> list[dict]:
     """Record reviewed literature/proxy statements separately from code parameters."""
     files = {name: " ".join((root / name).read_text(encoding="utf-8").split())
-             for name in ("docs/THEORY.md", "docs/GUIDE.md", "docs/PARAMETER_PROVENANCE.md")}
+             for name in ("docs/THEORY.md", "docs/GUIDE.md")}
     rows = []
-    theory, guide, register = files
+    theory, guide = files
     policy = "Institutional rule. Applying letter grades to synthetic outcomes is an assumption."
 
     def claim(file, name, excerpt, corrected, unit, context, locator, url, limit, *,
@@ -541,27 +540,6 @@ def _claims(root: Path) -> list[dict]:
          "relative predictor rank", "Discussion, academic exhaustion"),
     ):
         claim(theory, name, text, scope, unit, sample, locator, f"https://doi.org/{GONZALEZ}", limit, doi=GONZALEZ)
-    claim(theory, "return", "74 of 1,189 returned to the same program in term 3 (6.22%)",
-          "74 / 1,189 returned to their original program in term 3, rounded to 6.22%.",
-          "fraction among term 2 absentees", "UOC September 2014 entrants absent in term 2",
-          "Grau-Valldosera (2019), pp. 93, 133, 137",
-          "https://openaccess.uoc.edu/server/api/core/bitstreams/5bf95d97-62f2-402a-a153-c5f563ec5359/content#page=137",
-          "Descriptive window only. Other programs and later returns excluded.")
-    education = ("https://educationusa.state.gov/educationusa.state.gov/experience-studying-usa/"
-                 "us-educational-system/frequently-asked-questions-faqs.html")
-    for name, excerpt, corrected, section in (
-        ("entry", "entry at 17 or older", "General entry guidance after high school is 17 or older.", "entry age"),
-        ("duration", "two- and four-year undergraduate programs",
-         "Associate and bachelor programs can take two and four years respectively.", "undergraduate programs"),
-    ):
-        claim(theory, name, excerpt, corrected, "years", "US education guidance", f"FAQ on {section}",
-              education, "Does not establish completion age, attainment shares or a gap distribution.", kind="operational")
-    claim(theory, "removal", "added a four-term provision to Article 44(c)",
-          "A historical provision concerned four consecutive terms. The paragraph was subsequently amended.",
-          "consecutive terms", "Turkish open education", "Law 7243, Article 6",
-          "https://www.resmigazete.gov.tr/eskiler/2020/04/20200417-1.htm",
-          "Historical wording only. See Law 7592, Article 4. The model threshold is an assumption.",
-          kind="operational")
     scipy = "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats."
     for name, excerpt, corrected, unit, page, where in (
         ("pooling", "each group expects at least five observations",
@@ -625,15 +603,6 @@ def _claims(root: Path) -> list[dict]:
         claim(guide, name, excerpt, f"{label} is a descriptive assumption.",
               "years", None, None, None, "No exact-age sample identified. OULAD uses age bands.",
               kind="assumption", verified=False)
-    claim(register, "illinois", "10 of the 28 leavers responded", "Survey participation among leavers was 10/28.",
-          "respondents", "HRE Online graduate students at the University of Illinois",
-          "Table 2, p. 109, and IV.C, pp. 114–115",
-          "https://distantreader.org/stacks/journals-ojs/olj/olj-1814.pdf",
-          "Self-reports, some with multiple reasons. No forced-event denominator.", doi="10.24059/olj.v8i4.1814")
-    claim(register, "ignou", "68 respondents", "A postal survey covered 68 non-completers.",
-          "respondents", "IGNOU BSc non-completers", "Survey Method, p. 5, and Personal Reasons, p. 7, before Table 2",
-          "https://www.erudit.org/en/journals/irrodl/2006-v7-n3-irrodl05552/1072110ar.pdf#page=6",
-          "Respondents could report multiple reasons. No semester hazard follows.", doi="10.19173/irrodl.v7i3.291")
     return sorted(rows, key=lambda x: x["key"])
 
 

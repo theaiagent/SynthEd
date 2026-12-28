@@ -6,7 +6,7 @@
 
 The register contains **932 parameter records**, including **148 theory class constants**.
 **676 parameters remain unverified**. These are assumptions unless stronger evidence is recorded.
-There are **39 claims**, including **4 unverified claims** about the age means and
+There are **33 claims**, including **4 unverified claims** about the age means and
 standard deviations in the default and benchmark settings.
 Verification describes a specific number, operational rule or passage. It does not establish
 that the model predicts real outcomes.
@@ -27,20 +27,15 @@ A null unit means no independent measurement scale was identified. A null source
 | Exhaustion, motivation and institutional settings | [Gonzalez et al. (2025), results before Table 2](https://doi.org/10.1371/journal.pone.0327643) concern variance in reported dropout intention in a Portuguese cross-sectional sample. The sample and variance are separate claim records. The study does not supply weekly exhaustion or self-determination weights, institutional scales, or a causal fraction of withdrawals. |
 | Environmental pressure | Bean and Metzner motivate the topic. We found no verified numerical basis for the weekly shock probability, its work/family/stress modifiers or its duration in weeks. These are assumptions, as are Bäulke phase thresholds, recovery rules and trigger probabilities. |
 | Persistence | Tinto integration coefficients, Kember cost-benefit weights, grading floor and semester carry-over fractions are assumptions. A fitted value for one institution would need its own sample, target and split. |
-| Transactional distance | [Moore (1993), PDF p. 3](https://gc.scalahed.com/recursos/files/r161r/w23767w/AJUSTES/Theory%20of%20transactional%20distance.pdf#page=3) describes how structure and dialogue affect the autonomy demanded of learners. The signed sum, instructor responsiveness and clipping are model choices. |
-| Persona associations | [Bidjerano and Dai (2007), pp. 74–75](https://doi.org/10.1016/j.lindif.2007.02.001) examined several strategies separately. That evidence cannot identify a latent conscientiousness–self-regulation coefficient. The generator uses the original pre-clipping model correlation. Employment does not enter the stress equation. |
-| Education | [EducationUSA's FAQ](https://educationusa.state.gov/educationusa.state.gov/experience-studying-usa/us-educational-system/frequently-asked-questions-faqs.html) gives common pathways. Minimum completion ages, proportions and the gap distribution remain assumptions. |
+| Transactional distance | Moore (1993) describes how structure and dialogue affect the autonomy demanded of learners. The signed sum, instructor responsiveness and clipping are model choices. |
+| Persona associations | The conscientiousness–self-regulation correlation of 0.60 before clipping is an inherited modeling assumption without a numerical source. Employment does not enter the stress equation. |
+| Education | Minimum completion ages, proportions and the gap distribution are modeling assumptions without a numerical source. |
 | Grading | [Atatürk, Table 1](https://ataaof.edu.tr/storage/legacy/file/bagil_degerlendirme_sistemi_uygulama_esaslari.pdf#page=2) gives inclusive mean boundaries and CC/AA thresholds. [Yozgat Bozok, Tables 1–2](https://bozok.edu.tr/Dosya/1f7fafa1-3.pdf#page=3) uses strict lower boundaries. See [the guide](GUIDE.md#relative-grading-curve-based) for the distinct cohort rules, exclusions and outcome mapping. |
-| Registration | The [UOC thesis, pp. 93, 133 and 137](https://openaccess.uoc.edu/server/api/core/bitstreams/5bf95d97-62f2-402a-a153-c5f563ec5359/content#page=137) distinguishes same-program returns from switches. The return criterion and removal period remain assumptions. See [the historical provisions](THEORY.md#registration-at-term-close). |
+| Registration | The return criterion and removal period are modeling assumptions without a numerical source. See the [registration rules](THEORY.md#registration-at-term-close). |
 
 ## Forced withdrawal
 
-The two primary studies below describe departures in distance education. Neither isolates
-unavoidable events among all students exposed for one semester or yields the model's
-conditional distribution of mutually exclusive reasons.
-
-- [Willging and Johnson (2004), Table 2 and pp. 114–115](https://doi.org/10.24059/olj.v8i4.1814) studied an online graduate program at the University of Illinois. Only 10 of the 28 leavers responded. They reported work changes and family problems among other reasons. Some supplied multiple main reasons.
-- [Fozdar, Kumar and Kannan (2006), survey method and personal reasons, pp. 5 and 7](https://doi.org/10.19173/irrodl.v7i3.291) studied IGNOU BSc non-completers. The 68 respondents reported reasons including health problems. A proportion among survey respondents cannot identify the risk among all entrants.
+No numerical source supports these values.
 
 All eight values remain modeling assumptions. The probability of an event over a full semester of exposure is **0.003**.
 An earlier departure ends exposure, so the observed share can differ.
@@ -76,7 +71,7 @@ Each key is `path::owner::name`, with JSON Pointer escaping for nested names.
 Line moves do not change identities. A syntax error or duplicate key stops generation.
 Presentation, exporters, documentation tooling, generic utilities, inline arithmetic literals, function argument
 defaults and external configuration files are outside this pass. Claims cover quantitative
-source attributions in the guide, theory text and withdrawal review. Internal simulation examples, counts of
+source attributions in the guide and theory text. Internal simulation examples, counts of
 software components and release history are outside that claim set. README links here.
 
 After a change, review the JSON diff, update the summary and add a separate claim for

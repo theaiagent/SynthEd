@@ -90,7 +90,7 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 | 1 | **Tinto's Student Integration Model** (1975) | Sociology (Durkheim) | Academic & social integration drive engagement. Social integration weighted lower in ODE context. |
 | 2 | **Bean & Metzner** (1985) | Non-traditional students | Work, family and financial pressures reduce engagement; coping and temporary environmental shocks model stress responses. A shock of duration D lowers engagement in D weeks, its arrival week included, unless the term ends or the student leaves first (an unfinished shock is not carried into the next term); a severe one can move a student from Baulke phase 2 to 3 in any of those weeks, the last one too, and a new shock can arrive in the following week at the earliest. A separate unavoidable-withdrawal process can end participation immediately, independently of Baulke phase progression. |
 | 3 | **Kember's Process Model** (1989) | Distance education | Dynamic `perceived_cost_benefit` recalculated on graded items, exam weeks or persistent missed streaks. The missed-event penalty additionally requires a new miss that week; existing cost-benefit effects persist. Every assignment and exam score of the week enters the quality term, including a score of 0. |
-| 4 | **Moore's Transactional Distance** (1993) | Distance education | [Moore](https://gc.scalahed.com/recursos/files/r161r/w23767w/AJUSTES/Theory%20of%20transactional%20distance.pdf#page=3) relates greater structure and less dialogue to more autonomy required of learners. SynthEd adds a structure term and subtracts dialogue, learner autonomy and `instructor_responsiveness`. It clips the result after adding an offset. There is no interaction term. |
+| 4 | **Moore's Transactional Distance** (1993) | Distance education | Moore relates greater structure and less dialogue to more autonomy required of learners. SynthEd adds a structure term and subtracts dialogue, learner autonomy and `instructor_responsiveness`. It clips the result after adding an offset. There is no interaction term. |
 | 5 | **Self-Determination Theory** (Deci & Ryan, 1985) | Psychology | Intrinsic/extrinsic motivation and amotivation predict persistence. The motivation state is classified from the composite of the three needs, at the start of each semester from their initial values and then after every weekly update. The persona's `motivation_type` stays a trait and does not set this state. |
 | 6 | **Community of Inquiry** (Garrison et al., 2000) | Online learning | Three presences (social, cognitive, teaching) co-evolve with Tinto's integration. Cognitive presence decays only in a week without an assignment, an exam and a forum post. The engagement term is zero at a new student's default presences, and over a semester break the presences move back toward those values. |
 | 7 | **Rovai's Persistence Model** (2003) | Online/distance learning | Student skills such as computing and time management, and the grouping of attributes into factor clusters. Self-regulation and the engagement floor are SynthEd constructs motivated by this model, which does not list self-regulation as a component. |
@@ -134,7 +134,7 @@ depend on other settings remain outside this guarantee.
 See the [seeded comparison](RATE_CHANGES.md). The original trait and
 semester-break studies below predate the change to conditional draws.
 
-**Self-regulation.** Let C be conscientiousness, drawn from a normal distribution with mean 0.5 and SD 0.15, clipped to [0.05, 0.95]. Before clipping the traits, the original model implied `r = 0.5 × 0.15 / 0.125 = 0.60`. This is a modeling assumption inherited from the original parameters. [Bidjerano and Dai (2007), pp. 74–75](https://doi.org/10.1016/j.lindif.2007.02.001) report associations with specific strategies such as time management and effort regulation. Their measures do not establish a correlation for the single latent trait here.
+**Self-regulation.** Let C be conscientiousness, drawn from a normal distribution with mean 0.5 and SD 0.15, clipped to [0.05, 0.95]. Before clipping the traits, the original model implied `r = 0.5 × 0.15 / 0.125 = 0.60`. This is a modeling assumption inherited from the original parameters. No numerical source supports it.
 
 For independent standard normal Z, the input is `m + (r s / 0.15)(C − 0.5) + s sqrt(1 − r²) Z`. The solver finds m and s by matching the mean and SD after clipping to [0.05, 0.95] and rounding to hundredths. It integrates over C, including the probability at both ends, and sums probabilities across half-cent thresholds. The default m = 0.46 and s = 0.125 recover a loading of 0.5 and residual SD of 0.10. The default and preset calculations retain the original arithmetic order.
 
@@ -146,7 +146,7 @@ For target mean μ between two neighboring hundredths a and b, the lowest possib
 
 At the defaults, 5.04% of students had recorded stress 1.00 in both versions. Raw draws at or above 1 accounted for 4.84% of all students and rounding from below 1 for 0.20%. The corresponding low-SES shares were 14.82% and 0.59% (15.41% total). These are averages of seed-specific proportions for 5,000 students per seed, 42, 7 and 123. The mass at 1.00 remains part of the model.
 
-**Education and time away.** [EducationUSA](https://educationusa.state.gov/educationusa.state.gov/experience-studying-usa/us-educational-system/frequently-asked-questions-faqs.html) describes a common US path with entry at 17 or older after high school and two- and four-year undergraduate programs. The completion ages 17, 19 and 21 are modeling assumptions for that path. The 50% high school, 30% associate and 20% bachelor shares and four-year exponential scale are also assumptions. They have no population benchmark here.
+**Education and time away.** The completion ages 17 (high school), 19 (associate) and 21 (bachelor) are modeling assumptions. The 50% high school, 30% associate and 20% bachelor shares and four-year exponential scale are also assumptions. They have no population benchmark here.
 
 Age follows the existing whole-year Beta(2,5) law. Write x for the probability of ages below 19 and z for ages 21 and above. A requested school/associate/bachelor mix (h, a, b) is feasible exactly when x ≤ h and b ≤ z. The youngest group must take school and the oldest takes bachelor with conditional probability b/z when z is positive. Allocate the remaining places in both eligible groups in proportion to h − x and a. The remaining table has no prohibited cells, so independence there minimizes relative entropy from the independent age and degree model. This preserves the requested shares in expectation and agrees with independent iterative proportional fitting.
 
@@ -160,7 +160,7 @@ Following Bean & Metzner's emphasis on non-traditional students, SynthEd **weigh
 - The external-risk block has nominal coefficients totaling 0.30 for work, family, finances **and internet reliability**. Input transformations, scaling and clipping mean this is not a fixed 30% share of an individual's risk or of observed dropouts.
 - These are modeling choices for the ODL context. Actual withdrawal emerges from weekly dynamics, the Baulke decision process and the separate unavoidable-withdrawal process.
 - Unavoidable withdrawal and positive events are simulation mechanisms, not theoretical anchors, so their modules are in `synthed/simulation/`, outside `theories/`. The default withdrawal rate (0.003 per semester) and the weights of the withdrawal reasons are modeling assumptions without a cited source.
-- The [withdrawal evidence review](PARAMETER_PROVENANCE.md#forced-withdrawal) keeps `career_change` as the existing label for a work change assumed to prevent continued study. The mechanism cannot distinguish voluntary job changes.
+- The [withdrawal assumptions](PARAMETER_PROVENANCE.md#forced-withdrawal) section keeps `career_change` as the existing label for a work change assumed to prevent continued study. The mechanism cannot distinguish voluntary job changes.
 
 **Ongoing pressure and shocks.** Coping reduces the weekly engagement loss from ongoing pressures. A temporary shock adds a separate loss, independent of coping. Employment, family responsibilities and financial stress influence how often shocks start. The model draws a duration and magnitude without assigning a specific cause. Financial stress also affects initial engagement, entry risk, perceived cost-benefit, ongoing pressure, opportunity cost and academic exhaustion.
 
@@ -223,10 +223,7 @@ student returns and the streak resets. Otherwise the Nth consecutive miss
 ends enrollment. At N = 1 the first miss triggers removal before any full
 term away. There is no return after removal. The institutional setting
 `removal_after` defaults to four as a modeling assumption.
-[Law 7243, Article 6](https://www.resmigazete.gov.tr/eskiler/2020/04/20200417-1.htm)
-added a four-term provision to Article 44(c) of Law 2547. [Law 7592, Article 4](https://cdn.tbmm.gov.tr/KKBSPublicFile/D28/Y4/KanunMetni/81749a04-458e-49bb-98cc-05c41e246d67.htm)
-subsequently replaced that sentence. The model makes no claim that the
-four-term rule is a current legal requirement.
+It does not represent a legal requirement.
 
 **Measurement.** At the end of each semester, current dropout is the number
 of students in `not_registered`, `withdrawn` or `removed` divided by the
@@ -268,13 +265,7 @@ of whom two withdrew that term. Its seed mean is particularly unstable.
 The last two columns count everyone outside enrollment at term close as a
 share of the original cohort. Different rules admit different students.
 
-For a closer comparison with the [UOC doctoral thesis by Grau-Valldosera
-(2019), pp. 93, 133 and 137](https://openaccess.uoc.edu/server/api/core/bitstreams/5bf95d97-62f2-402a-a153-c5f563ec5359/content#page=137),
-include **all** students who did not enter term 2, including permanent
-withdrawals. Of the September 2014 entrants absent in term 2, 74 of 1,189
-returned to the same program in term 3 (6.22%). This is below A's 16.76%
-for that window (82/466, 81/497 and 78/476). The institutional populations
-and definitions differ. This descriptive comparison is not a calibration target.
+Counting **all** students who did not enter term 2, including permanent withdrawals, 16.76% returned in term 3 under A (82/466, 81/497 and 78/476). This simulated rate has no population benchmark and is not a calibration target.
 
 ### Semester breaks
 
