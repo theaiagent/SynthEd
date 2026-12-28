@@ -140,6 +140,7 @@ The new defaults preserve the draws for these two traits. **The same seed can st
 | **[Dropout Targeting](docs/DROPOUT_TARGETING.md)** | Horizon-specific curves, measurement provenance, held-out seed checks and targeting limits |
 | **[Calibration Methodology](docs/CALIBRATION_METHODOLOGY.md)** | Sobol and NSGA-II settings, sampling uncertainty and identifiability limits |
 | **[Calibration Scope](docs/CALIBRATION_SCOPE.md)** | Paired grading policies, reference populations and loss components |
+| **[Parameter sources](docs/PARAMETER_PROVENANCE.md)** | Published evidence, assumptions, measurement records and unresolved references |
 | **[Scores and Engagement](docs/ENGAGEMENT_EVIDENCE.md)** | Score spread, grading modes and weekly engagement under both enrollment settings |
 | **[Long-Horizon Diagnosis](docs/LONG_HORIZON_DIAGNOSIS.md)** | Engagement trajectories, mechanism ablations and the next calibration steps |
 | **[Contributing](CONTRIBUTING.md)** | Development checks, theory registration and review requirements |
