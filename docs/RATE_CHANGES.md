@@ -150,15 +150,19 @@ The two leading intervals still overlap.
 
 ## Constant dropout in the small sensitivity test
 
-The one-parameter integration test varies only `dropout_base_rate` from
+The original one-parameter integration test varied only `dropout_base_rate` from
 0.50 to 0.90 with N=10, seed 42 and 16 base rows. On `8177d9a`, the 48
 design rows included three runs with zero departures, 21 with one and
 24 with two. With the new cohort, all 48 rows had one departure. Both
 versions used the identical design. Running each with one worker and
 again with two gave identical ordered outputs within each version.
 
-Zero variance makes the index undefined for this cohort and design.
-Both execution paths must reject it. This does not establish that the
+After the [distance correction](THEORY.md#scale-of-transactional-distance),
+the same design produced dropout of 0.4 or 0.5. The regression test now
+varies the base rate from 0.010 to 0.012. In this cohort every student's
+risk stays at the 0.02 floor, so all 48 values are equal by construction.
+Zero variance makes the index undefined. Both execution paths must reject
+dropout with the same error message. This does not establish that the
 parameter has no effect in larger populations. A separate two-parameter
 case with 15 students still checks successful analysis and compares all
 three results between sequential and parallel execution.
