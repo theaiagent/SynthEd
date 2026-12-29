@@ -14,6 +14,11 @@ physical host, Windows 11 and Ubuntu 24.04 under WSL2.
 
 The [raw evidence](measurements/runtime-qualification.json) contains the
 artifact, source and probe hashes, environment versions and per-run data.
+The archive retains the hash of the [original probe](https://github.com/theaiagent/SynthEd/blob/eca549b53dc8612c9d1e715f07b1174c6f1ebb8c/scripts/qualify_runtime.py).
+It predates the fixes that keep pools alive for queued cancellations and
+poll for worker exit until the existing deadline. The measurements below
+have not been repeated.
+
 Each key below is relative to `evidence`. Use the case name in `runs` to
 locate a measurement. A status describes the check. For example, the
 missing-browser check requires a specific error. All rows in the current
