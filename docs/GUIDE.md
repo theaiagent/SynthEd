@@ -653,27 +653,26 @@ a unique interpolation in this interval with
 New runs target the share outside enrollment at the close of the requested
 semester. A pending decision does not count until the registration is missed.
 The last-week rule can change even a single term's outcome. Earlier files
-without the switch use the archived curve for permanent withdrawals.
-That curve predates the [change to population draws](RATE_CHANGES.md).
-Use the original revision to replay an older cohort even with enrollment disabled.
+without the switch use the remeasured permanent withdrawal curve. Both
+curves use the [corrected distance scale](THEORY.md#scale-of-transactional-distance).
+Use the original revision to replay an older cohort.
 
-The curve and independent checks in this table predate the
-[transactional distance correction](THEORY.md#scale-of-transactional-distance).
-Targeted runs may exceed the requested range until
-[#142](https://github.com/theaiagent/SynthEd/issues/142) updates the measurements.
+The following measurements use enrollment, N=500, training seeds 42–46
+and independent seeds 142–146. Selected base rates are rounded for display.
 
 | Duration | Mean dropout at base rate 0.46 | Base rate selected for 30–45% | Independent mean | Within range |
 | --- | ---: | ---: | ---: | ---: |
-| 1 semester (14 weeks) | 25.04% | 0.90 | 30.92% | 4/5 |
-| 2 semesters (28 weeks) | 56.40% | 0.01 | 48.28% | 2/5 |
-| 4 semesters (56 weeks) | 72.64% | 0.01 | 62.44% | 0/5 |
+| 1 semester (14 weeks) | 35.52% | 0.522840 | 37.32% | 5/5 |
+| 2 semesters (28 weeks) | 75.56% | 0.01 | 69.08% | 0/5 |
+| 4 semesters (56 weeks) | 88.16% | 0.01 | 82.28% | 0/5 |
 
-The training seeds were 42–46 and the independent seeds were 142–146,
-each with 500 students. The midpoint of 37.5% lies outside all three
-measured ranges. Two base rates give the same one-term maximum of
-32.04%. The mapper selects the lower one, 0.90. The two- and four-term
-lookups use the minimum base rate, 0.01.
-See the [individual observations and assumptions](DROPOUT_TARGETING.md).
+Only the one-term grid spans the 37.5% midpoint. The two- and four-term
+grids cannot reach 30–45%. Their lowest means rose from 49.52% to 68.92%
+and from 63.08% to 82.60%. Both lookups clamp to 0.01. With
+`model_enrollment=False`, the three independent means were 36.12%, 35.88%
+and 35.52%. See the [individual observations](DROPOUT_TARGETING.md#targeting-on-independent-seeds).
+[#142](https://github.com/theaiagent/SynthEd/issues/142) remains open for
+remeasurement after #253 and #255.
 
 `dropout_targeting` reports the measured mean range (`observed_dropout_range`),
 `mapping_status`, `clamped`, `reference_configuration_match`, actual dropout and
@@ -2021,14 +2020,14 @@ Generated cohorts have unique labels. If any `display_id` is blank, missing or r
 
 #### Calibration data staleness
 
-`CALIBRATION_DATA` in `calibration.py` is derived from
-[`measurements/dropout-horizons.json`](measurements/dropout-horizons.json), which
-records raw counts, resolved configuration, dependencies and model source hashes.
-After changes to model behavior or random draws, regenerate the measurements with
-`python -m scripts.measure_dropout_horizons --output output/dropout-horizons.json`.
-Update all 60 lookup means from those counts before repeating the
-[independent-seed checks](DROPOUT_TARGETING.md). The independent runs use the
-table in `calibration.py`, even when a different curve file is supplied as evidence.
+`CALIBRATION_DATA` and `LEGACY_CALIBRATION_DATA` in `calibration.py` come
+from the [enrollment](measurements/dropout-horizons.json) and
+[permanent withdrawal](measurements/legacy/dropout-horizons.json) runs.
+After changes to behavior or random draws, follow the [measurement protocol](measurements/README.md#reproduce-the-curves)
+for both modes. Use `--legacy` for permanent exits in both training and
+independent checks. Each table contains 60 means. The pipeline uses its
+built-in table. The holdout command checks the supplied evidence against
+that table.
 
 ---
 

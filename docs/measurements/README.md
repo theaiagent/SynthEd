@@ -1,58 +1,78 @@
-# Enrollment measurement record
+# Dropout targeting measurement record
 
 ## Reproduce the curves
 
-Run from the repository root with Python 3.14.11, NumPy 2.5.5, SciPy 1.18.1
-and uuid-utils 1.3.0. The experiments used five worker processes with one
-BLAS thread each. The cohorts, base rates, requested interval and seed sets
-were fixed in advance. They are experimental choices.
+Both sets of published runs used a clean checkout of
+[`4c21de2`](https://github.com/theaiagent/SynthEd/commit/4c21de2a18cf9c904fbff00de8109ea1df6e1519),
+Python 3.14.11, NumPy 2.6.0, SciPy 1.18.1 and uuid-utils 1.3.0.
+Each experiment used five worker processes with one BLAS thread each.
+Cohort size, base rates, target interval and seeds were fixed in advance
+as experimental choices.
+
+Each training command runs 15 base rates × 5 seeds for four 14-week terms.
+The converter prints 60 rows per model. Compare the first set with
+`CALIBRATION_DATA` and the second with `LEGACY_CALIBRATION_DATA` in
+`synthed/calibration.py`.
 
 ```bash
 python scripts/measure_dropout_horizons.py --n-students 500 --seeds 42 43 44 45 46 --workers 5 --output output/dropout-horizons.json
 python scripts/build_calibration_points.py output/dropout-horizons.json
+python scripts/measure_dropout_horizons.py --legacy --n-students 500 --seeds 42 43 44 45 46 --workers 5 --output output/legacy/dropout-horizons.json
+python scripts/build_calibration_points.py output/legacy/dropout-horizons.json
 ```
 
-Compare the 60 printed rows with `CALIBRATION_DATA`. The command only prints
-the proposal. The pipeline always reads its own table. With matching rows,
-run the independent check and the separate mechanism trace.
+Training is untargeted. When rebuilding the tables, install the printed
+rows exactly, then repeat training with both tables in place. The initial
+enrollment run used `075b614` and the initial permanent withdrawal run
+used `e222846`. The final replay reproduced all 75 run records per model
+exactly. Replays do not increase the sample size. Use the replay files
+for the independent checks so the full source manifests match.
 
 ```bash
 python scripts/measure_dropout_horizons.py --n-students 500 --seeds 142 143 144 145 146 --target-range 0.30 0.45 --workers 5 --curve-evidence output/dropout-horizons.json --output output/dropout-targeting-holdout.json
-python -m scripts.diagnose_dropout_horizons --output output/enrollment-diagnostics.json
+python scripts/measure_dropout_horizons.py --legacy --n-students 500 --seeds 142 143 144 145 146 --target-range 0.30 0.45 --workers 5 --curve-evidence output/legacy/dropout-horizons.json --output output/legacy/dropout-targeting-holdout.json
 ```
 
-| Record | Units | Evidence |
-|---|---|---|
-| [Training curve](dropout-horizons.json) | 15 base rates × 5 seeds, 75 runs | 300 semester observations and 75 final validations |
-| [Independent check](dropout-targeting-holdout.json) | 3 horizons × 5 different seeds, 15 runs | Actual lookup and final validation for every run |
-| [Diagnostic trace](enrollment-diagnostics.json) | 5 training seeds, base 0.46 | Four terms, same model and separate mechanism observations |
+The pipeline reads its built-in lookup. The holdout command checks that
+the training evidence matches the selected model, points, population,
+sources and dependencies, and that no training seed is reused.
 
-The recorded git revision `8177d9a` is the parent of the working tree
-with [aligned prevalence draws](../RATE_CHANGES.md). To reproduce these
-runs use the changed factory and lookup in this revision. The first
-75 runs supplied the new lookup. Repeating the grid with that lookup
-installed reproduced all 75 run records exactly. The published training
-and independent checks have the same full source manifest.
-The SHA-256 digest of the model excluding only the generated lookup block
-is `ccca806ef57e8d1202a9ffc68471608d0950b194fec281140e30c26d4b7a8b17`.
-The [curve file](dropout-horizons.json) has normalized UTF-8 SHA-256
-`30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866`.
-Hashes normalize CRLF to LF. Regeneration at a different commit changes
-the revision in the JSON and therefore the file hash. Check the source
-manifest, dependencies, run identities and values separately.
+| Mode | 75 training runs, 300 term observations | 15 independent runs, 1/2/4 terms |
+|---|---|---|
+| Enrollment | [Training counts](dropout-horizons.json) | [Independent results](dropout-targeting-holdout.json) |
+| Permanent withdrawals | [Training counts](legacy/dropout-horizons.json) | [Independent results](legacy/dropout-targeting-holdout.json) |
+
+The common full source manifest SHA-256 is
+`e07e8335b14c4754ba36614fdd6934d75b0c9fc2ff12a27395448f5e69f3a297`.
+Each independent file records the normalized SHA-256 of its own training
+file in `curve_sha256`. Hashes normalize CRLF to LF. Regeneration at a
+different commit changes the revision in the JSON and therefore the file
+hash. Compare source manifests, dependencies, run identities and values
+separately. The previous permanent withdrawal data remain at
+[`f8d5383`](https://github.com/theaiagent/SynthEd/tree/f8d5383/docs/measurements).
+The separate [diagnostic trace](enrollment-diagnostics.json) predates the
+distance correction and describes the earlier enrollment model.
 
 A checkpoint contains only completed runs. The converter requires a complete
-grid, valid manifests and consistent enrollment counts. A failed or
-interrupted campaign cannot qualify a curve. Each lookup mean weights
+grid, valid manifests and consistent enrollment or cumulative withdrawal
+counts. A failed or interrupted campaign cannot qualify a curve.
+Each lookup mean weights
 seeds equally. Reusing each seed across base rates creates matched cohorts.
 The four prefixes of one run are dependent. The [targeting results](../DROPOUT_TARGETING.md)
-report the misses, repeated grid values and clamped estimates.
+show that 30–45% is out of reach on the two- and four-term enrollment
+grids. The lowest means rose from 49.52% to 68.92% and from 63.08% to
+82.60%, respectively. [#142](https://github.com/theaiagent/SynthEd/issues/142)
+remains open for remeasurement after #253 and #255.
 
 ## Reading the evidence
 
-`dropouts` counts the original cohort outside enrollment at term close.
-`ever_left` counts students with any departure. `dropped` counts withdrawals
-among actual entrants, the denominator for `conditional_dropout_rate`.
+With enrollment enabled, `dropouts` counts the original cohort outside
+enrollment at term close and `ever_left` counts students with any departure.
+With `--legacy`, `dropouts` counts students whose last observed state has
+`has_dropped_out` set. Each permanent exit contributes once to the
+cumulative count. In both modes, `dropped` counts withdrawals during the
+term among actual entrants (`at_risk`), the denominator for
+`conditional_dropout_rate`.
 That fraction is null with zero entrants. Missed registrations create no
 academic observations. GPA and perceived mastery include the most recent
 observed academic state for students with evidence. Final engagement
@@ -62,11 +82,15 @@ population denominator. Course counts refer to registrations.
 Every run retains its final validator rows. Correlation rows give the
 coefficient, sample size, reported p-value and assessment status.
 A displayed p-value of 0 can reflect rounding. The two backstory checks
-were unassessed. The default reference is for a single term. Comparing
+were unassessed. In each model, the network degree–engagement correlation
+also had a constant input in 19 training runs. See the [validation counts](../DROPOUT_TARGETING.md#what-the-validation-counts-mean).
+The default reference is for a single term. Comparing
 four terms with that reference cannot establish model fit. Targeted runs
 check their requested interval. No threshold or reference was tuned.
 
-We paired the 11 reported correlations per run with the corresponding
+**Historical population comparison.** Before the distance correction, we
+paired the 11 reported correlations per run in the [previous enrollment
+archive](https://github.com/theaiagent/SynthEd/tree/a7782b6/docs/measurements) with the corresponding
 rows on [`8177d9a`](https://github.com/theaiagent/SynthEd/tree/8177d9a/docs/measurements)
 by base rate or horizon, seed and test name. All 825 training and 165
 independent pairs were assessed and kept their sign at the reported

@@ -242,12 +242,12 @@ one current withdrawal. The [reporting guide](GUIDE.md#enrollment-history)
 lists the validation groups and the limits of the unchanged references.
 
 The [measured curve](DROPOUT_TARGETING.md) uses current dropout. At the
-default base rate of 0.46, the five training cohorts averaged 25.04%,
-56.40%, 66.28% and 72.64% over terms 1–4. At term four, 76.72% had
-left at least once. The underlying counts are for the same five cohorts,
-each with 500 students. The legacy curve applies only when registration
-modeling is off. It predates the change to conditional draws. Both sets
-are simulation estimates.
+default base rate of 0.46, the five training cohorts averaged 35.52%,
+75.56%, 85.96% and 88.16% over terms 1–4. At term four, 92.12% had
+left at least once. Each cohort contained 500 students. With enrollment
+modeling off, the separate legacy curve counts permanent exits. Its
+four-term mean at the same base rate was 90.32%. Both curves use the
+corrected distance scale and describe simulated cohorts.
 
 ### Return rule comparison
 

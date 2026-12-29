@@ -25,7 +25,16 @@ no targeting. Each group lists seeds 42, 7 and 123 in order. The
 
 Among students entering each term, mean within-term dropout changed from
 25.3 / 14.5 / 19.6 / 22.9% to 37.0 / 21.6 / 30.7 / 31.6% in terms 1–4.
-The [targeting curves](docs/DROPOUT_TARGETING.md) still use the old scale.
+
+Both [targeting curves](docs/DROPOUT_TARGETING.md) were remeasured. With
+enrollment enabled, the 30–45% request is out of reach on the two- and
+four-term grids. The lowest measured means rose from 49.52% to 68.92%
+and from 63.08% to 82.60%, respectively. The five independent one-term
+runs met the target and all ten longer runs exceeded it. With permanent
+withdrawals (`model_enrollment=False`), all 15 independent runs met the
+same target. The measurement script now accepts `--legacy` for this mode.
+[#142](https://github.com/theaiagent/SynthEd/issues/142) remains open for
+remeasurement after #253 and #255.
 
 ### Added
 

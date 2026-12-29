@@ -5685,7 +5685,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.01,
-        "observed_dropout_rate": 0.0156,
+        "observed_dropout_rate": 0.0244,
         "n_students": 500,
         "seed_count": 5
       },
@@ -5699,9 +5699,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -5731,7 +5731,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.025,
-        "observed_dropout_rate": 0.0224,
+        "observed_dropout_rate": 0.0316,
         "n_students": 500,
         "seed_count": 5
       },
@@ -5745,9 +5745,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -5777,7 +5777,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.6,
-        "observed_dropout_rate": 0.2772,
+        "observed_dropout_rate": 0.4,
         "n_students": 500,
         "seed_count": 5
       },
@@ -5791,9 +5791,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -5823,7 +5823,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.7,
-        "observed_dropout_rate": 0.2936,
+        "observed_dropout_rate": 0.4252,
         "n_students": 500,
         "seed_count": 5
       },
@@ -5837,9 +5837,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -5869,7 +5869,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.8,
-        "observed_dropout_rate": 0.3104,
+        "observed_dropout_rate": 0.4496,
         "n_students": 500,
         "seed_count": 5
       },
@@ -5883,9 +5883,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -5915,7 +5915,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.9,
-        "observed_dropout_rate": 0.3204,
+        "observed_dropout_rate": 0.4616,
         "n_students": 500,
         "seed_count": 5
       },
@@ -5929,9 +5929,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -5961,7 +5961,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.95,
-        "observed_dropout_rate": 0.3204,
+        "observed_dropout_rate": 0.4628,
         "n_students": 500,
         "seed_count": 5
       },
@@ -5975,9 +5975,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6007,7 +6007,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.01,
-        "observed_dropout_rate": 0.4952,
+        "observed_dropout_rate": 0.6892,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6021,9 +6021,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6053,7 +6053,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.025,
-        "observed_dropout_rate": 0.4964,
+        "observed_dropout_rate": 0.6896,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6067,9 +6067,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6099,7 +6099,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.05,
-        "observed_dropout_rate": 0.502,
+        "observed_dropout_rate": 0.6936,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6113,9 +6113,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6145,7 +6145,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.075,
-        "observed_dropout_rate": 0.5072,
+        "observed_dropout_rate": 0.6976,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6159,9 +6159,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6191,7 +6191,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.1,
-        "observed_dropout_rate": 0.5132,
+        "observed_dropout_rate": 0.7032,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6205,9 +6205,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6237,7 +6237,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.05,
-        "observed_dropout_rate": 0.0404,
+        "observed_dropout_rate": 0.0616,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6251,9 +6251,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6283,7 +6283,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.2,
-        "observed_dropout_rate": 0.5332,
+        "observed_dropout_rate": 0.7196,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6297,9 +6297,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6329,7 +6329,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.3,
-        "observed_dropout_rate": 0.5468,
+        "observed_dropout_rate": 0.7332,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6343,9 +6343,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6375,7 +6375,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.4,
-        "observed_dropout_rate": 0.5608,
+        "observed_dropout_rate": 0.7488,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6389,9 +6389,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6421,7 +6421,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.46,
-        "observed_dropout_rate": 0.564,
+        "observed_dropout_rate": 0.7556,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6435,9 +6435,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6467,7 +6467,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.5,
-        "observed_dropout_rate": 0.5692,
+        "observed_dropout_rate": 0.758,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6481,9 +6481,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6513,7 +6513,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.6,
-        "observed_dropout_rate": 0.5772,
+        "observed_dropout_rate": 0.7684,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6527,9 +6527,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6559,7 +6559,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.7,
-        "observed_dropout_rate": 0.5884,
+        "observed_dropout_rate": 0.7776,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6573,9 +6573,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6605,7 +6605,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.8,
-        "observed_dropout_rate": 0.5944,
+        "observed_dropout_rate": 0.784,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6619,9 +6619,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6651,7 +6651,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.9,
-        "observed_dropout_rate": 0.6008,
+        "observed_dropout_rate": 0.7888,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6665,9 +6665,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6697,7 +6697,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.95,
-        "observed_dropout_rate": 0.602,
+        "observed_dropout_rate": 0.7944,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6711,9 +6711,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6743,7 +6743,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.075,
-        "observed_dropout_rate": 0.062,
+        "observed_dropout_rate": 0.0936,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6757,9 +6757,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6789,7 +6789,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.01,
-        "observed_dropout_rate": 0.586,
+        "observed_dropout_rate": 0.8032,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6803,9 +6803,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6835,7 +6835,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.025,
-        "observed_dropout_rate": 0.5876,
+        "observed_dropout_rate": 0.8052,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6849,9 +6849,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6881,7 +6881,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.05,
-        "observed_dropout_rate": 0.592,
+        "observed_dropout_rate": 0.8104,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6895,9 +6895,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6927,7 +6927,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.075,
-        "observed_dropout_rate": 0.5988,
+        "observed_dropout_rate": 0.8156,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6941,9 +6941,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -6973,7 +6973,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.1,
-        "observed_dropout_rate": 0.6036,
+        "observed_dropout_rate": 0.8204,
         "n_students": 500,
         "seed_count": 5
       },
@@ -6987,9 +6987,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7019,7 +7019,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.2,
-        "observed_dropout_rate": 0.6244,
+        "observed_dropout_rate": 0.8348,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7033,9 +7033,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7065,7 +7065,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.3,
-        "observed_dropout_rate": 0.6452,
+        "observed_dropout_rate": 0.8484,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7079,9 +7079,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7111,7 +7111,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.4,
-        "observed_dropout_rate": 0.6596,
+        "observed_dropout_rate": 0.8556,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7125,9 +7125,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7157,7 +7157,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.46,
-        "observed_dropout_rate": 0.6628,
+        "observed_dropout_rate": 0.8596,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7171,9 +7171,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7203,7 +7203,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.5,
-        "observed_dropout_rate": 0.6648,
+        "observed_dropout_rate": 0.8596,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7217,9 +7217,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7249,7 +7249,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.1,
-        "observed_dropout_rate": 0.0796,
+        "observed_dropout_rate": 0.1196,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7263,9 +7263,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7295,7 +7295,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.6,
-        "observed_dropout_rate": 0.6748,
+        "observed_dropout_rate": 0.8652,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7309,9 +7309,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7341,7 +7341,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.7,
-        "observed_dropout_rate": 0.6788,
+        "observed_dropout_rate": 0.8712,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7355,9 +7355,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7387,7 +7387,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.8,
-        "observed_dropout_rate": 0.6828,
+        "observed_dropout_rate": 0.8776,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7401,9 +7401,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7433,7 +7433,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.9,
-        "observed_dropout_rate": 0.6896,
+        "observed_dropout_rate": 0.8792,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7447,9 +7447,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7479,7 +7479,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.95,
-        "observed_dropout_rate": 0.6916,
+        "observed_dropout_rate": 0.8796,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7493,9 +7493,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7525,7 +7525,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.01,
-        "observed_dropout_rate": 0.6308,
+        "observed_dropout_rate": 0.826,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7539,9 +7539,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7571,7 +7571,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.025,
-        "observed_dropout_rate": 0.6332,
+        "observed_dropout_rate": 0.8264,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7585,9 +7585,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7617,7 +7617,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.05,
-        "observed_dropout_rate": 0.644,
+        "observed_dropout_rate": 0.8316,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7631,9 +7631,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7663,7 +7663,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.075,
-        "observed_dropout_rate": 0.6508,
+        "observed_dropout_rate": 0.8372,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7677,9 +7677,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7709,7 +7709,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.1,
-        "observed_dropout_rate": 0.662,
+        "observed_dropout_rate": 0.8432,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7723,9 +7723,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7755,7 +7755,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.2,
-        "observed_dropout_rate": 0.1404,
+        "observed_dropout_rate": 0.2056,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7769,9 +7769,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7801,7 +7801,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.2,
-        "observed_dropout_rate": 0.6844,
+        "observed_dropout_rate": 0.8588,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7815,9 +7815,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7847,7 +7847,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.3,
-        "observed_dropout_rate": 0.6952,
+        "observed_dropout_rate": 0.8688,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7861,9 +7861,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7893,7 +7893,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.4,
-        "observed_dropout_rate": 0.718,
+        "observed_dropout_rate": 0.8788,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7907,9 +7907,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7939,7 +7939,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.46,
-        "observed_dropout_rate": 0.7264,
+        "observed_dropout_rate": 0.8816,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7953,9 +7953,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -7985,7 +7985,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.5,
-        "observed_dropout_rate": 0.73,
+        "observed_dropout_rate": 0.8864,
         "n_students": 500,
         "seed_count": 5
       },
@@ -7999,9 +7999,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -8031,7 +8031,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.6,
-        "observed_dropout_rate": 0.7388,
+        "observed_dropout_rate": 0.8908,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8045,9 +8045,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -8077,7 +8077,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.7,
-        "observed_dropout_rate": 0.7408,
+        "observed_dropout_rate": 0.898,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8091,9 +8091,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -8123,7 +8123,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.8,
-        "observed_dropout_rate": 0.7488,
+        "observed_dropout_rate": 0.9,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8137,9 +8137,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -8169,7 +8169,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.9,
-        "observed_dropout_rate": 0.7536,
+        "observed_dropout_rate": 0.9028,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8183,9 +8183,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -8215,7 +8215,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.95,
-        "observed_dropout_rate": 0.7544,
+        "observed_dropout_rate": 0.9036,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8229,9 +8229,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -8261,7 +8261,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.3,
-        "observed_dropout_rate": 0.194,
+        "observed_dropout_rate": 0.2752,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8275,9 +8275,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -8307,7 +8307,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.4,
-        "observed_dropout_rate": 0.2324,
+        "observed_dropout_rate": 0.3312,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8321,9 +8321,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -8353,7 +8353,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.46,
-        "observed_dropout_rate": 0.2504,
+        "observed_dropout_rate": 0.3552,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8367,9 +8367,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -8399,7 +8399,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.5,
-        "observed_dropout_rate": 0.258,
+        "observed_dropout_rate": 0.3676,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8413,9 +8413,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/dropout-horizons.json",
-        "sha256": "30e9601e1fae65663069d65b322d96a3d8837f9a5a1c5b8e5802b76470adc866",
+        "sha256": "0e501c1aa5bd9cb20d44f14ea8a6a0d57cd9572ec02843e6bb2cf757dcc675ab",
         "holdout_path": "docs/measurements/dropout-targeting-holdout.json",
-        "holdout_sha256": "1acaf4d3c5c036389afe84bf02edb6e19e91a03ccea307690213561d807fb8a5",
+        "holdout_sha256": "24a175e4f1dd0dc75918ff4092b7554e9bacfa1e80a87686dcfd2f2a086e5f89",
         "target_range": [
           0.3,
           0.45
@@ -8445,7 +8445,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.01,
-        "observed_dropout_rate": 0.0216,
+        "observed_dropout_rate": 0.0284,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8459,9 +8459,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8475,11 +8475,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8491,7 +8491,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.025,
-        "observed_dropout_rate": 0.03,
+        "observed_dropout_rate": 0.0372,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8505,9 +8505,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8521,11 +8521,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8537,7 +8537,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.6,
-        "observed_dropout_rate": 0.3184,
+        "observed_dropout_rate": 0.4448,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8551,9 +8551,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8567,11 +8567,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8583,7 +8583,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.7,
-        "observed_dropout_rate": 0.34,
+        "observed_dropout_rate": 0.4716,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8597,9 +8597,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8613,11 +8613,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8629,7 +8629,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.8,
-        "observed_dropout_rate": 0.3564,
+        "observed_dropout_rate": 0.4948,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8643,9 +8643,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8659,11 +8659,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8675,7 +8675,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.9,
-        "observed_dropout_rate": 0.3608,
+        "observed_dropout_rate": 0.5096,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8689,9 +8689,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8705,11 +8705,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8721,7 +8721,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.95,
-        "observed_dropout_rate": 0.3616,
+        "observed_dropout_rate": 0.5104,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8735,9 +8735,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8751,11 +8751,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8767,7 +8767,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.01,
-        "observed_dropout_rate": 0.0736,
+        "observed_dropout_rate": 0.11,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8781,9 +8781,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8797,11 +8797,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8813,7 +8813,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.025,
-        "observed_dropout_rate": 0.0972,
+        "observed_dropout_rate": 0.1432,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8827,9 +8827,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8843,11 +8843,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8859,7 +8859,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.05,
-        "observed_dropout_rate": 0.166,
+        "observed_dropout_rate": 0.2412,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8873,9 +8873,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8889,11 +8889,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8905,7 +8905,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.075,
-        "observed_dropout_rate": 0.2224,
+        "observed_dropout_rate": 0.3188,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8919,9 +8919,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8935,11 +8935,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8951,7 +8951,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.1,
-        "observed_dropout_rate": 0.272,
+        "observed_dropout_rate": 0.3884,
         "n_students": 500,
         "seed_count": 5
       },
@@ -8965,9 +8965,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -8981,11 +8981,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -8997,7 +8997,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.05,
-        "observed_dropout_rate": 0.0528,
+        "observed_dropout_rate": 0.0728,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9011,9 +9011,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9027,11 +9027,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9043,7 +9043,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.2,
-        "observed_dropout_rate": 0.4036,
+        "observed_dropout_rate": 0.5532,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9057,9 +9057,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9073,11 +9073,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9089,7 +9089,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.3,
-        "observed_dropout_rate": 0.4724,
+        "observed_dropout_rate": 0.6344,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9103,9 +9103,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9119,11 +9119,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9135,7 +9135,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.4,
-        "observed_dropout_rate": 0.5172,
+        "observed_dropout_rate": 0.6884,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9149,9 +9149,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9165,11 +9165,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9181,7 +9181,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.46,
-        "observed_dropout_rate": 0.5412,
+        "observed_dropout_rate": 0.714,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9195,9 +9195,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9211,11 +9211,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9227,7 +9227,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.5,
-        "observed_dropout_rate": 0.5496,
+        "observed_dropout_rate": 0.7236,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9241,9 +9241,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9257,11 +9257,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9273,7 +9273,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.6,
-        "observed_dropout_rate": 0.5708,
+        "observed_dropout_rate": 0.7484,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9287,9 +9287,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9303,11 +9303,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9319,7 +9319,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.7,
-        "observed_dropout_rate": 0.5844,
+        "observed_dropout_rate": 0.7684,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9333,9 +9333,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9349,11 +9349,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9365,7 +9365,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.8,
-        "observed_dropout_rate": 0.6004,
+        "observed_dropout_rate": 0.7844,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9379,9 +9379,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9395,11 +9395,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9411,7 +9411,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.9,
-        "observed_dropout_rate": 0.6072,
+        "observed_dropout_rate": 0.7928,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9425,9 +9425,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9441,11 +9441,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9457,7 +9457,7 @@
       "code_value": {
         "n_semesters": 2,
         "dropout_base_rate": 0.95,
-        "observed_dropout_rate": 0.6096,
+        "observed_dropout_rate": 0.7992,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9471,9 +9471,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9487,11 +9487,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9503,7 +9503,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.075,
-        "observed_dropout_rate": 0.076,
+        "observed_dropout_rate": 0.1096,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9517,9 +9517,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9533,11 +9533,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9549,7 +9549,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.01,
-        "observed_dropout_rate": 0.1376,
+        "observed_dropout_rate": 0.2128,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9563,9 +9563,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9579,11 +9579,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9595,7 +9595,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.025,
-        "observed_dropout_rate": 0.1732,
+        "observed_dropout_rate": 0.2636,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9609,9 +9609,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9625,11 +9625,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9641,7 +9641,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.05,
-        "observed_dropout_rate": 0.28,
+        "observed_dropout_rate": 0.4128,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9655,9 +9655,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9671,11 +9671,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9687,7 +9687,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.075,
-        "observed_dropout_rate": 0.3584,
+        "observed_dropout_rate": 0.5136,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9701,9 +9701,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9717,11 +9717,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9733,7 +9733,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.1,
-        "observed_dropout_rate": 0.4284,
+        "observed_dropout_rate": 0.5868,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9747,9 +9747,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9763,11 +9763,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9779,7 +9779,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.2,
-        "observed_dropout_rate": 0.5708,
+        "observed_dropout_rate": 0.7484,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9793,9 +9793,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9809,11 +9809,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9825,7 +9825,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.3,
-        "observed_dropout_rate": 0.6288,
+        "observed_dropout_rate": 0.8132,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9839,9 +9839,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9855,11 +9855,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9871,7 +9871,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.4,
-        "observed_dropout_rate": 0.662,
+        "observed_dropout_rate": 0.8388,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9885,9 +9885,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9901,11 +9901,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9917,7 +9917,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.46,
-        "observed_dropout_rate": 0.6764,
+        "observed_dropout_rate": 0.8528,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9931,9 +9931,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9947,11 +9947,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -9963,7 +9963,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.5,
-        "observed_dropout_rate": 0.6848,
+        "observed_dropout_rate": 0.86,
         "n_students": 500,
         "seed_count": 5
       },
@@ -9977,9 +9977,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -9993,11 +9993,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10009,7 +10009,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.1,
-        "observed_dropout_rate": 0.0916,
+        "observed_dropout_rate": 0.1392,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10023,9 +10023,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10039,11 +10039,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10055,7 +10055,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.6,
-        "observed_dropout_rate": 0.6996,
+        "observed_dropout_rate": 0.8704,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10069,9 +10069,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10085,11 +10085,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10101,7 +10101,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.7,
-        "observed_dropout_rate": 0.7108,
+        "observed_dropout_rate": 0.88,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10115,9 +10115,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10131,11 +10131,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10147,7 +10147,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.8,
-        "observed_dropout_rate": 0.7192,
+        "observed_dropout_rate": 0.8872,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10161,9 +10161,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10177,11 +10177,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10193,7 +10193,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.9,
-        "observed_dropout_rate": 0.7248,
+        "observed_dropout_rate": 0.8916,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10207,9 +10207,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10223,11 +10223,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10239,7 +10239,7 @@
       "code_value": {
         "n_semesters": 3,
         "dropout_base_rate": 0.95,
-        "observed_dropout_rate": 0.7248,
+        "observed_dropout_rate": 0.8936,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10253,9 +10253,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10269,11 +10269,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10285,7 +10285,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.01,
-        "observed_dropout_rate": 0.2116,
+        "observed_dropout_rate": 0.3052,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10299,9 +10299,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10315,11 +10315,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10331,7 +10331,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.025,
-        "observed_dropout_rate": 0.2624,
+        "observed_dropout_rate": 0.3704,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10345,9 +10345,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10361,11 +10361,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10377,7 +10377,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.05,
-        "observed_dropout_rate": 0.404,
+        "observed_dropout_rate": 0.5556,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10391,9 +10391,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10407,11 +10407,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10423,7 +10423,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.075,
-        "observed_dropout_rate": 0.4876,
+        "observed_dropout_rate": 0.6516,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10437,9 +10437,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10453,11 +10453,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10469,7 +10469,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.1,
-        "observed_dropout_rate": 0.5552,
+        "observed_dropout_rate": 0.72,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10483,9 +10483,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10499,11 +10499,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10515,7 +10515,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.2,
-        "observed_dropout_rate": 0.158,
+        "observed_dropout_rate": 0.2348,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10529,9 +10529,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10545,11 +10545,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10561,7 +10561,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.2,
-        "observed_dropout_rate": 0.6796,
+        "observed_dropout_rate": 0.8444,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10575,9 +10575,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10591,11 +10591,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10607,7 +10607,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.3,
-        "observed_dropout_rate": 0.7244,
+        "observed_dropout_rate": 0.8808,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10621,9 +10621,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10637,11 +10637,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10653,7 +10653,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.4,
-        "observed_dropout_rate": 0.7444,
+        "observed_dropout_rate": 0.8984,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10667,9 +10667,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10683,11 +10683,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10699,7 +10699,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.46,
-        "observed_dropout_rate": 0.754,
+        "observed_dropout_rate": 0.9032,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10713,9 +10713,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10729,11 +10729,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10745,7 +10745,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.5,
-        "observed_dropout_rate": 0.76,
+        "observed_dropout_rate": 0.9072,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10759,9 +10759,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10775,11 +10775,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10791,7 +10791,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.6,
-        "observed_dropout_rate": 0.7728,
+        "observed_dropout_rate": 0.9128,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10805,9 +10805,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10821,11 +10821,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10837,7 +10837,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.7,
-        "observed_dropout_rate": 0.7796,
+        "observed_dropout_rate": 0.9168,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10851,9 +10851,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10867,11 +10867,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10883,7 +10883,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.8,
-        "observed_dropout_rate": 0.7832,
+        "observed_dropout_rate": 0.9196,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10897,9 +10897,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10913,11 +10913,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10929,7 +10929,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.9,
-        "observed_dropout_rate": 0.7852,
+        "observed_dropout_rate": 0.9204,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10943,9 +10943,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -10959,11 +10959,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -10975,7 +10975,7 @@
       "code_value": {
         "n_semesters": 4,
         "dropout_base_rate": 0.95,
-        "observed_dropout_rate": 0.7892,
+        "observed_dropout_rate": 0.9212,
         "n_students": 500,
         "seed_count": 5
       },
@@ -10989,9 +10989,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -11005,11 +11005,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -11021,7 +11021,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.3,
-        "observed_dropout_rate": 0.214,
+        "observed_dropout_rate": 0.3112,
         "n_students": 500,
         "seed_count": 5
       },
@@ -11035,9 +11035,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -11051,11 +11051,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -11067,7 +11067,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.4,
-        "observed_dropout_rate": 0.26,
+        "observed_dropout_rate": 0.3712,
         "n_students": 500,
         "seed_count": 5
       },
@@ -11081,9 +11081,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -11097,11 +11097,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -11113,7 +11113,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.46,
-        "observed_dropout_rate": 0.282,
+        "observed_dropout_rate": 0.3964,
         "n_students": 500,
         "seed_count": 5
       },
@@ -11127,9 +11127,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -11143,11 +11143,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
@@ -11159,7 +11159,7 @@
       "code_value": {
         "n_semesters": 1,
         "dropout_base_rate": 0.5,
-        "observed_dropout_rate": 0.2964,
+        "observed_dropout_rate": 0.4096,
         "n_students": 500,
         "seed_count": 5
       },
@@ -11173,9 +11173,9 @@
       "mapping_note": "Recomputed from archived counts. No empirical attrition estimate.",
       "evidence_artifact": {
         "path": "docs/measurements/legacy/dropout-horizons.json",
-        "sha256": "7461613e3e88f597b2ca8ccc644523a8a8242adeb2c32ea375d9ec0d2e9d823c",
+        "sha256": "714293dd140e5e2fdb9b3a3831038b92fe0ebd52a468da4d8f8db9a7971a5654",
         "holdout_path": "docs/measurements/legacy/dropout-targeting-holdout.json",
-        "holdout_sha256": "99945ec575bb5dd090383762313cce9e1ff5e087c02979967307e5c4d1e1d1d5",
+        "holdout_sha256": "a83cd5b806b593cd2b43064ba4a9a3a9be304150468387e3e81dcc9ad2235c38",
         "target_range": [
           0.3,
           0.45
@@ -11189,11 +11189,11 @@
           46
         ],
         "holdout_seeds": [
-          47,
-          48,
-          49,
-          50,
-          51
+          142,
+          143,
+          144,
+          145,
+          146
         ]
       },
       "verified_at": "2026-12-28",
