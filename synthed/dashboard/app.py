@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+from copy import deepcopy
 import json
 import logging
-import tempfile
 
 from shiny import App, reactive, render, ui
 
-from ..pipeline import SynthEdPipeline
 from ..pipeline_config import PipelineConfig
 from ..utils.validation import sums_to_one
 from ..report import chart_data
@@ -19,6 +19,7 @@ from ..validation.report_contract import (
     validation_summary,
 )
 
+from .jobs import JobBusyError, JobRunner
 from .theme import CUSTOM_CSS
 from .config_bridge import (
     DashboardImport,
@@ -53,6 +54,31 @@ from .components.warnings import validate_config, preflight_checklist_ui
 from . import charts
 
 logger = logging.getLogger(__name__)
+_runner = JobRunner()
+_BUSY = "Simulation busy. Wait for the current run to finish and try again."
+
+
+async def _run_job(config: PipelineConfig, n_students: int, run_id: int) -> tuple[int, dict]:
+    """Await a process job using only the inputs captured by the click handler."""
+    job = asyncio.wrap_future(_runner.submit(config, n_students))
+    try:
+        # Cancellation of the observer must not cancel even a pending pool job.
+        return run_id, await asyncio.shield(job)
+    except asyncio.CancelledError:
+        job.add_done_callback(_log_detached_failure)
+        raise
+
+
+def _log_detached_failure(job: asyncio.Future) -> None:
+    """Retrieve a late error when no task is left to receive it."""
+    if not job.cancelled() and (error := job.exception()) is not None:
+        logger.error("Detached simulation failed", exc_info=error)
+
+
+def _simulation_failed() -> None:
+    """Keep exception details in the server log and show a safe error message."""
+    logger.exception("Simulation failed")
+    ui.notification_show("Simulation failed. Check server logs for details.", type="error", duration=10)
 
 
 # ── UI Layout ──
@@ -339,6 +365,7 @@ def _get_validation_summary(report: dict, results: list[dict]) -> dict:
 # ── Server Logic ──
 
 def server(input, output, session):
+    """Keep form state, task status and published results scoped to one session."""
     # Reactive values
     sim_results = reactive.value(None)
     active_preset = reactive.value("default")
@@ -530,11 +557,18 @@ def server(input, output, session):
         return _dist_sum_ui("persona_learning_style_distribution", _dist_registry["persona_learning_style_distribution"])
 
     # ── Simulation status indicator ──
-    sim_running = reactive.value(False)
+    simulation = reactive.extended_task(_run_job)
+    run_id = reactive.value(0)
+
+    @session.on_ended
+    def _disconnect():
+        """Stop accepting results without cancelling the app's running job."""
+        run_id.set(None)
 
     @render.ui
     def sim_status_indicator():
-        if sim_running.get():
+        """Show progress from submission until the task settles."""
+        if simulation.status() == "running":
             return ui.div(
                 ui.tags.span(
                     class_="spinner-border spinner-border-sm me-2",
@@ -550,6 +584,13 @@ def server(input, output, session):
     @reactive.effect
     @reactive.event(input.run_simulation)
     def _run_simulation():
+        """Validate and capture the whole experiment before yielding to the UI."""
+        if run_id.get() is None:
+            return
+        # ExtendedTask would otherwise queue another click from the same session.
+        if simulation.status() == "running" or _runner.busy:
+            ui.notification_show(_BUSY, type="warning")
+            return
         if _import_pending():
             return
         vals = _collect_current_values()
@@ -564,32 +605,35 @@ def server(input, output, session):
             return
 
         n_students = min(input.n_students() or 200, MAX_N_STUDENTS)
-        sim_running.set(True)
-
         try:
             output_dir = vals.get("output_dir") or ""
-            if not output_dir:
-                vals["output_dir"] = tempfile.mkdtemp(prefix="synthed_dash_")
-            else:
-                vals["output_dir"] = validate_output_dir(output_dir)
+            vals["output_dir"] = validate_output_dir(output_dir) if output_dir else ""
             config = dict_to_config(vals, base_config=base_config.get())
             validate_dashboard_target(config)
-            pipeline = SynthEdPipeline(config=config)
-            report = pipeline.run(n_students=n_students)
-
-            sim_results.set(report)
-            ui.notification_show("Simulation complete!", type="message", duration=3)
+            snapshot = deepcopy(config)
+            run_id.set(run_id.get() + 1)
+            simulation.invoke(snapshot, n_students, run_id.get())
         except DashboardRunError as exc:
             ui.notification_show(str(exc), type="error", duration=10)
         except Exception:
-            logger.exception("Simulation failed")
-            ui.notification_show(
-                "Simulation failed. Check server logs for details.",
-                type="error",
-                duration=10,
-            )
-        finally:
-            sim_running.set(False)
+            _simulation_failed()
+
+    @reactive.effect(priority=1)
+    def _finish_simulation():
+        """Publish a completed run only to its original live session."""
+        if simulation.status() not in ("success", "error") or run_id.get() is None:
+            return
+        try:
+            completed_id, report = simulation.result()
+        except JobBusyError:
+            # Another session can win the slot between preflight and submit.
+            ui.notification_show(_BUSY, type="warning")
+        except Exception:
+            _simulation_failed()
+        else:
+            if completed_id == run_id.get():
+                sim_results.set(report)
+                ui.notification_show("Simulation complete!", type="message", duration=3)
 
     # ── Results area ──
     @render.ui
@@ -875,3 +919,4 @@ def server(input, output, session):
 # ── App ──
 
 app = App(app_ui, server)
+app.on_shutdown(_runner.shutdown)
