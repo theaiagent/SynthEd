@@ -470,7 +470,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3909 pytest tests across 127 files
+├── tests/                       # 3912 pytest tests across 127 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -558,7 +558,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3909 pytest tests across 127 files:
+3912 pytest tests across 127 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -662,7 +662,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_registration.py` | 32 | Return, missed registrations and academic history across gaps |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 68 | SynthEd report generation module |
-| `test_runtime_qualification.py` | 6 | Externally supervised worker failures and bounded cleanup of the experiment |
+| `test_runtime_qualification.py` | 9 | Externally supervised worker failures and bounded cleanup of the experiment |
 | `test_screening_combination.py` | 2 | Joint checks for the three independent screening changes |
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_semester_assumptions.py` | 9 | Break effects on ties and raw quality, and the limits of calendar metadata |
