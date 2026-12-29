@@ -470,7 +470,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3922 pytest tests across 127 files
+├── tests/                       # 3924 pytest tests across 127 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -558,7 +558,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3922 pytest tests across 127 files:
+3924 pytest tests across 127 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -567,7 +567,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_backstory_templates.py` | 17 | backstory template selection and prompt building |
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 20 | benchmark profiles and generator |
-| `test_calibration.py` | 29 | CalibrationMap interpolation and estimation |
+| `test_calibration.py` | 31 | CalibrationMap interpolation and estimation |
 | `test_calibration_seed_output.py` | 20 | Calibration output distinguishes Sobol design and simulation seeds from optimizer seeds |
 | `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |
 | `test_carry_over_validation.py` | 33 | Construction guards for inter-semester recovery, retention and phase regression |

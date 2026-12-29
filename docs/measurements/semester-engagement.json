@@ -1,0 +1,1074 @@
+{
+  "comparison": "Semester engagement initialization after the transactional distance correction",
+  "configuration": "SynthEdPipeline(config=PipelineConfig(seed=seed, n_semesters=terms, output_dir=None)).run(n_students=1000). Default 14-week terms with enrollment enabled, no targeting or LLM. Only the compatibility runs set carry_over_config=SemesterCarryOverConfig(engagement_recovery=0.05).",
+  "seeds": [
+    42,
+    7,
+    123
+  ],
+  "terms": [
+    1,
+    4
+  ],
+  "runs_per_setting": 6,
+  "total_runs": 24,
+  "python": "3.14.11",
+  "dependencies": {
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "uuid-utils": "1.3.0"
+  },
+  "blas_threads": 1,
+  "source_digest": "Sorted package Python files, each as project-relative POSIX path, NUL, LF-normalized bytes, NUL.",
+  "student_digest": "At each engine return before semester tagging, SHA-256 over compact UTF-8 JSON with sorted keys. Arrays personas, states and interactions contain all field values in original order. Replace each generated student ID with its first-term display_id. The ties object holds the directed adjacency map keyed by the same labels, with sorted link types.",
+  "validation_digest": "SHA-256 over the full validation object as compact UTF-8 JSON with sorted keys.",
+  "definitions": {
+    "dropout": "Fraction of the original cohort outside enrollment at the reporting date.",
+    "gpa": "Mean transcript GPA among students with graded items.",
+    "engagement": "Mean final engagement among enrolled students with observations.",
+    "snapshot": "One row per semester, in chronological order. Completers include students whose next registration is pending.",
+    "mean_start": "Mean over entrants of the engagement override if present, otherwise the incoming persona's base engagement probability.",
+    "at_floor": "Number of completers whose final current_engagement exactly equals engine._bounded_engagement(persona, 0.0), the personal floor after engine bounds.",
+    "continuing_from_floor": "Students entering this term immediately after completing the previous term at their floor.",
+    "means": "Each seed carries equal weight. Counts are per cohort. Floor shares use completers as the denominator within each seed."
+  },
+  "resolved_carry_over_before": {
+    "engagement_recovery": 0.05,
+    "engagement_recovery_cap": 0.8,
+    "social_integration_decay": 0.7,
+    "network_link_decay": 0.3,
+    "dropout_phase_regression": 1,
+    "exhaustion_recovery": 0.6,
+    "cost_benefit_recovery": 0.03,
+    "prior_gpa_blend_alpha": 0.6,
+    "coping_retention": 0.7,
+    "coi_social_retention": 0.6,
+    "coi_cognitive_retention": 0.7,
+    "coi_teaching_retention": 0.8
+  },
+  "only_carry_over_change": {
+    "engagement_recovery": null
+  },
+  "before_distance": {
+    "git_revision": "a7782b628f0f8934c7a80f1b5aaf3f2ae405a052",
+    "source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+    "workers": 3,
+    "runs": [
+      {
+        "seed": 42,
+        "terms": 1,
+        "dropout": 0.265,
+        "gpa": 2.8676696476002883,
+        "engagement": 0.17044038498762676,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "validation_sha256": "c28ab01902d0a59d1a9301ebb8d4de03f36cef713fb885bcf4e6aeec0dc9c64f",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5246742577949047,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 735,
+            "at_floor": 447,
+            "student_sha256": "7d916198c7b5fb846e92a6dfcd7c104a48f7ce31a9066e5f2ccee4ec2bbc55cd",
+            "returned": 0,
+            "dropouts": 265,
+            "ever_left": 265
+          }
+        ]
+      },
+      {
+        "seed": 7,
+        "terms": 1,
+        "dropout": 0.238,
+        "gpa": 2.8706823880626673,
+        "engagement": 0.17492533728087525,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "validation_sha256": "cfcd3996cf3a1fe02cc29b781dd3fa8255691d41a9651572f46accfef234a68a",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5244547789440294,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 762,
+            "at_floor": 412,
+            "student_sha256": "dad3ec2ad7317e02690bd42b39065778f537a0a9aa285cffbc61b84d174a7357",
+            "returned": 0,
+            "dropouts": 238,
+            "ever_left": 238
+          }
+        ]
+      },
+      {
+        "seed": 123,
+        "terms": 1,
+        "dropout": 0.255,
+        "gpa": 2.8674442833431564,
+        "engagement": 0.1614739880889033,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "validation_sha256": "17fa7a15114fa9ef0e162a18c0f411e3cf7ea9e07f18055bc2b5be42c2bf40f6",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5267217918594224,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 745,
+            "at_floor": 473,
+            "student_sha256": "b053115b348ab4ecb46ae305df409e4e29cd7103119190bde4c2fead3754ad69",
+            "returned": 0,
+            "dropouts": 255,
+            "ever_left": 255
+          }
+        ]
+      },
+      {
+        "seed": 42,
+        "terms": 4,
+        "dropout": 0.741,
+        "gpa": 2.851199382526267,
+        "engagement": 0.14688256883059816,
+        "validation": {
+          "passed": 20,
+          "failed": 2,
+          "not_assessed": 2
+        },
+        "validation_sha256": "51d8146efd808193cfb28f02558bcea3ef0ac70376b0e111464cbbb261ef3b72",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5246742577949047,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 735,
+            "at_floor": 447,
+            "student_sha256": "7d916198c7b5fb846e92a6dfcd7c104a48f7ce31a9066e5f2ccee4ec2bbc55cd",
+            "returned": 0,
+            "dropouts": 265,
+            "ever_left": 265
+          },
+          {
+            "entrants": 475,
+            "mean_start": 0.2519844799979992,
+            "continuing": 475,
+            "continuing_from_floor": 244,
+            "completers": 412,
+            "at_floor": 299,
+            "student_sha256": "ffd2e1bae7b912f40fd312720f0bbcc3c62b978ed0531af0b6a362156626282d",
+            "returned": 0,
+            "dropouts": 588,
+            "ever_left": 588
+          },
+          {
+            "entrants": 403,
+            "mean_start": 0.21564853349982555,
+            "continuing": 309,
+            "continuing_from_floor": 215,
+            "completers": 332,
+            "at_floor": 251,
+            "student_sha256": "82627f7f8814b81ed1da1956960259ad5322661f9064ba8788a255b5142a787a",
+            "returned": 94,
+            "dropouts": 668,
+            "ever_left": 716
+          },
+          {
+            "entrants": 336,
+            "mean_start": 0.21474473368247773,
+            "continuing": 248,
+            "continuing_from_floor": 188,
+            "completers": 259,
+            "at_floor": 220,
+            "student_sha256": "763fb7e734ff0f0c4ac09bd643690cb05b7a5eb119be6a090dac4bdf16bdf35a",
+            "returned": 88,
+            "dropouts": 741,
+            "ever_left": 786
+          }
+        ]
+      },
+      {
+        "seed": 7,
+        "terms": 4,
+        "dropout": 0.731,
+        "gpa": 2.852226416038047,
+        "engagement": 0.13921696386292967,
+        "validation": {
+          "passed": 20,
+          "failed": 2,
+          "not_assessed": 2
+        },
+        "validation_sha256": "8210af0872f00718ddae9020c20a0b07c3169acedbe808acb982517895cb6ff1",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5244547789440294,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 762,
+            "at_floor": 412,
+            "student_sha256": "dad3ec2ad7317e02690bd42b39065778f537a0a9aa285cffbc61b84d174a7357",
+            "returned": 0,
+            "dropouts": 238,
+            "ever_left": 238
+          },
+          {
+            "entrants": 515,
+            "mean_start": 0.2539073920760101,
+            "continuing": 515,
+            "continuing_from_floor": 237,
+            "completers": 436,
+            "at_floor": 324,
+            "student_sha256": "32a3f7e3023369fc0c9aa4aeb9f9ded968ec3b6da5b23264f100348b38bc9259",
+            "returned": 0,
+            "dropouts": 564,
+            "ever_left": 564
+          },
+          {
+            "entrants": 400,
+            "mean_start": 0.19943046217753232,
+            "continuing": 320,
+            "continuing_from_floor": 229,
+            "completers": 321,
+            "at_floor": 258,
+            "student_sha256": "5d5d2abea1184360737fc5d5a72bc62c69ac04c33bae9f0d7d50060e29953383",
+            "returned": 80,
+            "dropouts": 679,
+            "ever_left": 715
+          },
+          {
+            "entrants": 343,
+            "mean_start": 0.19554626023302055,
+            "continuing": 238,
+            "continuing_from_floor": 189,
+            "completers": 269,
+            "at_floor": 228,
+            "student_sha256": "31c68353f8f0567b71f8104ad2b69b9906c9c445aa433345c695946e8eeb773a",
+            "returned": 105,
+            "dropouts": 731,
+            "ever_left": 784
+          }
+        ]
+      },
+      {
+        "seed": 123,
+        "terms": 4,
+        "dropout": 0.756,
+        "gpa": 2.8490302984401623,
+        "engagement": 0.14477188629549873,
+        "validation": {
+          "passed": 20,
+          "failed": 2,
+          "not_assessed": 2
+        },
+        "validation_sha256": "6243c49f17a9ade99e9c372056e1ab8ddec2ba1305f51ce105f0b44203133ad6",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5267217918594224,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 745,
+            "at_floor": 473,
+            "student_sha256": "b053115b348ab4ecb46ae305df409e4e29cd7103119190bde4c2fead3754ad69",
+            "returned": 0,
+            "dropouts": 255,
+            "ever_left": 255
+          },
+          {
+            "entrants": 500,
+            "mean_start": 0.23476995786821592,
+            "continuing": 500,
+            "continuing_from_floor": 276,
+            "completers": 425,
+            "at_floor": 308,
+            "student_sha256": "ad8449934990760c7ee6f13b65cd00e817b0c5eb6612014be6bb4fd211f0b826",
+            "returned": 0,
+            "dropouts": 575,
+            "ever_left": 575
+          },
+          {
+            "entrants": 411,
+            "mean_start": 0.19695931045207446,
+            "continuing": 322,
+            "continuing_from_floor": 226,
+            "completers": 323,
+            "at_floor": 280,
+            "student_sha256": "bad6b5577b717e38eeb20df4af8070d0ac6ffe3f4953d42e6818aea14a4fe949",
+            "returned": 89,
+            "dropouts": 677,
+            "ever_left": 712
+          },
+          {
+            "entrants": 322,
+            "mean_start": 0.19811734670248765,
+            "continuing": 238,
+            "continuing_from_floor": 206,
+            "completers": 244,
+            "at_floor": 188,
+            "student_sha256": "b9b174ad309913e7b78416f7775f1cb9b0255165833904d235e6ff396c990bc9",
+            "returned": 84,
+            "dropouts": 756,
+            "ever_left": 786
+          }
+        ]
+      }
+    ],
+    "means": [
+      {
+        "terms": 1,
+        "dropout": 0.25266666666666665,
+        "gpa": 2.8685987730020375,
+        "engagement": 0.1689465701191351,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "mean_start": [
+          0.5252836095327855
+        ],
+        "floor_share": [
+          0.5945816696211151
+        ]
+      },
+      {
+        "terms": 4,
+        "dropout": 0.7426666666666667,
+        "gpa": 2.850818699001492,
+        "engagement": 0.14362380632967553,
+        "validation": {
+          "passed": 20,
+          "failed": 2,
+          "not_assessed": 2
+        },
+        "mean_start": [
+          0.5252836095327855,
+          0.24688727664740842,
+          0.20401276870981078,
+          0.20280278020599532
+        ],
+        "floor_share": [
+          0.5945816696211151,
+          0.7311844345825976,
+          0.8088784930526771,
+          0.8224987652740715
+        ]
+      }
+    ]
+  },
+  "distance_only": {
+    "git_revision": "64c842e8842c7094328dc60a7d9712504b30ced4",
+    "source_sha256": "706b8434e54a65e442bbc9d006ac36a9f45eb8df75c0acbd46d853aaed6abcfd",
+    "workers": 3,
+    "runs": [
+      {
+        "seed": 42,
+        "terms": 1,
+        "dropout": 0.372,
+        "gpa": 2.851116390978516,
+        "engagement": 0.13845496779122163,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "validation_sha256": "2108178973d62c9fe9e37a64cf248366f527233252049cae1e6a4b86a26a8a79",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5246742577949047,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 628,
+            "at_floor": 501,
+            "student_sha256": "7584ba2dfa18b4979bd6abd7861201d42f5290ec547de2618ada506e4e596393",
+            "returned": 0,
+            "dropouts": 372,
+            "ever_left": 372
+          }
+        ]
+      },
+      {
+        "seed": 7,
+        "terms": 1,
+        "dropout": 0.362,
+        "gpa": 2.854541262472122,
+        "engagement": 0.1393581526359035,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "validation_sha256": "4fb5a5abcb63cc1d48218b72bf2a8a7167144a74df24546a01d25264c4376fdf",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5244547789440294,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 638,
+            "at_floor": 513,
+            "student_sha256": "6dc2c9175c1ad3ca45f48f8a3fc9bf7ff019ae194f4a42c8cc2ae7d86636ec1c",
+            "returned": 0,
+            "dropouts": 362,
+            "ever_left": 362
+          }
+        ]
+      },
+      {
+        "seed": 123,
+        "terms": 1,
+        "dropout": 0.377,
+        "gpa": 2.853491239290534,
+        "engagement": 0.14093073471645207,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "validation_sha256": "32c73697c0b7cd4d5996f15ee40b0c01d904418b6a8e745ee46c88e34d25ef85",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5267217918594224,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 623,
+            "at_floor": 486,
+            "student_sha256": "8e030cc5112a5779b0c638df22577557c103233d13996802556f5d63b92482b1",
+            "returned": 0,
+            "dropouts": 377,
+            "ever_left": 377
+          }
+        ]
+      },
+      {
+        "seed": 42,
+        "terms": 4,
+        "dropout": 0.889,
+        "gpa": 2.8402968646599005,
+        "engagement": 0.12685771491380307,
+        "validation": {
+          "passed": 20,
+          "failed": 2,
+          "not_assessed": 2
+        },
+        "validation_sha256": "4b7c63706caa4e7b208961cc751362f9eafe0dd8ae1dfb42be6d2f6c3f041505",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5246742577949047,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 628,
+            "at_floor": 501,
+            "student_sha256": "7584ba2dfa18b4979bd6abd7861201d42f5290ec547de2618ada506e4e596393",
+            "returned": 0,
+            "dropouts": 372,
+            "ever_left": 372
+          },
+          {
+            "entrants": 297,
+            "mean_start": 0.2162808606467798,
+            "continuing": 297,
+            "continuing_from_floor": 205,
+            "completers": 236,
+            "at_floor": 205,
+            "student_sha256": "8f4422b8ff0e82c453616dc188ba6e98a9b3c39d290fa246523db4f21ddbeb4a",
+            "returned": 0,
+            "dropouts": 764,
+            "ever_left": 764
+          },
+          {
+            "entrants": 185,
+            "mean_start": 0.18677820975220139,
+            "continuing": 123,
+            "continuing_from_floor": 101,
+            "completers": 127,
+            "at_floor": 110,
+            "student_sha256": "8d7d41cddecb7a678115be47242656ae8cb0daff22f091c16095b8d7e9edb9a7",
+            "returned": 62,
+            "dropouts": 873,
+            "ever_left": 897
+          },
+          {
+            "entrants": 164,
+            "mean_start": 0.1941916102721516,
+            "continuing": 81,
+            "continuing_from_floor": 73,
+            "completers": 111,
+            "at_floor": 104,
+            "student_sha256": "feb78bd2a1000196dc94fcb8d7efa6ac692e832bff4e259641598c92d928dbb4",
+            "returned": 83,
+            "dropouts": 889,
+            "ever_left": 932
+          }
+        ]
+      },
+      {
+        "seed": 7,
+        "terms": 4,
+        "dropout": 0.861,
+        "gpa": 2.8441729701883123,
+        "engagement": 0.1203736974820144,
+        "validation": {
+          "passed": 19,
+          "failed": 3,
+          "not_assessed": 2
+        },
+        "validation_sha256": "fba63f3454bcae68b3bdd65ddf361cf187561cc5d430d8886cbe9b6e5369ec93",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5244547789440294,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 638,
+            "at_floor": 513,
+            "student_sha256": "6dc2c9175c1ad3ca45f48f8a3fc9bf7ff019ae194f4a42c8cc2ae7d86636ec1c",
+            "returned": 0,
+            "dropouts": 362,
+            "ever_left": 362
+          },
+          {
+            "entrants": 276,
+            "mean_start": 0.21910403324748878,
+            "continuing": 276,
+            "continuing_from_floor": 182,
+            "completers": 211,
+            "at_floor": 191,
+            "student_sha256": "267a1fd4285cb35d237e988aa0a24b681e7c1592675a742e858dd980604de3cf",
+            "returned": 0,
+            "dropouts": 789,
+            "ever_left": 789
+          },
+          {
+            "entrants": 193,
+            "mean_start": 0.1827672592247589,
+            "continuing": 119,
+            "continuing_from_floor": 103,
+            "completers": 133,
+            "at_floor": 128,
+            "student_sha256": "34ab67fe6c0e3532bd680b5baa123753c1c46058109722e516d005ebb4c2cad1",
+            "returned": 74,
+            "dropouts": 867,
+            "ever_left": 898
+          },
+          {
+            "entrants": 191,
+            "mean_start": 0.1901338673588476,
+            "continuing": 92,
+            "continuing_from_floor": 88,
+            "completers": 139,
+            "at_floor": 138,
+            "student_sha256": "f5c71c3bfad0ca3562e7db7126efee0a152c74a498efe143ea7fa22beb9d8a43",
+            "returned": 99,
+            "dropouts": 861,
+            "ever_left": 926
+          }
+        ]
+      },
+      {
+        "seed": 123,
+        "terms": 4,
+        "dropout": 0.888,
+        "gpa": 2.8429805063512683,
+        "engagement": 0.12724722305449476,
+        "validation": {
+          "passed": 20,
+          "failed": 2,
+          "not_assessed": 2
+        },
+        "validation_sha256": "bddf3754051e2e8097cc2d76bf0223433f9ceb91596b872cac0f6021a8f29a91",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5267217918594224,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 623,
+            "at_floor": 486,
+            "student_sha256": "8e030cc5112a5779b0c638df22577557c103233d13996802556f5d63b92482b1",
+            "returned": 0,
+            "dropouts": 377,
+            "ever_left": 377
+          },
+          {
+            "entrants": 301,
+            "mean_start": 0.2192382548670923,
+            "continuing": 301,
+            "continuing_from_floor": 193,
+            "completers": 239,
+            "at_floor": 231,
+            "student_sha256": "d25a30994ded6e42b3da3c12ff48774cf0d30690ebe4e2163837cd9572d02a1a",
+            "returned": 0,
+            "dropouts": 761,
+            "ever_left": 761
+          },
+          {
+            "entrants": 185,
+            "mean_start": 0.18164126532490169,
+            "continuing": 111,
+            "continuing_from_floor": 105,
+            "completers": 130,
+            "at_floor": 121,
+            "student_sha256": "98a546b27b898fea31bbdb94548e0c3e02bc22bdbe6dee72b7f7402c8e3bc1f6",
+            "returned": 74,
+            "dropouts": 870,
+            "ever_left": 907
+          },
+          {
+            "entrants": 173,
+            "mean_start": 0.19517871748550064,
+            "continuing": 78,
+            "continuing_from_floor": 72,
+            "completers": 112,
+            "at_floor": 104,
+            "student_sha256": "c7ccd0a26175601d6c7b528384a6ef08ee7f5370ed6cc758be39bb694dafd2fe",
+            "returned": 95,
+            "dropouts": 888,
+            "ever_left": 938
+          }
+        ]
+      }
+    ],
+    "means": [
+      {
+        "terms": 1,
+        "dropout": 0.37033333333333335,
+        "gpa": 2.853049630913724,
+        "engagement": 0.13958128504785908,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "mean_start": [
+          0.5252836095327855
+        ],
+        "floor_share": [
+          0.7939807479776188
+        ]
+      },
+      {
+        "terms": 4,
+        "dropout": 0.8793333333333333,
+        "gpa": 2.8424834470664937,
+        "engagement": 0.12482621181677074,
+        "validation": {
+          "passed": 19.666666666666668,
+          "failed": 2.3333333333333335,
+          "not_assessed": 2
+        },
+        "mean_start": [
+          0.5252836095327855,
+          0.21820771625378696,
+          0.18372891143395398,
+          0.19316806503883327
+        ],
+        "floor_share": [
+          0.7939807479776188,
+          0.9134615115305034,
+          0.9197723260300964,
+          0.952771373634683
+        ]
+      }
+    ]
+  },
+  "distance_and_persona_start": {
+    "git_revision": "7ab0d51a58b9793b36db2224d1e2bf60da2217f7",
+    "source_sha256": "f62378ad998a893e8266ad7c9fe11555897b9f7d6b124a7e94cf2a27c97ab28a",
+    "workers": 2,
+    "runs": [
+      {
+        "seed": 42,
+        "terms": 1,
+        "dropout": 0.372,
+        "gpa": 2.851116390978516,
+        "engagement": 0.13845496779122163,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "validation_sha256": "2108178973d62c9fe9e37a64cf248366f527233252049cae1e6a4b86a26a8a79",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5246742577949047,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 628,
+            "at_floor": 501,
+            "student_sha256": "7584ba2dfa18b4979bd6abd7861201d42f5290ec547de2618ada506e4e596393",
+            "returned": 0,
+            "dropouts": 372,
+            "ever_left": 372
+          }
+        ]
+      },
+      {
+        "seed": 7,
+        "terms": 1,
+        "dropout": 0.362,
+        "gpa": 2.854541262472122,
+        "engagement": 0.1393581526359035,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "validation_sha256": "4fb5a5abcb63cc1d48218b72bf2a8a7167144a74df24546a01d25264c4376fdf",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5244547789440294,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 638,
+            "at_floor": 513,
+            "student_sha256": "6dc2c9175c1ad3ca45f48f8a3fc9bf7ff019ae194f4a42c8cc2ae7d86636ec1c",
+            "returned": 0,
+            "dropouts": 362,
+            "ever_left": 362
+          }
+        ]
+      },
+      {
+        "seed": 123,
+        "terms": 1,
+        "dropout": 0.377,
+        "gpa": 2.853491239290534,
+        "engagement": 0.14093073471645207,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "validation_sha256": "32c73697c0b7cd4d5996f15ee40b0c01d904418b6a8e745ee46c88e34d25ef85",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5267217918594224,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 623,
+            "at_floor": 486,
+            "student_sha256": "8e030cc5112a5779b0c638df22577557c103233d13996802556f5d63b92482b1",
+            "returned": 0,
+            "dropouts": 377,
+            "ever_left": 377
+          }
+        ]
+      },
+      {
+        "seed": 42,
+        "terms": 4,
+        "dropout": 0.826,
+        "gpa": 2.8537761000665225,
+        "engagement": 0.16510024133023618,
+        "validation": {
+          "passed": 20,
+          "failed": 2,
+          "not_assessed": 2
+        },
+        "validation_sha256": "c7632508abceb64bff5ffc53883456c604f5776094192d4f70eebca9c76fdbf3",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5246742577949047,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 628,
+            "at_floor": 501,
+            "student_sha256": "7584ba2dfa18b4979bd6abd7861201d42f5290ec547de2618ada506e4e596393",
+            "returned": 0,
+            "dropouts": 372,
+            "ever_left": 372
+          },
+          {
+            "entrants": 297,
+            "mean_start": 0.5520029317056496,
+            "continuing": 297,
+            "continuing_from_floor": 205,
+            "completers": 255,
+            "at_floor": 159,
+            "student_sha256": "1bf3c5a739a973471717136166c2fac45ac7724caaa5d122d5fea0371c96b394",
+            "returned": 0,
+            "dropouts": 745,
+            "ever_left": 745
+          },
+          {
+            "entrants": 230,
+            "mean_start": 0.5412395897794493,
+            "continuing": 168,
+            "continuing_from_floor": 85,
+            "completers": 181,
+            "at_floor": 119,
+            "student_sha256": "bb4a8292b549a25baf35afa4deba9f6b5a10f236ec61f7fe1aa6b1e41ae3cca0",
+            "returned": 62,
+            "dropouts": 819,
+            "ever_left": 849
+          },
+          {
+            "entrants": 215,
+            "mean_start": 0.5379900472762894,
+            "continuing": 128,
+            "continuing_from_floor": 80,
+            "completers": 174,
+            "at_floor": 126,
+            "student_sha256": "58b2ceba3bfa305c02f9497729369ac50d15064a528e91a468cf96be787ff3b8",
+            "returned": 87,
+            "dropouts": 826,
+            "ever_left": 880
+          }
+        ]
+      },
+      {
+        "seed": 7,
+        "terms": 4,
+        "dropout": 0.816,
+        "gpa": 2.8562697682264933,
+        "engagement": 0.142648477161462,
+        "validation": {
+          "passed": 20,
+          "failed": 2,
+          "not_assessed": 2
+        },
+        "validation_sha256": "9e1ef2d91393790f5b370c1cc6219cad67088bf0cda2481fc42c62906891371b",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5244547789440294,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 638,
+            "at_floor": 513,
+            "student_sha256": "6dc2c9175c1ad3ca45f48f8a3fc9bf7ff019ae194f4a42c8cc2ae7d86636ec1c",
+            "returned": 0,
+            "dropouts": 362,
+            "ever_left": 362
+          },
+          {
+            "entrants": 276,
+            "mean_start": 0.544880841553863,
+            "continuing": 276,
+            "continuing_from_floor": 182,
+            "completers": 241,
+            "at_floor": 148,
+            "student_sha256": "4f535545bee31ab530f7c585465e81f650ec26994a2fda085022415220dccbe8",
+            "returned": 0,
+            "dropouts": 759,
+            "ever_left": 759
+          },
+          {
+            "entrants": 243,
+            "mean_start": 0.5385563272056885,
+            "continuing": 169,
+            "continuing_from_floor": 91,
+            "completers": 192,
+            "at_floor": 123,
+            "student_sha256": "f8de2f031f9e3c8136ab64e008a6fdab8965daab590bceb59bb45b7c25efadae",
+            "returned": 74,
+            "dropouts": 808,
+            "ever_left": 848
+          },
+          {
+            "entrants": 227,
+            "mean_start": 0.5259743055043153,
+            "continuing": 133,
+            "continuing_from_floor": 74,
+            "completers": 184,
+            "at_floor": 140,
+            "student_sha256": "e9a1c14ebdd3bb58288da13ad8f6c454dc4f8de9544014d89b2000e0b8476966",
+            "returned": 94,
+            "dropouts": 816,
+            "ever_left": 878
+          }
+        ]
+      },
+      {
+        "seed": 123,
+        "terms": 4,
+        "dropout": 0.849,
+        "gpa": 2.8555359469180766,
+        "engagement": 0.15981396009984764,
+        "validation": {
+          "passed": 20,
+          "failed": 2,
+          "not_assessed": 2
+        },
+        "validation_sha256": "8ef84f99bb027cab9102cc2b88bedacc3f3f2d976bf39e87ed344780eefa8dec",
+        "snapshot": [
+          {
+            "entrants": 1000,
+            "mean_start": 0.5267217918594224,
+            "continuing": 0,
+            "continuing_from_floor": 0,
+            "completers": 623,
+            "at_floor": 486,
+            "student_sha256": "8e030cc5112a5779b0c638df22577557c103233d13996802556f5d63b92482b1",
+            "returned": 0,
+            "dropouts": 377,
+            "ever_left": 377
+          },
+          {
+            "entrants": 301,
+            "mean_start": 0.5520180201869235,
+            "continuing": 301,
+            "continuing_from_floor": 193,
+            "completers": 256,
+            "at_floor": 162,
+            "student_sha256": "9b7e3de9e2cbcd139793ed7b5fe9edd5d357d9a62d856aaf7cf015a6d56bb60f",
+            "returned": 0,
+            "dropouts": 744,
+            "ever_left": 744
+          },
+          {
+            "entrants": 236,
+            "mean_start": 0.5427466243674992,
+            "continuing": 162,
+            "continuing_from_floor": 90,
+            "completers": 193,
+            "at_floor": 141,
+            "student_sha256": "2c2b6da5695da32c0d75ba15607528977131c6732ec00b622f24ea19496d4508",
+            "returned": 74,
+            "dropouts": 807,
+            "ever_left": 851
+          },
+          {
+            "entrants": 205,
+            "mean_start": 0.5320219560876589,
+            "continuing": 113,
+            "continuing_from_floor": 74,
+            "completers": 151,
+            "at_floor": 106,
+            "student_sha256": "377868c9a7bcfb023d04b243cba405fafb2393d592551bbd43bbd96adfdb7e73",
+            "returned": 92,
+            "dropouts": 849,
+            "ever_left": 900
+          }
+        ]
+      }
+    ],
+    "means": [
+      {
+        "terms": 1,
+        "dropout": 0.37033333333333335,
+        "gpa": 2.853049630913724,
+        "engagement": 0.13958128504785908,
+        "validation": {
+          "passed": 21,
+          "failed": 1,
+          "not_assessed": 2
+        },
+        "mean_start": [
+          0.5252836095327855
+        ],
+        "floor_share": [
+          0.7939807479776188
+        ]
+      },
+      {
+        "terms": 4,
+        "dropout": 0.8303333333333333,
+        "gpa": 2.8551939384036973,
+        "engagement": 0.15585422619718195,
+        "validation": {
+          "passed": 20,
+          "failed": 2,
+          "not_assessed": 2
+        },
+        "mean_start": [
+          0.5252836095327855,
+          0.549633931148812,
+          0.5408475137842124,
+          0.5319954362894213
+        ],
+        "floor_share": [
+          0.7939807479776188,
+          0.6234832651940444,
+          0.6762178372408134,
+          0.7289980837395872
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "git_revision": "7ab0d51a58b9793b36db2224d1e2bf60da2217f7",
+    "source_sha256": "f62378ad998a893e8266ad7c9fe11555897b9f7d6b124a7e94cf2a27c97ab28a",
+    "workers": 2,
+    "comparison": "Explicit recovery 0.05 reproduced every distance_only run's student and validation hashes, counts and unrounded metrics. The new default reproduced every one-term run and every first-term snapshot.",
+    "runs": [
+      {
+        "seed": 42,
+        "terms": 1,
+        "validation_sha256": "2108178973d62c9fe9e37a64cf248366f527233252049cae1e6a4b86a26a8a79",
+        "student_sha256": [
+          "7584ba2dfa18b4979bd6abd7861201d42f5290ec547de2618ada506e4e596393"
+        ]
+      },
+      {
+        "seed": 7,
+        "terms": 1,
+        "validation_sha256": "4fb5a5abcb63cc1d48218b72bf2a8a7167144a74df24546a01d25264c4376fdf",
+        "student_sha256": [
+          "6dc2c9175c1ad3ca45f48f8a3fc9bf7ff019ae194f4a42c8cc2ae7d86636ec1c"
+        ]
+      },
+      {
+        "seed": 123,
+        "terms": 1,
+        "validation_sha256": "32c73697c0b7cd4d5996f15ee40b0c01d904418b6a8e745ee46c88e34d25ef85",
+        "student_sha256": [
+          "8e030cc5112a5779b0c638df22577557c103233d13996802556f5d63b92482b1"
+        ]
+      },
+      {
+        "seed": 42,
+        "terms": 4,
+        "validation_sha256": "4b7c63706caa4e7b208961cc751362f9eafe0dd8ae1dfb42be6d2f6c3f041505",
+        "student_sha256": [
+          "7584ba2dfa18b4979bd6abd7861201d42f5290ec547de2618ada506e4e596393",
+          "8f4422b8ff0e82c453616dc188ba6e98a9b3c39d290fa246523db4f21ddbeb4a",
+          "8d7d41cddecb7a678115be47242656ae8cb0daff22f091c16095b8d7e9edb9a7",
+          "feb78bd2a1000196dc94fcb8d7efa6ac692e832bff4e259641598c92d928dbb4"
+        ]
+      },
+      {
+        "seed": 7,
+        "terms": 4,
+        "validation_sha256": "fba63f3454bcae68b3bdd65ddf361cf187561cc5d430d8886cbe9b6e5369ec93",
+        "student_sha256": [
+          "6dc2c9175c1ad3ca45f48f8a3fc9bf7ff019ae194f4a42c8cc2ae7d86636ec1c",
+          "267a1fd4285cb35d237e988aa0a24b681e7c1592675a742e858dd980604de3cf",
+          "34ab67fe6c0e3532bd680b5baa123753c1c46058109722e516d005ebb4c2cad1",
+          "f5c71c3bfad0ca3562e7db7126efee0a152c74a498efe143ea7fa22beb9d8a43"
+        ]
+      },
+      {
+        "seed": 123,
+        "terms": 4,
+        "validation_sha256": "bddf3754051e2e8097cc2d76bf0223433f9ceb91596b872cac0f6021a8f29a91",
+        "student_sha256": [
+          "8e030cc5112a5779b0c638df22577557c103233d13996802556f5d63b92482b1",
+          "d25a30994ded6e42b3da3c12ff48774cf0d30690ebe4e2163837cd9572d02a1a",
+          "98a546b27b898fea31bbdb94548e0c3e02bc22bdbe6dee72b7f7402c8e3bc1f6",
+          "c7ccd0a26175601d6c7b528384a6ef08ee7f5370ed6cc758be39bb694dafd2fe"
+        ]
+      }
+    ]
+  }
+}
