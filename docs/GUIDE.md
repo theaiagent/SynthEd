@@ -53,6 +53,10 @@ python -c "import synthed; print('OK')"
 
 ## 🖥️ CLI Usage
 
+See [runtime limits](RUNTIME_LIMITS.md) for clean wheel and source
+installations, optional dependencies and measured time and memory use.
+The measurements cover 100 and 500 students on one host.
+
 ```bash
 # Default: 200 students, 14-week semester
 python run_pipeline.py
@@ -1118,6 +1122,12 @@ Compare `python run_calibration.py --quick` with `python run_calibration.py --qu
 When `NSGAIICalibrator.run()` receives no rankings, its internal screen uses the same default simulation seeds. Pass `sobol_seeds=(...)` to configure this screen separately from the optimizer or provide precomputed `sobol_rankings`. For precomputed rankings, pass `training_seeds` covering screening and every optimizer seed as in the example. Otherwise the screening history is unknown and later checks warn that separation is unverified. A selected solution's `calibration_seeds` includes re-evaluation alongside training when the complete history is known. The returned `sobol_zero_interval_parameters` lists selected names with intervals that include zero.
 
 With one or more workers, NSGA-II records a simulation exception as a failed trial and continues the search without retrying that trial. See [failure behavior](CALIBRATION_METHODOLOGY.md#cli-seeds-and-failure-behavior) for limits on recovery from worker failures.
+
+For parallel Sobol screening, an isolated retry can overlap a timed-out
+attempt. The original worker can still consume memory and CPU and delay
+interpreter exit. Do not size the machine on the assumption that only one
+extra worker can run. See the [worker measurements](RUNTIME_LIMITS.md#worker-lifecycle)
+and [open cleanup bug](https://github.com/theaiagent/SynthEd/issues/328).
 
 This is a substantial computation: 512 Sobol base samples across 66 parameters and three seeds give 104,448 simulations, followed by 62,000 trials per optimizer seed. The [budget estimates](CALIBRATION_METHODOLOGY.md#computational-budget) extrapolate from 100 students, 64 base rows and 10 workers. Full-size times are estimates. `--quick` reduces the Sobol/optimization budget but still runs validation; runtime depends on hardware. Running it from current `main` does not reproduce an older release unless the model revision, dependencies and inputs also match.
 

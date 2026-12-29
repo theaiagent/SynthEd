@@ -1,0 +1,3080 @@
+{
+  "source_revision": "49ad240f9c55a95bf80dd2084b757dc9995b1e0a",
+  "source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+  "script_sha256": {
+    "qualify_dashboard.py": "5b6993354596724f633944743ef04e1a10f9f670f860541192a33fc381969909",
+    "qualify_runtime.py": "2212feaa5528887e16fa77619d36466863934a4ef2e3106d3eeefc00302a7cdd"
+  },
+  "build_artifacts": {
+    "synthedu-3.0.1.dev1+g49ad240f9-py3-none-any.whl": "bcdaa6392415ae7285c9ae3951cfecec5d1901a46fe415960e4957e3f5e6754a",
+    "synthedu-3.0.1.dev1+g49ad240f9.tar.gz": "b8c176e82c04efc2844bf669bc3fc522a0c1c594157907f38a533dcb113c614c"
+  },
+  "build": "uv build from a clean worktree, wheel built from the source distribution",
+  "direct_dependency_constraints": {
+    "salib": "1.6.0",
+    "htmltools": "0.7.0",
+    "jinja2": "3.1.6",
+    "numpy": "2.5.0",
+    "openai": "3.0.0",
+    "optuna": "5.1.0",
+    "playwright": "1.66.0",
+    "plotly": "7.3.0",
+    "scipy": "1.18.0",
+    "shiny": "1.11.0",
+    "uuid_utils": "1.3.0"
+  },
+  "host_cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+  "config_defaults": "PipelineConfig at source_revision, output_dir=out, seed and n_semesters as stated, no LLM. One numerical library thread for runtime probes. Dashboard uses its own defaults with the stated inputs.",
+  "worker_recovery": {
+    "n_per_sample": 10,
+    "terms": 1,
+    "sample_seeds": [
+      42,
+      7,
+      123
+    ],
+    "shared_workers": 2,
+    "shared_start_method": "spawn",
+    "isolated_retries": "platform default"
+  },
+  "report_browser_build": "1259",
+  "resource_means": [
+    {
+      "n": 100,
+      "terms": 1,
+      "seeds": [
+        42,
+        7,
+        123
+      ],
+      "status": "passed",
+      "wall_seconds": 1.4172407333292842,
+      "pipeline_seconds": 0.5334331000049133,
+      "peak_tree_rss_bytes": 115960490.66666667,
+      "dropout_rate": 0.25,
+      "output_rows": {
+        "course_outcomes.csv": 289.3333333333333,
+        "enrollment_history.csv": 100,
+        "interactions.csv": 6491.666666666667,
+        "outcomes.csv": 100,
+        "students.csv": 100,
+        "weekly_engagement.csv": 100
+      },
+      "validation": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18.666666666666668,
+        "failed": 3.3333333333333335,
+        "not_assessed": 2,
+        "pass_rate": 0.8484848484848485
+      }
+    },
+    {
+      "n": 100,
+      "terms": 4,
+      "seeds": [
+        42,
+        7,
+        123
+      ],
+      "status": "passed",
+      "wall_seconds": 1.7475856666569598,
+      "pipeline_seconds": 0.8732029000044955,
+      "peak_tree_rss_bytes": 116935338.66666667,
+      "dropout_rate": 0.76,
+      "output_rows": {
+        "course_outcomes.csv": 611.3333333333334,
+        "enrollment_history.csv": 400,
+        "interactions.csv": 10809.666666666666,
+        "outcomes.csv": 100,
+        "students.csv": 100,
+        "weekly_engagement.csv": 100
+      },
+      "validation": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 18.333333333333332,
+        "failed": 3.6666666666666665,
+        "not_assessed": 2,
+        "pass_rate": 0.8333333333333334
+      }
+    },
+    {
+      "n": 500,
+      "terms": 1,
+      "seeds": [
+        42,
+        7,
+        123
+      ],
+      "status": "passed",
+      "wall_seconds": 3.14110600000519,
+      "pipeline_seconds": 2.271382866669834,
+      "peak_tree_rss_bytes": 136327168,
+      "dropout_rate": 0.24933333333333335,
+      "output_rows": {
+        "course_outcomes.csv": 1442,
+        "enrollment_history.csv": 500,
+        "interactions.csv": 32422,
+        "outcomes.csv": 500,
+        "students.csv": 500,
+        "weekly_engagement.csv": 500
+      },
+      "validation": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20.666666666666668,
+        "failed": 1.3333333333333333,
+        "not_assessed": 2,
+        "pass_rate": 0.9393939393939394
+      }
+    },
+    {
+      "n": 500,
+      "terms": 4,
+      "seeds": [
+        42,
+        7,
+        123
+      ],
+      "status": "passed",
+      "wall_seconds": 5.024510433344403,
+      "pipeline_seconds": 4.120043566673606,
+      "peak_tree_rss_bytes": 149992789.33333334,
+      "dropout_rate": 0.7353333333333333,
+      "output_rows": {
+        "course_outcomes.csv": 3111.3333333333335,
+        "enrollment_history.csv": 2000,
+        "interactions.csv": 54093.666666666664,
+        "outcomes.csv": 500,
+        "students.csv": 500,
+        "weekly_engagement.csv": 500
+      },
+      "validation": {
+        "total_tests": 24,
+        "assessed_tests": 22,
+        "passed": 20.333333333333332,
+        "failed": 1.6666666666666667,
+        "not_assessed": 2,
+        "pass_rate": 0.9242424242424242
+      }
+    }
+  ],
+  "evidence": {
+    "wheel-core": {
+      "system": "Windows-11-10.0.26300-SP0",
+      "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+      "cpus": 16,
+      "ram_bytes": 68356284416,
+      "suite": "core",
+      "supervisor_version": "7.2.2",
+      "rss_sample_seconds": 0.05,
+      "runs": [
+        {
+          "status": "passed",
+          "n": 100,
+          "terms": 1,
+          "seed": 42,
+          "config_sha256": "dd83764e545fd89372e83788931d2165921d46c302341940610d841b6f9c5e2f",
+          "pipeline_seconds": 0.5077569999848492,
+          "output_rows": {
+            "course_outcomes.csv": 291,
+            "enrollment_history.csv": 100,
+            "interactions.csv": 6239,
+            "outcomes.csv": 100,
+            "students.csv": 100,
+            "weekly_engagement.csv": 100
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 17,
+            "failed": 5,
+            "not_assessed": 2,
+            "pass_rate": 0.7727272727272727,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 5,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 9,
+                "failed": 4,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 2,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.26,
+          "optional_present": [],
+          "case": "core",
+          "pid": 76008,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.4385730000212789,
+          "peak_tree_rss_bytes": 113905664
+        }
+      ],
+      "script_sha256": "2212feaa5528887e16fa77619d36466863934a4ef2e3106d3eeefc00302a7cdd",
+      "module": "site-packages/synthed/__init__.py",
+      "installed_source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+      "python": "3.14.11",
+      "version": "3.0.1.dev1+g49ad240f9",
+      "packages": {
+        "alembic": "1.20.1",
+        "colorama": "0.4.6",
+        "colorlog": "6.12.0",
+        "contourpy": "1.4.0",
+        "cycler": "0.12.1",
+        "dill": "0.4.1",
+        "fonttools": "4.69.1",
+        "kiwisolver": "1.5.1",
+        "Mako": "1.4.3",
+        "MarkupSafe": "3.0.4",
+        "matplotlib": "3.11.2",
+        "multiprocess": "0.70.19",
+        "numpy": "2.5.0",
+        "optuna": "5.1.0",
+        "packaging": "26.4",
+        "pandas": "3.1.2",
+        "pillow": "13.0.0",
+        "pyparsing": "3.3.4",
+        "python-dateutil": "4.0.0",
+        "PyYAML": "6.0.5",
+        "SALib": "1.6.0",
+        "scipy": "1.18.0",
+        "SQLAlchemy": "2.1.10",
+        "synthedu": "3.0.1.dev1+g49ad240f9",
+        "tqdm": "4.70.2",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "uuid_utils": "1.3.0"
+      }
+    },
+    "sdist-core": {
+      "system": "Windows-11-10.0.26300-SP0",
+      "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+      "cpus": 16,
+      "ram_bytes": 68356284416,
+      "suite": "core",
+      "supervisor_version": "7.2.2",
+      "rss_sample_seconds": 0.05,
+      "runs": [
+        {
+          "status": "passed",
+          "n": 100,
+          "terms": 1,
+          "seed": 42,
+          "config_sha256": "dd83764e545fd89372e83788931d2165921d46c302341940610d841b6f9c5e2f",
+          "pipeline_seconds": 0.5161854999896605,
+          "output_rows": {
+            "course_outcomes.csv": 291,
+            "enrollment_history.csv": 100,
+            "interactions.csv": 6239,
+            "outcomes.csv": 100,
+            "students.csv": 100,
+            "weekly_engagement.csv": 100
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 17,
+            "failed": 5,
+            "not_assessed": 2,
+            "pass_rate": 0.7727272727272727,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 5,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 9,
+                "failed": 4,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 2,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.26,
+          "optional_present": [],
+          "case": "core",
+          "pid": 49064,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.488771500007715,
+          "peak_tree_rss_bytes": 118505472
+        }
+      ],
+      "script_sha256": "2212feaa5528887e16fa77619d36466863934a4ef2e3106d3eeefc00302a7cdd",
+      "module": "site-packages/synthed/__init__.py",
+      "installed_source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+      "python": "3.14.11",
+      "version": "3.0.1.dev1+g49ad240f9",
+      "packages": {
+        "alembic": "1.20.1",
+        "colorama": "0.4.6",
+        "colorlog": "6.12.0",
+        "contourpy": "1.4.0",
+        "cycler": "0.12.1",
+        "dill": "0.4.1",
+        "fonttools": "4.69.1",
+        "kiwisolver": "1.5.1",
+        "Mako": "1.4.3",
+        "MarkupSafe": "3.0.4",
+        "matplotlib": "3.11.2",
+        "multiprocess": "0.70.19",
+        "numpy": "2.5.0",
+        "optuna": "5.1.0",
+        "packaging": "26.4",
+        "pandas": "3.1.2",
+        "pillow": "13.0.0",
+        "pyparsing": "3.3.4",
+        "python-dateutil": "4.0.0",
+        "PyYAML": "6.0.5",
+        "SALib": "1.6.0",
+        "scipy": "1.18.0",
+        "SQLAlchemy": "2.1.10",
+        "synthedu": "3.0.1.dev1+g49ad240f9",
+        "tqdm": "4.70.2",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "uuid_utils": "1.3.0"
+      }
+    },
+    "linux-core": {
+      "system": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+      "processor": "x86_64",
+      "cpus": 16,
+      "ram_bytes": 33474813952,
+      "suite": "core",
+      "supervisor_version": "7.2.2",
+      "rss_sample_seconds": 0.05,
+      "runs": [
+        {
+          "status": "passed",
+          "n": 100,
+          "terms": 1,
+          "seed": 42,
+          "config_sha256": "dd83764e545fd89372e83788931d2165921d46c302341940610d841b6f9c5e2f",
+          "pipeline_seconds": 0.4821138709958177,
+          "output_rows": {
+            "course_outcomes.csv": 291,
+            "enrollment_history.csv": 100,
+            "interactions.csv": 6239,
+            "outcomes.csv": 100,
+            "students.csv": 100,
+            "weekly_engagement.csv": 100
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 17,
+            "failed": 5,
+            "not_assessed": 2,
+            "pass_rate": 0.7727272727272727,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 5,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 9,
+                "failed": 4,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 2,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.26,
+          "optional_present": [],
+          "case": "core",
+          "pid": 410,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.7526317480078433,
+          "peak_tree_rss_bytes": 120721408
+        }
+      ],
+      "script_sha256": "2212feaa5528887e16fa77619d36466863934a4ef2e3106d3eeefc00302a7cdd",
+      "module": "site-packages/synthed/__init__.py",
+      "installed_source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+      "python": "3.14.11",
+      "version": "3.0.1.dev1+g49ad240f9",
+      "packages": {
+        "optuna": "5.1.0",
+        "PyYAML": "6.0.5",
+        "SALib": "1.6.0",
+        "scipy": "1.18.0",
+        "colorlog": "6.12.0",
+        "pyparsing": "3.3.4",
+        "matplotlib": "3.11.2",
+        "contourpy": "1.4.0",
+        "uuid_utils": "1.3.0",
+        "cycler": "0.12.1",
+        "multiprocess": "0.70.19",
+        "fonttools": "4.69.1",
+        "pandas": "3.1.2",
+        "MarkupSafe": "3.0.4",
+        "typing_extensions": "4.16.0",
+        "alembic": "1.20.1",
+        "dill": "0.4.1",
+        "synthedu": "3.0.1.dev1+g49ad240f9",
+        "tqdm": "4.70.2",
+        "pillow": "13.0.0",
+        "packaging": "26.4",
+        "SQLAlchemy": "2.1.10",
+        "kiwisolver": "1.5.1",
+        "tzdata": "2026.6",
+        "python-dateutil": "4.0.0",
+        "Mako": "1.4.3",
+        "numpy": "2.5.0"
+      }
+    },
+    "linux-sdist": {
+      "system": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+      "processor": "x86_64",
+      "cpus": 16,
+      "ram_bytes": 33474813952,
+      "suite": "core",
+      "supervisor_version": "7.2.2",
+      "rss_sample_seconds": 0.05,
+      "runs": [
+        {
+          "status": "passed",
+          "n": 100,
+          "terms": 1,
+          "seed": 42,
+          "config_sha256": "dd83764e545fd89372e83788931d2165921d46c302341940610d841b6f9c5e2f",
+          "pipeline_seconds": 0.4628414140024688,
+          "output_rows": {
+            "course_outcomes.csv": 291,
+            "enrollment_history.csv": 100,
+            "interactions.csv": 6239,
+            "outcomes.csv": 100,
+            "students.csv": 100,
+            "weekly_engagement.csv": 100
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 17,
+            "failed": 5,
+            "not_assessed": 2,
+            "pass_rate": 0.7727272727272727,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 5,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 9,
+                "failed": 4,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 2,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.26,
+          "optional_present": [],
+          "case": "core",
+          "pid": 415,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.285527086991351,
+          "peak_tree_rss_bytes": 121552896
+        }
+      ],
+      "script_sha256": "2212feaa5528887e16fa77619d36466863934a4ef2e3106d3eeefc00302a7cdd",
+      "module": "site-packages/synthed/__init__.py",
+      "installed_source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+      "python": "3.14.11",
+      "version": "3.0.1.dev1+g49ad240f9",
+      "packages": {
+        "optuna": "5.1.0",
+        "PyYAML": "6.0.5",
+        "SALib": "1.6.0",
+        "scipy": "1.18.0",
+        "colorlog": "6.12.0",
+        "pyparsing": "3.3.4",
+        "matplotlib": "3.11.2",
+        "contourpy": "1.4.0",
+        "uuid_utils": "1.3.0",
+        "cycler": "0.12.1",
+        "multiprocess": "0.70.19",
+        "fonttools": "4.69.1",
+        "pandas": "3.1.2",
+        "MarkupSafe": "3.0.4",
+        "typing_extensions": "4.16.0",
+        "alembic": "1.20.1",
+        "dill": "0.4.1",
+        "synthedu": "3.0.1.dev1+g49ad240f9",
+        "tqdm": "4.70.2",
+        "pillow": "13.0.0",
+        "packaging": "26.4",
+        "SQLAlchemy": "2.1.10",
+        "kiwisolver": "1.5.1",
+        "tzdata": "2026.6",
+        "python-dateutil": "4.0.0",
+        "Mako": "1.4.3",
+        "numpy": "2.5.0"
+      }
+    },
+    "dashboard-dashboard": {
+      "system": "Windows-11-10.0.26300-SP0",
+      "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+      "cpus": 16,
+      "ram_bytes": 68356284416,
+      "suite": "dashboard",
+      "supervisor_version": "7.2.2",
+      "rss_sample_seconds": 0.05,
+      "runs": [
+        {
+          "status": "passed",
+          "http_status": 200,
+          "run_button": true,
+          "case": "dashboard",
+          "pid": 63780,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.6791377000045031,
+          "peak_tree_rss_bytes": 153829376
+        }
+      ],
+      "script_sha256": "2212feaa5528887e16fa77619d36466863934a4ef2e3106d3eeefc00302a7cdd",
+      "module": "site-packages/synthed/__init__.py",
+      "installed_source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+      "python": "3.14.11",
+      "version": "3.0.1.dev1+g49ad240f9",
+      "packages": {
+        "alembic": "1.20.1",
+        "annotated-types": "0.9.0",
+        "anyio": "4.16.0",
+        "asgiref": "3.14.0",
+        "click": "8.5.1",
+        "colorama": "0.4.6",
+        "colorlog": "6.12.0",
+        "contourpy": "1.4.0",
+        "cycler": "0.12.1",
+        "dill": "0.4.1",
+        "fonttools": "4.69.1",
+        "h11": "0.16.0",
+        "htmltools": "0.7.0",
+        "idna": "3.22",
+        "kiwisolver": "1.5.1",
+        "linkify-it-py": "2.2.3",
+        "Mako": "1.4.3",
+        "markdown-it-py": "4.4.0",
+        "MarkupSafe": "3.0.4",
+        "matplotlib": "3.11.2",
+        "mdit-py-plugins": "0.8.0",
+        "mdurl": "0.1.2",
+        "meteorjson": "3.13.0",
+        "multiprocess": "0.70.19",
+        "narwhals": "2.31.0",
+        "numpy": "2.5.0",
+        "opentelemetry-api": "1.46.2",
+        "optuna": "5.1.0",
+        "packaging": "26.4",
+        "pandas": "3.1.2",
+        "pillow": "13.0.0",
+        "platformdirs": "4.16.0",
+        "plotly": "7.3.0",
+        "prompt_toolkit": "3.0.53",
+        "pydantic": "2.14.4",
+        "pydantic_core": "2.50.5",
+        "pyparsing": "3.3.4",
+        "python-dateutil": "4.0.0",
+        "python-multipart": "0.0.37",
+        "PyYAML": "6.0.5",
+        "questionary": "2.1.1",
+        "SALib": "1.6.0",
+        "scipy": "1.18.0",
+        "setuptools": "84.2.1",
+        "shiny": "1.11.0",
+        "shinychat": "0.8.0",
+        "SQLAlchemy": "2.1.10",
+        "starlette": "1.11.2",
+        "synthedu": "3.0.1.dev1+g49ad240f9",
+        "tqdm": "4.70.2",
+        "typing_extensions": "4.16.0",
+        "typing-inspection": "0.4.5",
+        "tzdata": "2026.6",
+        "uuid_utils": "1.3.0",
+        "uvicorn": "0.58.0",
+        "watchfiles": "1.3.0",
+        "wcwidth": "0.9.6",
+        "websockets": "17.4"
+      }
+    },
+    "report-report": {
+      "system": "Windows-11-10.0.26300-SP0",
+      "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+      "cpus": 16,
+      "ram_bytes": 68356284416,
+      "suite": "report",
+      "supervisor_version": "7.2.2",
+      "rss_sample_seconds": 0.05,
+      "runs": [
+        {
+          "status": "passed",
+          "png_count": 7,
+          "pdf_bytes": 390341,
+          "case": "report",
+          "pid": 69652,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 20.73107940002228,
+          "peak_tree_rss_bytes": 697380864
+        },
+        {
+          "status": "passed",
+          "error": "ReportRenderingError",
+          "missing_executable": true,
+          "install_hint": true,
+          "no_html_written": true,
+          "case": "missing_browser",
+          "pid": 63860,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.812263100000564,
+          "peak_tree_rss_bytes": 229208064
+        }
+      ],
+      "script_sha256": "2212feaa5528887e16fa77619d36466863934a4ef2e3106d3eeefc00302a7cdd",
+      "module": "site-packages/synthed/__init__.py",
+      "installed_source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+      "python": "3.14.11",
+      "version": "3.0.1.dev1+g49ad240f9",
+      "packages": {
+        "alembic": "1.20.1",
+        "colorama": "0.4.6",
+        "colorlog": "6.12.0",
+        "contourpy": "1.4.0",
+        "cycler": "0.12.1",
+        "dill": "0.4.1",
+        "fonttools": "4.69.1",
+        "greenlet": "3.5.6",
+        "Jinja2": "3.1.6",
+        "kiwisolver": "1.5.1",
+        "Mako": "1.4.3",
+        "MarkupSafe": "3.0.4",
+        "matplotlib": "3.11.2",
+        "multiprocess": "0.70.19",
+        "narwhals": "2.31.0",
+        "numpy": "2.5.0",
+        "optuna": "5.1.0",
+        "packaging": "26.4",
+        "pandas": "3.1.2",
+        "pillow": "13.0.0",
+        "playwright": "1.66.0",
+        "plotly": "7.3.0",
+        "pyparsing": "3.3.4",
+        "python-dateutil": "4.0.0",
+        "PyYAML": "6.0.5",
+        "SALib": "1.6.0",
+        "scipy": "1.18.0",
+        "SQLAlchemy": "2.1.10",
+        "synthedu": "3.0.1.dev1+g49ad240f9",
+        "tqdm": "4.70.2",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "uuid_utils": "1.3.0"
+      }
+    },
+    "llm-llm": {
+      "system": "Windows-11-10.0.26300-SP0",
+      "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+      "cpus": 16,
+      "ram_bytes": 68356284416,
+      "suite": "llm",
+      "supervisor_version": "7.2.2",
+      "rss_sample_seconds": 0.05,
+      "runs": [
+        {
+          "status": "passed",
+          "calls": 1,
+          "case": "llm",
+          "pid": 53112,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 0.8556386999844108,
+          "peak_tree_rss_bytes": 75251712
+        }
+      ],
+      "script_sha256": "2212feaa5528887e16fa77619d36466863934a4ef2e3106d3eeefc00302a7cdd",
+      "module": "site-packages/synthed/__init__.py",
+      "installed_source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+      "python": "3.14.11",
+      "version": "3.0.1.dev1+g49ad240f9",
+      "packages": {
+        "alembic": "1.20.1",
+        "annotated-types": "0.9.0",
+        "anyio": "4.16.0",
+        "colorama": "0.4.6",
+        "colorlog": "6.12.0",
+        "contourpy": "1.4.0",
+        "cycler": "0.12.1",
+        "dill": "0.4.1",
+        "distro": "1.9.0",
+        "fonttools": "4.69.1",
+        "h11": "0.16.0",
+        "httpcore2": "2.18.4",
+        "httpx2": "2.18.4",
+        "idna": "3.22",
+        "jiter": "0.21.0",
+        "kiwisolver": "1.5.1",
+        "Mako": "1.4.3",
+        "MarkupSafe": "3.0.4",
+        "matplotlib": "3.11.2",
+        "multiprocess": "0.70.19",
+        "numpy": "2.5.0",
+        "openai": "3.0.0",
+        "optuna": "5.1.0",
+        "packaging": "26.4",
+        "pandas": "3.1.2",
+        "pillow": "13.0.0",
+        "pydantic": "2.14.4",
+        "pydantic_core": "2.50.5",
+        "pyparsing": "3.3.4",
+        "python-dateutil": "4.0.0",
+        "PyYAML": "6.0.5",
+        "SALib": "1.6.0",
+        "scipy": "1.18.0",
+        "sniffio": "1.3.1",
+        "SQLAlchemy": "2.1.10",
+        "synthedu": "3.0.1.dev1+g49ad240f9",
+        "tqdm": "4.70.2",
+        "truststore": "0.10.5",
+        "typing_extensions": "4.16.0",
+        "typing-inspection": "0.4.5",
+        "tzdata": "2026.6",
+        "uuid_utils": "1.3.0"
+      }
+    },
+    "dashboard-sessions": {
+      "status": "passed",
+      "sessions": 2,
+      "runs": [
+        {
+          "id": "left",
+          "status": "passed",
+          "pid": 27540,
+          "seed": 42,
+          "n": 100,
+          "error": null,
+          "dropouts": 26,
+          "dropout_rate": 0.26,
+          "owner_connected": true
+        },
+        {
+          "id": "detached",
+          "status": "passed",
+          "pid": 27540,
+          "seed": 7,
+          "n": 100,
+          "error": null,
+          "dropouts": 23,
+          "dropout_rate": 0.23,
+          "owner_connected": false
+        },
+        {
+          "id": "lost",
+          "status": "passed",
+          "pid": 27540,
+          "seed": 123,
+          "n": 100,
+          "error": "BrokenProcessPool",
+          "expected_error": "BrokenProcessPool",
+          "failure_shown": true
+        },
+        {
+          "id": "retry",
+          "status": "passed",
+          "pid": 45676,
+          "seed": 123,
+          "n": 100,
+          "error": null,
+          "dropouts": 26,
+          "dropout_rate": 0.26,
+          "owner_connected": true
+        }
+      ],
+      "terms": 1,
+      "deadline_seconds": 180,
+      "script_sha256": "5b6993354596724f633944743ef04e1a10f9f670f860541192a33fc381969909",
+      "playwright": "1.66.0",
+      "server_pid": 25076,
+      "python": "3.14.11",
+      "version": "3.0.1.dev1+g49ad240f9",
+      "installed_source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+      "module": "site-packages/synthed/__init__.py",
+      "packages": {
+        "shiny": "1.11.0",
+        "plotly": "7.3.0",
+        "htmltools": "0.7.0",
+        "uvicorn": "0.58.0"
+      },
+      "chromium": "160.0.8195.19",
+      "concurrent_admissions": 1,
+      "edit_acknowledged_while_busy": true,
+      "owner_only": true,
+      "busy_after_disconnect": true,
+      "detached_result_isolated": true,
+      "accepted": [
+        "left",
+        "detached",
+        "lost",
+        "retry"
+      ],
+      "server_exit": 0,
+      "replacement_exited": true
+    },
+    "wheel-workers": {
+      "system": "Windows-11-10.0.26300-SP0",
+      "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+      "cpus": 16,
+      "ram_bytes": 68356284416,
+      "suite": "workers",
+      "supervisor_version": "7.2.2",
+      "rss_sample_seconds": 0.05,
+      "runs": [
+        {
+          "status": "passed",
+          "accepted": [
+            0,
+            1,
+            2
+          ],
+          "completed_first_pass": [
+            0,
+            1,
+            2
+          ],
+          "first_worker_by_sample": {
+            "sample-0": 67300,
+            "sample-1": 51840,
+            "sample-2": 51840
+          },
+          "retried_samples": [],
+          "retry_count": 0,
+          "completed": [
+            0,
+            1,
+            2
+          ],
+          "matches_direct": true,
+          "worker_metrics": [
+            {
+              "dropout_rate": 0.1,
+              "mean_engagement": 0.1374300352404226,
+              "std_engagement": 0.056954500144676075,
+              "mean_gpa": 2.957130598011288,
+              "course_pass_rate": 0.3333333333333333,
+              "course_distinction_rate": 0.0,
+              "course_fail_rate": 0.5833333333333334
+            },
+            {
+              "dropout_rate": 0.4,
+              "mean_engagement": 0.2672379926865244,
+              "std_engagement": 0.16607128294802498,
+              "mean_gpa": 2.8901100917674594,
+              "course_pass_rate": 0.24,
+              "course_distinction_rate": 0.08,
+              "course_fail_rate": 0.28
+            },
+            {
+              "dropout_rate": 0.5,
+              "mean_engagement": 0.11901999999999999,
+              "std_engagement": 0.02242515551785538,
+              "mean_gpa": 2.892915020303588,
+              "course_pass_rate": 0.03571428571428571,
+              "course_distinction_rate": 0.07142857142857142,
+              "course_fail_rate": 0.2857142857142857
+            }
+          ],
+          "result_pids": [
+            67300,
+            51840,
+            51840
+          ],
+          "simulation_timeout_seconds": 300,
+          "alive_after_shared_shutdown": [
+            51840,
+            67300
+          ],
+          "alive_after_retries": [
+            51840,
+            67300
+          ],
+          "remaining_after_join": [],
+          "case": "normal",
+          "pid": 70352,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 2.852672100008931,
+          "peak_tree_rss_bytes": 441044992
+        },
+        {
+          "status": "passed",
+          "accepted": [
+            0,
+            1,
+            2
+          ],
+          "completed_first_pass": [
+            0,
+            2
+          ],
+          "first_worker_by_sample": {
+            "sample-0": 75600,
+            "sample-1": 38012,
+            "sample-2": 38012
+          },
+          "retried_samples": [
+            1
+          ],
+          "retry_count": 1,
+          "completed": [
+            0,
+            1,
+            2
+          ],
+          "matches_direct": true,
+          "worker_metrics": [
+            {
+              "dropout_rate": 0.1,
+              "mean_engagement": 0.1374300352404226,
+              "std_engagement": 0.056954500144676075,
+              "mean_gpa": 2.957130598011288,
+              "course_pass_rate": 0.3333333333333333,
+              "course_distinction_rate": 0.0,
+              "course_fail_rate": 0.5833333333333334
+            },
+            {
+              "dropout_rate": 0.4,
+              "mean_engagement": 0.2672379926865244,
+              "std_engagement": 0.16607128294802498,
+              "mean_gpa": 2.8901100917674594,
+              "course_pass_rate": 0.24,
+              "course_distinction_rate": 0.08,
+              "course_fail_rate": 0.28
+            },
+            {
+              "dropout_rate": 0.5,
+              "mean_engagement": 0.11901999999999999,
+              "std_engagement": 0.02242515551785538,
+              "mean_gpa": 2.892915020303588,
+              "course_pass_rate": 0.03571428571428571,
+              "course_distinction_rate": 0.07142857142857142,
+              "course_fail_rate": 0.2857142857142857
+            }
+          ],
+          "result_pids": [
+            75600,
+            47580,
+            38012
+          ],
+          "simulation_timeout_seconds": 300,
+          "alive_after_shared_shutdown": [
+            38012,
+            75600
+          ],
+          "alive_after_retries": [
+            47580
+          ],
+          "remaining_after_join": [],
+          "case": "exception",
+          "pid": 7596,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 3.9134952999884263,
+          "peak_tree_rss_bytes": 455196672
+        },
+        {
+          "status": "passed",
+          "accepted": [
+            0,
+            1,
+            2
+          ],
+          "completed_first_pass": [],
+          "first_worker_by_sample": {
+            "sample-0": 38952,
+            "sample-1": 36472,
+            "sample-2": 11852
+          },
+          "retried_samples": [
+            0,
+            1,
+            2
+          ],
+          "retry_count": 3,
+          "completed": [
+            0,
+            1,
+            2
+          ],
+          "matches_direct": true,
+          "worker_metrics": [
+            {
+              "dropout_rate": 0.1,
+              "mean_engagement": 0.1374300352404226,
+              "std_engagement": 0.056954500144676075,
+              "mean_gpa": 2.957130598011288,
+              "course_pass_rate": 0.3333333333333333,
+              "course_distinction_rate": 0.0,
+              "course_fail_rate": 0.5833333333333334
+            },
+            {
+              "dropout_rate": 0.4,
+              "mean_engagement": 0.2672379926865244,
+              "std_engagement": 0.16607128294802498,
+              "mean_gpa": 2.8901100917674594,
+              "course_pass_rate": 0.24,
+              "course_distinction_rate": 0.08,
+              "course_fail_rate": 0.28
+            },
+            {
+              "dropout_rate": 0.5,
+              "mean_engagement": 0.11901999999999999,
+              "std_engagement": 0.02242515551785538,
+              "mean_gpa": 2.892915020303588,
+              "course_pass_rate": 0.03571428571428571,
+              "course_distinction_rate": 0.07142857142857142,
+              "course_fail_rate": 0.2857142857142857
+            }
+          ],
+          "result_pids": [
+            61824,
+            1988,
+            11852
+          ],
+          "simulation_timeout_seconds": 300,
+          "alive_after_shared_shutdown": [],
+          "alive_after_retries": [
+            11852
+          ],
+          "remaining_after_join": [],
+          "case": "death",
+          "pid": 77004,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 5.397544100007508,
+          "peak_tree_rss_bytes": 310771712
+        },
+        {
+          "status": "failed",
+          "shared_capacity": 1,
+          "timeout_seconds_per_sentinel": 10,
+          "attempts": [
+            {
+              "attempt": 0,
+              "alive_pids": [
+                70620
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "pending_before_shutdown": 4,
+              "pending_at_shutdown": 4,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 2
+            },
+            {
+              "attempt": 1,
+              "alive_pids": [
+                34500,
+                70620
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            },
+            {
+              "attempt": 2,
+              "alive_pids": [
+                34500,
+                64808,
+                70620
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            }
+          ],
+          "peak_live_workers": 3,
+          "cleanup_passed": false,
+          "within_one_extra_worker": false,
+          "settled_after_release": true,
+          "completed_after_release": 4,
+          "cancelled": 4,
+          "remaining_after_release": [],
+          "case": "timeouts-1",
+          "pid": 40252,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 31.480320700007724,
+          "peak_tree_rss_bytes": 225292288
+        },
+        {
+          "status": "failed",
+          "shared_capacity": 2,
+          "timeout_seconds_per_sentinel": 10,
+          "attempts": [
+            {
+              "attempt": 0,
+              "alive_pids": [
+                66768,
+                74032
+              ],
+              "blocked_samples": [
+                0,
+                1
+              ],
+              "accepted": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "pending_before_shutdown": 9,
+              "pending_at_shutdown": 9,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 3
+            },
+            {
+              "attempt": 1,
+              "alive_pids": [
+                56240,
+                66768,
+                74032
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            },
+            {
+              "attempt": 2,
+              "alive_pids": [
+                56240,
+                66768,
+                72984,
+                74032
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            }
+          ],
+          "peak_live_workers": 4,
+          "cleanup_passed": false,
+          "within_one_extra_worker": false,
+          "settled_after_release": true,
+          "completed_after_release": 5,
+          "cancelled": 9,
+          "remaining_after_release": [],
+          "case": "timeouts-2",
+          "pid": 79320,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 31.450388800003566,
+          "peak_tree_rss_bytes": 250535936
+        },
+        {
+          "status": "failed",
+          "shared_capacity": 3,
+          "timeout_seconds_per_sentinel": 10,
+          "attempts": [
+            {
+              "attempt": 0,
+              "alive_pids": [
+                24152,
+                28004,
+                39448
+              ],
+              "blocked_samples": [
+                0,
+                1,
+                2
+              ],
+              "accepted": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17
+              ],
+              "pending_before_shutdown": 14,
+              "pending_at_shutdown": 14,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 4
+            },
+            {
+              "attempt": 1,
+              "alive_pids": [
+                24152,
+                28004,
+                37532,
+                39448
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            },
+            {
+              "attempt": 2,
+              "alive_pids": [
+                24152,
+                28004,
+                37532,
+                39448,
+                76272
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            }
+          ],
+          "peak_live_workers": 5,
+          "cleanup_passed": false,
+          "within_one_extra_worker": false,
+          "settled_after_release": true,
+          "completed_after_release": 6,
+          "cancelled": 14,
+          "remaining_after_release": [],
+          "case": "timeouts-3",
+          "pid": 71088,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 31.593754999979865,
+          "peak_tree_rss_bytes": 277696512
+        }
+      ],
+      "script_sha256": "2212feaa5528887e16fa77619d36466863934a4ef2e3106d3eeefc00302a7cdd",
+      "supervisor_control": {
+        "case": "sentinel",
+        "status": "passed",
+        "python": "3.14.11",
+        "result": "timed_out",
+        "deadline_seconds": 10,
+        "pid": 2148,
+        "started": true,
+        "joined": true,
+        "exit_code": -15
+      },
+      "module": "site-packages/synthed/__init__.py",
+      "installed_source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+      "python": "3.14.11",
+      "version": "3.0.1.dev1+g49ad240f9",
+      "packages": {
+        "alembic": "1.20.1",
+        "colorama": "0.4.6",
+        "colorlog": "6.12.0",
+        "contourpy": "1.4.0",
+        "cycler": "0.12.1",
+        "dill": "0.4.1",
+        "fonttools": "4.69.1",
+        "kiwisolver": "1.5.1",
+        "Mako": "1.4.3",
+        "MarkupSafe": "3.0.4",
+        "matplotlib": "3.11.2",
+        "multiprocess": "0.70.19",
+        "numpy": "2.5.0",
+        "optuna": "5.1.0",
+        "packaging": "26.4",
+        "pandas": "3.1.2",
+        "pillow": "13.0.0",
+        "pyparsing": "3.3.4",
+        "python-dateutil": "4.0.0",
+        "PyYAML": "6.0.5",
+        "SALib": "1.6.0",
+        "scipy": "1.18.0",
+        "SQLAlchemy": "2.1.10",
+        "synthedu": "3.0.1.dev1+g49ad240f9",
+        "tqdm": "4.70.2",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "uuid_utils": "1.3.0"
+      }
+    },
+    "linux-workers": {
+      "system": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+      "processor": "x86_64",
+      "cpus": 16,
+      "ram_bytes": 33474813952,
+      "suite": "workers",
+      "supervisor_version": "7.2.2",
+      "rss_sample_seconds": 0.05,
+      "runs": [
+        {
+          "status": "passed",
+          "accepted": [
+            0,
+            1,
+            2
+          ],
+          "completed_first_pass": [
+            0,
+            1,
+            2
+          ],
+          "first_worker_by_sample": {
+            "sample-0": 430,
+            "sample-1": 433,
+            "sample-2": 430
+          },
+          "retried_samples": [],
+          "retry_count": 0,
+          "completed": [
+            0,
+            1,
+            2
+          ],
+          "matches_direct": true,
+          "worker_metrics": [
+            {
+              "dropout_rate": 0.1,
+              "mean_engagement": 0.1374300352404226,
+              "std_engagement": 0.056954500144676075,
+              "mean_gpa": 2.957130598011288,
+              "course_pass_rate": 0.3333333333333333,
+              "course_distinction_rate": 0.0,
+              "course_fail_rate": 0.5833333333333334
+            },
+            {
+              "dropout_rate": 0.4,
+              "mean_engagement": 0.2672379926865244,
+              "std_engagement": 0.16607128294802498,
+              "mean_gpa": 2.8901100917674594,
+              "course_pass_rate": 0.24,
+              "course_distinction_rate": 0.08,
+              "course_fail_rate": 0.28
+            },
+            {
+              "dropout_rate": 0.5,
+              "mean_engagement": 0.11901999999999999,
+              "std_engagement": 0.02242515551785538,
+              "mean_gpa": 2.892915020303588,
+              "course_pass_rate": 0.03571428571428571,
+              "course_distinction_rate": 0.07142857142857142,
+              "course_fail_rate": 0.2857142857142857
+            }
+          ],
+          "result_pids": [
+            430,
+            433,
+            430
+          ],
+          "simulation_timeout_seconds": 300,
+          "alive_after_shared_shutdown": [
+            430,
+            433
+          ],
+          "alive_after_retries": [
+            430,
+            433
+          ],
+          "remaining_after_join": [],
+          "case": "normal",
+          "pid": 428,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 2.394529595010681,
+          "peak_tree_rss_bytes": 474955776
+        },
+        {
+          "status": "passed",
+          "accepted": [
+            0,
+            1,
+            2
+          ],
+          "completed_first_pass": [
+            0,
+            2
+          ],
+          "first_worker_by_sample": {
+            "sample-0": 439,
+            "sample-1": 436,
+            "sample-2": 436
+          },
+          "retried_samples": [
+            1
+          ],
+          "retry_count": 1,
+          "completed": [
+            0,
+            1,
+            2
+          ],
+          "matches_direct": true,
+          "worker_metrics": [
+            {
+              "dropout_rate": 0.1,
+              "mean_engagement": 0.1374300352404226,
+              "std_engagement": 0.056954500144676075,
+              "mean_gpa": 2.957130598011288,
+              "course_pass_rate": 0.3333333333333333,
+              "course_distinction_rate": 0.0,
+              "course_fail_rate": 0.5833333333333334
+            },
+            {
+              "dropout_rate": 0.4,
+              "mean_engagement": 0.2672379926865244,
+              "std_engagement": 0.16607128294802498,
+              "mean_gpa": 2.8901100917674594,
+              "course_pass_rate": 0.24,
+              "course_distinction_rate": 0.08,
+              "course_fail_rate": 0.28
+            },
+            {
+              "dropout_rate": 0.5,
+              "mean_engagement": 0.11901999999999999,
+              "std_engagement": 0.02242515551785538,
+              "mean_gpa": 2.892915020303588,
+              "course_pass_rate": 0.03571428571428571,
+              "course_distinction_rate": 0.07142857142857142,
+              "course_fail_rate": 0.2857142857142857
+            }
+          ],
+          "result_pids": [
+            439,
+            449,
+            436
+          ],
+          "simulation_timeout_seconds": 300,
+          "alive_after_shared_shutdown": [
+            436,
+            439
+          ],
+          "alive_after_retries": [
+            449
+          ],
+          "remaining_after_join": [],
+          "case": "exception",
+          "pid": 434,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 2.8615423330047633,
+          "peak_tree_rss_bytes": 530169856
+        },
+        {
+          "status": "passed",
+          "accepted": [
+            0,
+            1,
+            2
+          ],
+          "completed_first_pass": [],
+          "first_worker_by_sample": {
+            "sample-0": 454,
+            "sample-1": 457,
+            "sample-2": 465
+          },
+          "retried_samples": [
+            0,
+            1,
+            2
+          ],
+          "retry_count": 3,
+          "completed": [
+            0,
+            1,
+            2
+          ],
+          "matches_direct": true,
+          "worker_metrics": [
+            {
+              "dropout_rate": 0.1,
+              "mean_engagement": 0.1374300352404226,
+              "std_engagement": 0.056954500144676075,
+              "mean_gpa": 2.957130598011288,
+              "course_pass_rate": 0.3333333333333333,
+              "course_distinction_rate": 0.0,
+              "course_fail_rate": 0.5833333333333334
+            },
+            {
+              "dropout_rate": 0.4,
+              "mean_engagement": 0.2672379926865244,
+              "std_engagement": 0.16607128294802498,
+              "mean_gpa": 2.8901100917674594,
+              "course_pass_rate": 0.24,
+              "course_distinction_rate": 0.08,
+              "course_fail_rate": 0.28
+            },
+            {
+              "dropout_rate": 0.5,
+              "mean_engagement": 0.11901999999999999,
+              "std_engagement": 0.02242515551785538,
+              "mean_gpa": 2.892915020303588,
+              "course_pass_rate": 0.03571428571428571,
+              "course_distinction_rate": 0.07142857142857142,
+              "course_fail_rate": 0.2857142857142857
+            }
+          ],
+          "result_pids": [
+            459,
+            462,
+            465
+          ],
+          "simulation_timeout_seconds": 300,
+          "alive_after_shared_shutdown": [],
+          "alive_after_retries": [
+            465
+          ],
+          "remaining_after_join": [],
+          "case": "death",
+          "pid": 452,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 3.3701823400042485,
+          "peak_tree_rss_bytes": 345038848
+        },
+        {
+          "status": "failed",
+          "shared_capacity": 1,
+          "timeout_seconds_per_sentinel": 10,
+          "attempts": [
+            {
+              "attempt": 0,
+              "alive_pids": [
+                470
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "pending_before_shutdown": 4,
+              "pending_at_shutdown": 4,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 2
+            },
+            {
+              "attempt": 1,
+              "alive_pids": [
+                470,
+                476
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            },
+            {
+              "attempt": 2,
+              "alive_pids": [
+                470,
+                476,
+                481
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            }
+          ],
+          "peak_live_workers": 3,
+          "cleanup_passed": false,
+          "within_one_extra_worker": false,
+          "settled_after_release": true,
+          "completed_after_release": 4,
+          "cancelled": 4,
+          "remaining_after_release": [],
+          "case": "timeouts-1",
+          "pid": 468,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 31.106695326976478,
+          "peak_tree_rss_bytes": 233439232
+        },
+        {
+          "status": "failed",
+          "shared_capacity": 2,
+          "timeout_seconds_per_sentinel": 10,
+          "attempts": [
+            {
+              "attempt": 0,
+              "alive_pids": [
+                486,
+                489
+              ],
+              "blocked_samples": [
+                0,
+                1
+              ],
+              "accepted": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "pending_before_shutdown": 9,
+              "pending_at_shutdown": 9,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 3
+            },
+            {
+              "attempt": 1,
+              "alive_pids": [
+                486,
+                489,
+                490
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            },
+            {
+              "attempt": 2,
+              "alive_pids": [
+                486,
+                489,
+                490,
+                495
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            }
+          ],
+          "peak_live_workers": 4,
+          "cleanup_passed": false,
+          "within_one_extra_worker": false,
+          "settled_after_release": true,
+          "completed_after_release": 5,
+          "cancelled": 9,
+          "remaining_after_release": [],
+          "case": "timeouts-2",
+          "pid": 484,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 31.098520582017954,
+          "peak_tree_rss_bytes": 256077824
+        },
+        {
+          "status": "failed",
+          "shared_capacity": 3,
+          "timeout_seconds_per_sentinel": 10,
+          "attempts": [
+            {
+              "attempt": 0,
+              "alive_pids": [
+                500,
+                503,
+                504
+              ],
+              "blocked_samples": [
+                0,
+                1,
+                2
+              ],
+              "accepted": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17
+              ],
+              "pending_before_shutdown": 14,
+              "pending_at_shutdown": 14,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 4
+            },
+            {
+              "attempt": 1,
+              "alive_pids": [
+                500,
+                503,
+                504,
+                505
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            },
+            {
+              "attempt": 2,
+              "alive_pids": [
+                500,
+                503,
+                504,
+                505,
+                510
+              ],
+              "blocked_samples": [
+                0
+              ],
+              "accepted": [
+                0
+              ],
+              "pending_before_shutdown": 0,
+              "pending_at_shutdown": 0,
+              "cancelled_at_shutdown": 0,
+              "running_at_shutdown": 1
+            }
+          ],
+          "peak_live_workers": 5,
+          "cleanup_passed": false,
+          "within_one_extra_worker": false,
+          "settled_after_release": true,
+          "completed_after_release": 6,
+          "cancelled": 14,
+          "remaining_after_release": [],
+          "case": "timeouts-3",
+          "pid": 498,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 31.069665128015913,
+          "peak_tree_rss_bytes": 278974464
+        }
+      ],
+      "script_sha256": "2212feaa5528887e16fa77619d36466863934a4ef2e3106d3eeefc00302a7cdd",
+      "supervisor_control": {
+        "case": "sentinel",
+        "status": "passed",
+        "python": "3.14.11",
+        "result": "timed_out",
+        "deadline_seconds": 10,
+        "pid": 421,
+        "started": true,
+        "joined": true,
+        "exit_code": -15
+      },
+      "module": "site-packages/synthed/__init__.py",
+      "installed_source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+      "python": "3.14.11",
+      "version": "3.0.1.dev1+g49ad240f9",
+      "packages": {
+        "optuna": "5.1.0",
+        "PyYAML": "6.0.5",
+        "SALib": "1.6.0",
+        "scipy": "1.18.0",
+        "colorlog": "6.12.0",
+        "pyparsing": "3.3.4",
+        "matplotlib": "3.11.2",
+        "contourpy": "1.4.0",
+        "uuid_utils": "1.3.0",
+        "cycler": "0.12.1",
+        "multiprocess": "0.70.19",
+        "fonttools": "4.69.1",
+        "pandas": "3.1.2",
+        "MarkupSafe": "3.0.4",
+        "typing_extensions": "4.16.0",
+        "alembic": "1.20.1",
+        "dill": "0.4.1",
+        "synthedu": "3.0.1.dev1+g49ad240f9",
+        "tqdm": "4.70.2",
+        "pillow": "13.0.0",
+        "packaging": "26.4",
+        "SQLAlchemy": "2.1.10",
+        "kiwisolver": "1.5.1",
+        "tzdata": "2026.6",
+        "python-dateutil": "4.0.0",
+        "Mako": "1.4.3",
+        "numpy": "2.5.0"
+      }
+    },
+    "wheel-resources": {
+      "system": "Windows-11-10.0.26300-SP0",
+      "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+      "cpus": 16,
+      "ram_bytes": 68356284416,
+      "suite": "resources",
+      "supervisor_version": "7.2.2",
+      "rss_sample_seconds": 0.05,
+      "runs": [
+        {
+          "status": "passed",
+          "n": 100,
+          "terms": 1,
+          "seed": 42,
+          "config_sha256": "dd83764e545fd89372e83788931d2165921d46c302341940610d841b6f9c5e2f",
+          "pipeline_seconds": 0.5119137000001501,
+          "output_rows": {
+            "course_outcomes.csv": 291,
+            "enrollment_history.csv": 100,
+            "interactions.csv": 6239,
+            "outcomes.csv": 100,
+            "students.csv": 100,
+            "weekly_engagement.csv": 100
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 17,
+            "failed": 5,
+            "not_assessed": 2,
+            "pass_rate": 0.7727272727272727,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 5,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 9,
+                "failed": 4,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 2,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.26,
+          "case": "resource-100-1-42",
+          "pid": 58844,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.3928029999951832,
+          "peak_tree_rss_bytes": 117768192
+        },
+        {
+          "status": "passed",
+          "n": 100,
+          "terms": 1,
+          "seed": 7,
+          "config_sha256": "83395f538e49600d0eb3ef4fe5de0dd97a35418e55b3c8fce30774c5cbed010c",
+          "pipeline_seconds": 0.5681045000092126,
+          "output_rows": {
+            "course_outcomes.csv": 289,
+            "enrollment_history.csv": 100,
+            "interactions.csv": 7072,
+            "outcomes.csv": 100,
+            "students.csv": 100,
+            "weekly_engagement.csv": 100
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 20,
+            "failed": 2,
+            "not_assessed": 2,
+            "pass_rate": 0.9090909090909091,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 5,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 12,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 2,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.23,
+          "case": "resource-100-1-7",
+          "pid": 68724,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.4708298000041395,
+          "peak_tree_rss_bytes": 115064832
+        },
+        {
+          "status": "passed",
+          "n": 100,
+          "terms": 1,
+          "seed": 123,
+          "config_sha256": "51a78befb35c33bc9f169007bca9c547e7373e15e29b6d1af0a2afacb321c9e1",
+          "pipeline_seconds": 0.5202811000053771,
+          "output_rows": {
+            "course_outcomes.csv": 288,
+            "enrollment_history.csv": 100,
+            "interactions.csv": 6164,
+            "outcomes.csv": 100,
+            "students.csv": 100,
+            "weekly_engagement.csv": 100
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 19,
+            "failed": 3,
+            "not_assessed": 2,
+            "pass_rate": 0.8636363636363636,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 5,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 11,
+                "failed": 2,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 2,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.26,
+          "case": "resource-100-1-123",
+          "pid": 39508,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.3880893999885302,
+          "peak_tree_rss_bytes": 115048448
+        },
+        {
+          "status": "passed",
+          "n": 100,
+          "terms": 4,
+          "seed": 42,
+          "config_sha256": "1b507d430e0f986b7248d47d94d45bc44e3b494097f606718f0c46d55f6626c9",
+          "pipeline_seconds": 0.8702931000152603,
+          "output_rows": {
+            "course_outcomes.csv": 574,
+            "enrollment_history.csv": 400,
+            "interactions.csv": 11348,
+            "outcomes.csv": 100,
+            "students.csv": 100,
+            "weekly_engagement.csv": 100
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 18,
+            "failed": 4,
+            "not_assessed": 2,
+            "pass_rate": 0.8181818181818182,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 4,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 10,
+                "failed": 3,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 3,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.82,
+          "case": "resource-100-4-42",
+          "pid": 22560,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.7355833999754395,
+          "peak_tree_rss_bytes": 116097024
+        },
+        {
+          "status": "passed",
+          "n": 100,
+          "terms": 4,
+          "seed": 7,
+          "config_sha256": "63add12a4fb759b7dc1cf7981e5bab5777040dde68dbd331b528ef1f66569af9",
+          "pipeline_seconds": 0.9285117000108585,
+          "output_rows": {
+            "course_outcomes.csv": 679,
+            "enrollment_history.csv": 400,
+            "interactions.csv": 12250,
+            "outcomes.csv": 100,
+            "students.csv": 100,
+            "weekly_engagement.csv": 100
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 21,
+            "failed": 1,
+            "not_assessed": 2,
+            "pass_rate": 0.9545454545454546,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 4,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 13,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 3,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.71,
+          "case": "resource-100-4-7",
+          "pid": 71304,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.861334999994142,
+          "peak_tree_rss_bytes": 117960704
+        },
+        {
+          "status": "passed",
+          "n": 100,
+          "terms": 4,
+          "seed": 123,
+          "config_sha256": "5e943ef1eb605ba483b19ffe33ca569de7a94138c5f57b1d3eae8e3ce3cf7ae7",
+          "pipeline_seconds": 0.8208038999873679,
+          "output_rows": {
+            "course_outcomes.csv": 581,
+            "enrollment_history.csv": 400,
+            "interactions.csv": 8831,
+            "outcomes.csv": 100,
+            "students.csv": 100,
+            "weekly_engagement.csv": 100
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 16,
+            "failed": 6,
+            "not_assessed": 2,
+            "pass_rate": 0.7272727272727273,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 4,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 8,
+                "failed": 5,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 3,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.75,
+          "case": "resource-100-4-123",
+          "pid": 33468,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 1.645838600001298,
+          "peak_tree_rss_bytes": 116748288
+        },
+        {
+          "status": "passed",
+          "n": 500,
+          "terms": 1,
+          "seed": 42,
+          "config_sha256": "dd83764e545fd89372e83788931d2165921d46c302341940610d841b6f9c5e2f",
+          "pipeline_seconds": 2.244700000010198,
+          "output_rows": {
+            "course_outcomes.csv": 1436,
+            "enrollment_history.csv": 500,
+            "interactions.csv": 32612,
+            "outcomes.csv": 500,
+            "students.csv": 500,
+            "weekly_engagement.csv": 500
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 21,
+            "failed": 1,
+            "not_assessed": 2,
+            "pass_rate": 0.9545454545454546,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 5,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 13,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 2,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.274,
+          "case": "resource-500-1-42",
+          "pid": 23532,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 3.15211980001186,
+          "peak_tree_rss_bytes": 135442432
+        },
+        {
+          "status": "passed",
+          "n": 500,
+          "terms": 1,
+          "seed": 7,
+          "config_sha256": "83395f538e49600d0eb3ef4fe5de0dd97a35418e55b3c8fce30774c5cbed010c",
+          "pipeline_seconds": 2.3986614999885205,
+          "output_rows": {
+            "course_outcomes.csv": 1434,
+            "enrollment_history.csv": 500,
+            "interactions.csv": 32202,
+            "outcomes.csv": 500,
+            "students.csv": 500,
+            "weekly_engagement.csv": 500
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 21,
+            "failed": 1,
+            "not_assessed": 2,
+            "pass_rate": 0.9545454545454546,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 5,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 13,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 2,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.232,
+          "case": "resource-500-1-7",
+          "pid": 55636,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 3.2578844999952707,
+          "peak_tree_rss_bytes": 138203136
+        },
+        {
+          "status": "passed",
+          "n": 500,
+          "terms": 1,
+          "seed": 123,
+          "config_sha256": "51a78befb35c33bc9f169007bca9c547e7373e15e29b6d1af0a2afacb321c9e1",
+          "pipeline_seconds": 2.1707871000107843,
+          "output_rows": {
+            "course_outcomes.csv": 1456,
+            "enrollment_history.csv": 500,
+            "interactions.csv": 32452,
+            "outcomes.csv": 500,
+            "students.csv": 500,
+            "weekly_engagement.csv": 500
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 20,
+            "failed": 2,
+            "not_assessed": 2,
+            "pass_rate": 0.9090909090909091,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 5,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 12,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 2,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.242,
+          "case": "resource-500-1-123",
+          "pid": 27548,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 3.013313700008439,
+          "peak_tree_rss_bytes": 135335936
+        },
+        {
+          "status": "passed",
+          "n": 500,
+          "terms": 4,
+          "seed": 42,
+          "config_sha256": "1b507d430e0f986b7248d47d94d45bc44e3b494097f606718f0c46d55f6626c9",
+          "pipeline_seconds": 4.124333399988245,
+          "output_rows": {
+            "course_outcomes.csv": 3092,
+            "enrollment_history.csv": 2000,
+            "interactions.csv": 57083,
+            "outcomes.csv": 500,
+            "students.csv": 500,
+            "weekly_engagement.csv": 500
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 20,
+            "failed": 2,
+            "not_assessed": 2,
+            "pass_rate": 0.9090909090909091,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 4,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 12,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 3,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.744,
+          "case": "resource-500-4-42",
+          "pid": 66816,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 5.072890600014944,
+          "peak_tree_rss_bytes": 150278144
+        },
+        {
+          "status": "passed",
+          "n": 500,
+          "terms": 4,
+          "seed": 7,
+          "config_sha256": "63add12a4fb759b7dc1cf7981e5bab5777040dde68dbd331b528ef1f66569af9",
+          "pipeline_seconds": 4.118691500014393,
+          "output_rows": {
+            "course_outcomes.csv": 3124,
+            "enrollment_history.csv": 2000,
+            "interactions.csv": 54382,
+            "outcomes.csv": 500,
+            "students.csv": 500,
+            "weekly_engagement.csv": 500
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 21,
+            "failed": 1,
+            "not_assessed": 2,
+            "pass_rate": 0.9545454545454546,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 4,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 13,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 3,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.718,
+          "case": "resource-500-4-7",
+          "pid": 72684,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 5.017151600011857,
+          "peak_tree_rss_bytes": 150831104
+        },
+        {
+          "status": "passed",
+          "n": 500,
+          "terms": 4,
+          "seed": 123,
+          "config_sha256": "5e943ef1eb605ba483b19ffe33ca569de7a94138c5f57b1d3eae8e3ce3cf7ae7",
+          "pipeline_seconds": 4.11710580001818,
+          "output_rows": {
+            "course_outcomes.csv": 3118,
+            "enrollment_history.csv": 2000,
+            "interactions.csv": 50816,
+            "outcomes.csv": 500,
+            "students.csv": 500,
+            "weekly_engagement.csv": 500
+          },
+          "validation": {
+            "total_tests": 24,
+            "assessed_tests": 22,
+            "passed": 20,
+            "failed": 2,
+            "not_assessed": 2,
+            "pass_rate": 0.9090909090909091,
+            "by_level": [
+              {
+                "level": 1,
+                "name": "Marginal distributions",
+                "total_tests": 5,
+                "assessed_tests": 5,
+                "passed": 4,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 2,
+                "name": "Correlation structure",
+                "total_tests": 13,
+                "assessed_tests": 13,
+                "passed": 12,
+                "failed": 1,
+                "not_assessed": 0
+              },
+              {
+                "level": 3,
+                "name": "Temporal coherence",
+                "total_tests": 3,
+                "assessed_tests": 3,
+                "passed": 3,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 4,
+                "name": "Privacy",
+                "total_tests": 1,
+                "assessed_tests": 1,
+                "passed": 1,
+                "failed": 0,
+                "not_assessed": 0
+              },
+              {
+                "level": 5,
+                "name": "Backstory",
+                "total_tests": 2,
+                "assessed_tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "not_assessed": 2
+              }
+            ],
+            "assessment_complete": false
+          },
+          "dropout_rate": 0.744,
+          "case": "resource-500-4-123",
+          "pid": 63124,
+          "exit_code": 0,
+          "joined": true,
+          "deadline_seconds": 3600,
+          "wall_seconds": 4.983489100006409,
+          "peak_tree_rss_bytes": 148869120
+        }
+      ],
+      "script_sha256": "2212feaa5528887e16fa77619d36466863934a4ef2e3106d3eeefc00302a7cdd",
+      "module": "site-packages/synthed/__init__.py",
+      "installed_source_sha256": "5a087af86a65a23bb4c1d6739350f5ba07073abc724b8ac3bc78ee4b05b82a30",
+      "python": "3.14.11",
+      "version": "3.0.1.dev1+g49ad240f9",
+      "packages": {
+        "alembic": "1.20.1",
+        "colorama": "0.4.6",
+        "colorlog": "6.12.0",
+        "contourpy": "1.4.0",
+        "cycler": "0.12.1",
+        "dill": "0.4.1",
+        "fonttools": "4.69.1",
+        "kiwisolver": "1.5.1",
+        "Mako": "1.4.3",
+        "MarkupSafe": "3.0.4",
+        "matplotlib": "3.11.2",
+        "multiprocess": "0.70.19",
+        "numpy": "2.5.0",
+        "optuna": "5.1.0",
+        "packaging": "26.4",
+        "pandas": "3.1.2",
+        "pillow": "13.0.0",
+        "pyparsing": "3.3.4",
+        "python-dateutil": "4.0.0",
+        "PyYAML": "6.0.5",
+        "SALib": "1.6.0",
+        "scipy": "1.18.0",
+        "SQLAlchemy": "2.1.10",
+        "synthedu": "3.0.1.dev1+g49ad240f9",
+        "tqdm": "4.70.2",
+        "typing_extensions": "4.16.0",
+        "tzdata": "2026.6",
+        "uuid_utils": "1.3.0"
+      }
+    }
+  }
+}

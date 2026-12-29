@@ -26,6 +26,11 @@ SynthEd 2 and 3 require Python 3.14. The 1.x releases remain on PyPI for older i
 
 Record both the SynthEd and the Python version with published results.
 
+The [runtime checks](docs/RUNTIME_LIMITS.md) cover clean installations,
+dashboard sessions and resource use for 100 and 500 students. A parallel
+Sobol worker can keep running after a timeout. Two retries can leave more
+than one extra worker alive.
+
 See [Quick Start](#quick-start) for the repository scripts and development setup. The `main` branch can contain changes beyond the latest published package. Version 3.0.0 gives different results than 2.0.0 for the same seed. See the [changelog](CHANGELOG.md) for the measured differences and the changes that existing code may need.
 
 The final dropout decision now counts environmental shocks during their active weeks. In default runs, fewer students left in the first semester and more left later. The updated [dropout targeting curves](docs/DROPOUT_TARGETING.md) can select a different base rate for the same target.

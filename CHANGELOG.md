@@ -4,6 +4,10 @@ All notable changes to SynthEd are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- [Runtime checks](docs/RUNTIME_LIMITS.md) for isolated installations, report rendering, two dashboard sessions, worker recovery and resource use ([#144](https://github.com/theaiagent/SynthEd/issues/144)). The dashboard accepted a new run after a worker died. In parallel Sobol timeout experiments on Windows and Linux, blocked workers survived both retries. [Cleanup remains open](https://github.com/theaiagent/SynthEd/issues/328).
+
 ### Fixed
 
 - The [dashboard](docs/GUIDE.md#dashboard-simulation-jobs) stays responsive during simulation. Each app process accepts one run at a time across all sessions. A second click reports that the simulation is busy. Only the session that started the run receives its result. If the worker exits unexpectedly, the next request can start a fresh worker. Interrupted runs are never replayed automatically ([#140](https://github.com/theaiagent/SynthEd/issues/140)).
