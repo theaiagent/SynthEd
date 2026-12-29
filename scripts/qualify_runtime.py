@@ -45,12 +45,14 @@ def _children(existing: set[int]) -> list[int]:
 
 
 def _join_workers(existing: set[int]) -> list[int]:
-    """Observe shutdown with one bounded wait after collecting the live snapshots."""
+    """Let the pool manager join its workers while we observe the same deadline."""
     end = time.monotonic() + SENTINEL_SECONDS
-    for child in mp.active_children():
-        if child.pid not in existing:
-            child.join(max(0, end - time.monotonic()))
-    return _children(existing)
+    while remaining := _children(existing):
+        delay = end - time.monotonic()
+        if delay <= 0:
+            break
+        time.sleep(min(POLL_SECONDS, delay))
+    return remaining
 
 
 def _attempt(*, overrides: dict) -> dict:
@@ -151,6 +153,7 @@ def timeout_chain(capacity: int = 1) -> dict:
     release = context.Event()
     attempts: list[dict] = []
     futures = []
+    pools = []
     try:
         for attempt in range(_MAX_SAMPLE_RETRY_ATTEMPTS + 1):
             slots = capacity if attempt == 0 else 1
@@ -158,6 +161,8 @@ def timeout_chain(capacity: int = 1) -> dict:
             pool = ProcessPoolExecutor(
                 max_workers=slots, mp_context=context, initializer=_init_gates, initargs=(started, release),
             )
+            # The manager reads cancellation requests through a weak reference after shutdown.
+            pools.append(pool)
             try:
                 # First pool has a pending backlog. Each retry has just the stalled sample.
                 group = [pool.submit(_block, i) for i in range(6 * slots if attempt == 0 else 1)]
