@@ -155,9 +155,40 @@ def test_return_then_withdrawal_counts_as_one_return_and_stays_withdrawn(monkeyp
     assert not later.states
 
 
+def _observe_term_starts(monkeypatch, engine):
+    """Observe engagement after initialization and before the first weekly update."""
+    starts = []
+    step = engine._simulate_student_week
+
+    def capture(student, state, week, context):
+        if week == 1:
+            starts.append((state.current_engagement, student.base_engagement_probability))
+        return step(student, state, week, context)
+
+    monkeypatch.setattr(engine, "_simulate_student_week", capture)
+    return starts
+
+
+@pytest.mark.parametrize("seed", [42, 7, 123])
+def test_second_term_starts_from_the_carried_persona_unless_recovery_is_numeric(monkeypatch, seed):
+    engine = _gap_engine(monkeypatch, {}, seed=seed)
+    starts = _observe_term_starts(monkeypatch, engine)
+    MultiSemesterRunner(engine, 2).run(_students("s"))
+    assert len(starts) == 2
+    assert starts[1][0] == starts[1][1]
+
+    engine = _gap_engine(monkeypatch, {}, seed=seed)
+    starts = _observe_term_starts(monkeypatch, engine)
+    carry = SemesterCarryOverConfig(engagement_recovery=0.05)
+    first, _ = MultiSemesterRunner(engine, 2, carry_over=carry).run(_students("s")).semester_results
+    previous = first.states["s"].current_engagement
+    assert starts[1][0] == pytest.approx(min(previous + 0.05, max(previous, 0.80)))
+
+
 def test_two_missed_terms_preserve_identity_transcript_and_passed_courses(monkeypatch):
     student = _students("last")[0]
     engine = _gap_engine(monkeypatch, {"last": 0.35})
+    starts = _observe_term_starts(monkeypatch, engine)
     run = engine.run
     snapshots = []
 
@@ -173,9 +204,7 @@ def test_two_missed_terms_preserve_identity_transcript_and_passed_courses(monkey
             for key in ("cumulative_gpa", "gpa_count", "gpa_points_sum",
                         "perceived_mastery_sum", "perceived_mastery_count"):
                 assert start[key] == getattr(state, key)
-            assert start["current_engagement"] == pytest.approx(
-                min(state.current_engagement + 0.10, max(0.80, state.current_engagement))
-            )
+            assert "current_engagement" not in start
             assert start["exhaustion"].exhaustion_level == pytest.approx(
                 state.exhaustion.exhaustion_level * 0.4 ** 2
             )
@@ -186,6 +215,8 @@ def test_two_missed_terms_preserve_identity_transcript_and_passed_courses(monkey
     monkeypatch.setattr(engine, "run", capture)
     first, gap1, gap2, back = MultiSemesterRunner(engine, 4).run([student]).semester_results
     assert not gap1.states and not gap2.states
+    assert len(starts) == 2
+    assert starts[-1][0] == starts[-1][1]
     assert first.states["last"] == snapshots[0]["last"]
     assert first.states["last"].course_outcomes is not back.states["last"].course_outcomes
     before = student_course_totals(first.states.values())

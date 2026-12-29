@@ -470,7 +470,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3915 pytest tests across 127 files
+├── tests/                       # 3922 pytest tests across 127 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -558,7 +558,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3915 pytest tests across 127 files:
+3922 pytest tests across 127 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -570,9 +570,9 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_calibration.py` | 29 | CalibrationMap interpolation and estimation |
 | `test_calibration_seed_output.py` | 20 | Calibration output distinguishes Sobol design and simulation seeds from optimizer seeds |
 | `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |
-| `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
+| `test_carry_over_validation.py` | 33 | Construction guards for inter-semester recovery, retention and phase regression |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
-| `test_cli_summary.py` | 48 | The command-line summary reports the number of exported files as files |
+| `test_cli_summary.py` | 49 | The command-line summary reports the number of exported files as files |
 | `test_coi_dynamics.py` | 52 | Community of Inquiry dynamics within a term and across the semester break |
 | `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |
@@ -651,7 +651,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_peer_snapshot.py` | 4 | Synchronous peer exposure after individual behavior and network formation |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_persona_settings_migration.py` | 26 | Persona settings migration and precise population inputs across interfaces |
-| `test_pipeline_config.py` | 155 | PipelineConfig frozen dataclass |
+| `test_pipeline_config.py` | 157 | PipelineConfig frozen dataclass |
 | `test_pipeline_integration.py` | 76 | SynthEdPipeline |
 | `test_population_moments.py` | 48 | Population means and dispersions after clipping and storage at hundredths |
 | `test_population_targets.py` | 19 | Population target compatibility and feasible screening designs |
@@ -659,7 +659,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
 | `test_random_streams.py` | 16 | Component streams and stable per-student simulation weeks |
 | `test_reference_warnings.py` | 12 | Migration warnings for legacy GPA settings and descriptive age references |
-| `test_registration.py` | 32 | Return, missed registrations and academic history across gaps |
+| `test_registration.py` | 35 | Return, missed registrations and academic history across gaps |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 68 | SynthEd report generation module |
 | `test_runtime_qualification.py` | 9 | Externally supervised worker failures and bounded cleanup of the experiment |
