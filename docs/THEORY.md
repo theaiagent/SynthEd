@@ -470,7 +470,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3912 pytest tests across 127 files
+├── tests/                       # 3915 pytest tests across 127 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -558,7 +558,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3912 pytest tests across 127 files:
+3915 pytest tests across 127 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -627,7 +627,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_llm_cost_warning.py` | 11 | LLM cost estimation and warning system |
 | `test_llm_enrichment.py` | 19 | LLM enrichment feature: backstory generation, export, and error handling |
 | `test_llm_memory.py` | 14 | ConversationMemory and LLM streaming |
-| `test_measurement_contract.py` | 6 | Default enrollment targeting, measurement completeness and provenance |
+| `test_measurement_contract.py` | 9 | Default enrollment targeting, measurement completeness and provenance |
 | `test_name_pools.py` | 11 | name_pools module |
 | `test_network_scaling.py` | 17 | network scaling: sampling, degree caps, backward compatibility |
 | `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |

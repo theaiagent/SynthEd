@@ -39,7 +39,7 @@ class CalibrationEstimate:
     reference_population_size: int | None = None
 
 
-# Permanent-exit model only. Retained from f8d5383 for saved experiments.
+# Permanent exits only. See docs/measurements/legacy/dropout-horizons.json.
 LEGACY_CALIBRATION_DATA: tuple[CalibrationPoint, ...] = (
     # 1-semester cumulative dropout (mean across seeds)
     CalibrationPoint(1, 0.010, 0.0216, 500, 5),

@@ -1,7 +1,8 @@
-"""Measure current non-enrollment using 75 training runs and 15 independent checks.
+"""Measure dropout using 75 training runs and 15 independent checks.
 
 Each four-term training run supplies four prefixes. A conditional withdrawal
-rate uses actual entrants. The target uses current status in the whole cohort.
+rate uses actual entrants. The target uses current non-enrollment or, with
+--legacy, cumulative permanent withdrawals in the original cohort.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.build_calibration_points import calibration_points, file_digest, manifest_digest
-from synthed.calibration import CALIBRATION_DATA
+from synthed.calibration import CALIBRATION_DATA, LEGACY_CALIBRATION_DATA
 from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
 from synthed.simulation.semester import SemesterCarryOverConfig
@@ -40,7 +41,7 @@ _BASE_RATES = (0.01, 0.025, 0.05, 0.075, 0.10, 0.20, 0.30, 0.40,
                0.46, 0.50, 0.60, 0.70, 0.80, 0.90, 0.95)
 
 
-def _provenance(root: Path) -> dict:
+def _provenance(root: Path, model_enrollment: bool = True) -> dict:
     """The lookup itself changes between training and qualification. Keep both full hashes."""
     files = [*root.joinpath("synthed").rglob("*.py"), Path(__file__).resolve(),
              root / "scripts/build_calibration_points.py", root / "run_pipeline.py"]
@@ -48,7 +49,8 @@ def _provenance(root: Path) -> dict:
     family = dict(hashes)
     name = "synthed/calibration.py"
     code = (root / name).read_text(encoding="utf-8")
-    prefix, table = code.split("\nCALIBRATION_DATA: ", 1)
+    lookup = "CALIBRATION_DATA" if model_enrollment else "LEGACY_CALIBRATION_DATA"
+    prefix, table = code.split(f"\n{lookup}: ", 1)
     _, suffix = table.split("\n)\n", 1)
     family[name] = hashlib.sha256((prefix + suffix).encode()).hexdigest()
     runtime = {"python": platform.python_version(),
@@ -93,7 +95,7 @@ class _MeasuredPipeline(SynthEdPipeline):
     def _prepare_validation_data(self, students, states, network, **kwargs):
         self.prefixes = []
         last = {}
-        for term in kwargs["semester_states"]:
+        for number, term in enumerate(kwargs["semester_states"], 1):
             last.update(term)
             self.prefixes.append({
                 "at_risk": len(term),
@@ -103,6 +105,10 @@ class _MeasuredPipeline(SynthEdPipeline):
                 "engagement": _moments([s.weekly_engagement_history[-1] for s in term.values()
                                         if not s.has_dropped_out and s.weekly_engagement_history]),
             })
+            if not self.config.model_enrollment:
+                # A permanent exit remains in the student's last observed state.
+                count = sum(s.has_dropped_out for s in last.values())
+                self.prefixes[-1].update(semester=number, dropouts=count, dropout_rate=count / len(students))
         return super()._prepare_validation_data(students, states, network, **kwargs)
 
 
@@ -120,8 +126,11 @@ def _run(job: tuple[PipelineConfig, int, dict]) -> dict:
                 raise ValueError(f"Missing correlation sample size for {row['test']}")
             row["n"] = int(match[1])
     courses = report["simulation_summary"]["course_outcomes"]["by_semester"]
-    for prefix, summary, labels in zip(pipeline.prefixes, report["semester_summary"], courses, strict=True):
-        prefix.update(summary, outcomes=labels["outcome_distribution"])
+    if config.model_enrollment:
+        for prefix, summary in zip(pipeline.prefixes, report["semester_summary"], strict=True):
+            prefix.update(summary)
+    for prefix, labels in zip(pipeline.prefixes, courses, strict=True):
+        prefix["outcomes"] = labels["outcome_distribution"]
         entrants = prefix["at_risk"]
         prefix["conditional_dropout_rate"] = prefix["dropped"] / entrants if entrants else None
         if not entrants:
@@ -137,15 +146,18 @@ def _experiment(config: PipelineConfig, n: int, seeds: list[int], axes: dict, ou
     if n < 1 or not seeds or len(set(seeds)) != len(seeds) or workers < 1:
         raise ValueError("Use a positive population, positive workers and distinct seeds")
     root = Path(__file__).resolve().parents[1]
-    manifest = _provenance(root)
+    manifest = _provenance(root, config.model_enrollment)
     if evidence is not None:
         if output.resolve() == evidence.resolve():
             raise ValueError("Holdout output cannot overwrite training evidence")
         training = json.loads(evidence.read_text(encoding="utf-8"))
         points = calibration_points(training)
+        if training["config"]["model_enrollment"] is not config.model_enrollment:
+            raise ValueError("Holdout and training must use the same model_enrollment setting")
         if overlap := sorted(set(seeds) & set(training["seeds"])):
             raise ValueError(f"Holdout seeds overlap training: {overlap}")
-        if points != CALIBRATION_DATA or training["n_students"] != n:
+        table = CALIBRATION_DATA if config.model_enrollment else LEGACY_CALIBRATION_DATA
+        if points != table or training["n_students"] != n:
             raise ValueError("Training points or population do not match the built-in curve")
         for field in ("model_sha256", "dependency_sha256"):
             if training[field] != manifest[field]:
@@ -176,7 +188,7 @@ def _experiment(config: PipelineConfig, n: int, seeds: list[int], axes: dict, ou
                 data["completed_runs"] += 1
                 _write_checkpoint(output, data)
                 logger.info("Completed %d/%d %s", data["completed_runs"], len(jobs), identity)
-        if _provenance(root) != manifest:
+        if _provenance(root, config.model_enrollment) != manifest:
             raise ValueError("Source or dependencies changed during measurement")
         data["complete"] = True
         if evidence is None:
@@ -189,18 +201,19 @@ def _experiment(config: PipelineConfig, n: int, seeds: list[int], axes: dict, ou
 
 
 def measure(n_students: int, seeds: list[int], base_rates: list[float], output: Path,
-            *, workers: int = 1) -> None:
+            *, workers: int = 1, model_enrollment: bool = True) -> None:
     """Train without applying a target or consulting the current curve."""
     if not base_rates or len(set(base_rates)) != len(base_rates):
         raise ValueError("Use nonempty, distinct base rates")
-    config = PipelineConfig(n_semesters=4, output_dir=None)
+    config = PipelineConfig(n_semesters=4, output_dir=None, model_enrollment=model_enrollment)
     _experiment(config, n_students, seeds, {"base_rates": base_rates}, output, workers)
 
 
 def validate_targets(n_students: int, seeds: list[int], target_range: tuple[float, float],
-                     curve_evidence: Path, output: Path, *, workers: int = 1) -> None:
+                     curve_evidence: Path, output: Path, *, workers: int = 1,
+                     model_enrollment: bool = True) -> None:
     """Qualify the built-in curve independently, using evidence only for verification."""
-    config = PipelineConfig(output_dir=None, target_dropout_range=target_range)
+    config = PipelineConfig(output_dir=None, target_dropout_range=target_range, model_enrollment=model_enrollment)
     _experiment(config, n_students, seeds, {"target_range": target_range}, output, workers, curve_evidence)
 
 
@@ -214,15 +227,18 @@ def main() -> None:
     parser.add_argument("--target-range", type=float, nargs=2)
     parser.add_argument("--curve-evidence", type=Path)
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--legacy", action="store_true", help="Measure cumulative permanent withdrawals")
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     logger.setLevel(logging.INFO)
     if args.target_range is not None:
         if args.curve_evidence is None:
             parser.error("--target-range requires --curve-evidence")
-        validate_targets(args.n_students, args.seeds, tuple(args.target_range), args.curve_evidence, args.output, workers=args.workers)
+        validate_targets(args.n_students, args.seeds, tuple(args.target_range), args.curve_evidence, args.output,
+                         workers=args.workers, model_enrollment=not args.legacy)
     else:
-        measure(args.n_students, args.seeds, args.base_rates, args.output, workers=args.workers)
+        measure(args.n_students, args.seeds, args.base_rates, args.output,
+                workers=args.workers, model_enrollment=not args.legacy)
 
 
 if __name__ == "__main__":
