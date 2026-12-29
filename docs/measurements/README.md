@@ -74,6 +74,28 @@ precision. In training, 17 checks moved from failed to passed and 15
 from passed to failed. In the independent runs one moved from passed to
 failed. The repeated seeds make these comparisons dependent.
 
+## Targeting regression checks
+
+Seven existing tests on `2e9dd46` used the new lookups with their original
+seeds, target ranges and tolerances. These checks are separate from the
+independent runs with seeds 142–146. Values are percentages of the initial
+cohort. Means use the unrounded fractions.
+
+| Permanent withdrawals, N=500 | Seed 47 | Seed 48 | Seed 49 | Mean |
+|---|---:|---:|---:|---:|
+| 1 term | 37.4 | 35.6 | 34.8 | 35.93 |
+| 2 terms | 39.4 | 35.8 | 36.8 | 37.33 |
+| 4 terms | 35.4 | 35.0 | 35.4 | 35.27 |
+
+The three two-term interim checks with permanent withdrawals used N=200.
+For seeds 42, 7 and 123, cumulative dropout was 15.5%, 10.0% and 14.0%
+after term one and 41.0%, 38.5% and 39.5% after term two. Each moved from
+below the final 30–45% interval to within it.
+
+With enrollment enabled, `SynthEdPipeline.from_profile("default")` measured
+38.4% at N=1,000 and seed 3, inside the profile's 20–45% interval.
+The separate untargeted benchmark measured 41.3% on the same seed.
+
 ## Paired defaults
 
 This historical comparison predates the [population change](../RATE_CHANGES.md).
