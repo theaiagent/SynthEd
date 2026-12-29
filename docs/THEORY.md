@@ -90,7 +90,7 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 | 1 | **Tinto's Student Integration Model** (1975) | Sociology (Durkheim) | Academic & social integration drive engagement. Social integration weighted lower in ODE context. |
 | 2 | **Bean & Metzner** (1985) | Non-traditional students | Work, family and financial pressures reduce engagement; coping and temporary environmental shocks model stress responses. A shock of duration D lowers engagement in D weeks, its arrival week included, unless the term ends or the student leaves first (an unfinished shock is not carried into the next term); a severe one can move a student from Baulke phase 2 to 3 in any of those weeks, the last one too, and a new shock can arrive in the following week at the earliest. A separate unavoidable-withdrawal process can end participation immediately, independently of Baulke phase progression. |
 | 3 | **Kember's Process Model** (1989) | Distance education | Dynamic `perceived_cost_benefit` recalculated on graded items, exam weeks or persistent missed streaks. The missed-event penalty additionally requires a new miss that week; existing cost-benefit effects persist. Every assignment and exam score of the week enters the quality term, including a score of 0. |
-| 4 | **Moore's Transactional Distance** (1993) | Distance education | Moore relates greater structure and less dialogue to more autonomy required of learners. SynthEd adds a structure term and subtracts dialogue, learner autonomy and `instructor_responsiveness`. It clips the result after adding an offset. There is no interaction term. |
+| 4 | **Moore's Transactional Distance** (1993) | Distance education | Moore relates greater structure and less dialogue to more autonomy required of learners. SynthEd measures each input relative to 0.5. Greater structure raises distance, while greater dialogue, learner autonomy and instructor responsiveness lower it. There is no interaction term. |
 | 5 | **Self-Determination Theory** (Deci & Ryan, 1985) | Psychology | Intrinsic/extrinsic motivation and amotivation predict persistence. The motivation state is classified from the composite of the three needs, at the start of each semester from their initial values and then after every weekly update. The persona's `motivation_type` stays a trait and does not set this state. |
 | 6 | **Community of Inquiry** (Garrison et al., 2000) | Online learning | Three presences (social, cognitive, teaching) co-evolve with Tinto's integration. Cognitive presence decays only in a week without an assignment, an exam and a forum post. The engagement term is zero at a new student's default presences, and over a semester break the presences move back toward those values. |
 | 7 | **Rovai's Persistence Model** (2003) | Online/distance learning | Student skills such as computing and time management, and the grouping of attributes into factor clusters. Self-regulation and the engagement floor are SynthEd constructs motivated by this model, which does not list self-regulation as a component. |
@@ -98,7 +98,15 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 | 9 | **Epstein & Axtell ABSS** (1996) | Computational social science | Bottom-up agent-based approach. The peer network, engagement contagion and dropout contagion are SynthEd constructs motivated by it, not rules taken from the book. Forum and live-session ties are mutual, and a new one needs a free place in both students' lists of up to 25 peers. The engagement floor and the configured engagement range also hold after peer influence. |
 | 10 | **Academic Exhaustion** (Gonzalez et al., 2025) | Psychology | Inspired by the study's mediation model of dropout intention. SynthEd accumulates exhaustion from assignments due in the student's active courses and other stressors, models recovery, and links exhaustion to engagement and Baulke transitions. |
 
-**Scale of transactional distance:** the implemented value lies between 0 and 0.65 and is 0.15 when all inputs are 0.5, while the engagement term, Kember's cost-benefit term and the Baulke condition (`avg_td > 0.55`) treat 0.5 as neutral or 0.55 as a threshold. With the default courses, a single student-course pair can reach at most 0.445 and a student's average at most 0.3725; in default runs (N=200, 500 and 1,000, seeds 42, 7 and 123) the averages lay between 0.11 and 0.31. The engagement and cost-benefit terms are therefore positive for every student, larger values of `engine._TD_EFFECT_FACTOR` or `kember._TD_PENALTY_FACTOR` strengthen that positive term, and the Baulke condition does not fire. This is a known limitation of the current scale.
+### Scale of transactional distance
+
+With the default weights, each student-course pair has distance
+
+`0.5 + 0.35 × (structure_level − 0.5) − 0.30 × (dialogue_frequency − 0.5) − 0.25 × (learner_autonomy − 0.5) − 0.10 × (instructor_responsiveness − 0.5)`.
+
+SynthEd clips each result to [0, 1] before averaging over active courses. With no active courses the average defaults to 0.5. When all four inputs are 0.5, the result is 0.5 even when Sobol sampling varies the weights. This anchors the midpoint without forcing the population mean to 0.5.
+
+An average below 0.5 contributes positively to Moore's weekly engagement update and each of Kember's cost-benefit recalculations. Above 0.5, both contributions are negative. With the default courses, student averages can fall on either side of both 0.5 and 0.55. In Baulke phase 0, an average strictly above 0.55 can trigger non-fit when engagement is below the soft threshold. The four weights, the neutral point of 0.5 and the 0.55 threshold are modeling assumptions without a numerical source.
 
 ---
 
@@ -462,7 +470,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3902 pytest tests across 126 files
+├── tests/                       # 3909 pytest tests across 127 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -550,7 +558,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3902 pytest tests across 126 files:
+3909 pytest tests across 127 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -582,6 +590,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dashboard_jobs.py` | 18 | Check event-loop progress, dashboard job capacity and ownership |
 | `test_dashboard_nav.py` | 3 | the two-tab mode-split skeleton (PR A). |
 | `test_dashboard_theme.py` | 7 | dashboard theme & layout fixes (v1.7.0). |
+| `test_distance_scale.py` | 7 | The distance scale and the rules that read it share one neutral point (#205) |
 | `test_doc_facts.py` | 21 | the source-derived test counts in doc_facts |
 | `test_dual_track_gpa.py` | 12 | dual-track GPA: transcript GPA vs perceived mastery |
 | `test_education_history.py` | 31 | Age-eligible education histories, marginal shares and conditional study gaps |

@@ -109,6 +109,11 @@ changed from 26.5% to 31.2%, within the unchanged 20–45% expected range.
 GPA changed from 2.8667 to 2.8547 and engagement from 0.1626 to 0.1589.
 Both runs failed only `dropout_early_attrition` among assessed checks.
 
+The subsequent [transactional distance correction](THEORY.md#scale-of-transactional-distance)
+raised dropout from 31.2% to 41.3% on this same benchmark. The
+[paired runs](measurements/distance-scale.json) used the same seed,
+population settings and 20–45% expected range.
+
 ## Course outcomes
 
 The [grading comparison](measurements/rate-grading.md) lists the affected

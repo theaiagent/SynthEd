@@ -4,6 +4,29 @@ All notable changes to SynthEd are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+**The same seed now produces different results.** [Transactional distance](docs/THEORY.md#scale-of-transactional-distance)
+is 0.5 when all inputs are 0.5, even if the weights change. With the default
+courses, the old scale gave every student a weekly engagement bonus and
+raised perceived value at every recalculation. Both effects can now be
+negative, and the distance condition for non-fit can be met. The private
+constant `moore._OFFSET` was removed ([#205](https://github.com/theaiagent/SynthEd/issues/205)).
+
+Dropout at term close (%) for 1,000 students with enrollment enabled and
+no targeting. Each group lists seeds 42, 7 and 123 in order. The
+[paired measurements](docs/measurements/distance-scale.json) use
+`eca549b` as the baseline.
+
+| Scale | 1 term | Mean | 4 terms | Mean |
+| --- | --- | ---: | --- | ---: |
+| Before | 26.5 / 23.8 / 25.5 | 25.27 | 74.1 / 73.1 / 75.6 | 74.27 |
+| After | 37.2 / 36.2 / 37.7 | 37.03 | 88.9 / 86.1 / 88.8 | 87.93 |
+
+Among students entering each term, mean within-term dropout changed from
+25.3 / 14.5 / 19.6 / 22.9% to 37.0 / 21.6 / 30.7 / 31.6% in terms 1–4.
+The [targeting curves](docs/DROPOUT_TARGETING.md) still use the old scale.
+
 ### Added
 
 - [Runtime checks](docs/RUNTIME_LIMITS.md) for isolated installations, report rendering, two dashboard sessions, worker recovery and resource use ([#144](https://github.com/theaiagent/SynthEd/issues/144)). The dashboard accepted a new run after a worker died. In parallel Sobol timeout experiments on Windows and Linux, blocked workers survived both retries. [Cleanup remains open](https://github.com/theaiagent/SynthEd/issues/328).

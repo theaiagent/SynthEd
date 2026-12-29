@@ -24,9 +24,9 @@ class MooreTransactionalDistance:
     _DIALOGUE_WEIGHT: float = 0.30       # weight of dialogue frequency (lowers TD)
     _AUTONOMY_WEIGHT: float = 0.25       # weight of learner autonomy (lowers TD)
     _RESPONSIVENESS_WEIGHT: float = 0.10 # weight of instructor responsiveness (lowers TD)
-    # Added to every value. It does not centre the result on the 0.5 that the engagement and
-    # cost-benefit terms treat as neutral: with all inputs at 0.5 the result is 0.15.
-    _OFFSET: float = 0.30
+    # Model assumption: distance when every input is at the middle of its 0-1 scale. The
+    # engagement and cost-benefit terms use the same value as their neutral point.
+    _NEUTRAL_TD: float = 0.5
     _DEFAULT_TD: float = 0.5            # fallback when no active courses
 
     def calculate(self, student: StudentPersona, course: Course) -> float:
@@ -34,17 +34,18 @@ class MooreTransactionalDistance:
         Calculate transactional distance for a student-course pair.
 
         High structure + low dialogue + low autonomy = high transactional distance.
-        Higher = more distant (worse for engagement). The result is clipped to 0-1, but
-        with the default weights it lies between 0 and 0.65 and is 0.15 when all inputs
-        are 0.5, so it is not centred on the 0.5 that its consumers use.
+        Higher = more distant (worse for engagement). Each input counts as its deviation
+        from 0.5, so inputs of 0.5 give the neutral distance for any weights. The default
+        weights sum to 1 and span exactly 0-1; other weights can reach the clipping bounds.
         """
         td = (
-            course.structure_level * self._STRUCTURE_WEIGHT
-            - course.dialogue_frequency * self._DIALOGUE_WEIGHT
-            - student.learner_autonomy * self._AUTONOMY_WEIGHT
-            - course.instructor_responsiveness * self._RESPONSIVENESS_WEIGHT
+            self._NEUTRAL_TD
+            + (course.structure_level - 0.5) * self._STRUCTURE_WEIGHT
+            - (course.dialogue_frequency - 0.5) * self._DIALOGUE_WEIGHT
+            - (student.learner_autonomy - 0.5) * self._AUTONOMY_WEIGHT
+            - (course.instructor_responsiveness - 0.5) * self._RESPONSIVENESS_WEIGHT
         )
-        return float(np.clip(td + self._OFFSET, 0.0, 1.0))
+        return float(np.clip(td, 0.0, 1.0))
 
     def average(
         self,
@@ -62,4 +63,4 @@ class MooreTransactionalDistance:
 
     def contribute_engagement_delta(self, ctx: TheoryContext) -> float:
         """Transactional distance effect on engagement (Moore, 1993)."""
-        return -(ctx.avg_td - 0.5) * ctx.cfg._TD_EFFECT_FACTOR
+        return -(ctx.avg_td - self._NEUTRAL_TD) * ctx.cfg._TD_EFFECT_FACTOR

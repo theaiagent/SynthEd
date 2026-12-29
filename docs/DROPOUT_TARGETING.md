@@ -1,5 +1,11 @@
 # Dropout targeting and multi-semester interpretation
 
+**The curves and independent-seed checks below predate the
+[transactional distance correction](THEORY.md#scale-of-transactional-distance).**
+The lookup values are unchanged. Targeted runs can now exceed the requested
+range. [#142](https://github.com/theaiagent/SynthEd/issues/142) tracks
+remeasurement of the curves and the independent checks.
+
 ## What the calibration estimates
 
 The curves below use the [active environmental shock rule](#effect-of-the-active-shock-rule)
@@ -243,7 +249,9 @@ establish that the new timing is more realistic.
 The separate, untargeted default benchmark uses seed 3, 1,000 students
 and its own profile. Dropout fell from 34.9% to 30.1%, within the
 unchanged 20–45% range. Enabling enrollment later moved the result to
-26.5%. With the [new population draws](RATE_CHANGES.md#benchmark) it is 31.2%.
+26.5%. The [new population draws](RATE_CHANGES.md#benchmark) moved it
+to 31.2%. Correcting the distance scale then raised it to 41.3%, still
+within the same range.
 
 The [long-horizon diagnosis](LONG_HORIZON_DIAGNOSIS.md) retains the eight-scenario
 pre-fix analysis, records the workload and Kember corrections' before/after

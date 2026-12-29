@@ -657,7 +657,12 @@ without the switch use the archived curve for permanent withdrawals.
 That curve predates the [change to population draws](RATE_CHANGES.md).
 Use the original revision to replay an older cohort even with enrollment disabled.
 
-| Duration | Mean current dropout at base rate 0.46 | Base rate selected for 30–45% | Independent mean | Within range |
+The curve and independent checks in this table predate the
+[transactional distance correction](THEORY.md#scale-of-transactional-distance).
+Targeted runs may exceed the requested range until
+[#142](https://github.com/theaiagent/SynthEd/issues/142) updates the measurements.
+
+| Duration | Mean dropout at base rate 0.46 | Base rate selected for 30–45% | Independent mean | Within range |
 | --- | ---: | ---: | ---: | ---: |
 | 1 semester (14 weeks) | 25.04% | 0.90 | 30.92% | 4/5 |
 | 2 semesters (28 weeks) | 56.40% | 0.01 | 48.28% | 2/5 |
@@ -966,7 +971,7 @@ md = gen.generate_report(output_dir="./benchmarks")  # writes benchmark_report.m
 
 The default profile uses seed 3. `python run_pipeline.py --benchmark --seed 0` or `BenchmarkGenerator(seed=0)` overrides the seed for that invocation. The report and `benchmark_results.json` record the effective value. If you reserved several cohorts with `--benchmark-seeds` in calibration, run the benchmark separately with each seed and a different output directory.
 
-With 1,000 students and seed 3, the default benchmark's dropout rate fell from 34.9% to 30.1% when the final decision began using active shocks. Enabling enrollment reduced it to 26.5%. Drawing all three trait magnitudes changed the cohort and moved the result to [31.2%](RATE_CHANGES.md#benchmark). All four results fall within the unchanged 20–45% range. This comparison alone cannot establish whether the new behavior is more realistic.
+With 1,000 students and seed 3, the default benchmark's dropout rate fell from 34.9% to 30.1% when the final decision began using active shocks. Enabling enrollment reduced it to 26.5%. Drawing all three trait magnitudes changed the cohort and moved the result to [31.2%](RATE_CHANGES.md#benchmark). Correcting the distance scale raised it to 41.3%. All five results fall within the unchanged 20–45% range. This comparison alone cannot establish whether the new behavior is more realistic.
 
 Both entry points apply the profile's persona, environment, reference, institutional and grading settings. `SynthEdPipeline.from_profile()` enables dropout targeting to the profile's expected range. `BenchmarkGenerator` (including CLI `--benchmark`) uses the profile's seed by default and its population size without targeting. The expected range is only a check on the observed result. Benchmark runs predating this correction omitted institutional/grading settings and used pipeline defaults, so their results must not be presented as measurements of the corrected profile. Profile coefficients and expected ranges are unchanged. Applying the full configuration can change dropout, GPA, engagement and validation results.
 

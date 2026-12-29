@@ -33,9 +33,9 @@ than one extra worker alive.
 
 See [Quick Start](#quick-start) for the repository scripts and development setup. The `main` branch can contain changes beyond the latest published package. Version 3.0.0 gives different results than 2.0.0 for the same seed. See the [changelog](CHANGELOG.md) for the measured differences and the changes that existing code may need.
 
-The final dropout decision now counts environmental shocks during their active weeks. In default runs, fewer students left in the first semester and more left later. The updated [dropout targeting curves](docs/DROPOUT_TARGETING.md) can select a different base rate for the same target.
+**Results on this branch differ from 3.0.0 for the same seed.** The [transactional distance correction](docs/THEORY.md#scale-of-transactional-distance) allows distance to lower engagement and perceived value under the default courses. The [targeting curves](docs/DROPOUT_TARGETING.md) include active environmental shocks but predate this correction. Targeted runs can overshoot the requested range.
 
-**Registration changes seeded results.** A behavioral decision in the last week now leaves a student enrolled with grades until the next registration. At N=500 the [independent targeting check](docs/DROPOUT_TARGETING.md#targeting-on-independent-seeds) reached 30–45% in four of five one-term runs, two of five two-term runs and none at four terms.
+**Registration changes seeded results.** A behavioral decision in the last week now leaves a student enrolled with grades until the next registration. Before the distance correction, the [independent targeting check](docs/DROPOUT_TARGETING.md#targeting-on-independent-seeds) at N=500 reached 30–45% in four of five one-term runs, two of five two-term runs and none at four terms.
 
 **Replaying earlier work.** The same seed gives different results than in 2.0.0. Student generation, weekly simulation, network formation and OULAD export use separate random streams. A separate model change makes all students read the same pre-update peer values. Pin the revision and dependencies when reproducing earlier results. See the [three-stage comparison](docs/RANDOM_STREAMS.md) and [rules for student IDs](docs/GUIDE.md#student-ids-differ-between-runs).
 
