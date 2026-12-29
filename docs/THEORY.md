@@ -462,17 +462,18 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3896 pytest tests across 125 files
+├── tests/                       # 3902 pytest tests across 126 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
 │   ├── CALIBRATION_METHODOLOGY.md # Sobol and NSGA-II calibration: design, results, limits
 │   ├── DROPOUT_TARGETING.md     # Dropout targeting curves and their measurement
 │   ├── LONG_HORIZON_DIAGNOSIS.md # Why dropout is high over several semesters
+│   ├── RUNTIME_LIMITS.md        # Installation, worker failures and measured resource use
 │   └── measurements/            # Raw JSON measurements behind these documents
 ├── calibration_output/          # Stored results of the NSGA-II calibration runs
 ├── configs/default.json         # Example configuration for --config
-├── scripts/                     # Dropout and assignment-scope measurements, CI test badge
+├── scripts/                     # Model measurements, runtime checks and CI test badge
 ├── oulad/                       # Not in the repository: put the downloaded OULAD CSV files here — Kuzilek et al. (2017) doi:10.1038/sdata.2017.171
 ├── run_pipeline.py              # CLI entry point
 ├── run_calibration.py           # Sobol + NSGA-II calibration entry point
@@ -549,7 +550,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3896 pytest tests across 125 files:
+3902 pytest tests across 126 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -652,6 +653,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_registration.py` | 32 | Return, missed registrations and academic history across gaps |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 68 | SynthEd report generation module |
+| `test_runtime_qualification.py` | 6 | Externally supervised worker failures and bounded cleanup of the experiment |
 | `test_screening_combination.py` | 2 | Joint checks for the three independent screening changes |
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_semester_assumptions.py` | 9 | Break effects on ties and raw quality, and the limits of calendar metadata |

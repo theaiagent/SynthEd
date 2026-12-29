@@ -621,6 +621,9 @@ fresh one-worker pools: at most one first-pass execution plus two retries per
 row. Each isolated wait has a **300-second** timeout. The initial collection
 budget is `min(300 × number_of_rows, 86400)` seconds. Running workers are not
 forcibly killed by `shutdown(wait=False, cancel_futures=True)`.
+In the [controlled timeout experiment](RUNTIME_LIMITS.md#worker-lifecycle),
+both retry workers remained alive alongside the original blocked pool on
+Windows and Linux. Cleanup is tracked in [#328](https://github.com/theaiagent/SynthEd/issues/328).
 If the pool breaks while rows are still being submitted, submission stops, results
 of the rows already accepted are still collected, and the rows without a result,
 including those never submitted, receive the same two isolated retries.
