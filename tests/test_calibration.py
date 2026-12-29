@@ -66,11 +66,13 @@ class TestCalibrationMap:
         assert result.confidence == "high"
 
     def test_one_term_plateau_exposes_both_measured_matches(self):
-        """The two highest grid points now have the same observed dropout."""
-        grid = {p.dropout_base_rate: p.observed_dropout_rate for p in CALIBRATION_DATA
-                if p.n_semesters == 1}
-        assert grid[0.90] == grid[0.95]
-        result = CalibrationMap().estimate(grid[0.90], 1)
+        """A plateau at the top of a one-term grid exposes both endpoints."""
+        cal = CalibrationMap(data=(
+            CalibrationPoint(1, 0.80, 0.35, 500, 5),
+            CalibrationPoint(1, 0.90, 0.40, 500, 5),
+            CalibrationPoint(1, 0.95, 0.40, 500, 5),
+        ))
+        result = cal.estimate(0.40, 1)
         assert result.mapping_status == "multiple_matches"
         assert result.confidence == "low"
         assert result.candidate_base_rates == (0.90, 0.95)
