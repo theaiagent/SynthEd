@@ -654,7 +654,8 @@ New runs target the share outside enrollment at the close of the requested
 semester. A pending decision does not count until the registration is missed.
 The last-week rule can change even a single term's outcome. Earlier files
 without the switch use the remeasured permanent withdrawal curve. Both
-curves use the [corrected distance scale](THEORY.md#scale-of-transactional-distance).
+curves use the [corrected distance scale](THEORY.md#scale-of-transactional-distance)
+and the default [engagement rule at term start](#-multi-semester-simulation).
 Use the original revision to replay an older cohort.
 
 The following measurements use enrollment, N=500, training seeds 42–46
@@ -663,14 +664,14 @@ and independent seeds 142–146. Selected base rates are rounded for display.
 | Duration | Mean dropout at base rate 0.46 | Base rate selected for 30–45% | Independent mean | Within range |
 | --- | ---: | ---: | ---: | ---: |
 | 1 semester (14 weeks) | 35.52% | 0.522840 | 37.32% | 5/5 |
-| 2 semesters (28 weeks) | 75.56% | 0.01 | 69.08% | 0/5 |
-| 4 semesters (56 weeks) | 88.16% | 0.01 | 82.28% | 0/5 |
+| 2 semesters (28 weeks) | 73.00% | 0.010 | 69.00% | 0/5 |
+| 4 semesters (56 weeks) | 82.92% | 0.025 | 78.16% | 0/5 |
 
 Only the one-term grid spans the 37.5% midpoint. The two- and four-term
-grids cannot reach 30–45%. Their lowest means rose from 49.52% to 68.92%
-and from 63.08% to 82.60%. Both lookups clamp to 0.01. With
-`model_enrollment=False`, the three independent means were 36.12%, 35.88%
-and 35.52%. See the [individual observations](DROPOUT_TARGETING.md#targeting-on-independent-seeds).
+grids cannot reach 30–45%. Their lowest means are 68.60% and 78.00%.
+The lookups clamp to 0.010 and 0.025, respectively. With
+`model_enrollment=False`, the three independent means were 36.12%, 38.32%
+and 36.92%. See the [individual observations](DROPOUT_TARGETING.md#targeting-on-independent-seeds).
 [#142](https://github.com/theaiagent/SynthEd/issues/142) remains open for
 remeasurement after #253 and #255.
 
@@ -717,8 +718,8 @@ come from `SemesterCarryOverConfig`.
 |-------------|--------|
 | Academic integration | Theory-facing weekly engagement history |
 | Social integration (70% retained) | Memory/event log |
-| Engagement (gains up to 0.05 until it reaches 0.80, unchanged at or above 0.80) | Missed assignments streak |
-| Dropout phase (regressed by 1, minimum 0) | |
+| Dropout phase (regressed by 1, minimum 0, reset to 0 on return) | Missed assignments streak |
+| | Engagement (from the carried persona, including on return) |
 | Cost-benefit (+0.03, clipped to [0.01, 0.95]) | |
 | Prior GPA (60% earned transcript GPA + 40% prior GPA) | |
 | Network links (0.30 is subtracted from each strength; links below 0.01 are removed) | |
@@ -734,7 +735,9 @@ The break adjustments, limits and retention fractions are modeling assumptions. 
 
 | Settings | Accepted values |
 |---|---|
-| `engagement_recovery`, `engagement_recovery_cap`, `cost_benefit_recovery`, `network_link_decay` | Finite numbers in [0, 1] for the absolute adjustments and the engagement cap |
+| `engagement_recovery` | `None` (default, JSON `null`) or a finite number in [0, 1] |
+| `engagement_recovery_cap` | Finite number in [0, 1]. Any value other than the default 0.80 requires numeric `engagement_recovery` |
+| `cost_benefit_recovery`, `network_link_decay` | Finite numbers in [0, 1] for the absolute adjustments |
 | `social_integration_decay`, `exhaustion_recovery`, `prior_gpa_blend_alpha`, `coping_retention` | Finite fractions in [0, 1] |
 | `coi_social_retention`, `coi_cognitive_retention`, `coi_teaching_retention` | Finite fractions in [0, 1] |
 | `dropout_phase_regression` | Nonnegative integer steps. Zero keeps the phase and larger counts stop at phase zero |
@@ -766,7 +769,16 @@ still uses the floor.
 The SDT needs are initialized again from the carried-over persona, and the current
 motivation type is classified from them, as described under
 [Output Files](#-output-files). Both are updated every week. The persona's `base_engagement_probability` is recomputed
-from its updated attributes. `base_dropout_risk` keeps the value of the first
+from its updated attributes. By default, every term starts at that probability,
+including the first term after an absence. This is a modeling assumption
+without a numerical source. Omitting `engagement_recovery` or using JSON
+`null` selects this behavior. A numeric value keeps the previous engagement
+and adds the specified amount at each break, including each full term away.
+The gain stops at the cap without lowering higher values. The lower bound
+is 0.01. Zero gives no gain. Explicit `0.05` keeps the earlier rule.
+For a targeted replay, the revision also matters because the lookup changed.
+
+`base_dropout_risk` keeps the value of the first
 semester: it is a risk at entry and feeds the probability of the dropout decision,
 which would otherwise change with the integration and cost-benefit values carried
 over the break.
@@ -972,7 +984,7 @@ The default profile uses seed 3. `python run_pipeline.py --benchmark --seed 0` o
 
 With 1,000 students and seed 3, the default benchmark's dropout rate fell from 34.9% to 30.1% when the final decision began using active shocks. Enabling enrollment reduced it to 26.5%. Drawing all three trait magnitudes changed the cohort and moved the result to [31.2%](RATE_CHANGES.md#benchmark). Correcting the distance scale raised it to 41.3%. All five results fall within the unchanged 20–45% range. This comparison alone cannot establish whether the new behavior is more realistic.
 
-Both entry points apply the profile's persona, environment, reference, institutional and grading settings. `SynthEdPipeline.from_profile()` enables dropout targeting to the profile's expected range. `BenchmarkGenerator` (including CLI `--benchmark`) uses the profile's seed by default and its population size without targeting. The expected range is only a check on the observed result. Benchmark runs predating this correction omitted institutional/grading settings and used pipeline defaults, so their results must not be presented as measurements of the corrected profile. Profile coefficients and expected ranges are unchanged. Applying the full configuration can change dropout, GPA, engagement and validation results.
+Both entry points apply the profile's persona, environment, reference, institutional and grading settings. `SynthEdPipeline.from_profile()` enables dropout targeting to the profile's expected range. `BenchmarkGenerator` (including CLI `--benchmark`) uses the profile's seed by default and its population size without targeting. The expected range is only a check on the observed result. Before the [benchmark profile fix](https://github.com/theaiagent/SynthEd/pull/154), benchmark runs used pipeline defaults for institutional and grading settings. Those results describe the earlier configuration. Profile coefficients and expected ranges are unchanged. Applying the full configuration can change dropout, GPA, engagement and validation results.
 
 ---
 
@@ -1652,10 +1664,10 @@ For a four-semester run, use this profile with `python run_pipeline.py --config 
 ```json
 {
   "persona_config": {"parameter_semantics": "population"},
-  "simulation": {"n_semesters": 4},
+  "simulation": {"n_semesters": 4, "model_enrollment": true},
   "carry_over_config": {
     "cost_benefit_recovery": 0.03,
-    "engagement_recovery": 0.05,
+    "engagement_recovery": null,
     "engagement_recovery_cap": 0.80,
     "dropout_phase_regression": 1
   }

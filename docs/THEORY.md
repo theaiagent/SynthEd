@@ -216,8 +216,10 @@ career change, military deployment and legal issues start an absence at the
 next registration. Eligibility to return after those six events is an assumption.
 
 **Return.** Each completed semester away contributes one application of the
-[break rules](#semester-breaks), including engagement, cost-benefit, exhaustion,
-coping and the three presences. There is no extra recovery step on return.
+[break rules](#semester-breaks) to cost-benefit, exhaustion, coping and the
+three presences. By default, engagement starts from the updated persona
+when the student returns. With numeric recovery, each full term away
+applies one capped adjustment. There is no extra step on return.
 Return requires cost-benefit strictly above the configurable `return_threshold`
 (default 0.40, an assumption). A return resets the phase to 0 and preserves
 identity, entry `base_dropout_risk`, transcript GPA and raw mastery. Passed
@@ -243,11 +245,11 @@ lists the validation groups and the limits of the unchanged references.
 
 The [measured curve](DROPOUT_TARGETING.md) uses current dropout. At the
 default base rate of 0.46, the five training cohorts averaged 35.52%,
-75.56%, 85.96% and 88.16% over terms 1–4. At term four, 92.12% had
+73.00%, 79.60% and 82.92% over terms 1–4. At term four, 87.28% had
 left at least once. Each cohort contained 500 students. With enrollment
 modeling off, the separate legacy curve counts permanent exits. Its
-four-term mean at the same base rate was 90.32%. Both curves use the
-corrected distance scale and describe simulated cohorts.
+four-term mean at the same base rate was 84.00%. Both curves use the
+corrected distance scale and the new term-start rule.
 
 ### Return rule comparison
 
@@ -282,12 +284,17 @@ The following `SemesterCarryOverConfig` defaults are modeling assumptions. The c
 | Setting | Effect |
 |---|---|
 | `cost_benefit_recovery` | Add 0.03 to perceived cost-benefit and clip to [0.01, 0.95]. |
-| `engagement_recovery`, `engagement_recovery_cap` | Add 0.05 up to 0.80, preserving engagement already above the cap. The lower bound is 0.01. |
+| `engagement_recovery` | Default `None`. Initialize engagement from the carried persona's `base_engagement_probability`, as in term one. This modeling assumption has no numerical source. A numeric value adds that amount to the previous engagement instead. Set `0.05` for the earlier rule. |
+| `engagement_recovery_cap` | Default 0.80. With numeric recovery, cap the gain without reducing engagement already above the cap. The lower bound is 0.01. A custom cap requires numeric recovery. |
 | `dropout_phase_regression` | Move back one phase, stopping at phase 0. |
 | `social_integration_decay`, `coping_retention` | Keep 70% of each value before clipping. |
 | `exhaustion_recovery` | Remove 60% of exhaustion. Recovery capacity carries over unchanged. |
 | `network_link_decay` | Subtract 0.30 from each link strength in absolute units. Remove links that fall below 0.01. |
 | `prior_gpa_blend_alpha` | With at least one graded item, use 60% cumulative transcript GPA and 40% of the previous prior GPA. Otherwise keep the previous prior GPA. In both cases store the result on the 0–4 scale to two decimal places. |
+
+The [paired runs](measurements/README.md#engagement-at-term-start) show how
+the change affects engagement, registration and validation. The peer and
+transcript studies below used the earlier break rule.
 
 **Peer ties.** Posting in the same forum adds 0.05 and attending the same live session adds
 0.03. At the first break the measured network lost every link. For 200

@@ -1,11 +1,13 @@
 # Dropout targeting and multi-semester interpretation
 
 **With enrollment enabled, the measured two- and four-term curves cannot
-reach 30–45%.** Their lowest means rose from 49.52% and 63.08% on the
-[previous grid](https://github.com/theaiagent/SynthEd/blob/a7782b6/docs/DROPOUT_TARGETING.md#reproducible-measurements)
-to 68.92% and 82.60% after the
-[transactional distance correction](THEORY.md#scale-of-transactional-distance).
-Both enrollment and permanent withdrawal curves have been remeasured.
+reach 30–45%.** The lowest means were 49.52% and 63.08% on the
+[previous grid](https://github.com/theaiagent/SynthEd/blob/a7782b6/docs/DROPOUT_TARGETING.md#reproducible-measurements).
+The [distance correction](THEORY.md#scale-of-transactional-distance)
+alone raised them to 68.92% and 82.60%. With engagement now starting from
+the [carried persona](THEORY.md#semester-breaks), the minima are **68.60%
+and 78.00%**. Both curves use the new default. Explicit numeric recovery
+keeps the earlier break rule but still uses the new lookup for targeting.
 [#142](https://github.com/theaiagent/SynthEd/issues/142) remains open for
 another measurement after #253 and #255.
 
@@ -74,8 +76,8 @@ reports `mapping_status=risk_floor_interpolation`, `confidence=low` and
 `clamped=false`. Exact measurements keep their usual status. This flag uses the
 grid interval because there is no single cutoff for every cohort. Actual dropout
 can fall below the requested midpoint.
-For example, the first two four-term enrollment means are 82.60% and
-82.64%. A midpoint of 82.62% lies between them.
+For example, a one-term enrollment midpoint of 2.80% lies strictly
+between the first two measured means of 2.44% and 3.16%.
 
 The individual risk is also capped at 0.90, so the parameter saturates at the upper end.
 In default populations of 5,000 students (seeds 42, 7 and 123) the cap binds for nobody up
@@ -86,10 +88,11 @@ the same seeds was 39.2%, 39.6% and 41.4% (mean 40.1%) at 0.90, and 40.4%, 43.2%
 measured at revision `f433d50` and predate the active-shock rule.
 The current measured grid ends at 0.95.
 
-Interpolation connects adjacent **base-rate** measurements. The current
-curves have no downward steps. At one semester, the enrollment means for
-base rates 0.90 and 0.95 are now 46.16% and 46.28%. At three semesters,
-0.46 and 0.50 both give 85.96%. For an exact match at this level, the
+Interpolation connects adjacent **base-rate** measurements. Both four-term
+curves have a small downward step. For enrollment, 0.010 to 0.025 gives
+78.08% to 78.00%. For permanent withdrawals, 0.90 to 0.95 gives 86.72%
+to 86.68%. All measurements remain in the lookup. At two terms the first
+two enrollment points both give 68.60%. For an exact match at this level, the
 mapper exposes both candidates with `mapping_status=multiple_matches`
 and selects the lower rate. For a flat segment, its reported
 endpoints represent an interval of matching parameters. Outside the measured mean range,
@@ -164,21 +167,21 @@ enter the lookup without smoothing, exclusions or monotonicity adjustments.
 
 | Base rate | 14 weeks | 28 weeks | 42 weeks | 56 weeks |
 |---:|---:|---:|---:|---:|
-| 0.01 | 2.44% | 68.92% | 80.32% | 82.60% |
-| 0.025 | 3.16% | 68.96% | 80.52% | 82.64% |
-| 0.05 | 6.16% | 69.36% | 81.04% | 83.16% |
-| 0.075 | 9.36% | 69.76% | 81.56% | 83.72% |
-| 0.1 | 11.96% | 70.32% | 82.04% | 84.32% |
-| 0.2 | 20.56% | 71.96% | 83.48% | 85.88% |
-| 0.3 | 27.52% | 73.32% | 84.84% | 86.88% |
-| 0.4 | 33.12% | 74.88% | 85.56% | 87.88% |
-| 0.46 | 35.52% | 75.56% | 85.96% | 88.16% |
-| 0.5 | 36.76% | 75.80% | 85.96% | 88.64% |
-| 0.6 | 40.00% | 76.84% | 86.52% | 89.08% |
-| 0.7 | 42.52% | 77.76% | 87.12% | 89.80% |
-| 0.8 | 44.96% | 78.40% | 87.76% | 90.00% |
-| 0.9 | 46.16% | 78.88% | 87.92% | 90.28% |
-| 0.95 | 46.28% | 79.44% | 87.96% | 90.36% |
+| 0.01 | 2.44% | 68.60% | 75.36% | 78.08% |
+| 0.025 | 3.16% | 68.60% | 75.44% | 78.00% |
+| 0.05 | 6.16% | 68.92% | 75.72% | 78.52% |
+| 0.075 | 9.36% | 69.28% | 76.12% | 79.04% |
+| 0.1 | 11.96% | 69.64% | 76.44% | 79.60% |
+| 0.2 | 20.56% | 70.88% | 77.40% | 80.68% |
+| 0.3 | 27.52% | 71.60% | 78.56% | 81.36% |
+| 0.4 | 33.12% | 72.48% | 79.12% | 82.40% |
+| 0.46 | 35.52% | 73.00% | 79.60% | 82.92% |
+| 0.5 | 36.76% | 73.20% | 79.88% | 83.12% |
+| 0.6 | 40.00% | 73.84% | 80.64% | 83.64% |
+| 0.7 | 42.52% | 74.36% | 81.04% | 84.28% |
+| 0.8 | 44.96% | 75.04% | 81.40% | 85.08% |
+| 0.9 | 46.16% | 75.28% | 81.84% | 85.56% |
+| 0.95 | 46.28% | 75.60% | 81.92% | 85.60% |
 
 ### Cumulative permanent withdrawals
 
@@ -187,21 +190,21 @@ through the end of the run. Students cannot return in this mode.
 
 | Base rate | 14 weeks | 28 weeks | 42 weeks | 56 weeks |
 |---:|---:|---:|---:|---:|
-| 0.01 | 2.84% | 11.00% | 21.28% | 30.52% |
-| 0.025 | 3.72% | 14.32% | 26.36% | 37.04% |
-| 0.05 | 7.28% | 24.12% | 41.28% | 55.56% |
-| 0.075 | 10.96% | 31.88% | 51.36% | 65.16% |
-| 0.1 | 13.92% | 38.84% | 58.68% | 72.00% |
-| 0.2 | 23.48% | 55.32% | 74.84% | 84.44% |
-| 0.3 | 31.12% | 63.44% | 81.32% | 88.08% |
-| 0.4 | 37.12% | 68.84% | 83.88% | 89.84% |
-| 0.46 | 39.64% | 71.40% | 85.28% | 90.32% |
-| 0.5 | 40.96% | 72.36% | 86.00% | 90.72% |
-| 0.6 | 44.48% | 74.84% | 87.04% | 91.28% |
-| 0.7 | 47.16% | 76.84% | 88.00% | 91.68% |
-| 0.8 | 49.48% | 78.44% | 88.72% | 91.96% |
-| 0.9 | 50.96% | 79.28% | 89.16% | 92.04% |
-| 0.95 | 51.04% | 79.92% | 89.36% | 92.12% |
+| 0.01 | 2.84% | 8.32% | 17.12% | 24.92% |
+| 0.025 | 3.72% | 11.16% | 21.76% | 31.08% |
+| 0.05 | 7.28% | 20.64% | 35.36% | 47.84% |
+| 0.075 | 10.96% | 28.04% | 44.68% | 57.08% |
+| 0.1 | 13.92% | 33.60% | 51.96% | 64.00% |
+| 0.2 | 23.48% | 49.52% | 67.04% | 76.80% |
+| 0.3 | 31.12% | 57.64% | 73.20% | 81.00% |
+| 0.4 | 37.12% | 63.04% | 76.68% | 83.32% |
+| 0.46 | 39.64% | 64.84% | 77.96% | 84.00% |
+| 0.5 | 40.96% | 65.84% | 78.76% | 84.32% |
+| 0.6 | 44.48% | 68.28% | 79.72% | 85.04% |
+| 0.7 | 47.16% | 70.24% | 80.84% | 85.56% |
+| 0.8 | 49.48% | 72.28% | 82.00% | 86.56% |
+| 0.9 | 50.96% | 73.08% | 82.56% | 86.72% |
+| 0.95 | 51.04% | 73.40% | 82.68% | 86.68% |
 
 ### Targeting on independent seeds
 
@@ -214,20 +217,21 @@ rate. The tables display up to six decimal places.
 | Terms | Selected base rate | 142 | 143 | 144 | 145 | 146 | Mean | Min–max | In range |
 |---:|---:|---:|---:|---:|---:|---:|---:|:---|---:|
 | 1 | 0.52284 | 33.4 | 43.2 | 34.8 | 38.8 | 36.4 | 37.32 | 33.4–43.2 | 5/5 |
-| 2 | 0.01 | 66.8 | 72.6 | 67.4 | 68.4 | 70.2 | 69.08 | 66.8–72.6 | 0/5 |
-| 4 | 0.01 | 77.4 | 85.8 | 83.2 | 83.4 | 81.6 | 82.28 | 77.4–85.8 | 0/5 |
+| 2 | 0.01 | 66.6 | 72.6 | 67.4 | 68.2 | 70.2 | 69.00 | 66.6–72.6 | 0/5 |
+| 4 | 0.025 | 75.4 | 80.6 | 78.6 | 80.6 | 75.6 | 78.16 | 75.4–80.6 | 0/5 |
 
 The 37.5% midpoint lies inside the one-term grid. At two and four terms
 even the upper end of the request falls below the minimum mean. The
-mapper clamps to 0.01 and all ten longer runs exceed 45%.
+mapper clamps to 0.010 for two terms and 0.025 for four. All ten
+longer runs exceed 45%.
 
 **[Permanent withdrawals](measurements/legacy/dropout-targeting-holdout.json)**
 
 | Terms | Selected base rate | 142 | 143 | 144 | 145 | 146 | Mean | Min–max | In range |
 |---:|---:|---:|---:|---:|---:|---:|---:|:---|---:|
 | 1 | 0.409048 | 32.8 | 42.2 | 36.4 | 34.8 | 34.4 | 36.12 | 32.8–42.2 | 5/5 |
-| 2 | 0.095187 | 33.2 | 36.8 | 33.8 | 37.8 | 37.8 | 35.88 | 33.2–37.8 | 5/5 |
-| 4 | 0.025621 | 34.6 | 36.8 | 31.6 | 34.8 | 39.8 | 35.52 | 31.6–39.8 | 5/5 |
+| 2 | 0.124497 | 36.4 | 39.4 | 36.6 | 39.2 | 40.0 | 38.32 | 36.4–40.0 | 5/5 |
+| 4 | 0.034576 | 35.8 | 38.4 | 34.0 | 36.2 | 40.2 | 36.92 | 34.0–40.2 | 5/5 |
 
 All three lookups interpolated the midpoint. All 15 runs were within
 range. Five independent seeds per horizon give limited information about
@@ -244,14 +248,14 @@ both. The table reports means of the five seed-level quantities.
 | Term | Entrants | Returns | Conditional withdrawal | Current dropout | Ever left |
 |---:|---:|---:|---:|---:|---:|
 | 1 | 500.0 | 0.0 | 35.52% | 35.52% | 35.52% |
-| 2 | 159.6 | 0.0 | 23.42% | 75.56% | 75.56% |
-| 3 | 101.2 | 35.0 | 30.83% | 85.96% | 89.08% |
-| 4 | 85.8 | 38.6 | 31.09% | 88.16% | 92.12% |
+| 2 | 159.6 | 0.0 | 15.36% | 73.00% | 73.00% |
+| 3 | 126.0 | 35.0 | 19.11% | 79.60% | 83.36% |
+| 4 | 106.4 | 37.6 | 19.65% | 82.92% | 87.28% |
 
 A high second-term current dropout rate can coexist with a lower
 conditional rate because many students do not register. Conditional
 withdrawal rises after term two in this design. The [paired default
-comparison](measurements/README.md#paired-defaults) uses different
+comparison](measurements/README.md#engagement-at-term-start) uses different
 seeds and cohort sizes from this training design.
 
 ## Effect of the active shock rule
@@ -298,31 +302,29 @@ calibration steps.
 
 ## What the validation counts mean
 
-Each run recorded all 24 checks. The two backstory checks were unassessed.
-In each model, 19 of the 75 training runs also had a constant input for
-the network degree–engagement correlation. Those runs assessed 21 checks.
-The remaining 56 and all independent runs assessed 22.
-
-The table counts failures per check. Training used the unchanged single-term
-reference at the four-term endpoint. That comparison cannot establish a
-suitable four-term benchmark. The independent runs used the requested
-interval for dropout. A pass on that check measures target attainment.
-Repeated seeds across the grid reuse the same starting population.
+Each run recorded 24 checks. Only the two backstory checks were unassessed.
+The table counts failures among 75 training and 15 independent runs per
+model. Checks with no failures across the four columns are omitted.
+Training compared the four-term result with the unchanged single-term
+reference. This cannot establish a suitable four-term benchmark.
+The independent runs checked dropout against the requested interval.
 
 | Check | Enrollment training | Enrollment independent | Permanent training | Permanent independent |
 |---|---:|---:|---:|---:|
 | Dropout rate | 75 | 10 | 65 | 0 |
-| Phase distribution | 40 | 0 | 65 | 0 |
-| Early attrition | 0 | 5 | 1 | 6 |
+| Phase distribution | 35 | 0 | 60 | 0 |
+| Early attrition | 0 | 5 | 1 | 5 |
 | Gender distribution | 15 | 0 | 15 | 0 |
 | Age distribution | 15 | 0 | 15 | 0 |
 | Employment rate | 15 | 6 | 15 | 6 |
-| Intrinsic motivation vs. amotivation | 7 | 0 | 5 | 0 |
-| Community of Inquiry and engagement | 46 | 3 | 37 | 0 |
-| Conscientiousness and dropout | 30 | 4 | 20 | 0 |
-| GPA and dropout | 21 | 1 | 9 | 0 |
-| Network degree and engagement | 6 | 1 | 12 | 4 |
-| Financial stress and dropout | 0 | 0 | 1 | 0 |
+| Intrinsic motivation vs. amotivation | 0 | 0 | 1 | 0 |
+| Network degree and engagement | 0 | 0 | 0 | 1 |
+| Engagement trajectory divergence | 0 | 0 | 1 | 0 |
+
+The [comparison across revisions](measurements/README.md#engagement-at-term-start)
+shows the five enrollment correlations and the additional trajectory
+failure with permanent withdrawals. Training reuses five seeds at 15
+base rates. The 75 runs do not give 75 independent observations.
 
 A behavioral exit can first occur in week 5. Unavoidable withdrawal
 can occur from week 1. A returning student restarts at phase 0. Early
