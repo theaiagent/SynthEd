@@ -6,7 +6,7 @@ All notable changes to SynthEd are documented here.
 
 ### Fixed
 
-- The [dashboard](docs/GUIDE.md#dashboard-simulation-jobs) stays responsive during simulation. Each app process accepts one run at a time across all sessions. A second click reports that the simulation is busy. Only the session that started the run receives its result ([#140](https://github.com/theaiagent/SynthEd/issues/140)).
+- The [dashboard](docs/GUIDE.md#dashboard-simulation-jobs) stays responsive during simulation. Each app process accepts one run at a time across all sessions. A second click reports that the simulation is busy. Only the session that started the run receives its result. If the worker exits unexpectedly, the next request can start a fresh worker. Interrupted runs are never replayed automatically ([#140](https://github.com/theaiagent/SynthEd/issues/140)).
 
 ## [3.0.0] - 2026-12-28
 

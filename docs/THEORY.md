@@ -462,7 +462,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3891 pytest tests across 125 files
+├── tests/                       # 3896 pytest tests across 125 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -549,7 +549,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3891 pytest tests across 125 files:
+3896 pytest tests across 125 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -578,7 +578,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dashboard_a11y.py` | 5 | dashboard (audit P1-6/P1-7/P1-10/P3-2). |
 | `test_dashboard_calibrate.py` | 40 | the Calibrate tab UI components (PR B scorecard) |
 | `test_dashboard_import.py` | 46 | Atomic dashboard imports, typed controls and preserved hidden settings |
-| `test_dashboard_jobs.py` | 13 | Check event-loop progress, dashboard job capacity and ownership |
+| `test_dashboard_jobs.py` | 18 | Check event-loop progress, dashboard job capacity and ownership |
 | `test_dashboard_nav.py` | 3 | the two-tab mode-split skeleton (PR A). |
 | `test_dashboard_theme.py` | 7 | dashboard theme & layout fixes (v1.7.0). |
 | `test_doc_facts.py` | 21 | the source-derived test counts in doc_facts |

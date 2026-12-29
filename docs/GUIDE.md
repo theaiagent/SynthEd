@@ -136,6 +136,12 @@ sessions on that app process share one slot. This is an operational limit.
 If you see **Simulation busy**, the request was rejected. Try again once the
 current run finishes. Repeated clicks never queue extra runs.
 
+If the worker exits during a run, that run fails. Check its output directory
+for partial files before starting another run. The dashboard creates a new
+worker for the next request. If an idle worker has exited and its pool rejects
+the next submission, the dashboard tries that submission once more on a fresh
+pool. It never automatically repeats an accepted run.
+
 Only the browser session that started a run can receive its result. Closing
 that session leaves the worker running and the slot occupied until the job
 finishes. The worker can still write files. Use separate output directories

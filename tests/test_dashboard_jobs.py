@@ -1,7 +1,10 @@
 """Check event-loop progress, dashboard job capacity and ownership."""
 
 import asyncio
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import BrokenExecutor, Future, ThreadPoolExecutor
+from functools import partial
+from multiprocessing import get_context
+import os
 import tempfile
 import threading
 from unittest.mock import Mock
@@ -68,6 +71,61 @@ def test_real_spawn_matches_the_direct_pipeline():
         runner.shutdown()
 
 
+def _gated_pipeline(config, n_students, *, channel):
+    """Report each actual start and let the parent choose when this job can finish."""
+    channel.send((config.seed, os.getpid()))
+    if not channel.poll(30):
+        raise TimeoutError("The test did not release the worker")
+    channel.recv()
+    return run_pipeline_job(config, n_students)
+
+
+@pytest.mark.parametrize("active", [True, False], ids=["running", "idle"])
+def test_next_run_after_spawn_worker_dies(active):
+    """Kill only the test pool's worker and check that the next click runs once."""
+    parent, child = get_context("spawn").Pipe()
+    runner = JobRunner(worker=partial(_gated_pipeline, channel=child))
+    try:
+        first = runner.submit(PipelineConfig(seed=7, output_dir=None), 100)
+        settled = threading.Event()
+        first.add_done_callback(lambda _: settled.set())
+        assert parent.poll(30)
+        seed, pid = parent.recv()
+        assert seed == 7
+        # The pool has no public worker handle or idle-death notification.
+        # Keep these CPython details confined to the fault injection test.
+        pool = runner._executor
+        worker = pool._processes[pid]
+        manager = pool._executor_manager_thread
+        if not active:
+            parent.send("finish")
+            assert first.result(timeout=30)["config"]["seed"] == 7
+            assert settled.wait(30)
+        assert runner.busy is active
+        worker.kill()
+        if active:
+            with pytest.raises(BrokenExecutor):
+                first.result(timeout=30)
+            assert settled.wait(30)
+        else:
+            # Wait for the pool to observe the idle death before submitting.
+            manager.join(timeout=30)
+            assert not manager.is_alive()
+
+        next_run = runner.submit(PipelineConfig(seed=123, output_dir=None), 100)
+        assert parent.poll(30)
+        seed, next_pid = parent.recv()
+        assert seed == 123  # The interrupted request was never replayed.
+        assert runner._executor._processes[next_pid] is not worker
+        parent.send("finish")
+        assert next_run.result(timeout=30)["config"]["seed"] == 123
+        assert not parent.poll()
+    finally:
+        parent.close()
+        child.close()
+        runner.shutdown()
+
+
 def test_app_pool_starts_lazily_and_shuts_down_once(monkeypatch):
     """Exercise pool construction and the application shutdown policy."""
     pool = Mock()
@@ -101,6 +159,75 @@ def test_submit_failure_releases_capacity_and_external_pool_remains_open():
     assert not runner.busy
     runner.shutdown()
     executor.shutdown.assert_not_called()
+
+
+def test_broken_external_executor_is_neither_retried_nor_replaced(monkeypatch):
+    """The caller retains ownership for both submission and future failures."""
+    create = Mock()
+    monkeypatch.setattr(jobs, "ProcessPoolExecutor", create)
+    executor = Mock()
+    pending = Future()
+    executor.submit.side_effect = [BrokenExecutor("rejected"), pending]
+    runner = JobRunner(executor=executor)
+    with pytest.raises(BrokenExecutor, match="rejected"):
+        runner.submit(PipelineConfig(), 100)
+    executor.submit.assert_called_once()
+    assert runner.submit(PipelineConfig(), 100) is pending
+    pending.set_exception(BrokenExecutor("lost"))
+    assert not runner.busy
+    assert runner._executor is executor
+    runner.shutdown()
+    executor.shutdown.assert_not_called()
+    create.assert_not_called()
+
+
+def test_broken_submit_retries_once_and_discards_a_broken_replacement(monkeypatch):
+    """One click can try two pools at most, even if both reject the request."""
+    first, second, third = Mock(), Mock(), Mock()
+    first.submit.side_effect = BrokenExecutor("first")
+    second.submit.side_effect = BrokenExecutor("second")
+    third.submit.return_value = Future()
+    create = Mock(side_effect=[first, second, third])
+    monkeypatch.setattr(jobs, "ProcessPoolExecutor", create)
+    runner = JobRunner()
+    try:
+        with pytest.raises(BrokenExecutor, match="second"):
+            runner.submit(PipelineConfig(), 100)
+        assert create.call_count == 2
+        assert not runner.busy
+        assert runner._executor is None
+        future = runner.submit(PipelineConfig(), 100)
+        future.set_result({})
+        for pool in (first, second, third):
+            pool.submit.assert_called_once()
+    finally:
+        runner.shutdown()
+    third.shutdown.assert_called_once_with(wait=True)
+
+
+def test_broken_completion_discards_pool_before_the_slot_reopens(monkeypatch):
+    """A failed future must never trigger resubmission, even if already done."""
+    pool = Mock()
+    failed = Future()
+    failed.set_exception(BrokenExecutor("interrupted"))
+    pool.submit.return_value = failed
+    create = Mock(return_value=pool)
+    monkeypatch.setattr(jobs, "ProcessPoolExecutor", create)
+    runner = JobRunner()
+    slot = runner._slot
+    pools_at_release = []
+
+    def release():
+        pools_at_release.append(runner._executor)
+        slot.release()
+
+    monkeypatch.setattr(runner, "_slot", Mock(wraps=slot, release=release))
+    assert runner.submit(PipelineConfig(), 100) is failed
+    assert pools_at_release == [None]
+    assert not runner.busy
+    pool.submit.assert_called_once()
+    create.assert_called_once()
+    runner.shutdown()
 
 
 def test_runner_isolates_nested_values_and_rejects_a_second_job():
