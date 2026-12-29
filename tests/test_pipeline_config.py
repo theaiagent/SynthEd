@@ -6,18 +6,20 @@ import json
 import pytest
 
 
-def test_json_roundtrip_restores_event_weeks_and_custom_carry_over():
+@pytest.mark.parametrize("recovery", [None, 0.05, 0.12])
+def test_json_roundtrip_restores_event_weeks_and_custom_carry_over(recovery):
     """Loading a saved config must preserve calendars and typed carry-over."""
     from synthed.pipeline_config import PipelineConfig
     from synthed.simulation.semester import SemesterCarryOverConfig
 
-    original = PipelineConfig(n_semesters=2, carry_over_config=SemesterCarryOverConfig(engagement_recovery=0.12))
+    original = PipelineConfig(n_semesters=2, carry_over_config=SemesterCarryOverConfig(engagement_recovery=recovery))
     wire = json.loads(json.dumps(original.to_dict()))
+    assert wire["carry_over_config"]["engagement_recovery"] == recovery
     restored = PipelineConfig.from_dict(wire)
     assert restored == original
     assert restored.environment.scheduled_events.get(7) == original.environment.scheduled_events.get(7)
     assert isinstance(restored.carry_over_config, SemesterCarryOverConfig)
-    assert restored.carry_over_config.engagement_recovery == 0.12
+    assert restored.carry_over_config.engagement_recovery == recovery
 
 
 @pytest.mark.parametrize("field", ["scheduled_events", "positive_events"])

@@ -689,10 +689,11 @@ class TestSobolIntegration:
 
     @pytest.mark.slow
     def test_parallel_and_sequential_reject_the_same_constant_dropout(self):
-        """The aligned ten-student cohort loses one student in every design row."""
+        """The 0.02 individual risk floor keeps dropout constant across all 48 design rows."""
         subset = (
-            SobolParameter("config.dropout_base_rate", 0.50, 0.90, "Dropout scaling"),
+            SobolParameter("config.dropout_base_rate", 0.010, 0.012, "Dropout scaling"),
         )
+        messages = []
         for workers in (1, 2):
             analyzer = SobolAnalyzer(
                 n_students=10, seed=42, parameters=subset, n_workers=workers,
@@ -700,9 +701,11 @@ class TestSobolIntegration:
             assert analyzer._n_workers == workers
             with pytest.raises(
                 InvalidSobolMetricError,
-                match=r"dropout_rate.*zero_variance at the input stage.*all 48 values equal 0\.1,",
-            ):
+                match=r"dropout_rate.*zero_variance at the input stage.*all 48 values equal",
+            ) as exc:
                 analyzer.run(n_samples=16)
+            messages.append(str(exc.value))
+        assert messages[0] == messages[1]
 
     @pytest.mark.slow
     def test_engine_and_theory_overrides_in_run(self):

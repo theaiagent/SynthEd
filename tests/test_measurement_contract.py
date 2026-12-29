@@ -5,6 +5,8 @@ import json
 import pytest
 
 from scripts.measure_dropout_horizons import measure, validate_targets
+from scripts import measure_dropout_horizons
+from scripts.build_calibration_points import calibration_points
 from synthed.pipeline import SynthEdPipeline
 from synthed.pipeline_config import PipelineConfig
 from synthed.simulation.engine import SimulationEngine
@@ -71,13 +73,56 @@ def test_measurement_keeps_validation_and_all_prefixes(tmp_path):
         assert corr["synthetic"] is None and corr["details"]
 
 
+def test_legacy_measurement_counts_permanent_exits_once(tmp_path, monkeypatch):
+    """Legacy training counts cumulative exits, including students absent from later terms."""
+    output = tmp_path / "legacy.json"
+    monkeypatch.setattr("sys.argv", [
+        "measure_dropout_horizons.py", "--legacy", "--output", str(output),
+        "--n-students", "30", "--seeds", "42", "--base-rates", "0.46",
+    ])
+    measure_dropout_horizons.main()
+    data = json.loads(output.read_text(encoding="utf-8"))
+    assert data["config"]["model_enrollment"] is False
+    terms = data["runs"][0]["semesters"]
+    assert terms[0]["dropped"] > 0
+    cumulative = 0
+    for term, point in zip(terms, calibration_points(data), strict=True):
+        assert term["at_risk"] == 30 - cumulative
+        cumulative += term["dropped"]
+        assert term["dropouts"] == cumulative
+        assert term["dropout_rate"] == point.observed_dropout_rate == cumulative / 30
+    with pytest.raises(ValueError, match="model_enrollment"):
+        validate_targets(30, [142], (0.30, 0.45), output, tmp_path / "wrong.json")
+    terms[1]["dropouts"] = terms[1]["dropped"]
+    with pytest.raises(ValueError, match="cumulative"):
+        calibration_points(data)
+
+
+def test_legacy_single_term_uses_the_measured_withdrawals():
+    """A one-term legacy report has no semester summary."""
+    config = PipelineConfig(model_enrollment=False, seed=142, output_dir=None,
+                            target_dropout_range=(0.30, 0.45))
+    run = measure_dropout_horizons._run((config, 30, {"seed": 142}))
+    term, = run["semesters"]
+    assert term["semester"] == 1
+    assert term["dropouts"] == term["dropped"]
+    assert term["dropouts"] / 30 == run["dropout_targeting"]["actual_dropout_rate"]
+
+
+def test_enrollment_measurement_still_requires_all_four_states(tmp_path):
+    output = tmp_path / "enrollment.json"
+    measure(10, [42], [0.4], output)
+    data = json.loads(output.read_text(encoding="utf-8"))
+    del data["runs"][0]["semesters"][0]["removed"]
+    with pytest.raises(ValueError, match="enrollment counts"):
+        calibration_points(data)
+
+
 def test_equal_weight_points_reject_incomplete_or_duplicate_seeds(tmp_path):
     output = tmp_path / "training.json"
     measure(10, [0, 1], [0.4], output)
     data = json.loads(output.read_text(encoding="utf-8"))
     assert data.get("complete")
-    from scripts.build_calibration_points import calibration_points
-
     for run, count in zip(data["runs"], [2, 4], strict=True):
         for row in run["semesters"]:
             row.update(dropouts=count, dropout_rate=count / 10, enrolled=10-count,

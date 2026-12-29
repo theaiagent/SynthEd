@@ -165,13 +165,12 @@ def evidence(tmp_path):
             for term, count in zip(terms, (2, 4, 4, 4)):
                 term.update(enrolled=10 - count, withdrawn=term["dropped"], removed=0,
                             not_registered=count - term["dropped"], dropouts=count, dropout_rate=count / 10)
-            curve.update(expected_runs=1, completed_runs=1)
-            holdout.update(expected_runs=3, completed_runs=3)
-        curve.update(seeds=[42], base_rates=[0.1], n_students=10,
+        curve.update(seeds=[42], base_rates=[0.1], n_students=10, expected_runs=1, completed_runs=1,
                      runs=[dict(base_rate=0.1, seed=42, n_students=10, semesters=terms)])
         text = json.dumps(curve)
         (path / "dropout-horizons.json").write_text(text, encoding="utf-8")
-        holdout.update(seeds=[142], n_students=10, curve_sha256=hashlib.sha256(text.encode()).hexdigest(),
+        holdout.update(seeds=[142], n_students=10, expected_runs=3, completed_runs=3,
+                       curve_sha256=hashlib.sha256(text.encode()).hexdigest(),
                        runs=[dict(n_semesters=n, seed=142, n_students=10, semesters=terms[:n],
                                   dropout_targeting=dict(n_semesters=n, target_range=[0.3, 0.45],
                                                          actual_dropout_rate=0.2 if n == 1 else 0.4,

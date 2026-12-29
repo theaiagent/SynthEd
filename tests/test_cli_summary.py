@@ -223,6 +223,24 @@ class TestSemesterSettings:
         assert "Ignoring top-level n_semesters. Use simulation.n_semesters" in err
         assert "Ignoring simulation.carry_over_config. Use top-level carry_over_config" in err
 
+    def test_profile_preserves_null_engagement_recovery(self, tmp_path, monkeypatch):
+        path = tmp_path / "profile.json"
+        path.write_text(json.dumps({
+            "persona_config": {"parameter_semantics": "population"},
+            "simulation": {"n_semesters": 2},
+            "carry_over_config": {"engagement_recovery": None, "cost_benefit_recovery": 0.0},
+        }), encoding="utf-8")
+        script = _load_script()
+        monkeypatch.setattr(sys, "argv", [str(_SCRIPT), "--config", str(path)])
+        monkeypatch.setattr(script, "configure_logging", lambda **kwargs: None)
+        pipeline = Mock()
+        pipeline.return_value.run.return_value = {}
+        monkeypatch.setattr(script, "SynthEdPipeline", pipeline)
+        script.main()
+        carry = pipeline.call_args.kwargs["config"].carry_over_config
+        assert carry.engagement_recovery is None
+        assert carry.cost_benefit_recovery == 0.0
+
     def test_profile_applies_settings_to_the_second_semester(self, tmp_path):
         from synthed.pipeline import SynthEdPipeline
         from synthed.pipeline_config import PipelineConfig

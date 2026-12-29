@@ -4,8 +4,9 @@
 
 ## Reading the inventory
 
-The register contains **932 parameter records**, including **148 theory class constants**.
-**676 parameters remain unverified**. These are assumptions unless stronger evidence is recorded.
+The register contains **931 parameter records**, including **148 theory class constants**.
+**675 parameters remain unverified**. These are assumptions unless stronger evidence is recorded.
+The default `engagement_recovery` is now `None`, so it no longer contributes a numerical record. The [term-start rule](THEORY.md#semester-breaks) remains a modeling assumption.
 There are **33 claims**, including **4 unverified claims** about the age means and
 standard deviations in the default and benchmark settings.
 Verification describes a specific number, operational rule or passage. It does not establish
@@ -15,7 +16,7 @@ that the model predicts real outcomes.
 - **Empirical** covers a source finding or an aggregate reproduced from the specified records. Applying a proxy to a different population or denominator is an additional assumption.
 - **Calibrated** identifies the simulator's measured targeting curves. Both use the initial cohort denominator and equal seed weights. Each record gives the target, fitting and holdout seeds, and SHA-256 digests with LF line endings. Each holdout must identify its own training archive and use disjoint seeds.
   - The [current runs](measurements/dropout-horizons.json) and [current holdout](measurements/dropout-targeting-holdout.json) count everyone outside enrollment at the reporting horizon. The four status counts must add up to the cohort size and agree with the reported dropout count and rate in every semester.
-  - The [legacy runs](measurements/legacy/dropout-horizons.json) and [legacy holdout](measurements/legacy/dropout-targeting-holdout.json) use cumulative withdrawals. They were measured at `40fd571` and preserved in [f8d5383](https://github.com/theaiagent/SynthEd/tree/f8d5383/docs/measurements).
+  - The [legacy runs](measurements/legacy/dropout-horizons.json) and [legacy holdout](measurements/legacy/dropout-targeting-holdout.json) use cumulative withdrawals. Both models were measured with the [same code and seed plan](measurements/README.md#reproduce-the-curves). The previous permanent-exit archive remains at [f8d5383](https://github.com/theaiagent/SynthEd/tree/f8d5383/docs/measurements).
 - **Operational** covers execution settings, numerical conventions and institutional rules. Source-only checks of a seed or an update order verify the implementation choice alone.
 
 A null unit means no independent measurement scale was identified. A null source, sample, passage or verification date means no corresponding evidence was established or it does not apply. A null code value with an expression records an unresolved dependency exactly as an expression. Claim rows have text instead of code values.

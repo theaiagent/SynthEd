@@ -66,11 +66,13 @@ class TestCalibrationMap:
         assert result.confidence == "high"
 
     def test_one_term_plateau_exposes_both_measured_matches(self):
-        """The two highest grid points now have the same observed dropout."""
-        grid = {p.dropout_base_rate: p.observed_dropout_rate for p in CALIBRATION_DATA
-                if p.n_semesters == 1}
-        assert grid[0.90] == grid[0.95]
-        result = CalibrationMap().estimate(grid[0.90], 1)
+        """A plateau at the top of a one-term grid exposes both endpoints."""
+        cal = CalibrationMap(data=(
+            CalibrationPoint(1, 0.80, 0.35, 500, 5),
+            CalibrationPoint(1, 0.90, 0.40, 500, 5),
+            CalibrationPoint(1, 0.95, 0.40, 500, 5),
+        ))
+        result = cal.estimate(0.40, 1)
         assert result.mapping_status == "multiple_matches"
         assert result.confidence == "low"
         assert result.candidate_base_rates == (0.90, 0.95)
@@ -78,9 +80,10 @@ class TestCalibrationMap:
 
     @pytest.mark.parametrize("horizon", [1, 2, 3, 4])
     def test_risk_floor_segment_has_low_coverage_only_between_measurements(self, horizon):
-        cal = CalibrationMap()
-        grid = {p.dropout_base_rate: p.observed_dropout_rate for p in CALIBRATION_DATA
-                if p.n_semesters == horizon}
+        grid = {0.010: 0.20, 0.025: 0.30, 0.050: 0.40}
+        cal = CalibrationMap(data=tuple(
+            CalibrationPoint(horizon, base, observed, 500, 5) for base, observed in grid.items()
+        ))
         result = cal.estimate_from_range((grid[0.010], grid[0.025]), horizon)
         assert result.confidence == "low"
         assert result.mapping_status == "risk_floor_interpolation"
@@ -96,6 +99,30 @@ class TestCalibrationMap:
         adjacent = cal.estimate_from_range((grid[0.025], grid[0.050]), horizon)
         assert adjacent.mapping_status == "interpolated"
         assert adjacent.confidence == "high"
+
+    def test_flat_risk_floor_segment_exposes_both_endpoints(self):
+        cal = CalibrationMap(data=(
+            CalibrationPoint(2, 0.010, 0.30, 500, 5),
+            CalibrationPoint(2, 0.025, 0.30, 500, 5),
+            CalibrationPoint(2, 0.050, 0.40, 500, 5),
+        ))
+        result = cal.estimate(0.30, 2)
+        assert result.mapping_status == "multiple_matches"
+        assert result.candidate_base_rates == (0.010, 0.025)
+        assert result.estimated_dropout_base_rate == 0.010
+        assert result.confidence == "low" and not result.clamped
+
+    def test_descending_risk_floor_segment_preserves_both_crossings(self):
+        cal = CalibrationMap(data=(
+            CalibrationPoint(4, 0.010, 0.40, 500, 5),
+            CalibrationPoint(4, 0.025, 0.30, 500, 5),
+            CalibrationPoint(4, 0.050, 0.50, 500, 5),
+        ))
+        result = cal.estimate(0.35, 4)
+        assert result.mapping_status == "multiple_matches"
+        assert result.candidate_base_rates == pytest.approx((0.0175, 0.03125))
+        assert result.estimated_dropout_base_rate == pytest.approx(0.0175)
+        assert result.confidence == "low" and not result.clamped
 
     def test_estimate_monotonic(self):
         """Higher target dropout should produce higher estimated base_rate."""

@@ -90,7 +90,7 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 | 1 | **Tinto's Student Integration Model** (1975) | Sociology (Durkheim) | Academic & social integration drive engagement. Social integration weighted lower in ODE context. |
 | 2 | **Bean & Metzner** (1985) | Non-traditional students | Work, family and financial pressures reduce engagement; coping and temporary environmental shocks model stress responses. A shock of duration D lowers engagement in D weeks, its arrival week included, unless the term ends or the student leaves first (an unfinished shock is not carried into the next term); a severe one can move a student from Baulke phase 2 to 3 in any of those weeks, the last one too, and a new shock can arrive in the following week at the earliest. A separate unavoidable-withdrawal process can end participation immediately, independently of Baulke phase progression. |
 | 3 | **Kember's Process Model** (1989) | Distance education | Dynamic `perceived_cost_benefit` recalculated on graded items, exam weeks or persistent missed streaks. The missed-event penalty additionally requires a new miss that week; existing cost-benefit effects persist. Every assignment and exam score of the week enters the quality term, including a score of 0. |
-| 4 | **Moore's Transactional Distance** (1993) | Distance education | Moore relates greater structure and less dialogue to more autonomy required of learners. SynthEd adds a structure term and subtracts dialogue, learner autonomy and `instructor_responsiveness`. It clips the result after adding an offset. There is no interaction term. |
+| 4 | **Moore's Transactional Distance** (1993) | Distance education | Moore relates greater structure and less dialogue to more autonomy required of learners. SynthEd measures each input relative to 0.5. Greater structure raises distance, while greater dialogue, learner autonomy and instructor responsiveness lower it. There is no interaction term. |
 | 5 | **Self-Determination Theory** (Deci & Ryan, 1985) | Psychology | Intrinsic/extrinsic motivation and amotivation predict persistence. The motivation state is classified from the composite of the three needs, at the start of each semester from their initial values and then after every weekly update. The persona's `motivation_type` stays a trait and does not set this state. |
 | 6 | **Community of Inquiry** (Garrison et al., 2000) | Online learning | Three presences (social, cognitive, teaching) co-evolve with Tinto's integration. Cognitive presence decays only in a week without an assignment, an exam and a forum post. The engagement term is zero at a new student's default presences, and over a semester break the presences move back toward those values. |
 | 7 | **Rovai's Persistence Model** (2003) | Online/distance learning | Student skills such as computing and time management, and the grouping of attributes into factor clusters. Self-regulation and the engagement floor are SynthEd constructs motivated by this model, which does not list self-regulation as a component. |
@@ -98,7 +98,15 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 | 9 | **Epstein & Axtell ABSS** (1996) | Computational social science | Bottom-up agent-based approach. The peer network, engagement contagion and dropout contagion are SynthEd constructs motivated by it, not rules taken from the book. Forum and live-session ties are mutual, and a new one needs a free place in both students' lists of up to 25 peers. The engagement floor and the configured engagement range also hold after peer influence. |
 | 10 | **Academic Exhaustion** (Gonzalez et al., 2025) | Psychology | Inspired by the study's mediation model of dropout intention. SynthEd accumulates exhaustion from assignments due in the student's active courses and other stressors, models recovery, and links exhaustion to engagement and Baulke transitions. |
 
-**Scale of transactional distance:** the implemented value lies between 0 and 0.65 and is 0.15 when all inputs are 0.5, while the engagement term, Kember's cost-benefit term and the Baulke condition (`avg_td > 0.55`) treat 0.5 as neutral or 0.55 as a threshold. With the default courses, a single student-course pair can reach at most 0.445 and a student's average at most 0.3725; in default runs (N=200, 500 and 1,000, seeds 42, 7 and 123) the averages lay between 0.11 and 0.31. The engagement and cost-benefit terms are therefore positive for every student, larger values of `engine._TD_EFFECT_FACTOR` or `kember._TD_PENALTY_FACTOR` strengthen that positive term, and the Baulke condition does not fire. This is a known limitation of the current scale.
+### Scale of transactional distance
+
+With the default weights, each student-course pair has distance
+
+`0.5 + 0.35 × (structure_level − 0.5) − 0.30 × (dialogue_frequency − 0.5) − 0.25 × (learner_autonomy − 0.5) − 0.10 × (instructor_responsiveness − 0.5)`.
+
+SynthEd clips each result to [0, 1] before averaging over active courses. With no active courses the average defaults to 0.5. When all four inputs are 0.5, the result is 0.5 even when Sobol sampling varies the weights. This anchors the midpoint without forcing the population mean to 0.5.
+
+An average below 0.5 contributes positively to Moore's weekly engagement update and each of Kember's cost-benefit recalculations. Above 0.5, both contributions are negative. With the default courses, student averages can fall on either side of both 0.5 and 0.55. In Baulke phase 0, an average strictly above 0.55 can trigger non-fit when engagement is below the soft threshold. The four weights, the neutral point of 0.5 and the 0.55 threshold are modeling assumptions without a numerical source.
 
 ---
 
@@ -208,8 +216,10 @@ career change, military deployment and legal issues start an absence at the
 next registration. Eligibility to return after those six events is an assumption.
 
 **Return.** Each completed semester away contributes one application of the
-[break rules](#semester-breaks), including engagement, cost-benefit, exhaustion,
-coping and the three presences. There is no extra recovery step on return.
+[break rules](#semester-breaks) to cost-benefit, exhaustion, coping and the
+three presences. By default, engagement starts from the updated persona
+when the student returns. With numeric recovery, each full term away
+applies one capped adjustment. There is no extra step on return.
 Return requires cost-benefit strictly above the configurable `return_threshold`
 (default 0.40, an assumption). A return resets the phase to 0 and preserves
 identity, entry `base_dropout_risk`, transcript GPA and raw mastery. Passed
@@ -234,12 +244,12 @@ one current withdrawal. The [reporting guide](GUIDE.md#enrollment-history)
 lists the validation groups and the limits of the unchanged references.
 
 The [measured curve](DROPOUT_TARGETING.md) uses current dropout. At the
-default base rate of 0.46, the five training cohorts averaged 25.04%,
-56.40%, 66.28% and 72.64% over terms 1–4. At term four, 76.72% had
-left at least once. The underlying counts are for the same five cohorts,
-each with 500 students. The legacy curve applies only when registration
-modeling is off. It predates the change to conditional draws. Both sets
-are simulation estimates.
+default base rate of 0.46, the five training cohorts averaged 35.52%,
+73.00%, 79.60% and 82.92% over terms 1–4. At term four, 87.28% had
+left at least once. Each cohort contained 500 students. With enrollment
+modeling off, the separate legacy curve counts permanent exits. Its
+four-term mean at the same base rate was 84.00%. Both curves use the
+corrected distance scale and the new term-start rule.
 
 ### Return rule comparison
 
@@ -274,12 +284,17 @@ The following `SemesterCarryOverConfig` defaults are modeling assumptions. The c
 | Setting | Effect |
 |---|---|
 | `cost_benefit_recovery` | Add 0.03 to perceived cost-benefit and clip to [0.01, 0.95]. |
-| `engagement_recovery`, `engagement_recovery_cap` | Add 0.05 up to 0.80, preserving engagement already above the cap. The lower bound is 0.01. |
+| `engagement_recovery` | Default `None`. Initialize engagement from the carried persona's `base_engagement_probability`, as in term one. This modeling assumption has no numerical source. A numeric value adds that amount to the previous engagement instead. Set `0.05` for the earlier rule. |
+| `engagement_recovery_cap` | Default 0.80. With numeric recovery, cap the gain without reducing engagement already above the cap. The lower bound is 0.01. A custom cap requires numeric recovery. |
 | `dropout_phase_regression` | Move back one phase, stopping at phase 0. |
 | `social_integration_decay`, `coping_retention` | Keep 70% of each value before clipping. |
 | `exhaustion_recovery` | Remove 60% of exhaustion. Recovery capacity carries over unchanged. |
 | `network_link_decay` | Subtract 0.30 from each link strength in absolute units. Remove links that fall below 0.01. |
 | `prior_gpa_blend_alpha` | With at least one graded item, use 60% cumulative transcript GPA and 40% of the previous prior GPA. Otherwise keep the previous prior GPA. In both cases store the result on the 0–4 scale to two decimal places. |
+
+The [paired runs](measurements/README.md#engagement-at-term-start) show how
+the change affects engagement, registration and validation. The peer and
+transcript studies below used the earlier break rule.
 
 **Peer ties.** Posting in the same forum adds 0.05 and attending the same live session adds
 0.03. At the first break the measured network lost every link. For 200
@@ -462,7 +477,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3905 pytest tests across 126 files
+├── tests/                       # 3924 pytest tests across 127 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -550,7 +565,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3905 pytest tests across 126 files:
+3924 pytest tests across 127 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -559,12 +574,12 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_backstory_templates.py` | 17 | backstory template selection and prompt building |
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 20 | benchmark profiles and generator |
-| `test_calibration.py` | 29 | CalibrationMap interpolation and estimation |
+| `test_calibration.py` | 31 | CalibrationMap interpolation and estimation |
 | `test_calibration_seed_output.py` | 20 | Calibration output distinguishes Sobol design and simulation seeds from optimizer seeds |
 | `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |
-| `test_carry_over_validation.py` | 32 | Construction guards for inter-semester recovery, retention and phase regression |
+| `test_carry_over_validation.py` | 33 | Construction guards for inter-semester recovery, retention and phase regression |
 | `test_chart_data.py` | 57 | What the report and dashboard charts are drawn from, and the statuses they count |
-| `test_cli_summary.py` | 48 | The command-line summary reports the number of exported files as files |
+| `test_cli_summary.py` | 49 | The command-line summary reports the number of exported files as files |
 | `test_coi_dynamics.py` | 52 | Community of Inquiry dynamics within a term and across the semester break |
 | `test_config_api_callers.py` | 7 | The project's own callers build the pipeline from a PipelineConfig |
 | `test_config_checks.py` | 81 | Values that GradingConfig, EngineConfig and PersonaConfig refuse when they are built |
@@ -582,6 +597,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_dashboard_jobs.py` | 18 | Check event-loop progress, dashboard job capacity and ownership |
 | `test_dashboard_nav.py` | 3 | the two-tab mode-split skeleton (PR A). |
 | `test_dashboard_theme.py` | 7 | dashboard theme & layout fixes (v1.7.0). |
+| `test_distance_scale.py` | 7 | The distance scale and the rules that read it share one neutral point (#205) |
 | `test_doc_facts.py` | 21 | the source-derived test counts in doc_facts |
 | `test_dual_track_gpa.py` | 12 | dual-track GPA: transcript GPA vs perceived mastery |
 | `test_education_history.py` | 31 | Age-eligible education histories, marginal shares and conditional study gaps |
@@ -618,7 +634,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_llm_cost_warning.py` | 11 | LLM cost estimation and warning system |
 | `test_llm_enrichment.py` | 19 | LLM enrichment feature: backstory generation, export, and error handling |
 | `test_llm_memory.py` | 14 | ConversationMemory and LLM streaming |
-| `test_measurement_contract.py` | 6 | Default enrollment targeting, measurement completeness and provenance |
+| `test_measurement_contract.py` | 9 | Default enrollment targeting, measurement completeness and provenance |
 | `test_name_pools.py` | 11 | name_pools module |
 | `test_network_scaling.py` | 17 | network scaling: sampling, degree caps, backward compatibility |
 | `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |
@@ -642,7 +658,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_peer_snapshot.py` | 4 | Synchronous peer exposure after individual behavior and network formation |
 | `test_persona.py` | 27 | StudentPersona and BigFiveTraits |
 | `test_persona_settings_migration.py` | 26 | Persona settings migration and precise population inputs across interfaces |
-| `test_pipeline_config.py` | 155 | PipelineConfig frozen dataclass |
+| `test_pipeline_config.py` | 157 | PipelineConfig frozen dataclass |
 | `test_pipeline_integration.py` | 76 | SynthEdPipeline |
 | `test_population_moments.py` | 48 | Population means and dispersions after clipping and storage at hundredths |
 | `test_population_targets.py` | 19 | Population target compatibility and feasible screening designs |
@@ -650,7 +666,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_random_state.py` | 26 | Random-state ownership: the host's ``random`` module and repeated runs |
 | `test_random_streams.py` | 16 | Component streams and stable per-student simulation weeks |
 | `test_reference_warnings.py` | 12 | Migration warnings for legacy GPA settings and descriptive age references |
-| `test_registration.py` | 32 | Return, missed registrations and academic history across gaps |
+| `test_registration.py` | 35 | Return, missed registrations and academic history across gaps |
 | `test_relative_cutoffs.py` | 36 | Relative grading compares t-scores with cut-offs chosen by the class mean |
 | `test_report.py` | 68 | SynthEd report generation module |
 | `test_runtime_qualification.py` | 9 | Externally supervised worker failures and bounded cleanup of the experiment |

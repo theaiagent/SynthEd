@@ -17,9 +17,21 @@ _UNIT_FIELDS = (
 
 @pytest.mark.parametrize("field", _UNIT_FIELDS)
 def test_invalid_break_settings_fail_during_construction(field):
-    for value in (np.nan, np.inf, -np.inf, -0.1, 1.1, True, np.bool_(False), "x", None, 10**400, np.timedelta64(1, "D")):
+    invalid = [np.nan, np.inf, -np.inf, -0.1, 1.1, True, np.bool_(False), "x", 10**400, np.timedelta64(1, "D")]
+    if field != "engagement_recovery":
+        invalid.append(None)
+    for value in invalid:
         with pytest.raises(ValueError, match=rf"\b{field}\b"):
             SemesterCarryOverConfig(**{field: value})
+
+
+def test_custom_cap_requires_numeric_engagement_recovery():
+    with pytest.raises(ValueError, match="engagement_recovery_cap"):
+        SemesterCarryOverConfig(engagement_recovery_cap=0.6)
+    with pytest.raises(ValueError, match="engagement_recovery_cap"):
+        SemesterCarryOverConfig(engagement_recovery=None, engagement_recovery_cap=0.6)
+    carry = SemesterCarryOverConfig(engagement_recovery=0.0, engagement_recovery_cap=0.6)
+    assert carry.engagement_recovery_cap == 0.6
 
 
 @pytest.mark.parametrize("value", [0.5, 1.0, -1, True, np.bool_(False), "1", None, np.inf, np.nan, np.timedelta64(1, "D")])
@@ -62,7 +74,7 @@ def test_unsigned_phase_count_still_stops_at_zero():
 
 def test_explicit_defaults_match_an_omitted_break_configuration():
     assert SemesterCarryOverConfig() == SemesterCarryOverConfig(
-        engagement_recovery=0.05, engagement_recovery_cap=0.80, social_integration_decay=0.70,
+        engagement_recovery=None, engagement_recovery_cap=0.80, social_integration_decay=0.70,
         network_link_decay=0.30, dropout_phase_regression=1, exhaustion_recovery=0.60,
         cost_benefit_recovery=0.03, prior_gpa_blend_alpha=0.60, coping_retention=0.70,
     )

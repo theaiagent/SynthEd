@@ -105,7 +105,8 @@ For three seeds the optional screen takes 84,480 simulations in full mode
 screening counts only. A fixed design seed cannot pair all coordinates
 when the number of dimensions changes.
 
-**Matched row check.** These results predate the [population draw change](RATE_CHANGES.md).
+**Matched row check.** These results predate both the [population draw change](RATE_CHANGES.md)
+and the [transactional distance correction](THEORY.md#scale-of-transactional-distance).
 We repeated the comparison on `dfacd54` with
 `model_enrollment=True` in every run, 100 students, one 14-week term,
 one worker and seeds 42, 7 and 123. Within each context we varied only
@@ -811,6 +812,12 @@ neither name is among the 20 parameters of either file. The files cannot be
 reproduced one to one. Those runs used an unseeded scrambled matrix and
 the current 66-entry space has a different Saltelli design. The historical files
 also predate the `sobol` output block.
+
+Both stored NSGA-II runs fitted `engine._TD_EFFECT_FACTOR` on the old
+transactional distance scale. With the default courses, a larger factor
+increased engagement for every student. On the corrected scale it increases
+the bonus below 0.5 and the penalty above 0.5. Refit this parameter before
+using those results with the current model.
 
 | Optimizer seed | Pareto size | Knee dropout / GPA | Final dropout mean / SD | Final GPA mean / SD |
 |----------------|------------:|--------------------|-------------------------|---------------------|

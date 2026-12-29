@@ -82,7 +82,7 @@ _NON_TUNEABLE: frozenset[str] = frozenset({
     "_ASSIGN_NOISE_STD", "_EXAM_NOISE_STD",
     "_LIVE_DURATION_MEAN", "_LIVE_DURATION_STD",
     # Fallback/identity constants
-    "_DEFAULT_TD", "_OFFSET",
+    "_DEFAULT_TD", "_NEUTRAL_TD",
     # Sampling/network infra
     "_SAMPLING_THRESHOLD", "_DEGREE_CAP_PER_ACTIVITY",
 })

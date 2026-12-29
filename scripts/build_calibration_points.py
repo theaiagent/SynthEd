@@ -60,6 +60,9 @@ def calibration_points(data: dict) -> tuple[CalibrationPoint, ...]:
             or data.get("completed_runs") != len(expected)
             or {(r.get("base_rate"), r.get("seed")) for r in runs} != expected):
         raise ValueError("Missing or duplicate training runs")
+    enrollment = data.get("config", {}).get("model_enrollment")
+    if type(enrollment) is not bool:
+        raise ValueError("Training evidence must specify model_enrollment")
     for run in runs:
         terms = run.get("semesters", [])
         validation = run.get("validation", {})
@@ -67,7 +70,18 @@ def calibration_points(data: dict) -> tuple[CalibrationPoint, ...]:
                 or not validation.get("results")
                 or validation.get("summary", {}).get("total_tests") != len(validation["results"])):
             raise ValueError("Incomplete semester or validation evidence")
+        cumulative = 0
         for row in terms:
+            if not enrollment:
+                dropped = row.get("dropped")
+                if (type(dropped) is not int or not 0 <= dropped <= n - cumulative
+                        or type(row.get("at_risk")) is not int or row["at_risk"] != n - cumulative
+                        or "enrolled" in row or type(row.get("dropout_rate")) not in (int, float)
+                        or type(row.get("dropouts")) is not int or row["dropouts"] != cumulative + dropped
+                        or row.get("dropout_rate") != row["dropouts"] / n):
+                    raise ValueError("Inconsistent cumulative withdrawal counts")
+                cumulative += dropped
+                continue
             counts = [row.get(k) for k in ("enrolled", "withdrawn", "not_registered", "removed")]
             if (any(type(c) is not int or c < 0 for c in counts) or sum(counts) != n
                     or row.get("dropouts") != n - counts[0] or row.get("dropout_rate") != row["dropouts"] / n):

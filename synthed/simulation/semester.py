@@ -1,8 +1,10 @@
 """
 MultiSemesterRunner: Orchestrates multi-semester simulations with carry-over.
 
-Between semesters, surviving students receive partial recovery of engagement
-and exhaustion, and peer-link strengths are reduced by a fixed amount.
+At each term start, the engine derives engagement from the student's
+current persona by default, including on return after a gap. A numeric
+engagement_recovery carries the previous value forward with a capped gain.
+Between semesters, exhaustion partially recovers and peer links weaken.
 With model_enrollment (the default), each registration
 also accounts for pending decisions, return after a gap and removal.
 
@@ -58,8 +60,9 @@ class SemesterCarryOverConfig:
     counts whole steps from zero upwards and stops at phase zero.
     """
 
-    # Engagement: small positive recovery during break
-    engagement_recovery: float = 0.05
+    # Modeling assumption without a numerical source: start from the carried
+    # persona unless a numeric gain explicitly requests the old carry-over rule.
+    engagement_recovery: float | None = None
 
     # Limit the gain from recovery without cutting engagement already above the cap.
     engagement_recovery_cap: float = 0.80
@@ -104,8 +107,12 @@ class SemesterCarryOverConfig:
             "coi_social_retention", "coi_cognitive_retention", "coi_teaching_retention",
         ):
             value = getattr(self, name)
+            if name == "engagement_recovery" and value is None:
+                continue
             if isinstance(value, np.timedelta64) or not is_finite_number(value) or not 0.0 <= value <= 1.0:
                 raise ValueError(f"{name} must be a finite number between 0 and 1")
+        if self.engagement_recovery is None and self.engagement_recovery_cap != type(self).engagement_recovery_cap:
+            raise ValueError("A custom engagement_recovery_cap requires a numeric engagement_recovery")
         steps = self.dropout_phase_regression
         if not isinstance(steps, Integral) or isinstance(steps, (bool, np.timedelta64)) or steps < 0:
             raise ValueError("dropout_phase_regression must be a nonnegative integer")
@@ -542,13 +549,7 @@ def _build_state_overrides(
         teaching_presence=new_teaching_presence,
     )
 
-    return {
-        # Persona construction recomputes base engagement, so carry evolved
-        # engagement into the simulation state after that initialization.
-        "current_engagement": float(np.clip(
-            state.current_engagement + config.engagement_recovery,
-            0.01, max(config.engagement_recovery_cap, state.current_engagement),
-        )),
+    overrides: dict[str, Any] = {
         "dropout_phase": new_dropout_phase,
         "has_dropped_out": False,
         "dropout_week": None,
@@ -570,6 +571,12 @@ def _build_state_overrides(
             0.0, 0.5,
         )),
     }
+    if config.engagement_recovery is not None:
+        overrides["current_engagement"] = float(np.clip(
+            state.current_engagement + config.engagement_recovery,
+            0.01, max(config.engagement_recovery_cap, state.current_engagement),
+        ))
+    return overrides
 
 
 def _build_interim_report(

@@ -229,7 +229,7 @@ class TestPipelineCalibration:
             ), _calibration_mode=True).run(n_students=500)
             rate = report["simulation_summary"]["dropout_rate"]
             targeting = report["dropout_targeting"]
-            assert targeting["clamped"]
+            assert targeting["clamped"] is (n_semesters in (2, 4))
             assert targeting["actual_dropout_rate"] == rate
             assert targeting["target_achieved"] == (0.30 <= rate <= 0.45)
             assert report["validation"]["summary"]["total_tests"] > 0
