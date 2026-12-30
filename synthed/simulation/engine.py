@@ -64,7 +64,7 @@ logger = logging.getLogger(__name__)
 _ENGINE_OWNED_FIELDS = (
     "courses_enrolled", "final_courses_expected", "final_scores_by_course",
     "env_shock_active_week", "env_shock_last_processed_week", "course_records",
-    "course_outcomes", "enrollment",
+    "course_outcomes", "enrollment", "missed_streak_by_course",
 )
 
 # Student-level fields removed in favour of the course records and outcomes.
@@ -622,15 +622,18 @@ class SimulationEngine:
             self._record_graded_item(state, quality)
             if course_record is not None:
                 course_record.assignment_scores.append(quality)
-            state.missed_assignments_streak = 0
+            state.missed_streak_by_course[course.id] = 0
             state.memory.append({"week": week, "event_type": "assignment",
                                  "details": f"Submitted {'late ' if is_late else ''}assignment for {course.id} ({quality:.0%})",
                                  "impact": quality - 0.5})
         else:
-            state.missed_assignments_streak += 1
+            streak = state.missed_streak_by_course.get(course.id, 0) + 1
+            state.missed_streak_by_course[course.id] = streak
             state.memory.append({"week": week, "event_type": "missed_assignment",
-                                 "details": f"Missed assignment for {course.id} (streak: {state.missed_assignments_streak})",
+                                 "details": f"Missed assignment for {course.id} (streak: {streak})",
                                  "impact": self.cfg._MISSED_IMPACT})
+        # The first assignment replaces any scalar override with observed history.
+        state.missed_assignments_streak = max(state.missed_streak_by_course.values())
         return records
 
     def _sim_live_session(
@@ -720,8 +723,8 @@ class SimulationEngine:
                 elif r.quality_score < self.cfg._LOW_QUALITY_THRESHOLD:
                     engagement -= self.cfg._LOW_QUALITY_PENALTY
 
-        # Missed assignments compound (Bäulke: perceived misfit grows)
-        if ctx.state.missed_assignments_streak >= 2:
+        # Modelling assumption: charge the longest streak once on a new miss.
+        if ctx.state.missed_assignments_streak >= 2 and ctx.state.missed_assignment_in(ctx.week):
             engagement -= self.cfg._MISSED_STREAK_PENALTY * min(
                 ctx.state.missed_assignments_streak - 1, self.cfg._MISSED_STREAK_CAP)
 

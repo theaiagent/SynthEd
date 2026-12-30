@@ -718,7 +718,7 @@ come from `SemesterCarryOverConfig`.
 |-------------|--------|
 | Academic integration | Theory-facing weekly engagement history |
 | Social integration (70% retained) | Memory/event log |
-| Dropout phase (regressed by 1, minimum 0, reset to 0 on return) | Missed assignments streak |
+| Dropout phase (regressed by 1, minimum 0, reset to 0 on return) | Per-course missed-assignment streaks and their maximum |
 | | Engagement (from the carried persona, including on return) |
 | Cost-benefit (+0.03, clipped to [0.01, 0.95]) | |
 | Prior GPA (60% earned transcript GPA + 40% prior GPA) | |
@@ -728,6 +728,14 @@ come from `SemesterCarryOverConfig`.
 | Exhaustion (reduced 60%) | |
 | CoI social/cognitive/teaching presence (60%/70%/80% of the distance from a new student's value is kept) | |
 | Exhaustion recovery capacity (unchanged) | |
+
+A submission resets only its own course. The longest streak can trigger
+phase changes between deadlines. Engagement and competence incur a streak
+charge only with a new miss. Without graded work, competence and academic
+integration lose their no-grade amounts only if an active course had an
+assignment, midterm or final due. These [modeling assumptions](THEORY.md#missed-work)
+have no compatibility switch. A starting `missed_assignments_streak` override
+is replaced at the first assignment by the maximum of the observed course counts.
 
 The break adjustments, limits and retention fractions are modeling assumptions. In particular, `social_integration_decay` means the share retained, `exhaustion_recovery` means the share removed and `network_link_decay` is an absolute subtraction. See [Semester breaks](THEORY.md#semester-breaks).
 

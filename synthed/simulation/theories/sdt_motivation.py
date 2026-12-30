@@ -72,6 +72,7 @@ class SDTMotivationDynamics:
         state: SimulationState,
         week: int,
         records: list[InteractionRecord],
+        *, assessment_due: bool = True,
     ) -> None:
         """Update need satisfaction based on weekly events.
 
@@ -101,11 +102,10 @@ class SDTMotivationDynamics:
             avg_quality = float(np.mean([r.quality_score for r in academic_events]))
             competence_delta = (avg_quality - 0.5) * self._COMPETENCE_QUALITY_FACTOR
         else:
-            # No academic activity this week — slight erosion
-            competence_delta = -self._COMPETENCE_EROSION
+            competence_delta = -self._COMPETENCE_EROSION if assessment_due else 0.0
 
-        # Missed assignment streak erodes competence belief
-        if state.missed_assignments_streak >= 2:
+        # Same modelling assumption as engagement: charge only on a new miss.
+        if state.missed_assignments_streak >= 2 and state.missed_assignment_in(week):
             competence_delta -= self._COMPETENCE_STREAK_PENALTY * min(state.missed_assignments_streak - 1, self._COMPETENCE_STREAK_CAP)
 
         # Self-efficacy provides a small buffer
@@ -147,7 +147,7 @@ class SDTMotivationDynamics:
 
     def on_individual_step(self, ctx: TheoryContext) -> None:
         """Protocol dispatch: Phase 1 per-student (needs + motivation shift)."""
-        self.update_needs(ctx.student, ctx.state, ctx.week, ctx.records)
+        self.update_needs(ctx.student, ctx.state, ctx.week, ctx.records, assessment_due=ctx.assessment_due)
         ctx.state.current_motivation_type = self.evaluate_motivation_shift(ctx.state)
 
     def contribute_engagement_delta(self, ctx: TheoryContext) -> float:

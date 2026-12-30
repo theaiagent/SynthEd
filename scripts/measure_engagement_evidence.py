@@ -48,7 +48,9 @@ def measure(n: int, seed: int, enabled: bool) -> dict:
         streak = state.missed_assignments_streak
         counts["large_jumps"] += int(streak - last_streak.get(sid, 0) >= 3)
         last_streak[sid] = streak
-        penalty = ctx.cfg._MISSED_STREAK_PENALTY * min(max(0, streak - 1), ctx.cfg._MISSED_STREAK_CAP)
+        penalty = 0.0
+        if streak >= 2 and state.missed_assignment_in(ctx.week):
+            penalty = ctx.cfg._MISSED_STREAK_PENALTY * min(streak - 1, ctx.cfg._MISSED_STREAK_CAP)
         counts["penalty"] += penalty
         if not due:
             counts["no_deadline_penalty"] += penalty

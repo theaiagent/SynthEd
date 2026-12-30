@@ -89,7 +89,7 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 |---|--------|--------|-----------------|
 | 1 | **Tinto's Student Integration Model** (1975) | Sociology (Durkheim) | Academic & social integration drive engagement. Social integration weighted lower in ODE context. |
 | 2 | **Bean & Metzner** (1985) | Non-traditional students | Work, family and financial pressures reduce engagement; coping and temporary environmental shocks model stress responses. A shock of duration D lowers engagement in D weeks, its arrival week included, unless the term ends or the student leaves first (an unfinished shock is not carried into the next term); a severe one can move a student from Baulke phase 2 to 3 in any of those weeks, the last one too, and a new shock can arrive in the following week at the earliest. A separate unavoidable-withdrawal process can end participation immediately, independently of Baulke phase progression. |
-| 3 | **Kember's Process Model** (1989) | Distance education | Dynamic `perceived_cost_benefit` recalculated on graded items, exam weeks or persistent missed streaks. The missed-event penalty additionally requires a new miss that week; existing cost-benefit effects persist. Every assignment and exam score of the week enters the quality term, including a score of 0. |
+| 3 | **Kember's Process Model** (1989) | Distance education | Dynamic `perceived_cost_benefit` recalculated on graded items, exam weeks or persistent missed streaks. The missed-event penalty requires a longest course streak of at least two, a new miss and no graded assignment or exam that week. Previous effects persist. Every assignment and exam score of the week enters the quality term, including a score of 0. |
 | 4 | **Moore's Transactional Distance** (1993) | Distance education | Moore relates greater structure and less dialogue to more autonomy required of learners. SynthEd measures each input relative to 0.5. Greater structure raises distance, while greater dialogue, learner autonomy and instructor responsiveness lower it. There is no interaction term. |
 | 5 | **Self-Determination Theory** (Deci & Ryan, 1985) | Psychology | Intrinsic/extrinsic motivation and amotivation predict persistence. The motivation state is classified from the composite of the three needs, at the start of each semester from their initial values and then after every weekly update. The persona's `motivation_type` stays a trait and does not set this state. |
 | 6 | **Community of Inquiry** (Garrison et al., 2000) | Online learning | Three presences (social, cognitive, teaching) co-evolve with Tinto's integration. Cognitive presence decays only in a week without an assignment, an exam and a forum post. The engagement term is zero at a new student's default presences, and over a semester break the presences move back toward those values. |
@@ -97,6 +97,32 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 | 8 | **Baulke et al. Phase Model** (2022) | Psychology | SynthEd implements states 0-5: baseline -> non-fit perception -> thoughts -> deliberation -> info search -> decision, with recovery transitions before the final decision. Phase thresholds modulated by `support_services_quality` via `scale_by()`. |
 | 9 | **Epstein & Axtell ABSS** (1996) | Computational social science | Bottom-up agent-based approach. The peer network, engagement contagion and dropout contagion are SynthEd constructs motivated by it, not rules taken from the book. Forum and live-session ties are mutual, and a new one needs a free place in both students' lists of up to 25 peers. The engagement floor and the configured engagement range also hold after peer influence. |
 | 10 | **Academic Exhaustion** (Gonzalez et al., 2025) | Psychology | Inspired by the study's mediation model of dropout intention. SynthEd accumulates exhaustion from assignments due in the student's active courses and other stressors, models recovery, and links exhaustion to engagement and Baulke transitions. |
+
+### Missed work
+
+The following three rules are modeling assumptions without an empirical
+source. They revise [items 3 and 4](ENGAGEMENT_EVIDENCE.md#current-rules-and-open-questions)
+of the engagement review.
+
+1. Each course counts consecutive missed assignments within the term. A submission
+   resets only that course. The student's `missed_assignments_streak` is the
+   maximum across courses. Two first misses in different courses give one.
+2. With a maximum of at least two, engagement and SDT competence each incur
+   their streak penalty once in a week with a new assignment miss in any course.
+   Graded work elsewhere does not cancel those charges. Bäulke still reads the
+   persistent maximum between deadlines. Kember retains the additional condition
+   in the table above.
+3. Without a graded assignment or exam, SDT competence and Tinto academic
+   integration each lose 0.02 only if an active course had an assignment,
+   midterm or final due. The amounts come from `_COMPETENCE_EROSION` and
+   `_ACADEMIC_EROSION`. Efficacy, raw mastery and other weekly effects still apply.
+
+The engine starts each term with an empty `missed_streak_by_course` and rejects
+overrides of that field. A scalar `missed_assignments_streak` override lasts
+until the first assignment, when the engine recomputes it from course history.
+Direct calls to `update_needs` and `update_integration` default to
+`assessment_due=True`. The engine supplies the student's active calendar.
+No setting restores the previous rules.
 
 ### Scale of transactional distance
 
@@ -477,7 +503,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3924 pytest tests across 127 files
+├── tests/                       # 3936 pytest tests across 128 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -565,7 +591,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3924 pytest tests across 127 files:
+3936 pytest tests across 128 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -635,6 +661,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_llm_enrichment.py` | 19 | LLM enrichment feature: backstory generation, export, and error handling |
 | `test_llm_memory.py` | 14 | ConversationMemory and LLM streaming |
 | `test_measurement_contract.py` | 9 | Default enrollment targeting, measurement completeness and provenance |
+| `test_missed_work.py` | 12 | Course-local misses, weekly event charges and assessment opportunities |
 | `test_name_pools.py` | 11 | name_pools module |
 | `test_network_scaling.py` | 17 | network scaling: sampling, degree caps, backward compatibility |
 | `test_network_snapshots.py` | 8 | Independent end-of-semester network snapshots in multi-semester runs |

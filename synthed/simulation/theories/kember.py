@@ -72,11 +72,7 @@ class KemberCostBenefit:
             state.perceived_cost_benefit += (avg_q - 0.5) * effective_qf
         elif state.missed_assignments_streak >= 2:
             event_week = week if week is not None else context.get("week")
-            if event_week is not None and any(
-                event.get("event_type") == "missed_assignment"
-                and event.get("week") == event_week
-                for event in state.memory
-            ):
+            if event_week is not None and state.missed_assignment_in(event_week):
                 state.perceived_cost_benefit -= self._MISSED_PENALTY
 
         # Moore -> Kember: high transactional distance reduces perceived value

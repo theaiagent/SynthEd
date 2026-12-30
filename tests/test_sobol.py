@@ -652,7 +652,8 @@ class TestSobolIntegration:
     @pytest.mark.slow
     def test_full_run_with_minimal_params(self):
         """
-        End-to-end Sobol with 2 parameters, N=16, n_students=15.
+        End-to-end Sobol with 2 parameters, N=16, n_students=30.
+        With 15 students, seed 42 yields constant dropout across this design.
 
         This is a smoke test — Sobol indices with so few samples are
         not statistically meaningful, but the pipeline must complete
@@ -662,10 +663,10 @@ class TestSobolIntegration:
             SobolParameter("config.dropout_base_rate", 0.50, 0.90, "Dropout scaling"),
             SobolParameter("config.employment_rate", 0.40, 0.90, "Employment rate"),
         )
-        analyzer = SobolAnalyzer(n_students=15, seed=42, parameters=subset)
+        analyzer = SobolAnalyzer(n_students=30, seed=42, parameters=subset)
         results = analyzer.run(n_samples=16)
         # Exercise real worker serialization and compare all three metrics and indices.
-        parallel = SobolAnalyzer(n_students=15, seed=42, parameters=subset, n_workers=2)
+        parallel = SobolAnalyzer(n_students=30, seed=42, parameters=subset, n_workers=2)
         assert parallel._n_workers == 2
         assert parallel.run(n_samples=16) == results
 
