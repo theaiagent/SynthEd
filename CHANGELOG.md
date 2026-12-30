@@ -6,6 +6,32 @@ All notable changes to SynthEd are documented here.
 
 ### Changed
 
+**Missed work changes seeded results.** Three unsourced modeling
+assumptions revise [#251](https://github.com/theaiagent/SynthEd/issues/251)
+items 3 and 4. Each course tracks its own streak and a submission clears
+only that course. Engagement and SDT competence incur a streak penalty
+based on the longest streak only in a week with a new miss. Without graded
+work, SDT competence and Tinto academic integration lose ground from
+inactivity only when an active course has an assignment, midterm or final
+due. No setting restores the previous rules.
+
+[Paired default runs](docs/measurements/README.md#missed-work) with
+enrollment enabled, 1,000 students and no targeting gave these dropout
+percentages at term close.
+
+| Terms | Seed 42 | Seed 7 | Seed 123 | Mean |
+|---|---:|---:|---:|---:|
+| 1 | 37.2 → 28.9 | 36.2 → 28.0 | 37.7 → 29.6 | 37.03 → 28.83 |
+| 4 | 82.6 → 74.8 | 81.6 → 75.9 | 84.9 → 75.4 | 83.03 → 75.37 |
+
+The relationship between goal commitment and engagement weakened.
+Over seeds 61001–61020 at N=500, mean four-term r fell from 0.241 to 0.150.
+On the [remeasured enrollment curve](docs/DROPOUT_TARGETING.md), the
+one-term maximum of 37.12% falls short of the 37.5% midpoint. A 30–45%
+request now clamps to 0.95 with low confidence. All five independent
+one-term runs still met the request. Two and four terms remain outside
+the range, with minimum means of 61.92% and 68.00%.
+
 **Transactional distance changes seeded results.** [Transactional distance](docs/THEORY.md#scale-of-transactional-distance)
 is 0.5 when all inputs are 0.5, even if the weights change. With the default
 courses, the old scale gave every student a weekly engagement bonus and
@@ -40,10 +66,8 @@ seeds fell from 88.9 / 86.1 / 88.8% (mean 87.93%) to 82.6 / 81.6 / 84.9%
 (mean 83.03%). One-term results stayed identical. The exam, workload,
 cost-benefit and phase rules are unchanged.
 
-Both [targeting curves](docs/DROPOUT_TARGETING.md) were remeasured with
-the two changes in place. With enrollment enabled, the 30–45% request
-remains out of reach on the two- and four-term grids. The lowest measured
-means are 68.60% and 78.00%, respectively. The five independent one-term
+Before the missed-work changes, the [earlier curves](https://github.com/theaiagent/SynthEd/blob/c11fd64/docs/DROPOUT_TARGETING.md)
+gave enrollment minima of 68.60% and 78.00% for two and four terms. The five independent one-term
 runs met the target and all ten longer runs exceeded it. With permanent
 withdrawals (`model_enrollment=False`), all 15 independent runs met the
 same target. The measurement script now accepts `--legacy` for this mode.

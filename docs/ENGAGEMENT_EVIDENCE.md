@@ -17,6 +17,12 @@ These are model properties. The numerical mechanisms below remain **unverified a
 | #251 · 5. Shared decay | Distinguish the common term from integration. Tinto adds 0.06 times academic and 0.02 times social integration, then subtracts `_TINTO_DECAY_BASE / (1 + _DECAY_DAMPING_FACTOR × sqrt(week − 1))`. Keep the term-local clock. The deduction starts at 0.05 and falls to about 0.018 in week 14. It restarts each semester. Separating general time effects from integration needs longitudinal evidence. Removing the entire module confounds these opposing contributions. |
 | #251 · 6. Recovery | Keep conditional reverse transitions. None occurred in these twelve single-term runs. On `c11fd64`, reverse transitions occur from the second term onward. Constructed recovery cases in [the tests](../tests/test_coverage_boost.py) show these branches can execute. Between-term returns are distinct. Transition data would be needed to set defensible thresholds or remove branches. |
 
+On [the revised model](measurements/README.md#missed-work), the direct
+engagement charge in weeks without an assignment deadline was zero for
+seeds 42, 7 and 123 (mean zero) in each enrollment mode at both N=200
+and N=1,000. The total streak charge was positive in all twelve runs.
+The tables below retain the earlier observations.
+
 ## Reproduction
 
 Use `8177d9a` for the original population draws when reproducing these tables

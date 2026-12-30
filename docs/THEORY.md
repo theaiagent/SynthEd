@@ -270,12 +270,12 @@ one current withdrawal. The [reporting guide](GUIDE.md#enrollment-history)
 lists the validation groups and the limits of the unchanged references.
 
 The [measured curve](DROPOUT_TARGETING.md) uses current dropout. At the
-default base rate of 0.46, the five training cohorts averaged 35.52%,
-73.00%, 79.60% and 82.92% over terms 1–4. At term four, 87.28% had
+default base rate of 0.46, the five training cohorts averaged 27.28%,
+65.72%, 70.48% and 73.68% over terms 1–4. At term four, 79.92% had
 left at least once. Each cohort contained 500 students. With enrollment
 modeling off, the separate legacy curve counts permanent exits. Its
-four-term mean at the same base rate was 84.00%. Both curves use the
-corrected distance scale and the new term-start rule.
+four-term mean at the same base rate was 75.28%. Both curves include the
+[missed-work assumptions](#missed-work).
 
 ### Return rule comparison
 

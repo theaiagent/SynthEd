@@ -2,10 +2,10 @@
 
 ## Reproduce the curves
 
-Both sets of published runs used a clean checkout of
-[`7ab0d51`](https://github.com/theaiagent/SynthEd/commit/7ab0d51a58b9793b36db2224d1e2bf60da2217f7),
-Python 3.14.11, NumPy 2.6.0, SciPy 1.18.1 and uuid-utils 1.3.0.
-Each experiment used five worker processes with one BLAS thread each.
+Both sets of archived runs used the simulation and measurement code at
+[`9128e80`](https://github.com/theaiagent/SynthEd/commit/9128e80e4c8ea39d661f265008ef34d5caa12cf8),
+Python 3.14.10, NumPy 2.6.0, SciPy 1.18.1 and uuid-utils 1.3.0.
+Each experiment used four worker processes with one BLAS thread each.
 Cohort size, base rates, target interval and seeds were fixed in advance
 as experimental choices.
 
@@ -15,22 +15,21 @@ The converter prints 60 rows per model. Compare the first set with
 `synthed/calibration.py`.
 
 ```bash
-python scripts/measure_dropout_horizons.py --n-students 500 --seeds 42 43 44 45 46 --workers 5 --output output/dropout-horizons.json
+python scripts/measure_dropout_horizons.py --n-students 500 --seeds 42 43 44 45 46 --workers 4 --output output/dropout-horizons.json
 python scripts/build_calibration_points.py output/dropout-horizons.json
-python scripts/measure_dropout_horizons.py --legacy --n-students 500 --seeds 42 43 44 45 46 --workers 5 --output output/legacy/dropout-horizons.json
+python scripts/measure_dropout_horizons.py --legacy --n-students 500 --seeds 42 43 44 45 46 --workers 4 --output output/legacy/dropout-horizons.json
 python scripts/build_calibration_points.py output/legacy/dropout-horizons.json
 ```
 
 Training is untargeted. When rebuilding the tables, install the printed
-rows exactly, then repeat training with both tables in place. Both initial
-runs used `2c42979`. The replay with both tables installed reproduced
-all 75 records per model exactly. All first-term counts match the
-[distance-only results](https://github.com/theaiagent/SynthEd/tree/64c842e/docs/measurements). Replays do not increase the sample size. Use the replay files
+rows exactly, then repeat training with both tables in place. The initial grids used the revised behavior before
+installing the new lookups. The committed-source replay reproduced
+all 75 records per model exactly. Replays do not increase the sample size. Use the replay files
 for the independent checks so the full source manifests match.
 
 ```bash
-python scripts/measure_dropout_horizons.py --n-students 500 --seeds 142 143 144 145 146 --target-range 0.30 0.45 --workers 5 --curve-evidence output/dropout-horizons.json --output output/dropout-targeting-holdout.json
-python scripts/measure_dropout_horizons.py --legacy --n-students 500 --seeds 142 143 144 145 146 --target-range 0.30 0.45 --workers 5 --curve-evidence output/legacy/dropout-horizons.json --output output/legacy/dropout-targeting-holdout.json
+python scripts/measure_dropout_horizons.py --n-students 500 --seeds 142 143 144 145 146 --target-range 0.30 0.45 --workers 4 --curve-evidence output/dropout-horizons.json --output output/dropout-targeting-holdout.json
+python scripts/measure_dropout_horizons.py --legacy --n-students 500 --seeds 142 143 144 145 146 --target-range 0.30 0.45 --workers 4 --curve-evidence output/legacy/dropout-horizons.json --output output/legacy/dropout-targeting-holdout.json
 ```
 
 The pipeline reads its built-in lookup. The holdout command checks that
@@ -43,7 +42,7 @@ sources and dependencies, and that no training seed is reused.
 | Permanent withdrawals | [Training counts](legacy/dropout-horizons.json) | [Independent results](legacy/dropout-targeting-holdout.json) |
 
 The common full source manifest SHA-256 is
-`86ff1d3b5f5cd5279c99e9d70f092ab32a1a9dcf772b725676f08c75f0884e86`.
+`08b2073e977c0c77b3d169566192f6a35479caaf92fdfca0184c434438b61de6`.
 Each independent file records the normalized SHA-256 of its own training
 file in `curve_sha256`. Hashes normalize CRLF to LF. Regeneration at a
 different commit changes the revision in the JSON and therefore the file
@@ -60,8 +59,10 @@ Each lookup mean weights
 seeds equally. Reusing each seed across base rates creates matched cohorts.
 The four prefixes of one run are dependent. The [targeting results](../DROPOUT_TARGETING.md)
 show that 30–45% is out of reach on the two- and four-term enrollment
-grids. The lowest means with both changes are 68.60% and 78.00%,
-respectively. [#142](https://github.com/theaiagent/SynthEd/issues/142)
+grids. The lowest means are 61.92% and 68.00%, respectively.
+At one term 37.12% is the highest mean. The 37.5% midpoint selects
+0.95 with low confidence and clamping, with five of five independent
+observations in range. [#142](https://github.com/theaiagent/SynthEd/issues/142)
 remains open for remeasurement after #253 and #255.
 
 ## Reading the evidence
@@ -97,6 +98,93 @@ independent pairs were assessed and kept their sign at the reported
 precision. In training, 17 checks moved from failed to passed and 15
 from passed to failed. In the independent runs one moved from passed to
 failed. The repeated seeds make these comparisons dependent.
+
+## Missed work
+
+The [paired measurements](missed-work.json) compare `c11fd64` with
+`9128e80` under the [three modeling assumptions](../THEORY.md#missed-work).
+We ran each horizon separately with enrollment enabled, the default
+population and calendar, no targeting and no file export. Both revisions
+used the versions above, three workers and one BLAS thread per worker.
+The record includes source manifest hashes, final validation rows and
+within-term backward phase transitions. To count transitions we compared
+the phase immediately before and after each weekly Bäulke update, excluding
+changes at registration. The six default runs and forty additional runs
+per revision give 92 runs in all.
+
+### Paired default outcomes
+
+N=1,000. Each cell gives the earlier and revised values. Dropout counts
+students outside enrollment at term close. The other rows give the
+validator's Pearson or point-biserial r. Means weight seeds equally and
+use the reported coefficients. Each run assessed 22 checks and left
+the two backstory checks unassessed.
+
+| Terms | Measure | Seed 42 | Seed 7 | Seed 123 | Mean |
+|---:|---|---:|---:|---:|---:|
+| 1 | Dropout (%) | 37.20 → 28.90 | 36.20 → 28.00 | 37.70 → 29.60 | 37.03 → 28.83 |
+| 1 | `tinto_conscientiousness_dropout` | -0.1586 → -0.1743 | -0.2184 → -0.2508 | -0.1513 → -0.1808 | -0.1761 → -0.2020 |
+| 1 | `bandura_self_efficacy_engagement` | 0.2492 → 0.2585 | 0.2291 → 0.2368 | 0.2660 → 0.2899 | 0.2481 → 0.2617 |
+| 1 | `rovai_self_regulation_engagement` | 0.3813 → 0.3707 | 0.4052 → 0.4227 | 0.3844 → 0.3618 | 0.3903 → 0.3851 |
+| 1 | `bean_metzner_financial_stress_dropout` | 0.3305 → 0.3579 | 0.3122 → 0.3422 | 0.3205 → 0.3243 | 0.3211 → 0.3415 |
+| 1 | `tinto_goal_commitment_engagement` | 0.2241 → 0.1926 | 0.2660 → 0.2156 | 0.1985 → 0.1008 | 0.2295 → 0.1697 |
+| 1 | `moore_autonomy_engagement` | 0.2734 → 0.2643 | 0.2836 → 0.2675 | 0.2884 → 0.2643 | 0.2818 → 0.2654 |
+| 1 | `garrison_coi_engagement` | 0.2884 → 0.3111 | 0.3290 → 0.3624 | 0.2848 → 0.3283 | 0.3007 → 0.3339 |
+| 1 | `epstein_network_degree_engagement` | 0.3509 → 0.3438 | 0.3001 → 0.4108 | 0.2749 → 0.3101 | 0.3086 → 0.3549 |
+| 1 | `kember_cost_benefit_engagement` | 0.2360 → 0.2455 | 0.2338 → 0.2453 | 0.2370 → 0.2038 | 0.2356 → 0.2315 |
+| 1 | `gpa_dropout_correlation` | -0.1887 → -0.2276 | -0.1895 → -0.2441 | -0.1689 → -0.2192 | -0.1824 → -0.2303 |
+| 1 | `engagement_gpa_correlation` | 0.5325 → 0.5430 | 0.5133 → 0.5460 | 0.5103 → 0.5170 | 0.5187 → 0.5353 |
+| 4 | Dropout (%) | 82.60 → 74.80 | 81.60 → 75.90 | 84.90 → 75.40 | 83.03 → 75.37 |
+| 4 | `tinto_conscientiousness_dropout` | -0.2256 → -0.2554 | -0.1575 → -0.2047 | -0.1673 → -0.2270 | -0.1835 → -0.2290 |
+| 4 | `bandura_self_efficacy_engagement` | 0.2682 → 0.2993 | 0.2782 → 0.2732 | 0.2810 → 0.3142 | 0.2758 → 0.2956 |
+| 4 | `rovai_self_regulation_engagement` | 0.3645 → 0.3990 | 0.4603 → 0.4189 | 0.3874 → 0.3753 | 0.4041 → 0.3977 |
+| 4 | `bean_metzner_financial_stress_dropout` | 0.2437 → 0.3038 | 0.2449 → 0.2661 | 0.2370 → 0.3261 | 0.2419 → 0.2987 |
+| 4 | `tinto_goal_commitment_engagement` | 0.2497 → 0.2217 | 0.3464 → 0.2349 | 0.2853 → 0.1716 | 0.2938 → 0.2094 |
+| 4 | `moore_autonomy_engagement` | 0.2474 → 0.2509 | 0.3349 → 0.3035 | 0.2782 → 0.2332 | 0.2868 → 0.2625 |
+| 4 | `garrison_coi_engagement` | 0.4765 → 0.5721 | 0.4126 → 0.5909 | 0.3863 → 0.5214 | 0.4251 → 0.5615 |
+| 4 | `epstein_network_degree_engagement` | 0.6000 → 0.7128 | 0.5987 → 0.6470 | 0.5975 → 0.6180 | 0.5987 → 0.6593 |
+| 4 | `kember_cost_benefit_engagement` | 0.2067 → 0.2727 | 0.2531 → 0.2095 | 0.2358 → 0.2204 | 0.2319 → 0.2342 |
+| 4 | `gpa_dropout_correlation` | -0.2930 → -0.4468 | -0.2707 → -0.3938 | -0.2727 → -0.3932 | -0.2788 → -0.4113 |
+| 4 | `engagement_gpa_correlation` | 0.5876 → 0.6550 | 0.5584 → 0.6421 | 0.5598 → 0.6172 | 0.5686 → 0.6381 |
+
+On `c11fd64`, the three four-term runs recorded no backward phase
+transitions in term one. Term two recorded 341, 300 and 346 transitions
+(mean 329). A student can contribute more than one event. This limits the
+[single-term recovery observation](../ENGAGEMENT_EVIDENCE.md) to its
+original horizon.
+
+### Validation across base rates
+
+The table counts failures in the 75 four-term training runs per model,
+comparing the [archives at c11fd64](https://github.com/theaiagent/SynthEd/tree/c11fd64/docs/measurements)
+(measured on `7ab0d51`) with the two training archives above.
+
+| Check | Enrollment | Permanent withdrawals |
+|---|---:|---:|
+| Goal commitment and engagement | 0 → 15 | 0 → 7 |
+| Intrinsic motivation vs. amotivation | 0 → 15 | 1 → 15 |
+| Phase distribution | 35 → 24 | 60 → 55 |
+| Early attrition | 0 → 0 | 1 → 3 |
+| Engagement trajectory divergence | 0 → 0 | 1 → 0 |
+| Dropout rate | 75 → 75 | 65 → 62 |
+
+All revised failures in the first two rows occurred at seed 45.
+That cohort appears at all 15 base rates and all observations are included.
+On the independent seeds 142–146, each model had one failed one-term
+motivation check (seed 146), previously zero.
+
+### Additional four-term cohorts
+
+We also paired 20 default enrollment cohorts outside training (seeds
+61001–61020) at each of N=500 and N=1,000. At N=500 the goal commitment
+check failed 1 → 0 times, the motivation comparison 2 → 1 times and
+conscientiousness vs. dropout 2 → 0 times. The association between goal
+commitment and engagement nevertheless weakened. Mean r fell from 0.241
+to 0.150 at N=500 and from 0.237 to 0.153 at N=1,000. At N=500 the
+associations of engagement with Community of Inquiry (0.41 → 0.56)
+and network degree (0.48 → 0.65) strengthened, as did the negative
+association of GPA with dropout (−0.30 → −0.41). These are descriptive
+comparisons of simulated cohorts.
 
 ## Engagement at term start
 
@@ -140,7 +228,7 @@ The share of term-two completers at the floor fell from 91.35% to 62.35%.
 We counted failed validation rows by check in the [earlier enrollment
 archive](https://github.com/theaiagent/SynthEd/blob/a7782b6/docs/measurements/dropout-horizons.json),
 the [distance-only archive](https://github.com/theaiagent/SynthEd/blob/64c842e/docs/measurements/dropout-horizons.json)
-and the [current runs](dropout-horizons.json). Each grid uses the same
+and the [term-start archive](https://github.com/theaiagent/SynthEd/blob/c11fd64/docs/measurements/dropout-horizons.json). Each grid uses the same
 five seeds at 15 base rates, so the 75 runs are dependent. A constant
 input prevented assessment in 19 additional network checks.
 
