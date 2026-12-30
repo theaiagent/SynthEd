@@ -252,6 +252,7 @@ class MultiSemesterRunner:
                 weeks=self.weeks_per_semester,
                 initial_state_overrides=state_overrides,
                 initial_network=network,
+                week_offset=week_offset,
             )
 
             # Offset week numbers and tag with semester metadata

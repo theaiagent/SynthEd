@@ -22,6 +22,7 @@ class TestDiscovery:
 
     @pytest.mark.parametrize("module_name, class_name", [
         ("positive_events", "PositiveEventHandler"),
+        ("engagement_decline", "SharedEngagementDecline"),
         ("unavoidable_withdrawal", "UnavoidableWithdrawal"),
     ])
     def test_mechanisms_are_not_in_theories_package(self, module_name, class_name):
@@ -302,7 +303,7 @@ class TestEngagementDelta:
             engine = pipeline.engine
             orders = [t._ENGAGEMENT_ORDER for t in engine._engagement_theories]
             assert orders == sorted(orders)
-            assert len(orders) == 9  # 9 theories contribute engagement
+            assert len(orders) == 10  # Includes non-theory mechanisms.
 
     def test_engagement_order_canonical(self):
         """Verify exact _ENGAGEMENT_ORDER values match plan."""
@@ -312,8 +313,10 @@ class TestEngagementDelta:
             GarrisonCoI, GonzalezExhaustion, KemberCostBenefit,
         )
         from synthed.simulation.positive_events import PositiveEventHandler
+        from synthed.simulation.engagement_decline import SharedEngagementDecline
         expected = [
             (TintoIntegration, 100),
+            (SharedEngagementDecline, 150),
             (BeanMetznerPressure, 200),
             (PositiveEventHandler, 300),
             (RovaiPersistence, 400),

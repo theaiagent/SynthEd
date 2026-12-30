@@ -503,7 +503,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3936 pytest tests across 128 files
+├── tests/                       # 3949 pytest tests across 129 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -591,7 +591,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3936 pytest tests across 128 files:
+3949 pytest tests across 129 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -701,6 +701,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_semester_assumptions.py` | 9 | Break effects on ties and raw quality, and the limits of calendar metadata |
 | `test_sensitivity.py` | 29 | sensitivity analysis module |
+| `test_shared_decline.py` | 12 | Shared weekly engagement decline across independent runs, terms and absences |
 | `test_shock_lifecycle.py` | 20 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 135 | Sobol sensitivity analysis |
 | `test_sobol_cross_estimator.py` | 10 | Exact reference functions and resampling checks for the cross-seed screen |
@@ -712,7 +713,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_test_badge.py` | 20 | The CI badge counts a test as passed only when it ran and did not fail |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
-| `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |
+| `test_theory_protocol.py` | 34 | TheoryModule Protocol, TheoryContext, and auto-discovery |
 | `test_trait_calibration.py` | 132 | OULAD target extraction and trait-based calibration |
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
 | `test_undefined_metrics.py` | 41 | A mean over no observations is undefined: no analysis may read it as 0 |

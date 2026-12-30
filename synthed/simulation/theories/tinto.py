@@ -73,9 +73,7 @@ class TintoIntegration:
 
     def contribute_engagement_delta(self, ctx: TheoryContext) -> float:
         """Integration effect on engagement (Tinto, 1975)."""
-        decay_attenuation = 1.0 / (1.0 + ctx.cfg._DECAY_DAMPING_FACTOR * (ctx.week - 1) ** 0.5)
         return (
             ctx.state.academic_integration * ctx.cfg._TINTO_ACADEMIC_WEIGHT
             + ctx.state.social_integration * ctx.cfg._TINTO_SOCIAL_WEIGHT
-            - ctx.cfg._TINTO_DECAY_BASE * decay_attenuation
         )

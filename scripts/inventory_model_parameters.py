@@ -40,7 +40,7 @@ _CONTEXT = {
     "education": "The completion ages, shares, generation constraints and gap scale are assumed.",
 }
 _OPERATIONAL = {
-    "id", "display_id", "seed", "n_students", "n_semesters", "cost_threshold",
+    "id", "display_id", "seed", "n_students", "n_semesters", "week_offset", "cost_threshold",
     "model_enrollment", "use_llm", "generate_names", "export_oulad", "total_weeks",
     "_min_duration_minutes", "_min_post_length", "_max_sanitized_length", "moment_atol",
     "min_sd_clearance", "_default_cost_threshold_usd", "resamples", "_resamples", "_batch_values",
