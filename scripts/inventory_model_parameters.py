@@ -204,7 +204,7 @@ def _annotate(row: dict) -> None:
         row["unit"] = "fraction"
     elif field == "weight":
         row["unit"] = "relative weight"
-    elif field in {"_shock_min_duration", "_shock_max_duration", "total_weeks", "assignment_weeks"}:
+    elif field in {"_shock_min_duration", "_shock_max_duration", "total_weeks", "week_offset", "assignment_weeks"}:
         row["unit"] = "weeks"
     elif field == "_shock_base_prob":
         row["unit"] = "weekly base probability"

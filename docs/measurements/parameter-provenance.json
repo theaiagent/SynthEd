@@ -16967,7 +16967,7 @@
       "key": "synthed/simulation/theories/protocol.py::TheoryContext::week_offset",
       "kind": "state_default",
       "code_value": 0,
-      "unit": null,
+      "unit": "weeks",
       "role": "operational",
       "source_type": "operational",
       "source_url": null,
