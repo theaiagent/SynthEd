@@ -2,7 +2,7 @@
 
 On [revision f8d5383](https://github.com/theaiagent/SynthEd/commit/f8d5383), more than half of retained students in the 1,000-student runs ended exactly at their personal engagement floor on average. Among retained course enrollments with a final, the failure share ranged from 3.6% in exam-only grading to 45.3% in continuous grading with enrollment tracking on. The same student work was graded in all three modes.
 
-These are model properties. The numerical mechanisms below remain **unverified assumptions**. Keep the existing settings pending comparable evidence. No calibration, tolerance change or targeting-curve update was performed.
+These are model properties. The numerical mechanisms below remain **unverified assumptions**. The tables below preserve the historical measurements. The current decisions for #251 items 3 and 4 supersede the earlier decisions to keep those rules. The three changes are modeling assumptions without an empirical source.
 
 ## Current rules and open questions
 
@@ -12,10 +12,16 @@ These are model properties. The numerical mechanisms below remain **unverified a
 | #250 · 2. Thresholds | Keep the shared absolute pass and distinction thresholds of 0.64 and 0.73. They classify different quantities in different modes. A per-mode pair would require an institutional grading policy or matched outcomes for that mode. No mode-specific values are inferred from the observed shares. |
 | [#251](https://github.com/theaiagent/SynthEd/issues/251) · 1. Floor | Keep the fixed lower bound. It is half the sum of self-regulation, commitment, efficacy and autonomy weighted by 0.15, 0.12, 0.10 and 0.08, with a disability adjustment when support is low. The engine bounds still apply. A student at the floor may have experienced adverse events. Estimating a time-varying floor requires repeated activity and exposure measurements. |
 | #251 · 2. Submissions | Keep the engagement cap. The multiplier is 0.30 plus 0.30 times regulation, 0.20 times time management and 0.20 times conscientiousness. Conditional lateness probability is one minus time management. There is no calendar or workload term. Do not infer a target from a different submission definition. A matched study would need due dates, eligible registrations, submission timestamps and workload. |
-| #251 · 3. Streak | Keep one ordered counter per student across courses. A submission resets it. Multiple misses in a week can raise it repeatedly. For streaks of two or more, the weekly engagement charge is 0.04 per additional miss up to 0.12, including weeks without a deadline. It also affects competence and phase progression. Kember applies the missed-assignment penalty only with a new miss, a streak of at least two and no graded work that week. Other costs can still apply. Changing the unit requires evidence on how missed work across courses carries forward. |
-| #251 · 4. Empty weeks | Keep the weekly erosion terms. No assignment submission or exam record means a 0.02 decrement in each of academic integration and competence before other effects and bounds. The rule includes weeks without any assessment scheduled. Estimating a separate effect requires distinguishing those weeks from missed opportunities. |
+| #251 · 3. Streak | Count consecutive misses by course and use the longest streak. Charge engagement and competence only in weeks with a new miss. This removes the dependence on course processing order and the repeated charge between deadlines. Phase triggers still read the persistent streak. See [missed work](THEORY.md#missed-work). |
+| #251 · 4. Empty weeks | Apply no-grade erosion to competence and academic integration only when an active course had an assessment due. The historical tables include weeks with no opportunity to submit work. |
 | #251 · 5. Shared decay | Distinguish the common term from integration. Tinto adds 0.06 times academic and 0.02 times social integration, then subtracts `_TINTO_DECAY_BASE / (1 + _DECAY_DAMPING_FACTOR × sqrt(week − 1))`. Keep the term-local clock. The deduction starts at 0.05 and falls to about 0.018 in week 14. It restarts each semester. Separating general time effects from integration needs longitudinal evidence. Removing the entire module confounds these opposing contributions. |
-| #251 · 6. Recovery | Keep conditional reverse transitions. None occurred in the twelve runs covering both enrollment modes. Constructed recovery cases in [the tests](../tests/test_coverage_boost.py) show these branches can execute. Between-term returns are distinct. Transition data would be needed to set defensible thresholds or remove branches. |
+| #251 · 6. Recovery | Keep conditional reverse transitions. None occurred in these twelve single-term runs. On `c11fd64`, reverse transitions occur from the second term onward. Constructed recovery cases in [the tests](../tests/test_coverage_boost.py) show these branches can execute. Between-term returns are distinct. Transition data would be needed to set defensible thresholds or remove branches. |
+
+On [the revised model](measurements/README.md#missed-work), the direct
+engagement charge in weeks without an assignment deadline was zero for
+seeds 42, 7 and 123 (mean zero) in each enrollment mode at both N=200
+and N=1,000. The total streak charge was positive in all twelve runs.
+The tables below retain the earlier observations.
 
 ## Reproduction
 
@@ -25,7 +31,7 @@ produce different cohorts at the same seeds.
 
 The twelve runs on [`43ab6ed`](https://github.com/theaiagent/SynthEd/commit/43ab6ed) reproduced the original `f8d5383` aggregate records exactly with Python 3.14.11, NumPy 2.5.5 and SciPy 1.18.1. **On** means `model_enrollment=True`, the default for new runs since [#327](https://github.com/theaiagent/SynthEd/pull/327). **Off** means `model_enrollment=False`, the legacy setting. Tables without a mode column report values shared by both settings.
 
-Run `python -m scripts.measure_engagement_evidence` from the repository root to refresh the [aggregate run records](measurements/engagement-evidence.json). The twelve full pipeline runs include validation. Each covers 14 weeks with default settings except for cohort size, seed, enrollment mode and disabled file export. The observer wraps the existing phase step without drawing random numbers. All grading modes use copies of the same course records with default missing-score handling. Means weight the three seeds equally and use unrounded run values. The cohorts at the two sizes share seeds. These are descriptive results.
+On the historical revision, run `python -m scripts.measure_engagement_evidence` from the repository root to reproduce the [aggregate run records](measurements/engagement-evidence.json). The twelve full pipeline runs include validation. Each covers 14 weeks with default settings except for cohort size, seed, enrollment mode and disabled file export. The observer wraps the existing phase step without drawing random numbers. All grading modes use copies of the same course records with default missing-score handling. Means weight the three seeds equally and use unrounded run values. The cohorts at the two sizes share seeds. These are descriptive results.
 
 ### Score spread
 

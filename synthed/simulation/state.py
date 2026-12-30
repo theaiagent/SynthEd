@@ -80,7 +80,7 @@ class SimulationState:
     dropout_week: int | None = None
     withdrawal_reason: str | None = None
     weekly_engagement_history: list[float] = field(default_factory=list)
-    missed_assignments_streak: int = 0  # Consecutive missed assignments
+    missed_assignments_streak: int = 0  # Longest current course streak
     # Garrison et al. (2000): Community of Inquiry
     coi_state: CommunityOfInquiryState = field(default_factory=CommunityOfInquiryState)
     # Deci & Ryan (1985): Self-Determination Theory
@@ -119,6 +119,14 @@ class SimulationState:
     # Grade, outcome and reason by course id, written by the engine at the end of
     # each term. A student has no outcome of their own.
     course_outcomes: dict[str, CourseOutcome] = field(default_factory=dict)
+
+    # Modelling assumption: consecutive misses belong to one course in one term.
+    missed_streak_by_course: dict[str, int] = field(default_factory=dict)
+
+    def missed_assignment_in(self, week: int) -> bool:
+        """Check term-local events independently of the persistent streak."""
+        return any(event.get("event_type") == "missed_assignment" and event.get("week") == week
+                   for event in self.memory)
 
     @property
     def perceived_mastery(self) -> float:

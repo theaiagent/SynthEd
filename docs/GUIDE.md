@@ -663,15 +663,17 @@ and independent seeds 142–146. Selected base rates are rounded for display.
 
 | Duration | Mean dropout at base rate 0.46 | Base rate selected for 30–45% | Independent mean | Within range |
 | --- | ---: | ---: | ---: | ---: |
-| 1 semester (14 weeks) | 35.52% | 0.522840 | 37.32% | 5/5 |
-| 2 semesters (28 weeks) | 73.00% | 0.010 | 69.00% | 0/5 |
-| 4 semesters (56 weeks) | 82.92% | 0.025 | 78.16% | 0/5 |
+| 1 semester (14 weeks) | 27.28% | 0.950 | 38.00% | 5/5 |
+| 2 semesters (28 weeks) | 65.72% | 0.010 | 62.32% | 0/5 |
+| 4 semesters (56 weeks) | 73.68% | 0.010 | 68.88% | 0/5 |
 
-Only the one-term grid spans the 37.5% midpoint. The two- and four-term
-grids cannot reach 30–45%. Their lowest means are 68.60% and 78.00%.
-The lookups clamp to 0.010 and 0.025, respectively. With
-`model_enrollment=False`, the three independent means were 36.12%, 38.32%
-and 36.92%. See the [individual observations](DROPOUT_TARGETING.md#targeting-on-independent-seeds).
+After the [missed-work changes](THEORY.md#missed-work), the one-term
+grid ends at 37.12%. The 37.5% midpoint clamps to the upper base rate
+of 0.95 with `confidence=low`, even though all five runs landed in range.
+The two- and four-term grids cannot reach 30–45%. Their lowest means
+are 61.92% and 68.00%, both at 0.01. With `model_enrollment=False`,
+the three independent means were 38.80%, 38.32% and 35.84%.
+See the [individual observations](DROPOUT_TARGETING.md#targeting-on-independent-seeds).
 [#142](https://github.com/theaiagent/SynthEd/issues/142) remains open for
 remeasurement after #253 and #255.
 
@@ -718,7 +720,7 @@ come from `SemesterCarryOverConfig`.
 |-------------|--------|
 | Academic integration | Theory-facing weekly engagement history |
 | Social integration (70% retained) | Memory/event log |
-| Dropout phase (regressed by 1, minimum 0, reset to 0 on return) | Missed assignments streak |
+| Dropout phase (regressed by 1, minimum 0, reset to 0 on return) | Per-course missed-assignment streaks and their maximum |
 | | Engagement (from the carried persona, including on return) |
 | Cost-benefit (+0.03, clipped to [0.01, 0.95]) | |
 | Prior GPA (60% earned transcript GPA + 40% prior GPA) | |
@@ -728,6 +730,14 @@ come from `SemesterCarryOverConfig`.
 | Exhaustion (reduced 60%) | |
 | CoI social/cognitive/teaching presence (60%/70%/80% of the distance from a new student's value is kept) | |
 | Exhaustion recovery capacity (unchanged) | |
+
+A submission resets only its own course. The longest streak can trigger
+phase changes between deadlines. Engagement and competence incur a streak
+charge only with a new miss. Without graded work, competence and academic
+integration lose their no-grade amounts only if an active course had an
+assignment, midterm or final due. These [modeling assumptions](THEORY.md#missed-work)
+have no compatibility switch. A starting `missed_assignments_streak` override
+is replaced at the first assignment by the maximum of the observed course counts.
 
 The break adjustments, limits and retention fractions are modeling assumptions. In particular, `social_integration_decay` means the share retained, `exhaustion_recovery` means the share removed and `network_link_decay` is an absolute subtraction. See [Semester breaks](THEORY.md#semester-breaks).
 

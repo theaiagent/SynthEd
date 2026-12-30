@@ -37,6 +37,7 @@ class TintoIntegration:
         week: int,
         context: dict,
         records: list[InteractionRecord],
+        *, assessment_due: bool = True,
     ) -> None:
         """Update Tinto's academic and social integration based on week's events."""
 
@@ -46,8 +47,7 @@ class TintoIntegration:
             avg_quality = np.mean([r.quality_score for r in academic_events])
             # Good performance strengthens academic integration
             state.academic_integration += (avg_quality - 0.5) * self._ACADEMIC_QUALITY_FACTOR
-        else:
-            # No academic activity -> slight erosion
+        elif assessment_due:
             state.academic_integration -= self._ACADEMIC_EROSION
 
         # Social integration: driven by forum posts (Tinto + Durkheim)
@@ -69,7 +69,7 @@ class TintoIntegration:
 
     def on_individual_step(self, ctx: TheoryContext) -> None:
         """Protocol dispatch: Phase 1 per-student."""
-        self.update_integration(ctx.student, ctx.state, ctx.week, ctx.context, ctx.records)
+        self.update_integration(ctx.student, ctx.state, ctx.week, ctx.context, ctx.records, assessment_due=ctx.assessment_due)
 
     def contribute_engagement_delta(self, ctx: TheoryContext) -> float:
         """Integration effect on engagement (Tinto, 1975)."""

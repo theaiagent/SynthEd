@@ -48,7 +48,7 @@ class TheoryContext:
         network:        Epstein (both phases)
         all_states:     Epstein (peer influence)
         week_records_by_student: Epstein (network formation)
-        active_courses: Garrison
+        active_courses: Garrison, SDT, Tinto
         cfg:            Tinto(engagement), SDT(engagement), Garrison(engagement), Moore(engagement), Kember(engagement), Epstein(peer)
         total_weeks:    Kember(engagement)
         avg_td:         Kember, Baulke (pre-computed from Moore.average), Moore(engagement)
@@ -75,6 +75,14 @@ class TheoryContext:
     cfg: EngineConfig
     total_weeks: int
     avg_td: float
+
+    @property
+    def assessment_due(self) -> bool:
+        """Modelling assumption: no-grade erosion requires an active assessment."""
+        return any(
+            self.week in course.assignment_weeks or self.week in (course.midterm_week, course.final_week)
+            for course in self.active_courses
+        )
 
 
 class TheoryModule(Protocol):

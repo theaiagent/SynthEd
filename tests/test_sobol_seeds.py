@@ -26,7 +26,7 @@ def _probe():
     for seed in _SEEDS:
         matrix = SobolAnalyzer(seed=seed).generate_samples(8)
         # Same two-parameter design and size as the integration smoke test.
-        analyzer = SobolAnalyzer(parameters=_PARAMETERS, n_students=15, seed=seed)
+        analyzer = SobolAnalyzer(parameters=_PARAMETERS, n_students=30, seed=seed)
         results = analyzer.run(n_samples=16)
         records[seed] = {
             "matrix": hashlib.sha256(matrix.tobytes()).hexdigest(),
