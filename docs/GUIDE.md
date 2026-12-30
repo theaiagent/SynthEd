@@ -664,15 +664,15 @@ and independent seeds 142–146. Selected base rates are rounded for display.
 | Duration | Mean dropout at base rate 0.46 | Base rate selected for 30–45% | Independent mean | Within range |
 | --- | ---: | ---: | ---: | ---: |
 | 1 semester (14 weeks) | 27.28% | 0.950 | 38.00% | 5/5 |
-| 2 semesters (28 weeks) | 65.72% | 0.010 | 62.32% | 0/5 |
-| 4 semesters (56 weeks) | 73.68% | 0.010 | 68.88% | 0/5 |
+| 2 semesters (28 weeks) | 63.84% | 0.010 | 62.32% | 0/5 |
+| 4 semesters (56 weeks) | 66.32% | 0.010 | 63.20% | 0/5 |
 
-After the [missed-work changes](THEORY.md#missed-work), the one-term
-grid ends at 37.12%. The 37.5% midpoint clamps to the upper base rate
+The [shared weekly decline](THEORY.md#shared-engagement-decline) leaves
+the one-term grid unchanged. It ends at 37.12%. The 37.5% midpoint clamps to the upper base rate
 of 0.95 with `confidence=low`, even though all five runs landed in range.
 The two- and four-term grids cannot reach 30–45%. Their lowest means
-are 61.92% and 68.00%, both at 0.01. With `model_enrollment=False`,
-the three independent means were 38.80%, 38.32% and 35.84%.
+are 61.64% and 62.28%, both at 0.01. With `model_enrollment=False`,
+the three independent means were 38.80%, 37.28% and 37.76%.
 See the [individual observations](DROPOUT_TARGETING.md#targeting-on-independent-seeds).
 [#142](https://github.com/theaiagent/SynthEd/issues/142) remains open for
 remeasurement after #253 and #255.
@@ -721,7 +721,7 @@ come from `SemesterCarryOverConfig`.
 | Academic integration | Theory-facing weekly engagement history |
 | Social integration (70% retained) | Memory/event log |
 | Dropout phase (regressed by 1, minimum 0, reset to 0 on return) | Per-course missed-assignment streaks and their maximum |
-| | Engagement (from the carried persona, including on return) |
+| Calendar weeks elapsed for shared decline, including terms away | Engagement (from the carried persona, including on return) |
 | Cost-benefit (+0.03, clipped to [0.01, 0.95]) | |
 | Prior GPA (60% earned transcript GPA + 40% prior GPA) | |
 | Network links (0.30 is subtracted from each strength; links below 0.01 are removed) | |
@@ -992,7 +992,7 @@ md = gen.generate_report(output_dir="./benchmarks")  # writes benchmark_report.m
 
 The default profile uses seed 3. `python run_pipeline.py --benchmark --seed 0` or `BenchmarkGenerator(seed=0)` overrides the seed for that invocation. The report and `benchmark_results.json` record the effective value. If you reserved several cohorts with `--benchmark-seeds` in calibration, run the benchmark separately with each seed and a different output directory.
 
-With 1,000 students and seed 3, the default benchmark's dropout rate fell from 34.9% to 30.1% when the final decision began using active shocks. Enabling enrollment reduced it to 26.5%. Drawing all three trait magnitudes changed the cohort and moved the result to [31.2%](RATE_CHANGES.md#benchmark). Correcting the distance scale raised it to 41.3%. All five results fall within the unchanged 20–45% range. This comparison alone cannot establish whether the new behavior is more realistic.
+With 1,000 students and seed 3, the default benchmark's dropout rate fell from 34.9% to 30.1% when the final decision began using active shocks. Enabling enrollment reduced it to 26.5%. Drawing all three trait magnitudes changed the cohort and moved the result to [31.2%](RATE_CHANGES.md#benchmark). Correcting the distance scale raised it to 41.3%. The missed-work rules reduced it to 34.7% on `958e65f`. The [shared decline comparison](measurements/README.md#shared-engagement-decline) reproduced 34.7% because the benchmark covers one term. All these results fall within the unchanged 20–45% range. This comparison alone cannot establish whether the new behavior is more realistic.
 
 Both entry points apply the profile's persona, environment, reference, institutional and grading settings. `SynthEdPipeline.from_profile()` enables dropout targeting to the profile's expected range. `BenchmarkGenerator` (including CLI `--benchmark`) uses the profile's seed by default and its population size without targeting. The expected range is only a check on the observed result. Before the [benchmark profile fix](https://github.com/theaiagent/SynthEd/pull/154), benchmark runs used pipeline defaults for institutional and grading settings. Those results describe the earlier configuration. Profile coefficients and expected ranges are unchanged. Applying the full configuration can change dropout, GPA, engagement and validation results.
 
@@ -1691,6 +1691,18 @@ If you put `n_semesters` at the top level or `carry_over_config` inside `simulat
 The CLI warns if `simulation.semester_weeks` is present and ignores it. Use `ODLEnvironment.total_weeks` in the Python API to set term length. The CLI profile, a full `PipelineConfig.to_dict()` export and the dashboard JSON format are separate formats.
 
 ### Override Engine Constants
+
+The [shared decline](THEORY.md#shared-engagement-decline) retains the names
+`engine._TINTO_DECAY_BASE` and `engine._DECAY_DAMPING_FACTOR` for existing
+configurations. The former remains in the Sobol selection. Both affect
+the common deduction. Adjusting them does not restore a term-local clock.
+Tinto integration has separate academic and social weights.
+
+`MultiSemesterRunner` supplies the number of earlier calendar weeks as
+`week_offset` to `SimulationEngine.run()`. Independent calls start at zero,
+even when reusing an engine. Returning students share the current run week.
+The offset is a run position, separate from the random stream and the
+local week used for deadlines.
 
 Engine constants are stored in a frozen `EngineConfig` dataclass. Overrides are applied internally via `dataclasses.replace()` with field-name validation — unknown fields are logged and ignored.
 

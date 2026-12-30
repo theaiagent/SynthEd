@@ -6,6 +6,28 @@ All notable changes to SynthEd are documented here.
 
 ### Changed
 
+**The shared weekly engagement decline now follows the run calendar.**
+This [modeling assumption](docs/THEORY.md#shared-engagement-decline)
+has no empirical source. The deduction continues to shrink across
+semester breaks, including terms spent outside enrollment. Tinto
+integration contributes separately. The same coefficients and setting
+names apply. No setting restores the restart at each term.
+Related to [#251](https://github.com/theaiagent/SynthEd/issues/251).
+
+[Paired default runs](docs/measurements/README.md#shared-engagement-decline)
+with enrollment enabled, 1,000 students and no targeting gave the
+following dropout percentages. One-term dropout was unchanged.
+
+| Terms | Seed 42 | Seed 7 | Seed 123 | Mean |
+|---|---:|---:|---:|---:|
+| 1 | 28.9 → 28.9 | 28.0 → 28.0 | 29.6 → 29.6 | 28.83 → 28.83 |
+| 4 | 74.8 → 68.4 | 75.9 → 66.4 | 75.4 → 67.5 | 75.37 → 67.43 |
+
+The [remeasured enrollment curves](docs/DROPOUT_TARGETING.md) have
+minimum means of 61.64% after two terms and 62.28% after four. Both
+remain above the requested 30–45% interval. First-term points stayed
+unchanged in both models.
+
 **Missed work changes seeded results.** Three unsourced modeling
 assumptions revise [#251](https://github.com/theaiagent/SynthEd/issues/251)
 items 3 and 4. Each course tracks its own streak and a submission clears
@@ -26,11 +48,10 @@ percentages at term close.
 
 The relationship between goal commitment and engagement weakened.
 Over seeds 61001–61020 at N=500, mean four-term r fell from 0.241 to 0.150.
-On the [remeasured enrollment curve](docs/DROPOUT_TARGETING.md), the
+On the [missed-work curve](https://github.com/theaiagent/SynthEd/blob/958e65f/docs/DROPOUT_TARGETING.md), the
 one-term maximum of 37.12% falls short of the 37.5% midpoint. A 30–45%
 request now clamps to 0.95 with low confidence. All five independent
-one-term runs still met the request. Two and four terms remain outside
-the range, with minimum means of 61.92% and 68.00%.
+one-term runs still met the request. Before the shared decline change, the two- and four-term minima were 61.92% and 68.00%.
 
 **Transactional distance changes seeded results.** [Transactional distance](docs/THEORY.md#scale-of-transactional-distance)
 is 0.5 when all inputs are 0.5, even if the weights change. With the default

@@ -4,11 +4,13 @@
 
 ## Reading the inventory
 
-The register contains **931 parameter records**, including **148 theory class constants**.
+The register contains **933 parameter records**, including **148 theory class constants**.
 **675 parameters remain unverified**. These are assumptions unless stronger evidence is recorded.
 The default `engagement_recovery` is now `None`, so it no longer contributes a numerical record. The [term-start rule](THEORY.md#semester-breaks) remains a modeling assumption.
 There are **33 claims**, including **4 unverified claims** about the age means and
 standard deviations in the default and benchmark settings.
+The shared decline’s update order and the calendar offset are operational records.
+The [choice of clock](THEORY.md#shared-engagement-decline) is a modeling assumption.
 Verification describes a specific number, operational rule or passage. It does not establish
 that the model predicts real outcomes.
 

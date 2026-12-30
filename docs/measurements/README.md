@@ -3,7 +3,7 @@
 ## Reproduce the curves
 
 Both sets of archived runs used the simulation and measurement code at
-[`9128e80`](https://github.com/theaiagent/SynthEd/commit/9128e80e4c8ea39d661f265008ef34d5caa12cf8),
+[`02dde86`](https://github.com/theaiagent/SynthEd/commit/02dde8692e45f2324bb90c3e4a45b80c624bad50),
 Python 3.14.10, NumPy 2.6.0, SciPy 1.18.1 and uuid-utils 1.3.0.
 Each experiment used four worker processes with one BLAS thread each.
 Cohort size, base rates, target interval and seeds were fixed in advance
@@ -42,7 +42,7 @@ sources and dependencies, and that no training seed is reused.
 | Permanent withdrawals | [Training counts](legacy/dropout-horizons.json) | [Independent results](legacy/dropout-targeting-holdout.json) |
 
 The common full source manifest SHA-256 is
-`08b2073e977c0c77b3d169566192f6a35479caaf92fdfca0184c434438b61de6`.
+`5af7a85c5ce496a2718f6699450181489d39cbdde606d15d73164f9d4f4d2f5c`.
 Each independent file records the normalized SHA-256 of its own training
 file in `curve_sha256`. Hashes normalize CRLF to LF. Regeneration at a
 different commit changes the revision in the JSON and therefore the file
@@ -59,7 +59,7 @@ Each lookup mean weights
 seeds equally. Reusing each seed across base rates creates matched cohorts.
 The four prefixes of one run are dependent. The [targeting results](../DROPOUT_TARGETING.md)
 show that 30–45% is out of reach on the two- and four-term enrollment
-grids. The lowest means are 61.92% and 68.00%, respectively.
+grids. The lowest means are 61.64% and 62.28%, respectively.
 At one term 37.12% is the highest mean. The 37.5% midpoint selects
 0.95 with low confidence and clamping, with five of five independent
 observations in range. [#142](https://github.com/theaiagent/SynthEd/issues/142)
@@ -98,6 +98,99 @@ independent pairs were assessed and kept their sign at the reported
 precision. In training, 17 checks moved from failed to passed and 15
 from passed to failed. In the independent runs one moved from passed to
 failed. The repeated seeds make these comparisons dependent.
+
+## Shared engagement decline
+
+The [paired record](shared-engagement-decline.json) compares `958e65f`
+with `02dde86`. The [new rule](../THEORY.md#shared-engagement-decline)
+is a modeling assumption. We used the default enrollment configuration
+with N=1,000, 14-week terms, no targeting and no file export. Each
+revision ran six primary and 20 additional cohorts with four workers
+and one BLAS thread each. The record includes both source manifests'
+digests and all final validation rows. Each run assessed 22 checks
+and left the two backstory checks unassessed.
+
+### Paired dropout and correlations
+
+We ran one and four terms separately. Dropout counts students outside
+enrollment at term close. The remaining rows give Pearson or
+point-biserial r from the validator. Means weight the three seeds
+equally, using coefficients at the recorded precision. A single value
+applies to both revisions. All one-term validation rows matched.
+
+| Terms | Measure | Seed 42 | Seed 7 | Seed 123 | Mean |
+|---:|---|---:|---:|---:|---:|
+| 1 | Dropout (%) | 28.90 | 28.00 | 29.60 | 28.83 |
+| 1 | `tinto_conscientiousness_dropout` | -0.1743 | -0.2508 | -0.1808 | -0.2020 |
+| 1 | `bandura_self_efficacy_engagement` | 0.2585 | 0.2368 | 0.2899 | 0.2617 |
+| 1 | `rovai_self_regulation_engagement` | 0.3707 | 0.4227 | 0.3618 | 0.3851 |
+| 1 | `bean_metzner_financial_stress_dropout` | 0.3579 | 0.3422 | 0.3243 | 0.3415 |
+| 1 | `tinto_goal_commitment_engagement` | 0.1926 | 0.2156 | 0.1008 | 0.1697 |
+| 1 | `moore_autonomy_engagement` | 0.2643 | 0.2675 | 0.2643 | 0.2654 |
+| 1 | `garrison_coi_engagement` | 0.3111 | 0.3624 | 0.3283 | 0.3339 |
+| 1 | `epstein_network_degree_engagement` | 0.3438 | 0.4108 | 0.3101 | 0.3549 |
+| 1 | `kember_cost_benefit_engagement` | 0.2455 | 0.2453 | 0.2038 | 0.2315 |
+| 1 | `gpa_dropout_correlation` | -0.2276 | -0.2441 | -0.2192 | -0.2303 |
+| 1 | `engagement_gpa_correlation` | 0.5430 | 0.5460 | 0.5170 | 0.5353 |
+| 4 | Dropout (%) | 74.80 → 68.40 | 75.90 → 66.40 | 75.40 → 67.50 | 75.37 → 67.43 |
+| 4 | `tinto_conscientiousness_dropout` | -0.2554 → -0.2617 | -0.2047 → -0.2682 | -0.2270 → -0.2599 | -0.2290 → -0.2633 |
+| 4 | `bandura_self_efficacy_engagement` | 0.2993 → 0.3258 | 0.2732 → 0.3201 | 0.3142 → 0.3295 | 0.2956 → 0.3251 |
+| 4 | `rovai_self_regulation_engagement` | 0.3990 → 0.4263 | 0.4189 → 0.4665 | 0.3753 → 0.4019 | 0.3977 → 0.4316 |
+| 4 | `bean_metzner_financial_stress_dropout` | 0.3038 → 0.3244 | 0.2661 → 0.3157 | 0.3261 → 0.3841 | 0.2987 → 0.3414 |
+| 4 | `tinto_goal_commitment_engagement` | 0.2217 → 0.2170 | 0.2349 → 0.2168 | 0.1716 → 0.1626 | 0.2094 → 0.1988 |
+| 4 | `moore_autonomy_engagement` | 0.2509 → 0.2886 | 0.3035 → 0.2956 | 0.2332 → 0.2440 | 0.2625 → 0.2761 |
+| 4 | `garrison_coi_engagement` | 0.5721 → 0.6991 | 0.5909 → 0.7236 | 0.5214 → 0.6791 | 0.5615 → 0.7006 |
+| 4 | `epstein_network_degree_engagement` | 0.7128 → 0.7704 | 0.6470 → 0.7390 | 0.6180 → 0.7245 | 0.6593 → 0.7446 |
+| 4 | `kember_cost_benefit_engagement` | 0.2727 → 0.3105 | 0.2095 → 0.2619 | 0.2204 → 0.3180 | 0.2342 → 0.2968 |
+| 4 | `gpa_dropout_correlation` | -0.4468 → -0.5288 | -0.3938 → -0.5209 | -0.3932 → -0.4923 | -0.4113 → -0.5140 |
+| 4 | `engagement_gpa_correlation` | 0.6550 → 0.7222 | 0.6421 → 0.7203 | 0.6172 → 0.6906 | 0.6381 → 0.7110 |
+
+**Clock choice.** A separate comparison used the same revised model
+with the offset calculated from the number of terms each student
+entered, multiplied by the term length. It gave four-term dropout
+of 69.1%, 67.1% and 68.5% (mean 68.23%). The implemented calendar
+includes terms spent away and gave 68.4%, 66.4% and 67.5% (mean 67.43%).
+
+**Recovery.** On `958e65f` we compared dropout phases immediately before
+and after the weekly Bäulke update, excluding registration changes.
+No backward transitions occurred in term one. Of 802, 808 and 854
+transitions across the remaining terms, 794, 796 and 842 occurred in
+the first two weeks of a term. Across all three seeds that is 2,432 of
+2,464 events (98.7%). This describes timing, without identifying a cause.
+
+**Additional seeds.** For 61001–61020, mean four-term dropout fell by
+7.025 percentage points (7.02 to two decimals with ties to even).
+The two-sided 95% Student t interval for the mean paired difference
+is 6.64–7.41 points, based on 20 paired cohorts. All 11 correlation
+checks passed at every additional seed on both revisions. Across
+the three primary seeds, the mean goal commitment and engagement
+correlation nevertheless fell from 0.209 to 0.199.
+
+**One-term checks.** The separate untargeted default benchmark
+(N=1,000, seed 3) gave 34.7% on both revisions. All 30 first-term
+grid means and all 150 first-term dropout counts also matched.
+In the grading scenarios, separating the two additions changed some
+last bits of floating-point grades. All 54 single-term cases kept their
+original labels and passed the original absolute tolerance of `1e-12`
+(maximum difference about `1.11e-16`). Only the six two-term expectations
+were refreshed.
+
+### Validation changes on the training grids
+
+Each column compares the [training archives at 958e65f](https://github.com/theaiagent/SynthEd/tree/958e65f/docs/measurements)
+with the current 75 four-term runs. The grid reuses five seeds at 15
+base rates. These counts describe repeated observations of those cohorts.
+
+| Failed check | Enrollment | Permanent withdrawals |
+|---|---:|---:|
+| Goal commitment and engagement | 15 → 0 | 7 → 1 |
+| Intrinsic motivation vs. amotivation | 15 → 16 | 15 → 15 |
+| Phase distribution | 24 → 16 | 55 → 50 |
+| Dropout rate | 75 → 75 | 62 → 60 |
+
+On independent seeds 142–146, the permanent-withdrawal model had one
+failed two-term motivation check (seed 146), previously zero. See the [full failure
+counts](../DROPOUT_TARGETING.md#what-the-validation-counts-mean).
 
 ## Missed work
 
@@ -157,7 +250,7 @@ original horizon.
 
 The table counts failures in the 75 four-term training runs per model,
 comparing the [archives at c11fd64](https://github.com/theaiagent/SynthEd/tree/c11fd64/docs/measurements)
-(measured on `7ab0d51`) with the two training archives above.
+(measured on `7ab0d51`) with the [training archives at 958e65f](https://github.com/theaiagent/SynthEd/tree/958e65f/docs/measurements).
 
 | Check | Enrollment | Permanent withdrawals |
 |---|---:|---:|
@@ -168,7 +261,7 @@ comparing the [archives at c11fd64](https://github.com/theaiagent/SynthEd/tree/c
 | Engagement trajectory divergence | 0 → 0 | 1 → 0 |
 | Dropout rate | 75 → 75 | 65 → 62 |
 
-All revised failures in the first two rows occurred at seed 45.
+On `9128e80`, all failures in the first two rows occurred at seed 45.
 That cohort appears at all 15 base rates and all observations are included.
 On the independent seeds 142–146, each model had one failed one-term
 motivation check (seed 146), previously zero.
