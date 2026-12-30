@@ -165,7 +165,9 @@ class EngagementTrace:
 def trace_engagement(engine, neutralize: str | None = None):
     """Observe real calls; optionally zero one return after all its side effects.
 
-    ``neutralize`` names an engagement theory class. Other methods, state
+    ``neutralize`` names a contributor. TintoIntegration supplies integration
+    alone. SharedEngagementDecline supplies the common weekly deduction.
+    Other methods, state
     updates, and random draws within that class still execute. Subsequent
     trajectories and random-stream positions can diverge from the baseline.
     The inline residual combines academic/streak/exam effects and floor/clipping;

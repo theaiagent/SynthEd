@@ -75,6 +75,7 @@ class TheoryContext:
     cfg: EngineConfig
     total_weeks: int
     avg_td: float
+    week_offset: int = 0  # Prior calendar weeks. week stays local to this term.
 
     @property
     def assessment_due(self) -> bool:

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import logging
 from copy import copy
+from numbers import Integral
 from typing import Any
 
 import numpy as np
@@ -31,6 +32,7 @@ import numpy as np
 from ..agents.persona import StudentPersona
 from .course_grading import assign_course_outcomes
 from .engine_config import EngineConfig
+from .engagement_decline import SharedEngagementDecline
 from .enrollment import EnrollmentRecord, EnrollmentState, SingleTermRoster
 from .environment import ODLEnvironment, reject_repeated_ids
 from .grading import GradingConfig
@@ -166,11 +168,11 @@ class SimulationEngine:
         self.gonzalez = GonzalezExhaustion()
         self.positive_events = PositiveEventHandler()
 
-        # Engagement dispatch list: discovered theories + inline theories.
+        # Engagement contributions include simulation mechanisms outside the theories.
         # Inline theories are NOT auto-discovered (they lack _PHASE_METHODS).
         # TODO: Migrate to full discovery when constructor injection is solved.
         _eng = {type(t): t for t in self.theories if hasattr(t, "contribute_engagement_delta")}
-        for t in (self.bean_metzner, self.positive_events, self.rovai,
+        for t in (SharedEngagementDecline(), self.bean_metzner, self.positive_events, self.rovai,
                   self.moore, self.gonzalez, self.kember):
             if hasattr(t, "contribute_engagement_delta"):
                 _eng[type(t)] = t
@@ -205,7 +207,7 @@ class SimulationEngine:
             return self.rng
         return self._weekly_rngs[student.id]
 
-    def _make_ctx(self, student, state, records, week, context, states, week_records_by_student):
+    def _make_ctx(self, student, state, records, week, context, states, week_records_by_student, *, week_offset=0):
         """Build a TheoryContext for protocol dispatch.
 
         avg_td is pre-computed here from Moore.average() once per
@@ -232,7 +234,7 @@ class SimulationEngine:
             rng=self._rng_for(student), inst=self.inst, network=self.network,
             all_states=states, week_records_by_student=week_records_by_student,
             active_courses=active, cfg=self.cfg,
-            total_weeks=self.env.total_weeks, avg_td=avg_td,
+            total_weeks=self.env.total_weeks, avg_td=avg_td, week_offset=week_offset,
         )
 
     def run(
@@ -241,6 +243,8 @@ class SimulationEngine:
         weeks: int | None = None,
         initial_state_overrides: dict[str, dict[str, Any]] | None = None,
         initial_network: SocialNetwork | None = None,
+        *,
+        week_offset: int = 0,
     ) -> tuple[list[InteractionRecord], dict[str, SimulationState], SocialNetwork]:
         """
         Run the simulation with two-phase weekly loop (Epstein & Axtell, 1996).
@@ -264,6 +268,9 @@ class SimulationEngine:
                 ``course_outcomes`` and ``enrollment`` are engine-owned fields.
             initial_network: Pre-existing social network to continue from
                 (e.g., carried over from a previous semester).
+            week_offset: Weeks in earlier terms of this run, including absences.
+                Only the shared decline uses this offset. Independent calls start
+                at zero even when reusing the engine and its random streams.
 
         Returns:
             Tuple of (interaction records, final states, social network).
@@ -277,6 +284,9 @@ class SimulationEngine:
                 override names a field that the engine records itself or a
                 field that was removed from the state.
         """
+        if isinstance(week_offset, bool) or not isinstance(week_offset, Integral) or week_offset < 0:
+            raise ValueError("week_offset must be a nonnegative integer")
+        week_offset = int(week_offset)
         self.env.validate()
         weeks = weeks or self.env.total_weeks
         if self.model_enrollment and weeks > self.env.total_weeks:
@@ -382,7 +392,7 @@ class SimulationEngine:
                 # Phase 1: week_records_by_student is partially built — pass empty
                 # to prevent theories from reading incomplete data.
                 ctx = self._make_ctx(student, state, week_records, week, week_context,
-                                     states, {})
+                                     states, {}, week_offset=week_offset)
                 for theory in self.theories:
                     if hasattr(theory, "on_individual_step"):
                         theory.on_individual_step(ctx)
@@ -397,7 +407,7 @@ class SimulationEngine:
             }
             # Network-level step (collective, student=None)
             net_ctx = self._make_ctx(None, None, None, week, week_context,
-                                     states, week_records_by_student)
+                                     states, week_records_by_student, week_offset=week_offset)
             for theory in self.theories:
                 if hasattr(theory, "on_network_step"):
                     theory.on_network_step(net_ctx)
@@ -411,7 +421,8 @@ class SimulationEngine:
                 if state.has_dropped_out:
                     continue
                 peer_ctx = self._make_ctx(student, state, week_records_by_student.get(student.id, []),
-                                          week, week_context, peer_states, week_records_by_student)
+                                          week, week_context, peer_states, week_records_by_student,
+                                          week_offset=week_offset)
                 for theory in self.theories:
                     if hasattr(theory, "on_post_peer_step"):
                         previous_engagement = state.current_engagement

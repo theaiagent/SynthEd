@@ -1,5 +1,5 @@
 {
-  "git_revision": "9128e80e4c8ea39d661f265008ef34d5caa12cf8",
+  "git_revision": "02dde8692e45f2324bb90c3e4a45b80c624bad50",
   "source_sha256": {
     "run_pipeline.py": "36fab00fbe472912eda8df2b7a1a23da251dcf4855aba2b8efe7482f189fe042",
     "scripts/build_calibration_points.py": "b3633114f8aef3a1b76cf97e15dbf5589e1885a99fdb204ace344cfa893102c2",
@@ -29,7 +29,7 @@
     "synthed/benchmarks/__init__.py": "b053ef8feab053ec9cd08378bd096beed0f50ea35bd98ce4ab07bdb95f5bea8e",
     "synthed/benchmarks/generator.py": "2c60e847f3eb197412509cc511d09a68baca5a27e87ee79fc586d31da01c873b",
     "synthed/benchmarks/profiles.py": "29cc75de76fc73c0cacf198dd4c794022d87550607b24974ed4ee0a93c0b6991",
-    "synthed/calibration.py": "c431fba1376763134a89d387a9d1e95ad17edecef1ff82338067f3e8a630b65d",
+    "synthed/calibration.py": "2147bce3439b83a9493e6cb61a883fcedec7677c7213141d7588bd7dbb527d3b",
     "synthed/dashboard/__init__.py": "1ddc4bfc0fe1cb58ca44573a5693fe8a628cefdd90f6041b2e9de166d7197091",
     "synthed/dashboard/__main__.py": "e7faaf5f4fef5496dc8685e63aa4aac0c8df6e8c8c4da403e33e5898a08db1ab",
     "synthed/dashboard/app.py": "30ed4ce66346670c5dd07bd1e6cc7ba23edf4d0cdf496b1567084be0f87bf3d7",
@@ -58,14 +58,15 @@
     "synthed/report/translations.py": "529cd74d83a9d4896ad31f170acba46723ed1e5bfa6c709e3eedec788e84a7d0",
     "synthed/simulation/__init__.py": "5eef48748c1cada68d50e83a1f8c07230554a250c56805ebaa39c51453b988a5",
     "synthed/simulation/course_grading.py": "680f2e44d6628e6e2adc03374e9a82b8b0505d6f52cfe3f98846472407e41366",
-    "synthed/simulation/engine.py": "39889e1fbb1baef90c487688eee0b4b347cab11d5dd1e8eb88a1b27230a91905",
+    "synthed/simulation/engagement_decline.py": "7d2cbf87bd815497c482e6461c35a1d95c6ad1ea0f2271f4cc15bd8246599a06",
+    "synthed/simulation/engine.py": "09072456c6e0a4c29a36dac7fe42222e401fb1b101ab6cf59c2ff71ac45a0e04",
     "synthed/simulation/engine_config.py": "03cea206f625461fa4014ea6a030b90c11426b0d7dcae1f9434766e35dbb0866",
     "synthed/simulation/enrollment.py": "41b5f63dc35c0d89243cd3c2faedb870821f68a77252636743842116d9f4b5fb",
     "synthed/simulation/environment.py": "daf8ad0e7edebb695467161f57bcbf14eabc6486f6bcbd0e87d248b8bcf084bf",
     "synthed/simulation/grading.py": "496d35603dc4959104427354925079558145c8ce5bed5e338b02d0dfba8c368c",
     "synthed/simulation/institutional.py": "ca99078a5a39a4fa0927879f46be7b398b575ae5094026ec1480c875cbce5b4d",
     "synthed/simulation/positive_events.py": "265c024e39383f17ae872d1572e353be8f1c639cacb614840a3dad6cc5a36730",
-    "synthed/simulation/semester.py": "0ea29ecf893375f6bd1f169b0b3f520a1aae703e8a7c3bd5c6eb3217d1c1c4e0",
+    "synthed/simulation/semester.py": "15db08454a27d62852fcc9955f4efbbdb0e29eecd464afb1420031f60d5ebcda",
     "synthed/simulation/social_network.py": "1d1928043458c20f2b09c33f5b99deb8d3d436712b5e0f2e1affeec5bb9196e6",
     "synthed/simulation/state.py": "d1b3a416796bf96b49bbdede15d3076a11bdf36bf49d5f3257e40343b48971d6",
     "synthed/simulation/statistics.py": "2ecbfb069b7c60f97519c40d8a26b96782c743c5144172b5bf0586cc4a5842f9",
@@ -77,10 +78,10 @@
     "synthed/simulation/theories/garrison_coi.py": "71c370d7d105a2effcc0222ea8a1e993884505156b5a0d48113b23e96206cb92",
     "synthed/simulation/theories/kember.py": "13bf7872e79e675d4eb8d065ba1ccbe2ff90319c2fd921bec03476cb86635df8",
     "synthed/simulation/theories/moore_td.py": "c9ad90401f8f0263b9ef16b07935a475146dcd03d983583466f9796cf08e4b4c",
-    "synthed/simulation/theories/protocol.py": "0807fcf6dca3cb9bc061209a3e724b2079a3bd5bf66098e7540b4522c23f4e17",
+    "synthed/simulation/theories/protocol.py": "0a18603fdbea832ea888505f82620fe2c57b6546d3a46c3975524dc2a638f3b9",
     "synthed/simulation/theories/rovai.py": "56b14874cc09bb839ac2e1f894d414761160647e3e001a92a062a232d4978e63",
     "synthed/simulation/theories/sdt_motivation.py": "26ccf5b8be9253d852588125449d466d48c89a012f8163f3769eae05eea78b45",
-    "synthed/simulation/theories/tinto.py": "c58b210687b3793917e78d3393ad5b23d88a4ecf3314a9864be8909cbf9ff066",
+    "synthed/simulation/theories/tinto.py": "f6feb6c0af52720d66eacb01c2f122a2476be3878b10fe8889630b0cd597031e",
     "synthed/simulation/unavoidable_withdrawal.py": "418db7a44111b6f68a1398142626c75f3f8627e38cc4692dbac2cb6e7fd6430a",
     "synthed/utils/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "synthed/utils/histogram.py": "cc1126a8e5f345ec94c7a813d657f93a61898678745e8527e89e9cda6a38f5f2",
@@ -96,9 +97,9 @@
     "synthed/validation/types.py": "435d6b96ff59bb507aa5508b0bab4ff69836f7043683f8a4556043c204c6bbed",
     "synthed/validation/validator.py": "d1b80701f298cef70d0c5024d2de49ee4db0568b5e071f9b776bfe8162996aa3"
   },
-  "source_manifest_sha256": "08b2073e977c0c77b3d169566192f6a35479caaf92fdfca0184c434438b61de6",
-  "calibration_without_table_sha256": "10ce2dce5d3ffd5f80f91e335e068beb171590da0a7c3beb82be4c123a4de754",
-  "model_sha256": "ba30b7256457886e37c0f72268d5ba1b091f1baf337e9d9a794c0e475ad1bd09",
+  "source_manifest_sha256": "5af7a85c5ce496a2718f6699450181489d39cbdde606d15d73164f9d4f4d2f5c",
+  "calibration_without_table_sha256": "f35db8a731ef3288008fd88c3dc73ce4e0694d353d3aa5aa8f4b4f94c0f3028d",
+  "model_sha256": "9a433df21fd10495cfeca710eec7779268fd9101003d764fa22e8a0bca6ac9b2",
   "python": "3.14.10",
   "dependencies": {
     "numpy": "2.6.0",
@@ -111,7 +112,7 @@
     0.45
   ],
   "curve_evidence": "dropout-horizons.json",
-  "curve_sha256": "a7661f79393bffa413a08cd235d6c43bfaf2529b8eb991c97d51b171c3f6f21a",
+  "curve_sha256": "df62e9f558a058b314d23b6f305fea5418b9a188cdb4c5a0955a9ac483f780fe",
   "n_students": 500,
   "seeds": [
     142,
@@ -488,17 +489,17 @@
           "gpa": {
             "n": 483,
             "mean": 2.87220712200115,
-            "std": 0.16912111330411805
+            "std": 0.16912111330411803
           },
           "mastery": {
             "n": 483,
             "mean": 0.48736687363688636,
-            "std": 0.07687323332005365
+            "std": 0.07687323332005364
           },
           "engagement": {
             "n": 336,
-            "mean": 0.1802371101969313,
-            "std": 0.12462995861542857
+            "mean": 0.18023711019693126,
+            "std": 0.12462995861542854
           },
           "semester": 1,
           "entrants": 500,
@@ -991,13 +992,13 @@
           },
           "mastery": {
             "n": 479,
-            "mean": 0.48799719725379026,
+            "mean": 0.48799719725379015,
             "std": 0.07378343463356875
           },
           "engagement": {
             "n": 285,
-            "mean": 0.1734065556820243,
-            "std": 0.12246390581217492
+            "mean": 0.17340655568202423,
+            "std": 0.12246390581217491
           },
           "semester": 1,
           "entrants": 500,
@@ -1496,7 +1497,7 @@
           "engagement": {
             "n": 311,
             "mean": 0.2032127195466814,
-            "std": 0.14630118799093011
+            "std": 0.14630118799093006
           },
           "semester": 1,
           "entrants": 500,
@@ -1990,12 +1991,12 @@
           "mastery": {
             "n": 485,
             "mean": 0.4824633375126287,
-            "std": 0.07352550523580198
+            "std": 0.07352550523580197
           },
           "engagement": {
             "n": 307,
-            "mean": 0.1791104586826625,
-            "std": 0.11901754802215356
+            "mean": 0.17911045868266248,
+            "std": 0.11901754802215353
           },
           "semester": 1,
           "entrants": 500,
@@ -2992,8 +2993,8 @@
           },
           "engagement": {
             "n": 489,
-            "mean": 0.1536856872175497,
-            "std": 0.10723226628383742
+            "mean": 0.15368568721754963,
+            "std": 0.10723226628383739
           },
           "semester": 1,
           "entrants": 500,
@@ -3019,18 +3020,18 @@
           "dropped": 3,
           "gpa": {
             "n": 491,
-            "mean": 2.87545090279767,
-            "std": 0.17047153973202733
+            "mean": 2.8838346753361326,
+            "std": 0.1763455597525962
           },
           "mastery": {
             "n": 491,
-            "mean": 0.4888413194534862,
-            "std": 0.07748706351455788
+            "mean": 0.4926521251527875,
+            "std": 0.08015707261481646
           },
           "engagement": {
             "n": 204,
-            "mean": 0.24805900935241604,
-            "std": 0.19905722000510898
+            "mean": 0.3489305482235491,
+            "std": 0.2648991808439512
           },
           "semester": 2,
           "entrants": 207,
@@ -3044,9 +3045,9 @@
           "ever_left": 296,
           "ever_left_rate": 0.592,
           "outcomes": {
-            "Distinction": 107,
-            "Pass": 153,
-            "Fail": 273,
+            "Distinction": 163,
+            "Pass": 161,
+            "Fail": 209,
             "Withdrawn": 8
           },
           "conditional_dropout_rate": 0.014492753623188406
@@ -3190,28 +3191,28 @@
             "test": "bandura_self_efficacy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3105,
+            "synthetic": 0.2937,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3105,
+            "statistic": 0.2937,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-efficacy-engagement (expected positive): r=0.310; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-efficacy-engagement (expected positive): r=0.294; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "rovai_self_regulation_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.4147,
+            "synthetic": 0.4226,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.4147,
+            "statistic": 0.4226,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-regulation-engagement (expected positive): r=0.415; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-regulation-engagement (expected positive): r=0.423; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
@@ -3233,95 +3234,95 @@
             "test": "tinto_goal_commitment_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.1294,
+            "synthetic": 0.1582,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.1294,
-            "p_value": 0.0019,
+            "statistic": 0.1582,
+            "p_value": 0.0002,
             "passed": true,
             "status": "passed",
-            "details": "Goal commitment-engagement (expected positive): r=0.129; one-sided p=0.0019 (alpha=0.05); n=500",
+            "details": "Goal commitment-engagement (expected positive): r=0.158; one-sided p=0.0002 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "moore_autonomy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2879,
+            "synthetic": 0.286,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2879,
+            "statistic": 0.286,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Learner autonomy-engagement (expected positive): r=0.288; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Learner autonomy-engagement (expected positive): r=0.286; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "garrison_coi_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.5701,
+            "synthetic": 0.6521,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.5701,
+            "statistic": 0.6521,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "CoI composite-engagement (expected positive): r=0.570; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "CoI composite-engagement (expected positive): r=0.652; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "epstein_network_degree_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.638,
+            "synthetic": 0.7358,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.638,
+            "statistic": 0.7358,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Network degree-engagement (expected positive): r=0.638; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Network degree-engagement (expected positive): r=0.736; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "kember_cost_benefit_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2416,
+            "synthetic": 0.3159,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2416,
+            "statistic": 0.3159,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Cost-benefit-engagement (expected positive): r=0.242; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Cost-benefit-engagement (expected positive): r=0.316; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "sdt_intrinsic_vs_amotivation",
             "level": 2,
             "metric": "Independent t-test",
-            "synthetic": 0.2051,
-            "reference": 0.1636,
-            "statistic": 2.1395,
-            "p_value": 0.0166,
+            "synthetic": 0.2691,
+            "reference": 0.2078,
+            "statistic": 2.2236,
+            "p_value": 0.0135,
             "passed": true,
             "status": "passed",
-            "details": "Intrinsic eng=0.205 vs amotivation=0.164 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0166 (alpha=0.05); intrinsic_n=131; amotivation_n=149"
+            "details": "Intrinsic eng=0.269 vs amotivation=0.208 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0135 (alpha=0.05); intrinsic_n=131; amotivation_n=149"
           },
           {
             "test": "gpa_dropout_correlation",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.2996,
+            "synthetic": -0.3458,
             "reference": -0.2,
-            "statistic": -0.2996,
+            "statistic": -0.3458,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "GPA-dropout: r=-0.300; one-sided p=0.0000 (alpha=0.05); n=491 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
+            "details": "GPA-dropout: r=-0.346; one-sided p=0.0000 (alpha=0.05); n=491 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "n": 491
           },
@@ -3342,26 +3343,26 @@
             "test": "engagement_gpa_correlation",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6423,
+            "synthetic": 0.6664,
             "reference": 0.2,
-            "statistic": 0.6423,
+            "statistic": 0.6664,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Engagement-GPA: r=0.642; one-sided p=0.0000 (alpha=0.05); n=491",
+            "details": "Engagement-GPA: r=0.666; one-sided p=0.0000 (alpha=0.05); n=491",
             "n": 491
           },
           {
             "test": "engagement_trajectory_divergence",
             "level": 3,
             "metric": "Mean difference",
-            "synthetic": 0.1343,
+            "synthetic": 0.235,
             "reference": 0.1,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Retained final eng: 0.248, Dropout final: 0.114 Groups use current enrollment and the last observed engagement in each nonempty history.",
+            "details": "Retained final eng: 0.349, Dropout final: 0.114 Groups use current enrollment and the last observed engagement in each nonempty history.",
             "enrollment_scope": "Groups use current enrollment and the last observed engagement in each nonempty history."
           },
           {
@@ -3495,8 +3496,8 @@
         "n_semesters": 2,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.6192,
-          0.6764
+          0.6164,
+          0.652
         ],
         "clamped": true,
         "mapping_status": "clamped",
@@ -3518,8 +3519,8 @@
           "dropped": 8,
           "gpa": {
             "n": 491,
-            "mean": 2.8638621141399114,
-            "std": 0.16537241136563274
+            "mean": 2.863862114139912,
+            "std": 0.16537241136563272
           },
           "mastery": {
             "n": 491,
@@ -3528,8 +3529,8 @@
           },
           "engagement": {
             "n": 492,
-            "mean": 0.14143817372608047,
-            "std": 0.09634778537461111
+            "mean": 0.14143817372608045,
+            "std": 0.09634778537461108
           },
           "semester": 1,
           "entrants": 500,
@@ -3555,18 +3556,18 @@
           "dropped": 1,
           "gpa": {
             "n": 491,
-            "mean": 2.86695168180754,
-            "std": 0.16471183639152812
+            "mean": 2.8747694071063634,
+            "std": 0.16985523780337453
           },
           "mastery": {
             "n": 491,
-            "mean": 0.48497803718524524,
-            "std": 0.07486901654160369
+            "mean": 0.48853154868471044,
+            "std": 0.07720692627426115
           },
           "engagement": {
             "n": 160,
-            "mean": 0.22772904009416367,
-            "std": 0.1803655948274365
+            "mean": 0.3362819338702274,
+            "std": 0.24930441886463026
           },
           "semester": 2,
           "entrants": 161,
@@ -3580,9 +3581,9 @@
           "ever_left": 340,
           "ever_left_rate": 0.68,
           "outcomes": {
-            "Distinction": 75,
-            "Pass": 158,
-            "Fail": 229,
+            "Distinction": 135,
+            "Pass": 161,
+            "Fail": 166,
             "Withdrawn": 1
           },
           "conditional_dropout_rate": 0.006211180124223602
@@ -3726,28 +3727,28 @@
             "test": "bandura_self_efficacy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3234,
+            "synthetic": 0.3458,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3234,
+            "statistic": 0.3458,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-efficacy-engagement (expected positive): r=0.323; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-efficacy-engagement (expected positive): r=0.346; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "rovai_self_regulation_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3792,
+            "synthetic": 0.3337,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3792,
+            "statistic": 0.3337,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-regulation-engagement (expected positive): r=0.379; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-regulation-engagement (expected positive): r=0.334; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
@@ -3769,95 +3770,95 @@
             "test": "tinto_goal_commitment_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2097,
+            "synthetic": 0.213,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2097,
+            "statistic": 0.213,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Goal commitment-engagement (expected positive): r=0.210; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Goal commitment-engagement (expected positive): r=0.213; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "moore_autonomy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3294,
+            "synthetic": 0.2883,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3294,
+            "statistic": 0.2883,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Learner autonomy-engagement (expected positive): r=0.329; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Learner autonomy-engagement (expected positive): r=0.288; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "garrison_coi_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.4998,
+            "synthetic": 0.6585,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.4998,
+            "statistic": 0.6585,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "CoI composite-engagement (expected positive): r=0.500; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "CoI composite-engagement (expected positive): r=0.658; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "epstein_network_degree_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.5445,
+            "synthetic": 0.69,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.5445,
+            "statistic": 0.69,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Network degree-engagement (expected positive): r=0.544; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Network degree-engagement (expected positive): r=0.690; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "kember_cost_benefit_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2374,
+            "synthetic": 0.3116,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2374,
+            "statistic": 0.3116,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Cost-benefit-engagement (expected positive): r=0.237; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Cost-benefit-engagement (expected positive): r=0.312; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "sdt_intrinsic_vs_amotivation",
             "level": 2,
             "metric": "Independent t-test",
-            "synthetic": 0.1708,
-            "reference": 0.1197,
-            "statistic": 3.7117,
-            "p_value": 0.0001,
+            "synthetic": 0.2191,
+            "reference": 0.1337,
+            "statistic": 4.1885,
+            "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Intrinsic eng=0.171 vs amotivation=0.120 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0001 (alpha=0.05); intrinsic_n=115; amotivation_n=152"
+            "details": "Intrinsic eng=0.219 vs amotivation=0.134 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0000 (alpha=0.05); intrinsic_n=115; amotivation_n=152"
           },
           {
             "test": "gpa_dropout_correlation",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.408,
+            "synthetic": -0.464,
             "reference": -0.2,
-            "statistic": -0.408,
+            "statistic": -0.464,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "GPA-dropout: r=-0.408; one-sided p=0.0000 (alpha=0.05); n=491 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
+            "details": "GPA-dropout: r=-0.464; one-sided p=0.0000 (alpha=0.05); n=491 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "n": 491
           },
@@ -3878,26 +3879,26 @@
             "test": "engagement_gpa_correlation",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.5751,
+            "synthetic": 0.6172,
             "reference": 0.2,
-            "statistic": 0.5751,
+            "statistic": 0.6172,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Engagement-GPA: r=0.575; one-sided p=0.0000 (alpha=0.05); n=491",
+            "details": "Engagement-GPA: r=0.617; one-sided p=0.0000 (alpha=0.05); n=491",
             "n": 491
           },
           {
             "test": "engagement_trajectory_divergence",
             "level": 3,
             "metric": "Mean difference",
-            "synthetic": 0.1181,
+            "synthetic": 0.2266,
             "reference": 0.1,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Retained final eng: 0.228, Dropout final: 0.110 Groups use current enrollment and the last observed engagement in each nonempty history.",
+            "details": "Retained final eng: 0.336, Dropout final: 0.110 Groups use current enrollment and the last observed engagement in each nonempty history.",
             "enrollment_scope": "Groups use current enrollment and the last observed engagement in each nonempty history."
           },
           {
@@ -4031,8 +4032,8 @@
         "n_semesters": 2,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.6192,
-          0.6764
+          0.6164,
+          0.652
         ],
         "clamped": true,
         "mapping_status": "clamped",
@@ -4060,12 +4061,12 @@
           "mastery": {
             "n": 489,
             "mean": 0.4852890689603701,
-            "std": 0.07491345500560859
+            "std": 0.07491345500560857
           },
           "engagement": {
             "n": 496,
             "mean": 0.1640207022634876,
-            "std": 0.12173705920023012
+            "std": 0.1217370592002301
           },
           "semester": 1,
           "entrants": 500,
@@ -4088,40 +4089,40 @@
         },
         {
           "at_risk": 196,
-          "dropped": 2,
+          "dropped": 1,
           "gpa": {
             "n": 490,
-            "mean": 2.8735890908078283,
-            "std": 0.1633131498863769
+            "mean": 2.8816068260553784,
+            "std": 0.16804987019194864
           },
           "mastery": {
             "n": 490,
-            "mean": 0.4879950412762855,
-            "std": 0.07423324994835313
+            "mean": 0.4916394663888084,
+            "std": 0.0763863046327039
           },
           "engagement": {
-            "n": 194,
-            "mean": 0.2582017842934098,
-            "std": 0.2036777118302117
+            "n": 195,
+            "mean": 0.3494150241777198,
+            "std": 0.2521695024823255
           },
           "semester": 2,
           "entrants": 196,
-          "enrolled": 194,
+          "enrolled": 195,
           "not_registered": 301,
-          "withdrawn": 5,
+          "withdrawn": 4,
           "removed": 0,
           "returned": 0,
-          "dropouts": 306,
-          "dropout_rate": 0.612,
-          "ever_left": 306,
-          "ever_left_rate": 0.612,
+          "dropouts": 305,
+          "dropout_rate": 0.61,
+          "ever_left": 305,
+          "ever_left_rate": 0.61,
           "outcomes": {
-            "Distinction": 90,
-            "Pass": 151,
-            "Fail": 278,
-            "Withdrawn": 6
+            "Distinction": 144,
+            "Pass": 165,
+            "Fail": 213,
+            "Withdrawn": 3
           },
-          "conditional_dropout_rate": 0.01020408163265306
+          "conditional_dropout_rate": 0.00510204081632653
         }
       ],
       "validation": {
@@ -4234,27 +4235,27 @@
             "test": "dropout_rate",
             "level": 1,
             "metric": "Range check",
-            "synthetic": 0.612,
+            "synthetic": 0.61,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
             "passed": false,
             "status": "failed",
-            "details": "Dropout: synth=61.20%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 2 (306 of 500). The dropout check uses the requested target range. This is not independent validation.",
-            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 2 (306 of 500). The dropout check uses the requested target range. This is not independent validation."
+            "details": "Dropout: synth=61.00%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 2 (305 of 500). The dropout check uses the requested target range. This is not independent validation.",
+            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 2 (305 of 500). The dropout check uses the requested target range. This is not independent validation."
           },
           {
             "test": "tinto_conscientiousness_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.1775,
+            "synthetic": -0.1804,
             "reference": null,
             "expected_direction": "negative",
-            "statistic": -0.1775,
+            "statistic": -0.1804,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Conscientiousness-dropout (expected negative): r=-0.177; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Conscientiousness-dropout (expected negative): r=-0.180; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -4262,42 +4263,42 @@
             "test": "bandura_self_efficacy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2992,
+            "synthetic": 0.3097,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2992,
+            "statistic": 0.3097,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-efficacy-engagement (expected positive): r=0.299; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-efficacy-engagement (expected positive): r=0.310; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "rovai_self_regulation_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3367,
+            "synthetic": 0.3308,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3367,
+            "statistic": 0.3308,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-regulation-engagement (expected positive): r=0.337; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-regulation-engagement (expected positive): r=0.331; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "bean_metzner_financial_stress_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": 0.5674,
+            "synthetic": 0.5644,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.5674,
+            "statistic": 0.5644,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Financial stress-dropout (expected positive): r=0.567; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Financial stress-dropout (expected positive): r=0.564; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -4305,95 +4306,95 @@
             "test": "tinto_goal_commitment_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2066,
+            "synthetic": 0.1755,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2066,
+            "statistic": 0.1755,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Goal commitment-engagement (expected positive): r=0.207; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Goal commitment-engagement (expected positive): r=0.175; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "moore_autonomy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3125,
+            "synthetic": 0.3054,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3125,
+            "statistic": 0.3054,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Learner autonomy-engagement (expected positive): r=0.313; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Learner autonomy-engagement (expected positive): r=0.305; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "garrison_coi_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.5272,
+            "synthetic": 0.6022,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.5272,
+            "statistic": 0.6022,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "CoI composite-engagement (expected positive): r=0.527; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "CoI composite-engagement (expected positive): r=0.602; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "epstein_network_degree_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6329,
+            "synthetic": 0.6439,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.6329,
+            "statistic": 0.6439,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Network degree-engagement (expected positive): r=0.633; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Network degree-engagement (expected positive): r=0.644; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "kember_cost_benefit_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3483,
+            "synthetic": 0.3671,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3483,
+            "statistic": 0.3671,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Cost-benefit-engagement (expected positive): r=0.348; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Cost-benefit-engagement (expected positive): r=0.367; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "sdt_intrinsic_vs_amotivation",
             "level": 2,
             "metric": "Independent t-test",
-            "synthetic": 0.1941,
-            "reference": 0.1383,
-            "statistic": 3.2068,
-            "p_value": 0.0008,
+            "synthetic": 0.2473,
+            "reference": 0.1734,
+            "statistic": 3.0232,
+            "p_value": 0.0014,
             "passed": true,
             "status": "passed",
-            "details": "Intrinsic eng=0.194 vs amotivation=0.138 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0008 (alpha=0.05); intrinsic_n=122; amotivation_n=145"
+            "details": "Intrinsic eng=0.247 vs amotivation=0.173 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0014 (alpha=0.05); intrinsic_n=122; amotivation_n=145"
           },
           {
             "test": "gpa_dropout_correlation",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.3397,
+            "synthetic": -0.3867,
             "reference": -0.2,
-            "statistic": -0.3397,
+            "statistic": -0.3867,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "GPA-dropout: r=-0.340; one-sided p=0.0000 (alpha=0.05); n=490 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
+            "details": "GPA-dropout: r=-0.387; one-sided p=0.0000 (alpha=0.05); n=490 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "n": 490
           },
@@ -4414,26 +4415,26 @@
             "test": "engagement_gpa_correlation",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6427,
+            "synthetic": 0.672,
             "reference": 0.2,
-            "statistic": 0.6427,
+            "statistic": 0.672,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Engagement-GPA: r=0.643; one-sided p=0.0000 (alpha=0.05); n=490",
+            "details": "Engagement-GPA: r=0.672; one-sided p=0.0000 (alpha=0.05); n=490",
             "n": 490
           },
           {
             "test": "engagement_trajectory_divergence",
             "level": 3,
             "metric": "Mean difference",
-            "synthetic": 0.1445,
+            "synthetic": 0.2354,
             "reference": 0.1,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Retained final eng: 0.258, Dropout final: 0.114 Groups use current enrollment and the last observed engagement in each nonempty history.",
+            "details": "Retained final eng: 0.349, Dropout final: 0.114 Groups use current enrollment and the last observed engagement in each nonempty history.",
             "enrollment_scope": "Groups use current enrollment and the last observed engagement in each nonempty history."
           },
           {
@@ -4446,21 +4447,21 @@
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "total_dropout=306; with_history=306; assessable=306; short_or_missing=0; invalid_history=0; negative=305; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
+            "details": "total_dropout=305; with_history=305; assessable=305; short_or_missing=0; invalid_history=0; negative=304; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
             "enrollment_scope": "Uses assessable histories of current non-enrollees. Missed terms add no observations."
           },
           {
             "test": "dropout_early_attrition",
             "level": 3,
             "metric": "Early dropout proportion",
-            "synthetic": 0.6667,
+            "synthetic": 0.8,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "67% of observed withdrawal weeks fall in the first half of the run. Timing covers 6 of 306 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
-            "enrollment_scope": "Timing covers 6 of 306 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
+            "details": "80% of observed withdrawal weeks fall in the first half of the run. Timing covers 5 of 305 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
+            "enrollment_scope": "Timing covers 5 of 305 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
           },
           {
             "test": "k_anonymity",
@@ -4499,7 +4500,7 @@
             "details": "reason=no_nonempty_backstories; total=500; nonempty=0"
           }
         ],
-        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 2 (306 of 500). The dropout check uses the requested target range. This is not independent validation."
+        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 2 (305 of 500). The dropout check uses the requested target range. This is not independent validation."
       },
       "validation_summary": {
         "total_tests": 24,
@@ -4567,8 +4568,8 @@
         "n_semesters": 2,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.6192,
-          0.6764
+          0.6164,
+          0.652
         ],
         "clamped": true,
         "mapping_status": "clamped",
@@ -4576,7 +4577,7 @@
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.612,
+        "actual_dropout_rate": 0.61,
         "target_achieved": false
       }
     },
@@ -4591,7 +4592,7 @@
           "gpa": {
             "n": 489,
             "mean": 2.853739247497864,
-            "std": 0.16282103575113582
+            "std": 0.1628210357511358
           },
           "mastery": {
             "n": 489,
@@ -4600,8 +4601,8 @@
           },
           "engagement": {
             "n": 492,
-            "mean": 0.1485570362215531,
-            "std": 0.10003636696403179
+            "mean": 0.14855703622155308,
+            "std": 0.10003636696403174
           },
           "semester": 1,
           "entrants": 500,
@@ -4627,18 +4628,18 @@
           "dropped": 2,
           "gpa": {
             "n": 489,
-            "mean": 2.8582376124444795,
-            "std": 0.16002111492849685
+            "mean": 2.8662924109262704,
+            "std": 0.1656532038208011
           },
           "mastery": {
             "n": 489,
-            "mean": 0.4810170965656725,
-            "std": 0.07273687042204402
+            "mean": 0.48467836860285,
+            "std": 0.07529691082763686
           },
           "engagement": {
             "n": 194,
-            "mean": 0.1969325363822116,
-            "std": 0.15493679900719262
+            "mean": 0.28619045702188745,
+            "std": 0.21485795746522793
           },
           "semester": 2,
           "entrants": 196,
@@ -4652,9 +4653,9 @@
           "ever_left": 306,
           "ever_left_rate": 0.612,
           "outcomes": {
-            "Distinction": 66,
-            "Pass": 150,
-            "Fail": 317,
+            "Distinction": 118,
+            "Pass": 185,
+            "Fail": 230,
             "Withdrawn": 6
           },
           "conditional_dropout_rate": 0.01020408163265306
@@ -4798,28 +4799,28 @@
             "test": "bandura_self_efficacy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2228,
+            "synthetic": 0.2675,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2228,
+            "statistic": 0.2675,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-efficacy-engagement (expected positive): r=0.223; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-efficacy-engagement (expected positive): r=0.267; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "rovai_self_regulation_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3498,
+            "synthetic": 0.3566,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3498,
+            "statistic": 0.3566,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-regulation-engagement (expected positive): r=0.350; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-regulation-engagement (expected positive): r=0.357; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
@@ -4841,95 +4842,95 @@
             "test": "tinto_goal_commitment_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.1305,
+            "synthetic": 0.1352,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.1305,
-            "p_value": 0.0017,
+            "statistic": 0.1352,
+            "p_value": 0.0012,
             "passed": true,
             "status": "passed",
-            "details": "Goal commitment-engagement (expected positive): r=0.131; one-sided p=0.0017 (alpha=0.05); n=500",
+            "details": "Goal commitment-engagement (expected positive): r=0.135; one-sided p=0.0012 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "moore_autonomy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2296,
+            "synthetic": 0.2669,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2296,
+            "statistic": 0.2669,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Learner autonomy-engagement (expected positive): r=0.230; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Learner autonomy-engagement (expected positive): r=0.267; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "garrison_coi_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.4422,
+            "synthetic": 0.5771,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.4422,
+            "statistic": 0.5771,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "CoI composite-engagement (expected positive): r=0.442; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "CoI composite-engagement (expected positive): r=0.577; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "epstein_network_degree_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.5205,
+            "synthetic": 0.5821,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.5205,
+            "statistic": 0.5821,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Network degree-engagement (expected positive): r=0.520; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Network degree-engagement (expected positive): r=0.582; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "kember_cost_benefit_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.1897,
+            "synthetic": 0.2665,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.1897,
+            "statistic": 0.2665,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Cost-benefit-engagement (expected positive): r=0.190; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Cost-benefit-engagement (expected positive): r=0.267; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "sdt_intrinsic_vs_amotivation",
             "level": 2,
             "metric": "Independent t-test",
-            "synthetic": 0.1802,
-            "reference": 0.1284,
-            "statistic": 3.6261,
-            "p_value": 0.0002,
+            "synthetic": 0.2217,
+            "reference": 0.1631,
+            "statistic": 2.7854,
+            "p_value": 0.0029,
             "passed": true,
             "status": "passed",
-            "details": "Intrinsic eng=0.180 vs amotivation=0.128 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0002 (alpha=0.05); intrinsic_n=119; amotivation_n=170"
+            "details": "Intrinsic eng=0.222 vs amotivation=0.163 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0029 (alpha=0.05); intrinsic_n=119; amotivation_n=170"
           },
           {
             "test": "gpa_dropout_correlation",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.328,
+            "synthetic": -0.3777,
             "reference": -0.2,
-            "statistic": -0.328,
+            "statistic": -0.3777,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "GPA-dropout: r=-0.328; one-sided p=0.0000 (alpha=0.05); n=489 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
+            "details": "GPA-dropout: r=-0.378; one-sided p=0.0000 (alpha=0.05); n=489 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "n": 489
           },
@@ -4937,7 +4938,7 @@
             "test": "baulke_phase_distribution",
             "level": 2,
             "metric": "Decided phase proportion",
-            "synthetic": 0.02,
+            "synthetic": 0.018,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
@@ -4950,26 +4951,26 @@
             "test": "engagement_gpa_correlation",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.5789,
+            "synthetic": 0.6191,
             "reference": 0.2,
-            "statistic": 0.5789,
+            "statistic": 0.6191,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Engagement-GPA: r=0.579; one-sided p=0.0000 (alpha=0.05); n=489",
+            "details": "Engagement-GPA: r=0.619; one-sided p=0.0000 (alpha=0.05); n=489",
             "n": 489
           },
           {
             "test": "engagement_trajectory_divergence",
             "level": 3,
             "metric": "Mean difference",
-            "synthetic": 0.0859,
+            "synthetic": 0.1747,
             "reference": 0.1,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Retained final eng: 0.197, Dropout final: 0.111 Groups use current enrollment and the last observed engagement in each nonempty history.",
+            "details": "Retained final eng: 0.286, Dropout final: 0.112 Groups use current enrollment and the last observed engagement in each nonempty history.",
             "enrollment_scope": "Groups use current enrollment and the last observed engagement in each nonempty history."
           },
           {
@@ -5103,8 +5104,8 @@
         "n_semesters": 2,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.6192,
-          0.6764
+          0.6164,
+          0.652
         ],
         "clamped": true,
         "mapping_status": "clamped",
@@ -5137,7 +5138,7 @@
           "engagement": {
             "n": 491,
             "mean": 0.15447436999351247,
-            "std": 0.10819357059008315
+            "std": 0.10819357059008314
           },
           "semester": 1,
           "entrants": 500,
@@ -5160,40 +5161,40 @@
         },
         {
           "at_risk": 191,
-          "dropped": 1,
+          "dropped": 2,
           "gpa": {
             "n": 487,
-            "mean": 2.8783687470606347,
-            "std": 0.16705003204777502
+            "mean": 2.88684411794999,
+            "std": 0.17321114673412769
           },
           "mastery": {
             "n": 487,
-            "mean": 0.49016761230028844,
-            "std": 0.07593183274898864
+            "mean": 0.4940200536136318,
+            "std": 0.07873233942460346
           },
           "engagement": {
-            "n": 190,
-            "mean": 0.2558234119126348,
-            "std": 0.18969330446399035
+            "n": 189,
+            "mean": 0.3715946767825324,
+            "std": 0.2418711338700702
           },
           "semester": 2,
           "entrants": 191,
-          "enrolled": 190,
+          "enrolled": 189,
           "not_registered": 300,
-          "withdrawn": 10,
+          "withdrawn": 11,
           "removed": 0,
           "returned": 0,
-          "dropouts": 310,
-          "dropout_rate": 0.62,
-          "ever_left": 310,
-          "ever_left_rate": 0.62,
+          "dropouts": 311,
+          "dropout_rate": 0.622,
+          "ever_left": 311,
+          "ever_left_rate": 0.622,
           "outcomes": {
-            "Distinction": 117,
-            "Pass": 157,
-            "Fail": 251,
-            "Withdrawn": 4
+            "Distinction": 190,
+            "Pass": 173,
+            "Fail": 160,
+            "Withdrawn": 6
           },
-          "conditional_dropout_rate": 0.005235602094240838
+          "conditional_dropout_rate": 0.010471204188481676
         }
       ],
       "validation": {
@@ -5306,27 +5307,27 @@
             "test": "dropout_rate",
             "level": 1,
             "metric": "Range check",
-            "synthetic": 0.62,
+            "synthetic": 0.622,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
             "passed": false,
             "status": "failed",
-            "details": "Dropout: synth=62.00%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 2 (310 of 500). The dropout check uses the requested target range. This is not independent validation.",
-            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 2 (310 of 500). The dropout check uses the requested target range. This is not independent validation."
+            "details": "Dropout: synth=62.20%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 2 (311 of 500). The dropout check uses the requested target range. This is not independent validation.",
+            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 2 (311 of 500). The dropout check uses the requested target range. This is not independent validation."
           },
           {
             "test": "tinto_conscientiousness_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.2048,
+            "synthetic": -0.2069,
             "reference": null,
             "expected_direction": "negative",
-            "statistic": -0.2048,
+            "statistic": -0.2069,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Conscientiousness-dropout (expected negative): r=-0.205; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Conscientiousness-dropout (expected negative): r=-0.207; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -5334,38 +5335,38 @@
             "test": "bandura_self_efficacy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3079,
+            "synthetic": 0.2985,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3079,
+            "statistic": 0.2985,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-efficacy-engagement (expected positive): r=0.308; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-efficacy-engagement (expected positive): r=0.298; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "rovai_self_regulation_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3848,
+            "synthetic": 0.401,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3848,
+            "statistic": 0.401,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-regulation-engagement (expected positive): r=0.385; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-regulation-engagement (expected positive): r=0.401; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "bean_metzner_financial_stress_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": 0.4345,
+            "synthetic": 0.4347,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.4345,
+            "statistic": 0.4347,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
@@ -5377,95 +5378,95 @@
             "test": "tinto_goal_commitment_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.1346,
+            "synthetic": 0.1719,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.1346,
-            "p_value": 0.0013,
+            "statistic": 0.1719,
+            "p_value": 0.0001,
             "passed": true,
             "status": "passed",
-            "details": "Goal commitment-engagement (expected positive): r=0.135; one-sided p=0.0013 (alpha=0.05); n=500",
+            "details": "Goal commitment-engagement (expected positive): r=0.172; one-sided p=0.0001 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "moore_autonomy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2755,
+            "synthetic": 0.2707,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2755,
+            "statistic": 0.2707,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Learner autonomy-engagement (expected positive): r=0.276; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Learner autonomy-engagement (expected positive): r=0.271; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "garrison_coi_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.5698,
+            "synthetic": 0.6592,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.5698,
+            "statistic": 0.6592,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "CoI composite-engagement (expected positive): r=0.570; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "CoI composite-engagement (expected positive): r=0.659; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "epstein_network_degree_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6551,
+            "synthetic": 0.7288,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.6551,
+            "statistic": 0.7288,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Network degree-engagement (expected positive): r=0.655; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Network degree-engagement (expected positive): r=0.729; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "kember_cost_benefit_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2507,
+            "synthetic": 0.3223,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2507,
+            "statistic": 0.3223,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Cost-benefit-engagement (expected positive): r=0.251; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Cost-benefit-engagement (expected positive): r=0.322; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "sdt_intrinsic_vs_amotivation",
             "level": 2,
             "metric": "Independent t-test",
-            "synthetic": 0.1826,
-            "reference": 0.1448,
-            "statistic": 2.3542,
-            "p_value": 0.0096,
+            "synthetic": 0.2474,
+            "reference": 0.1775,
+            "statistic": 2.9737,
+            "p_value": 0.0016,
             "passed": true,
             "status": "passed",
-            "details": "Intrinsic eng=0.183 vs amotivation=0.145 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0096 (alpha=0.05); intrinsic_n=114; amotivation_n=160"
+            "details": "Intrinsic eng=0.247 vs amotivation=0.178 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0016 (alpha=0.05); intrinsic_n=114; amotivation_n=160"
           },
           {
             "test": "gpa_dropout_correlation",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.4176,
+            "synthetic": -0.4631,
             "reference": -0.2,
-            "statistic": -0.4176,
+            "statistic": -0.4631,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "GPA-dropout: r=-0.418; one-sided p=0.0000 (alpha=0.05); n=487 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
+            "details": "GPA-dropout: r=-0.463; one-sided p=0.0000 (alpha=0.05); n=487 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "n": 487
           },
@@ -5473,7 +5474,7 @@
             "test": "baulke_phase_distribution",
             "level": 2,
             "metric": "Decided phase proportion",
-            "synthetic": 0.028,
+            "synthetic": 0.03,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
@@ -5486,26 +5487,26 @@
             "test": "engagement_gpa_correlation",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6684,
+            "synthetic": 0.702,
             "reference": 0.2,
-            "statistic": 0.6684,
+            "statistic": 0.702,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Engagement-GPA: r=0.668; one-sided p=0.0000 (alpha=0.05); n=487",
+            "details": "Engagement-GPA: r=0.702; one-sided p=0.0000 (alpha=0.05); n=487",
             "n": 487
           },
           {
             "test": "engagement_trajectory_divergence",
             "level": 3,
             "metric": "Mean difference",
-            "synthetic": 0.1465,
+            "synthetic": 0.262,
             "reference": 0.1,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Retained final eng: 0.256, Dropout final: 0.109 Groups use current enrollment and the last observed engagement in each nonempty history.",
+            "details": "Retained final eng: 0.372, Dropout final: 0.110 Groups use current enrollment and the last observed engagement in each nonempty history.",
             "enrollment_scope": "Groups use current enrollment and the last observed engagement in each nonempty history."
           },
           {
@@ -5518,21 +5519,21 @@
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "total_dropout=310; with_history=310; assessable=310; short_or_missing=0; invalid_history=0; negative=310; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
+            "details": "total_dropout=311; with_history=311; assessable=311; short_or_missing=0; invalid_history=0; negative=311; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
             "enrollment_scope": "Uses assessable histories of current non-enrollees. Missed terms add no observations."
           },
           {
             "test": "dropout_early_attrition",
             "level": 3,
             "metric": "Early dropout proportion",
-            "synthetic": 0.9,
+            "synthetic": 0.8182,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "90% of observed withdrawal weeks fall in the first half of the run. Timing covers 10 of 310 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
-            "enrollment_scope": "Timing covers 10 of 310 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
+            "details": "82% of observed withdrawal weeks fall in the first half of the run. Timing covers 11 of 311 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
+            "enrollment_scope": "Timing covers 11 of 311 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
           },
           {
             "test": "k_anonymity",
@@ -5571,7 +5572,7 @@
             "details": "reason=no_nonempty_backstories; total=500; nonempty=0"
           }
         ],
-        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 2 (310 of 500). The dropout check uses the requested target range. This is not independent validation."
+        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 2 (311 of 500). The dropout check uses the requested target range. This is not independent validation."
       },
       "validation_summary": {
         "total_tests": 24,
@@ -5639,8 +5640,8 @@
         "n_semesters": 2,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.6192,
-          0.6764
+          0.6164,
+          0.652
         ],
         "clamped": true,
         "mapping_status": "clamped",
@@ -5648,7 +5649,7 @@
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.62,
+        "actual_dropout_rate": 0.622,
         "target_achieved": false
       }
     },
@@ -5672,8 +5673,8 @@
           },
           "engagement": {
             "n": 489,
-            "mean": 0.1536856872175497,
-            "std": 0.10723226628383742
+            "mean": 0.15368568721754963,
+            "std": 0.10723226628383739
           },
           "semester": 1,
           "entrants": 500,
@@ -5699,18 +5700,18 @@
           "dropped": 3,
           "gpa": {
             "n": 491,
-            "mean": 2.87545090279767,
-            "std": 0.17047153973202733
+            "mean": 2.8838346753361326,
+            "std": 0.1763455597525962
           },
           "mastery": {
             "n": 491,
-            "mean": 0.4888413194534862,
-            "std": 0.07748706351455788
+            "mean": 0.4926521251527875,
+            "std": 0.08015707261481646
           },
           "engagement": {
             "n": 204,
-            "mean": 0.24805900935241604,
-            "std": 0.19905722000510898
+            "mean": 0.3489305482235491,
+            "std": 0.2648991808439512
           },
           "semester": 2,
           "entrants": 207,
@@ -5724,86 +5725,86 @@
           "ever_left": 296,
           "ever_left_rate": 0.592,
           "outcomes": {
-            "Distinction": 107,
-            "Pass": 153,
-            "Fail": 273,
+            "Distinction": 163,
+            "Pass": 161,
+            "Fail": 209,
             "Withdrawn": 8
           },
           "conditional_dropout_rate": 0.014492753623188406
         },
         {
-          "at_risk": 169,
-          "dropped": 3,
+          "at_risk": 185,
+          "dropped": 2,
           "gpa": {
             "n": 492,
-            "mean": 2.877545026803006,
-            "std": 0.1711479413114164
+            "mean": 2.8918698227866066,
+            "std": 0.1816647879089979
           },
           "mastery": {
             "n": 492,
-            "mean": 0.4897931940013662,
-            "std": 0.07779451877791653
+            "mean": 0.4963044649030028,
+            "std": 0.08257490359499904
           },
           "engagement": {
-            "n": 166,
-            "mean": 0.2627724597156398,
-            "std": 0.2148307034995513
+            "n": 183,
+            "mean": 0.3975685263468048,
+            "std": 0.28326162522642745
           },
           "semester": 3,
-          "entrants": 169,
-          "enrolled": 166,
-          "not_registered": 321,
-          "withdrawn": 13,
+          "entrants": 185,
+          "enrolled": 183,
+          "not_registered": 305,
+          "withdrawn": 12,
           "removed": 0,
           "returned": 33,
-          "dropouts": 334,
-          "dropout_rate": 0.668,
-          "ever_left": 366,
-          "ever_left_rate": 0.732,
+          "dropouts": 317,
+          "dropout_rate": 0.634,
+          "ever_left": 350,
+          "ever_left_rate": 0.7,
           "outcomes": {
-            "Distinction": 109,
-            "Pass": 121,
-            "Fail": 194,
-            "Withdrawn": 6
+            "Distinction": 189,
+            "Pass": 148,
+            "Fail": 137,
+            "Withdrawn": 4
           },
-          "conditional_dropout_rate": 0.01775147928994083
+          "conditional_dropout_rate": 0.010810810810810811
         },
         {
-          "at_risk": 169,
+          "at_risk": 191,
           "dropped": 1,
           "gpa": {
             "n": 492,
-            "mean": 2.8805979720741495,
-            "std": 0.17114859078331157
+            "mean": 2.8995424976408453,
+            "std": 0.18434236030153545
           },
           "mastery": {
             "n": 492,
-            "mean": 0.4911808963973406,
-            "std": 0.07779481399241435
+            "mean": 0.4997920443822022,
+            "std": 0.08379198195524337
           },
           "engagement": {
-            "n": 168,
-            "mean": 0.25851997456418363,
-            "std": 0.22521065605157564
+            "n": 190,
+            "mean": 0.3961223518870731,
+            "std": 0.28912217436796805
           },
           "semester": 4,
-          "entrants": 169,
-          "enrolled": 168,
-          "not_registered": 320,
-          "withdrawn": 12,
+          "entrants": 191,
+          "enrolled": 190,
+          "not_registered": 299,
+          "withdrawn": 11,
           "removed": 0,
-          "returned": 57,
-          "dropouts": 332,
-          "dropout_rate": 0.664,
-          "ever_left": 395,
-          "ever_left_rate": 0.79,
+          "returned": 51,
+          "dropouts": 310,
+          "dropout_rate": 0.62,
+          "ever_left": 373,
+          "ever_left_rate": 0.746,
           "outcomes": {
-            "Distinction": 105,
-            "Pass": 111,
-            "Fail": 220,
+            "Distinction": 197,
+            "Pass": 148,
+            "Fail": 149,
             "Withdrawn": 3
           },
-          "conditional_dropout_rate": 0.005917159763313609
+          "conditional_dropout_rate": 0.005235602094240838
         }
       ],
       "validation": {
@@ -5916,27 +5917,27 @@
             "test": "dropout_rate",
             "level": 1,
             "metric": "Range check",
-            "synthetic": 0.664,
+            "synthetic": 0.62,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
             "passed": false,
             "status": "failed",
-            "details": "Dropout: synth=66.40%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 4 (332 of 500). The dropout check uses the requested target range. This is not independent validation.",
-            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 4 (332 of 500). The dropout check uses the requested target range. This is not independent validation."
+            "details": "Dropout: synth=62.00%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 4 (310 of 500). The dropout check uses the requested target range. This is not independent validation.",
+            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 4 (310 of 500). The dropout check uses the requested target range. This is not independent validation."
           },
           {
             "test": "tinto_conscientiousness_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.2684,
+            "synthetic": -0.2736,
             "reference": null,
             "expected_direction": "negative",
-            "statistic": -0.2684,
+            "statistic": -0.2736,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Conscientiousness-dropout (expected negative): r=-0.268; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Conscientiousness-dropout (expected negative): r=-0.274; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -5944,42 +5945,42 @@
             "test": "bandura_self_efficacy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3177,
+            "synthetic": 0.3216,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3177,
+            "statistic": 0.3216,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-efficacy-engagement (expected positive): r=0.318; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-efficacy-engagement (expected positive): r=0.322; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "rovai_self_regulation_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.374,
+            "synthetic": 0.4471,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.374,
+            "statistic": 0.4471,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-regulation-engagement (expected positive): r=0.374; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-regulation-engagement (expected positive): r=0.447; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "bean_metzner_financial_stress_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": 0.3404,
+            "synthetic": 0.3247,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3404,
+            "statistic": 0.3247,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Financial stress-dropout (expected positive): r=0.340; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Financial stress-dropout (expected positive): r=0.325; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -5987,95 +5988,95 @@
             "test": "tinto_goal_commitment_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.1462,
+            "synthetic": 0.1487,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.1462,
-            "p_value": 0.0005,
+            "statistic": 0.1487,
+            "p_value": 0.0004,
             "passed": true,
             "status": "passed",
-            "details": "Goal commitment-engagement (expected positive): r=0.146; one-sided p=0.0005 (alpha=0.05); n=500",
+            "details": "Goal commitment-engagement (expected positive): r=0.149; one-sided p=0.0004 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "moore_autonomy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.258,
+            "synthetic": 0.2784,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.258,
+            "statistic": 0.2784,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Learner autonomy-engagement (expected positive): r=0.258; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Learner autonomy-engagement (expected positive): r=0.278; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "garrison_coi_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6472,
+            "synthetic": 0.7437,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.6472,
+            "statistic": 0.7437,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "CoI composite-engagement (expected positive): r=0.647; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "CoI composite-engagement (expected positive): r=0.744; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "epstein_network_degree_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.7731,
+            "synthetic": 0.7716,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.7731,
+            "statistic": 0.7716,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Network degree-engagement (expected positive): r=0.773; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Network degree-engagement (expected positive): r=0.772; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "kember_cost_benefit_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2388,
+            "synthetic": 0.2681,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2388,
+            "statistic": 0.2681,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Cost-benefit-engagement (expected positive): r=0.239; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Cost-benefit-engagement (expected positive): r=0.268; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "sdt_intrinsic_vs_amotivation",
             "level": 2,
             "metric": "Independent t-test",
-            "synthetic": 0.2014,
-            "reference": 0.1606,
-            "statistic": 1.9458,
-            "p_value": 0.0263,
+            "synthetic": 0.2867,
+            "reference": 0.2199,
+            "statistic": 2.2071,
+            "p_value": 0.0141,
             "passed": true,
             "status": "passed",
-            "details": "Intrinsic eng=0.201 vs amotivation=0.161 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0263 (alpha=0.05); intrinsic_n=131; amotivation_n=149"
+            "details": "Intrinsic eng=0.287 vs amotivation=0.220 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0141 (alpha=0.05); intrinsic_n=131; amotivation_n=149"
           },
           {
             "test": "gpa_dropout_correlation",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.3768,
+            "synthetic": -0.4866,
             "reference": -0.2,
-            "statistic": -0.3768,
+            "statistic": -0.4866,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "GPA-dropout: r=-0.377; one-sided p=0.0000 (alpha=0.05); n=492 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
+            "details": "GPA-dropout: r=-0.487; one-sided p=0.0000 (alpha=0.05); n=492 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "n": 492
           },
@@ -6083,7 +6084,7 @@
             "test": "baulke_phase_distribution",
             "level": 2,
             "metric": "Decided phase proportion",
-            "synthetic": 0.03,
+            "synthetic": 0.026,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
@@ -6096,53 +6097,53 @@
             "test": "engagement_gpa_correlation",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6853,
+            "synthetic": 0.7363,
             "reference": 0.2,
-            "statistic": 0.6853,
+            "statistic": 0.7363,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Engagement-GPA: r=0.685; one-sided p=0.0000 (alpha=0.05); n=492",
+            "details": "Engagement-GPA: r=0.736; one-sided p=0.0000 (alpha=0.05); n=492",
             "n": 492
           },
           {
             "test": "engagement_trajectory_divergence",
             "level": 3,
             "metric": "Mean difference",
-            "synthetic": 0.1438,
+            "synthetic": 0.2814,
             "reference": 0.1,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Retained final eng: 0.259, Dropout final: 0.115 Groups use current enrollment and the last observed engagement in each nonempty history.",
+            "details": "Retained final eng: 0.396, Dropout final: 0.115 Groups use current enrollment and the last observed engagement in each nonempty history.",
             "enrollment_scope": "Groups use current enrollment and the last observed engagement in each nonempty history."
           },
           {
             "test": "dropout_negative_trend_rate",
             "level": 3,
             "metric": "Proportion",
-            "synthetic": 0.9819,
+            "synthetic": 0.8871,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "total_dropout=332; with_history=332; assessable=332; short_or_missing=0; invalid_history=0; negative=326; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
+            "details": "total_dropout=310; with_history=310; assessable=310; short_or_missing=0; invalid_history=0; negative=275; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
             "enrollment_scope": "Uses assessable histories of current non-enrollees. Missed terms add no observations."
           },
           {
             "test": "dropout_early_attrition",
             "level": 3,
             "metric": "Early dropout proportion",
-            "synthetic": 0.7333,
+            "synthetic": 0.7857,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "73% of observed withdrawal weeks fall in the first half of the run. Timing covers 15 of 332 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
-            "enrollment_scope": "Timing covers 15 of 332 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
+            "details": "79% of observed withdrawal weeks fall in the first half of the run. Timing covers 14 of 310 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
+            "enrollment_scope": "Timing covers 14 of 310 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
           },
           {
             "test": "k_anonymity",
@@ -6181,7 +6182,7 @@
             "details": "reason=no_nonempty_backstories; total=500; nonempty=0"
           }
         ],
-        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 4 (332 of 500). The dropout check uses the requested target range. This is not independent validation."
+        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 4 (310 of 500). The dropout check uses the requested target range. This is not independent validation."
       },
       "validation_summary": {
         "total_tests": 24,
@@ -6249,8 +6250,8 @@
         "n_semesters": 4,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.68,
-          0.766
+          0.6228,
+          0.6868
         ],
         "clamped": true,
         "mapping_status": "clamped",
@@ -6258,7 +6259,7 @@
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.664,
+        "actual_dropout_rate": 0.62,
         "target_achieved": false
       }
     },
@@ -6272,8 +6273,8 @@
           "dropped": 8,
           "gpa": {
             "n": 491,
-            "mean": 2.8638621141399114,
-            "std": 0.16537241136563274
+            "mean": 2.863862114139912,
+            "std": 0.16537241136563272
           },
           "mastery": {
             "n": 491,
@@ -6282,8 +6283,8 @@
           },
           "engagement": {
             "n": 492,
-            "mean": 0.14143817372608047,
-            "std": 0.09634778537461111
+            "mean": 0.14143817372608045,
+            "std": 0.09634778537461108
           },
           "semester": 1,
           "entrants": 500,
@@ -6309,18 +6310,18 @@
           "dropped": 1,
           "gpa": {
             "n": 491,
-            "mean": 2.86695168180754,
-            "std": 0.16471183639152812
+            "mean": 2.8747694071063634,
+            "std": 0.16985523780337453
           },
           "mastery": {
             "n": 491,
-            "mean": 0.48497803718524524,
-            "std": 0.07486901654160369
+            "mean": 0.48853154868471044,
+            "std": 0.07720692627426115
           },
           "engagement": {
             "n": 160,
-            "mean": 0.22772904009416367,
-            "std": 0.1803655948274365
+            "mean": 0.3362819338702274,
+            "std": 0.24930441886463026
           },
           "semester": 2,
           "entrants": 161,
@@ -6334,86 +6335,86 @@
           "ever_left": 340,
           "ever_left_rate": 0.68,
           "outcomes": {
-            "Distinction": 75,
-            "Pass": 158,
-            "Fail": 229,
+            "Distinction": 135,
+            "Pass": 161,
+            "Fail": 166,
             "Withdrawn": 1
           },
           "conditional_dropout_rate": 0.006211180124223602
         },
         {
-          "at_risk": 149,
+          "at_risk": 157,
           "dropped": 0,
           "gpa": {
             "n": 492,
-            "mean": 2.8686296615301243,
-            "std": 0.16400572258294363
+            "mean": 2.88177360559835,
+            "std": 0.17292768076627552
           },
           "mastery": {
             "n": 492,
-            "mean": 0.4857407552409657,
-            "std": 0.07454805571951983
+            "mean": 0.49171527527197734,
+            "std": 0.07860349125739796
           },
           "engagement": {
-            "n": 149,
-            "mean": 0.23594064410881696,
-            "std": 0.19316917881097992
+            "n": 157,
+            "mean": 0.38873566299260226,
+            "std": 0.2719338002390026
           },
           "semester": 3,
-          "entrants": 149,
-          "enrolled": 149,
-          "not_registered": 344,
+          "entrants": 157,
+          "enrolled": 157,
+          "not_registered": 336,
           "withdrawn": 7,
           "removed": 0,
           "returned": 35,
-          "dropouts": 351,
-          "dropout_rate": 0.702,
-          "ever_left": 386,
-          "ever_left_rate": 0.772,
+          "dropouts": 343,
+          "dropout_rate": 0.686,
+          "ever_left": 378,
+          "ever_left_rate": 0.756,
           "outcomes": {
-            "Distinction": 79,
-            "Pass": 126,
-            "Fail": 225,
+            "Distinction": 159,
+            "Pass": 148,
+            "Fail": 146,
             "Withdrawn": 0
           },
           "conditional_dropout_rate": 0.0
         },
         {
-          "at_risk": 142,
-          "dropped": 1,
+          "at_risk": 160,
+          "dropped": 2,
           "gpa": {
             "n": 493,
-            "mean": 2.870058003097364,
-            "std": 0.16406478650944784
+            "mean": 2.8882656661581763,
+            "std": 0.17660020532548318
           },
           "mastery": {
             "n": 493,
-            "mean": 0.48639000140789257,
-            "std": 0.07457490295883992
+            "mean": 0.4946662118900801,
+            "std": 0.08027282060249234
           },
           "engagement": {
-            "n": 141,
-            "mean": 0.24785822909393962,
-            "std": 0.21401416607463433
+            "n": 158,
+            "mean": 0.42737560994567947,
+            "std": 0.2955552453317347
           },
           "semester": 4,
-          "entrants": 142,
-          "enrolled": 141,
-          "not_registered": 351,
-          "withdrawn": 8,
+          "entrants": 160,
+          "enrolled": 158,
+          "not_registered": 333,
+          "withdrawn": 9,
           "removed": 0,
-          "returned": 49,
-          "dropouts": 359,
-          "dropout_rate": 0.718,
-          "ever_left": 413,
-          "ever_left_rate": 0.826,
+          "returned": 48,
+          "dropouts": 342,
+          "dropout_rate": 0.684,
+          "ever_left": 397,
+          "ever_left_rate": 0.794,
           "outcomes": {
-            "Distinction": 83,
-            "Pass": 117,
-            "Fail": 203,
-            "Withdrawn": 1
+            "Distinction": 182,
+            "Pass": 141,
+            "Fail": 141,
+            "Withdrawn": 7
           },
-          "conditional_dropout_rate": 0.007042253521126761
+          "conditional_dropout_rate": 0.0125
         }
       ],
       "validation": {
@@ -6526,27 +6527,27 @@
             "test": "dropout_rate",
             "level": 1,
             "metric": "Range check",
-            "synthetic": 0.718,
+            "synthetic": 0.684,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
             "passed": false,
             "status": "failed",
-            "details": "Dropout: synth=71.80%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 4 (359 of 500). The dropout check uses the requested target range. This is not independent validation.",
-            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 4 (359 of 500). The dropout check uses the requested target range. This is not independent validation."
+            "details": "Dropout: synth=68.40%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 4 (342 of 500). The dropout check uses the requested target range. This is not independent validation.",
+            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 4 (342 of 500). The dropout check uses the requested target range. This is not independent validation."
           },
           {
             "test": "tinto_conscientiousness_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.1904,
+            "synthetic": -0.212,
             "reference": null,
             "expected_direction": "negative",
-            "statistic": -0.1904,
+            "statistic": -0.212,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Conscientiousness-dropout (expected negative): r=-0.190; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Conscientiousness-dropout (expected negative): r=-0.212; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -6554,42 +6555,42 @@
             "test": "bandura_self_efficacy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3401,
+            "synthetic": 0.3721,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3401,
+            "statistic": 0.3721,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-efficacy-engagement (expected positive): r=0.340; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-efficacy-engagement (expected positive): r=0.372; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "rovai_self_regulation_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3894,
+            "synthetic": 0.3657,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3894,
+            "statistic": 0.3657,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-regulation-engagement (expected positive): r=0.389; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-regulation-engagement (expected positive): r=0.366; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "bean_metzner_financial_stress_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": 0.3183,
+            "synthetic": 0.3288,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3183,
+            "statistic": 0.3288,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Financial stress-dropout (expected positive): r=0.318; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Financial stress-dropout (expected positive): r=0.329; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -6597,95 +6598,95 @@
             "test": "tinto_goal_commitment_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.1998,
+            "synthetic": 0.2088,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.1998,
+            "statistic": 0.2088,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Goal commitment-engagement (expected positive): r=0.200; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Goal commitment-engagement (expected positive): r=0.209; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "moore_autonomy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3142,
+            "synthetic": 0.3356,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3142,
+            "statistic": 0.3356,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Learner autonomy-engagement (expected positive): r=0.314; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Learner autonomy-engagement (expected positive): r=0.336; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "garrison_coi_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6091,
+            "synthetic": 0.7576,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.6091,
+            "statistic": 0.7576,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "CoI composite-engagement (expected positive): r=0.609; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "CoI composite-engagement (expected positive): r=0.758; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "epstein_network_degree_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6328,
+            "synthetic": 0.7798,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.6328,
+            "statistic": 0.7798,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Network degree-engagement (expected positive): r=0.633; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Network degree-engagement (expected positive): r=0.780; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "kember_cost_benefit_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2159,
+            "synthetic": 0.2793,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2159,
+            "statistic": 0.2793,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Cost-benefit-engagement (expected positive): r=0.216; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Cost-benefit-engagement (expected positive): r=0.279; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "sdt_intrinsic_vs_amotivation",
             "level": 2,
             "metric": "Independent t-test",
-            "synthetic": 0.1714,
-            "reference": 0.122,
-            "statistic": 3.2398,
-            "p_value": 0.0007,
+            "synthetic": 0.2422,
+            "reference": 0.1626,
+            "statistic": 3.1153,
+            "p_value": 0.001,
             "passed": true,
             "status": "passed",
-            "details": "Intrinsic eng=0.171 vs amotivation=0.122 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0007 (alpha=0.05); intrinsic_n=115; amotivation_n=152"
+            "details": "Intrinsic eng=0.242 vs amotivation=0.163 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0010 (alpha=0.05); intrinsic_n=115; amotivation_n=152"
           },
           {
             "test": "gpa_dropout_correlation",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.3985,
+            "synthetic": -0.5221,
             "reference": -0.2,
-            "statistic": -0.3985,
+            "statistic": -0.5221,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "GPA-dropout: r=-0.398; one-sided p=0.0000 (alpha=0.05); n=493 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
+            "details": "GPA-dropout: r=-0.522; one-sided p=0.0000 (alpha=0.05); n=493 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "n": 493
           },
@@ -6693,7 +6694,7 @@
             "test": "baulke_phase_distribution",
             "level": 2,
             "metric": "Decided phase proportion",
-            "synthetic": 0.016,
+            "synthetic": 0.018,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
@@ -6706,53 +6707,53 @@
             "test": "engagement_gpa_correlation",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.625,
+            "synthetic": 0.699,
             "reference": 0.2,
-            "statistic": 0.625,
+            "statistic": 0.699,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Engagement-GPA: r=0.625; one-sided p=0.0000 (alpha=0.05); n=493",
+            "details": "Engagement-GPA: r=0.699; one-sided p=0.0000 (alpha=0.05); n=493",
             "n": 493
           },
           {
             "test": "engagement_trajectory_divergence",
             "level": 3,
             "metric": "Mean difference",
-            "synthetic": 0.1377,
+            "synthetic": 0.317,
             "reference": 0.1,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Retained final eng: 0.248, Dropout final: 0.110 Groups use current enrollment and the last observed engagement in each nonempty history.",
+            "details": "Retained final eng: 0.427, Dropout final: 0.110 Groups use current enrollment and the last observed engagement in each nonempty history.",
             "enrollment_scope": "Groups use current enrollment and the last observed engagement in each nonempty history."
           },
           {
             "test": "dropout_negative_trend_rate",
             "level": 3,
             "metric": "Proportion",
-            "synthetic": 0.9833,
+            "synthetic": 0.8977,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "total_dropout=359; with_history=359; assessable=359; short_or_missing=0; invalid_history=0; negative=353; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
+            "details": "total_dropout=342; with_history=342; assessable=342; short_or_missing=0; invalid_history=0; negative=307; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
             "enrollment_scope": "Uses assessable histories of current non-enrollees. Missed terms add no observations."
           },
           {
             "test": "dropout_early_attrition",
             "level": 3,
             "metric": "Early dropout proportion",
-            "synthetic": 0.875,
+            "synthetic": 0.7778,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "88% of observed withdrawal weeks fall in the first half of the run. Timing covers 8 of 359 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
-            "enrollment_scope": "Timing covers 8 of 359 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
+            "details": "78% of observed withdrawal weeks fall in the first half of the run. Timing covers 9 of 342 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
+            "enrollment_scope": "Timing covers 9 of 342 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
           },
           {
             "test": "k_anonymity",
@@ -6791,7 +6792,7 @@
             "details": "reason=no_nonempty_backstories; total=500; nonempty=0"
           }
         ],
-        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 4 (359 of 500). The dropout check uses the requested target range. This is not independent validation."
+        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 4 (342 of 500). The dropout check uses the requested target range. This is not independent validation."
       },
       "validation_summary": {
         "total_tests": 24,
@@ -6859,8 +6860,8 @@
         "n_semesters": 4,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.68,
-          0.766
+          0.6228,
+          0.6868
         ],
         "clamped": true,
         "mapping_status": "clamped",
@@ -6868,7 +6869,7 @@
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.718,
+        "actual_dropout_rate": 0.684,
         "target_achieved": false
       }
     },
@@ -6888,12 +6889,12 @@
           "mastery": {
             "n": 489,
             "mean": 0.4852890689603701,
-            "std": 0.07491345500560859
+            "std": 0.07491345500560857
           },
           "engagement": {
             "n": 496,
             "mean": 0.1640207022634876,
-            "std": 0.12173705920023012
+            "std": 0.1217370592002301
           },
           "semester": 1,
           "entrants": 500,
@@ -6916,114 +6917,114 @@
         },
         {
           "at_risk": 196,
-          "dropped": 2,
-          "gpa": {
-            "n": 490,
-            "mean": 2.8735890908078283,
-            "std": 0.1633131498863769
-          },
-          "mastery": {
-            "n": 490,
-            "mean": 0.4879950412762855,
-            "std": 0.07423324994835313
-          },
-          "engagement": {
-            "n": 194,
-            "mean": 0.2582017842934098,
-            "std": 0.2036777118302117
-          },
-          "semester": 2,
-          "entrants": 196,
-          "enrolled": 194,
-          "not_registered": 301,
-          "withdrawn": 5,
-          "removed": 0,
-          "returned": 0,
-          "dropouts": 306,
-          "dropout_rate": 0.612,
-          "ever_left": 306,
-          "ever_left_rate": 0.612,
-          "outcomes": {
-            "Distinction": 90,
-            "Pass": 151,
-            "Fail": 278,
-            "Withdrawn": 6
-          },
-          "conditional_dropout_rate": 0.01020408163265306
-        },
-        {
-          "at_risk": 165,
           "dropped": 1,
           "gpa": {
             "n": 490,
-            "mean": 2.876877942764084,
-            "std": 0.16361877611060693
+            "mean": 2.8816068260553784,
+            "std": 0.16804987019194864
           },
           "mastery": {
             "n": 490,
-            "mean": 0.48948997398367433,
-            "std": 0.07437217095936678
+            "mean": 0.4916394663888084,
+            "std": 0.0763863046327039
           },
           "engagement": {
-            "n": 164,
-            "mean": 0.2782487055139664,
-            "std": 0.2197898635737502
+            "n": 195,
+            "mean": 0.3494150241777198,
+            "std": 0.2521695024823255
           },
-          "semester": 3,
-          "entrants": 165,
-          "enrolled": 164,
-          "not_registered": 331,
-          "withdrawn": 5,
+          "semester": 2,
+          "entrants": 196,
+          "enrolled": 195,
+          "not_registered": 301,
+          "withdrawn": 4,
           "removed": 0,
-          "returned": 34,
-          "dropouts": 336,
-          "dropout_rate": 0.672,
-          "ever_left": 369,
-          "ever_left_rate": 0.738,
+          "returned": 0,
+          "dropouts": 305,
+          "dropout_rate": 0.61,
+          "ever_left": 305,
+          "ever_left_rate": 0.61,
           "outcomes": {
-            "Distinction": 85,
-            "Pass": 127,
-            "Fail": 222,
+            "Distinction": 144,
+            "Pass": 165,
+            "Fail": 213,
             "Withdrawn": 3
           },
-          "conditional_dropout_rate": 0.006060606060606061
+          "conditional_dropout_rate": 0.00510204081632653
         },
         {
-          "at_risk": 168,
-          "dropped": 4,
+          "at_risk": 184,
+          "dropped": 1,
+          "gpa": {
+            "n": 490,
+            "mean": 2.890260958514447,
+            "std": 0.17123012610285526
+          },
+          "mastery": {
+            "n": 490,
+            "mean": 0.49557316296111226,
+            "std": 0.07783187550129783
+          },
+          "engagement": {
+            "n": 183,
+            "mean": 0.40154157224200393,
+            "std": 0.27268021734239023
+          },
+          "semester": 3,
+          "entrants": 184,
+          "enrolled": 183,
+          "not_registered": 313,
+          "withdrawn": 4,
+          "removed": 0,
+          "returned": 34,
+          "dropouts": 317,
+          "dropout_rate": 0.634,
+          "ever_left": 350,
+          "ever_left_rate": 0.7,
+          "outcomes": {
+            "Distinction": 174,
+            "Pass": 158,
+            "Fail": 151,
+            "Withdrawn": 3
+          },
+          "conditional_dropout_rate": 0.005434782608695652
+        },
+        {
+          "at_risk": 195,
+          "dropped": 5,
           "gpa": {
             "n": 491,
-            "mean": 2.8777216433595862,
-            "std": 0.16193349921485792
+            "mean": 2.897236588203171,
+            "std": 0.17356389722354268
           },
           "mastery": {
             "n": 491,
-            "mean": 0.48987347425435734,
-            "std": 0.07360613600675359
+            "mean": 0.49874390372871397,
+            "std": 0.07889268055615577
           },
           "engagement": {
-            "n": 164,
-            "mean": 0.25398092377459325,
-            "std": 0.214639429140453
+            "n": 190,
+            "mean": 0.4092422416753693,
+            "std": 0.2795696746324561
           },
           "semester": 4,
-          "entrants": 168,
-          "enrolled": 164,
-          "not_registered": 327,
+          "entrants": 195,
+          "enrolled": 190,
+          "not_registered": 301,
           "withdrawn": 9,
           "removed": 0,
           "returned": 52,
-          "dropouts": 336,
-          "dropout_rate": 0.672,
-          "ever_left": 390,
-          "ever_left_rate": 0.78,
+          "dropouts": 310,
+          "dropout_rate": 0.62,
+          "ever_left": 372,
+          "ever_left_rate": 0.744,
           "outcomes": {
-            "Distinction": 86,
-            "Pass": 127,
-            "Fail": 212,
-            "Withdrawn": 12
+            "Distinction": 198,
+            "Pass": 152,
+            "Fail": 152,
+            "Withdrawn": 18
           },
-          "conditional_dropout_rate": 0.023809523809523808
+          "conditional_dropout_rate": 0.02564102564102564
         }
       ],
       "validation": {
@@ -7136,27 +7137,27 @@
             "test": "dropout_rate",
             "level": 1,
             "metric": "Range check",
-            "synthetic": 0.672,
+            "synthetic": 0.62,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
             "passed": false,
             "status": "failed",
-            "details": "Dropout: synth=67.20%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 4 (336 of 500). The dropout check uses the requested target range. This is not independent validation.",
-            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 4 (336 of 500). The dropout check uses the requested target range. This is not independent validation."
+            "details": "Dropout: synth=62.00%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 4 (310 of 500). The dropout check uses the requested target range. This is not independent validation.",
+            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 4 (310 of 500). The dropout check uses the requested target range. This is not independent validation."
           },
           {
             "test": "tinto_conscientiousness_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.1874,
+            "synthetic": -0.2274,
             "reference": null,
             "expected_direction": "negative",
-            "statistic": -0.1874,
+            "statistic": -0.2274,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Conscientiousness-dropout (expected negative): r=-0.187; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Conscientiousness-dropout (expected negative): r=-0.227; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -7164,42 +7165,42 @@
             "test": "bandura_self_efficacy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3409,
+            "synthetic": 0.309,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3409,
+            "statistic": 0.309,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-efficacy-engagement (expected positive): r=0.341; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-efficacy-engagement (expected positive): r=0.309; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "rovai_self_regulation_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3408,
+            "synthetic": 0.374,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3408,
+            "statistic": 0.374,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-regulation-engagement (expected positive): r=0.341; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-regulation-engagement (expected positive): r=0.374; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "bean_metzner_financial_stress_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": 0.3783,
+            "synthetic": 0.4071,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3783,
+            "statistic": 0.4071,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Financial stress-dropout (expected positive): r=0.378; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Financial stress-dropout (expected positive): r=0.407; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -7207,95 +7208,95 @@
             "test": "tinto_goal_commitment_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.1736,
+            "synthetic": 0.1734,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.1736,
+            "statistic": 0.1734,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Goal commitment-engagement (expected positive): r=0.174; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Goal commitment-engagement (expected positive): r=0.173; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "moore_autonomy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2794,
+            "synthetic": 0.298,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2794,
+            "statistic": 0.298,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Learner autonomy-engagement (expected positive): r=0.279; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Learner autonomy-engagement (expected positive): r=0.298; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "garrison_coi_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6213,
+            "synthetic": 0.7136,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.6213,
+            "statistic": 0.7136,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "CoI composite-engagement (expected positive): r=0.621; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "CoI composite-engagement (expected positive): r=0.714; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "epstein_network_degree_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.7009,
+            "synthetic": 0.7178,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.7009,
+            "statistic": 0.7178,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Network degree-engagement (expected positive): r=0.701; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Network degree-engagement (expected positive): r=0.718; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "kember_cost_benefit_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2979,
+            "synthetic": 0.3603,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2979,
+            "statistic": 0.3603,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Cost-benefit-engagement (expected positive): r=0.298; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Cost-benefit-engagement (expected positive): r=0.360; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "sdt_intrinsic_vs_amotivation",
             "level": 2,
             "metric": "Independent t-test",
-            "synthetic": 0.1871,
-            "reference": 0.1387,
-            "statistic": 2.7124,
-            "p_value": 0.0036,
+            "synthetic": 0.2691,
+            "reference": 0.1879,
+            "statistic": 2.8599,
+            "p_value": 0.0023,
             "passed": true,
             "status": "passed",
-            "details": "Intrinsic eng=0.187 vs amotivation=0.139 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0036 (alpha=0.05); intrinsic_n=122; amotivation_n=145"
+            "details": "Intrinsic eng=0.269 vs amotivation=0.188 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0023 (alpha=0.05); intrinsic_n=122; amotivation_n=145"
           },
           {
             "test": "gpa_dropout_correlation",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.4391,
+            "synthetic": -0.5316,
             "reference": -0.2,
-            "statistic": -0.4391,
+            "statistic": -0.5316,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "GPA-dropout: r=-0.439; one-sided p=0.0000 (alpha=0.05); n=491 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
+            "details": "GPA-dropout: r=-0.532; one-sided p=0.0000 (alpha=0.05); n=491 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "n": 491
           },
@@ -7316,53 +7317,53 @@
             "test": "engagement_gpa_correlation",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6841,
+            "synthetic": 0.7455,
             "reference": 0.2,
-            "statistic": 0.6841,
+            "statistic": 0.7455,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Engagement-GPA: r=0.684; one-sided p=0.0000 (alpha=0.05); n=491",
+            "details": "Engagement-GPA: r=0.746; one-sided p=0.0000 (alpha=0.05); n=491",
             "n": 491
           },
           {
             "test": "engagement_trajectory_divergence",
             "level": 3,
             "metric": "Mean difference",
-            "synthetic": 0.1404,
+            "synthetic": 0.2965,
             "reference": 0.1,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Retained final eng: 0.254, Dropout final: 0.114 Groups use current enrollment and the last observed engagement in each nonempty history.",
+            "details": "Retained final eng: 0.409, Dropout final: 0.113 Groups use current enrollment and the last observed engagement in each nonempty history.",
             "enrollment_scope": "Groups use current enrollment and the last observed engagement in each nonempty history."
           },
           {
             "test": "dropout_negative_trend_rate",
             "level": 3,
             "metric": "Proportion",
-            "synthetic": 0.9762,
+            "synthetic": 0.9226,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "total_dropout=336; with_history=336; assessable=336; short_or_missing=0; invalid_history=0; negative=328; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
+            "details": "total_dropout=310; with_history=310; assessable=310; short_or_missing=0; invalid_history=0; negative=286; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
             "enrollment_scope": "Uses assessable histories of current non-enrollees. Missed terms add no observations."
           },
           {
             "test": "dropout_early_attrition",
             "level": 3,
             "metric": "Early dropout proportion",
-            "synthetic": 0.4444,
+            "synthetic": 0.3333,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "44% of observed withdrawal weeks fall in the first half of the run. Timing covers 9 of 336 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
-            "enrollment_scope": "Timing covers 9 of 336 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
+            "details": "33% of observed withdrawal weeks fall in the first half of the run. Timing covers 9 of 310 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
+            "enrollment_scope": "Timing covers 9 of 310 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
           },
           {
             "test": "k_anonymity",
@@ -7401,7 +7402,7 @@
             "details": "reason=no_nonempty_backstories; total=500; nonempty=0"
           }
         ],
-        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 4 (336 of 500). The dropout check uses the requested target range. This is not independent validation."
+        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 4 (310 of 500). The dropout check uses the requested target range. This is not independent validation."
       },
       "validation_summary": {
         "total_tests": 24,
@@ -7469,8 +7470,8 @@
         "n_semesters": 4,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.68,
-          0.766
+          0.6228,
+          0.6868
         ],
         "clamped": true,
         "mapping_status": "clamped",
@@ -7478,7 +7479,7 @@
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.672,
+        "actual_dropout_rate": 0.62,
         "target_achieved": false
       }
     },
@@ -7493,7 +7494,7 @@
           "gpa": {
             "n": 489,
             "mean": 2.853739247497864,
-            "std": 0.16282103575113582
+            "std": 0.1628210357511358
           },
           "mastery": {
             "n": 489,
@@ -7502,8 +7503,8 @@
           },
           "engagement": {
             "n": 492,
-            "mean": 0.1485570362215531,
-            "std": 0.10003636696403179
+            "mean": 0.14855703622155308,
+            "std": 0.10003636696403174
           },
           "semester": 1,
           "entrants": 500,
@@ -7529,18 +7530,18 @@
           "dropped": 2,
           "gpa": {
             "n": 489,
-            "mean": 2.8582376124444795,
-            "std": 0.16002111492849685
+            "mean": 2.8662924109262704,
+            "std": 0.1656532038208011
           },
           "mastery": {
             "n": 489,
-            "mean": 0.4810170965656725,
-            "std": 0.07273687042204402
+            "mean": 0.48467836860285,
+            "std": 0.07529691082763686
           },
           "engagement": {
             "n": 194,
-            "mean": 0.1969325363822116,
-            "std": 0.15493679900719262
+            "mean": 0.28619045702188745,
+            "std": 0.21485795746522793
           },
           "semester": 2,
           "entrants": 196,
@@ -7554,86 +7555,86 @@
           "ever_left": 306,
           "ever_left_rate": 0.612,
           "outcomes": {
-            "Distinction": 66,
-            "Pass": 150,
-            "Fail": 317,
+            "Distinction": 118,
+            "Pass": 185,
+            "Fail": 230,
             "Withdrawn": 6
           },
           "conditional_dropout_rate": 0.01020408163265306
         },
         {
-          "at_risk": 165,
+          "at_risk": 178,
           "dropped": 2,
           "gpa": {
             "n": 490,
-            "mean": 2.8601981177768185,
-            "std": 0.15874907306268668
+            "mean": 2.8747115979647884,
+            "std": 0.168380971796646
           },
           "mastery": {
             "n": 490,
-            "mean": 0.48190823535309923,
-            "std": 0.07215866957394848
+            "mean": 0.48850527180217646,
+            "std": 0.07653680536211181
           },
           "engagement": {
-            "n": 163,
-            "mean": 0.2032382262002138,
-            "std": 0.16154977733956427
+            "n": 176,
+            "mean": 0.3357367412789066,
+            "std": 0.24661201488292236
           },
           "semester": 3,
-          "entrants": 165,
-          "enrolled": 163,
-          "not_registered": 328,
+          "entrants": 178,
+          "enrolled": 176,
+          "not_registered": 315,
           "withdrawn": 9,
           "removed": 0,
           "returned": 39,
-          "dropouts": 337,
-          "dropout_rate": 0.674,
-          "ever_left": 375,
-          "ever_left_rate": 0.75,
+          "dropouts": 324,
+          "dropout_rate": 0.648,
+          "ever_left": 362,
+          "ever_left_rate": 0.724,
           "outcomes": {
-            "Distinction": 57,
-            "Pass": 110,
-            "Fail": 281,
+            "Distinction": 148,
+            "Pass": 157,
+            "Fail": 180,
             "Withdrawn": 5
           },
-          "conditional_dropout_rate": 0.012121212121212121
+          "conditional_dropout_rate": 0.011235955056179775
         },
         {
-          "at_risk": 153,
-          "dropped": 2,
+          "at_risk": 191,
+          "dropped": 1,
           "gpa": {
             "n": 490,
-            "mean": 2.862574406569778,
-            "std": 0.15747125307954313
+            "mean": 2.881952096099961,
+            "std": 0.16945105872078942
           },
           "mastery": {
             "n": 490,
-            "mean": 0.4829883666226262,
-            "std": 0.07157784230888323
+            "mean": 0.49179640731816393,
+            "std": 0.07702320850944971
           },
           "engagement": {
-            "n": 151,
-            "mean": 0.2042474869419179,
-            "std": 0.16455227301910008
+            "n": 190,
+            "mean": 0.3225824019649706,
+            "std": 0.24869590172697745
           },
           "semester": 4,
-          "entrants": 153,
-          "enrolled": 151,
-          "not_registered": 338,
-          "withdrawn": 11,
+          "entrants": 191,
+          "enrolled": 190,
+          "not_registered": 300,
+          "withdrawn": 10,
           "removed": 0,
-          "returned": 51,
-          "dropouts": 349,
-          "dropout_rate": 0.698,
-          "ever_left": 403,
-          "ever_left_rate": 0.806,
+          "returned": 50,
+          "dropouts": 310,
+          "dropout_rate": 0.62,
+          "ever_left": 374,
+          "ever_left_rate": 0.748,
           "outcomes": {
-            "Distinction": 57,
-            "Pass": 117,
-            "Fail": 227,
-            "Withdrawn": 7
+            "Distinction": 166,
+            "Pass": 165,
+            "Fail": 194,
+            "Withdrawn": 4
           },
-          "conditional_dropout_rate": 0.013071895424836602
+          "conditional_dropout_rate": 0.005235602094240838
         }
       ],
       "validation": {
@@ -7746,27 +7747,27 @@
             "test": "dropout_rate",
             "level": 1,
             "metric": "Range check",
-            "synthetic": 0.698,
+            "synthetic": 0.62,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
             "passed": false,
             "status": "failed",
-            "details": "Dropout: synth=69.80%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 4 (349 of 500). The dropout check uses the requested target range. This is not independent validation.",
-            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 4 (349 of 500). The dropout check uses the requested target range. This is not independent validation."
+            "details": "Dropout: synth=62.00%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 4 (310 of 500). The dropout check uses the requested target range. This is not independent validation.",
+            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 4 (310 of 500). The dropout check uses the requested target range. This is not independent validation."
           },
           {
             "test": "tinto_conscientiousness_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.1582,
+            "synthetic": -0.1739,
             "reference": null,
             "expected_direction": "negative",
-            "statistic": -0.1582,
-            "p_value": 0.0002,
+            "statistic": -0.1739,
+            "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Conscientiousness-dropout (expected negative): r=-0.158; one-sided p=0.0002 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Conscientiousness-dropout (expected negative): r=-0.174; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -7774,42 +7775,42 @@
             "test": "bandura_self_efficacy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2294,
+            "synthetic": 0.2971,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2294,
+            "statistic": 0.2971,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-efficacy-engagement (expected positive): r=0.229; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-efficacy-engagement (expected positive): r=0.297; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "rovai_self_regulation_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3565,
+            "synthetic": 0.368,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3565,
+            "statistic": 0.368,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-regulation-engagement (expected positive): r=0.357; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-regulation-engagement (expected positive): r=0.368; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "bean_metzner_financial_stress_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": 0.2917,
+            "synthetic": 0.3739,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2917,
+            "statistic": 0.3739,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Financial stress-dropout (expected positive): r=0.292; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Financial stress-dropout (expected positive): r=0.374; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -7817,95 +7818,95 @@
             "test": "tinto_goal_commitment_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2057,
+            "synthetic": 0.1585,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2057,
-            "p_value": 0.0,
+            "statistic": 0.1585,
+            "p_value": 0.0002,
             "passed": true,
             "status": "passed",
-            "details": "Goal commitment-engagement (expected positive): r=0.206; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Goal commitment-engagement (expected positive): r=0.158; one-sided p=0.0002 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "moore_autonomy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2415,
+            "synthetic": 0.2651,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2415,
+            "statistic": 0.2651,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Learner autonomy-engagement (expected positive): r=0.242; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Learner autonomy-engagement (expected positive): r=0.265; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "garrison_coi_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.5168,
+            "synthetic": 0.6783,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.5168,
+            "statistic": 0.6783,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "CoI composite-engagement (expected positive): r=0.517; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "CoI composite-engagement (expected positive): r=0.678; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "epstein_network_degree_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.569,
+            "synthetic": 0.6712,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.569,
+            "statistic": 0.6712,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Network degree-engagement (expected positive): r=0.569; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Network degree-engagement (expected positive): r=0.671; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "kember_cost_benefit_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.2054,
+            "synthetic": 0.2519,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.2054,
+            "statistic": 0.2519,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Cost-benefit-engagement (expected positive): r=0.205; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Cost-benefit-engagement (expected positive): r=0.252; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "sdt_intrinsic_vs_amotivation",
             "level": 2,
             "metric": "Independent t-test",
-            "synthetic": 0.1777,
-            "reference": 0.1169,
-            "statistic": 4.6318,
+            "synthetic": 0.2533,
+            "reference": 0.1598,
+            "statistic": 3.9641,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Intrinsic eng=0.178 vs amotivation=0.117 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0000 (alpha=0.05); intrinsic_n=119; amotivation_n=170"
+            "details": "Intrinsic eng=0.253 vs amotivation=0.160 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0000 (alpha=0.05); intrinsic_n=119; amotivation_n=170"
           },
           {
             "test": "gpa_dropout_correlation",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.3772,
+            "synthetic": -0.4808,
             "reference": -0.2,
-            "statistic": -0.3772,
+            "statistic": -0.4808,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "GPA-dropout: r=-0.377; one-sided p=0.0000 (alpha=0.05); n=490 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
+            "details": "GPA-dropout: r=-0.481; one-sided p=0.0000 (alpha=0.05); n=490 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "n": 490
           },
@@ -7913,66 +7914,66 @@
             "test": "baulke_phase_distribution",
             "level": 2,
             "metric": "Decided phase proportion",
-            "synthetic": 0.026,
+            "synthetic": 0.022,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Phase 5 (decided): 3%, dropout target: 38% Phase 5 uses the last attended term. A pending decision can coexist with enrollment. The displayed dropout reference is not a benchmark for phase 5.",
+            "details": "Phase 5 (decided): 2%, dropout target: 38% Phase 5 uses the last attended term. A pending decision can coexist with enrollment. The displayed dropout reference is not a benchmark for phase 5.",
             "enrollment_scope": "Phase 5 uses the last attended term. A pending decision can coexist with enrollment. The displayed dropout reference is not a benchmark for phase 5."
           },
           {
             "test": "engagement_gpa_correlation",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6281,
+            "synthetic": 0.7042,
             "reference": 0.2,
-            "statistic": 0.6281,
+            "statistic": 0.7042,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Engagement-GPA: r=0.628; one-sided p=0.0000 (alpha=0.05); n=490",
+            "details": "Engagement-GPA: r=0.704; one-sided p=0.0000 (alpha=0.05); n=490",
             "n": 490
           },
           {
             "test": "engagement_trajectory_divergence",
             "level": 3,
             "metric": "Mean difference",
-            "synthetic": 0.0952,
+            "synthetic": 0.2134,
             "reference": 0.1,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Retained final eng: 0.204, Dropout final: 0.109 Groups use current enrollment and the last observed engagement in each nonempty history.",
+            "details": "Retained final eng: 0.323, Dropout final: 0.109 Groups use current enrollment and the last observed engagement in each nonempty history.",
             "enrollment_scope": "Groups use current enrollment and the last observed engagement in each nonempty history."
           },
           {
             "test": "dropout_negative_trend_rate",
             "level": 3,
             "metric": "Proportion",
-            "synthetic": 0.9799,
+            "synthetic": 0.8935,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "total_dropout=349; with_history=349; assessable=349; short_or_missing=0; invalid_history=0; negative=342; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
+            "details": "total_dropout=310; with_history=310; assessable=310; short_or_missing=0; invalid_history=0; negative=277; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
             "enrollment_scope": "Uses assessable histories of current non-enrollees. Missed terms add no observations."
           },
           {
             "test": "dropout_early_attrition",
             "level": 3,
             "metric": "Early dropout proportion",
-            "synthetic": 0.6364,
+            "synthetic": 0.7,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "64% of observed withdrawal weeks fall in the first half of the run. Timing covers 11 of 349 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
-            "enrollment_scope": "Timing covers 11 of 349 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
+            "details": "70% of observed withdrawal weeks fall in the first half of the run. Timing covers 10 of 310 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
+            "enrollment_scope": "Timing covers 10 of 310 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
           },
           {
             "test": "k_anonymity",
@@ -8011,7 +8012,7 @@
             "details": "reason=no_nonempty_backstories; total=500; nonempty=0"
           }
         ],
-        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 4 (349 of 500). The dropout check uses the requested target range. This is not independent validation."
+        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 4 (310 of 500). The dropout check uses the requested target range. This is not independent validation."
       },
       "validation_summary": {
         "total_tests": 24,
@@ -8079,8 +8080,8 @@
         "n_semesters": 4,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.68,
-          0.766
+          0.6228,
+          0.6868
         ],
         "clamped": true,
         "mapping_status": "clamped",
@@ -8088,7 +8089,7 @@
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.698,
+        "actual_dropout_rate": 0.62,
         "target_achieved": false
       }
     },
@@ -8113,7 +8114,7 @@
           "engagement": {
             "n": 491,
             "mean": 0.15447436999351247,
-            "std": 0.10819357059008315
+            "std": 0.10819357059008314
           },
           "semester": 1,
           "entrants": 500,
@@ -8136,114 +8137,114 @@
         },
         {
           "at_risk": 191,
-          "dropped": 1,
+          "dropped": 2,
           "gpa": {
             "n": 487,
-            "mean": 2.8783687470606347,
-            "std": 0.16705003204777502
+            "mean": 2.88684411794999,
+            "std": 0.17321114673412769
           },
           "mastery": {
             "n": 487,
-            "mean": 0.49016761230028844,
-            "std": 0.07593183274898864
+            "mean": 0.4940200536136318,
+            "std": 0.07873233942460346
           },
           "engagement": {
-            "n": 190,
-            "mean": 0.2558234119126348,
-            "std": 0.18969330446399035
+            "n": 189,
+            "mean": 0.3715946767825324,
+            "std": 0.2418711338700702
           },
           "semester": 2,
           "entrants": 191,
-          "enrolled": 190,
+          "enrolled": 189,
           "not_registered": 300,
-          "withdrawn": 10,
+          "withdrawn": 11,
           "removed": 0,
           "returned": 0,
-          "dropouts": 310,
-          "dropout_rate": 0.62,
-          "ever_left": 310,
-          "ever_left_rate": 0.62,
+          "dropouts": 311,
+          "dropout_rate": 0.622,
+          "ever_left": 311,
+          "ever_left_rate": 0.622,
           "outcomes": {
-            "Distinction": 117,
-            "Pass": 157,
-            "Fail": 251,
-            "Withdrawn": 4
+            "Distinction": 190,
+            "Pass": 173,
+            "Fail": 160,
+            "Withdrawn": 6
           },
-          "conditional_dropout_rate": 0.005235602094240838
+          "conditional_dropout_rate": 0.010471204188481676
         },
         {
-          "at_risk": 169,
+          "at_risk": 189,
           "dropped": 1,
           "gpa": {
             "n": 490,
-            "mean": 2.8801455710367567,
-            "std": 0.16593158945412262
+            "mean": 2.8951746129243947,
+            "std": 0.17656991847952969
           },
           "mastery": {
             "n": 490,
-            "mean": 0.49097525956216215,
-            "std": 0.07542344975187393
+            "mean": 0.4978066422383613,
+            "std": 0.08025905385433164
           },
           "engagement": {
-            "n": 168,
-            "mean": 0.22628587079001927,
-            "std": 0.18232665592134842
+            "n": 188,
+            "mean": 0.3898549915437963,
+            "std": 0.26427648003423343
           },
           "semester": 3,
-          "entrants": 169,
-          "enrolled": 168,
-          "not_registered": 322,
-          "withdrawn": 10,
+          "entrants": 189,
+          "enrolled": 188,
+          "not_registered": 301,
+          "withdrawn": 11,
           "removed": 0,
           "returned": 38,
-          "dropouts": 332,
-          "dropout_rate": 0.664,
-          "ever_left": 369,
-          "ever_left_rate": 0.738,
+          "dropouts": 312,
+          "dropout_rate": 0.624,
+          "ever_left": 349,
+          "ever_left_rate": 0.698,
           "outcomes": {
-            "Distinction": 81,
-            "Pass": 138,
-            "Fail": 245,
+            "Distinction": 207,
+            "Pass": 156,
+            "Fail": 154,
             "Withdrawn": 2
           },
-          "conditional_dropout_rate": 0.005917159763313609
+          "conditional_dropout_rate": 0.005291005291005291
         },
         {
-          "at_risk": 158,
-          "dropped": 4,
+          "at_risk": 193,
+          "dropped": 1,
           "gpa": {
             "n": 491,
-            "mean": 2.8817729645171544,
-            "std": 0.16465700180481443
+            "mean": 2.902412322796161,
+            "std": 0.17861657498035993
           },
           "mastery": {
             "n": 491,
-            "mean": 0.4917149838714336,
-            "std": 0.0748440917294611
+            "mean": 0.5010965103618913,
+            "std": 0.08118935226379992
           },
           "engagement": {
-            "n": 154,
-            "mean": 0.2228656371478422,
-            "std": 0.18754559318820502
+            "n": 192,
+            "mean": 0.4114802695132898,
+            "std": 0.2763139273369898
           },
           "semester": 4,
-          "entrants": 158,
-          "enrolled": 154,
-          "not_registered": 332,
-          "withdrawn": 14,
+          "entrants": 193,
+          "enrolled": 192,
+          "not_registered": 296,
+          "withdrawn": 12,
           "removed": 0,
-          "returned": 49,
-          "dropouts": 346,
-          "dropout_rate": 0.692,
-          "ever_left": 395,
-          "ever_left_rate": 0.79,
+          "returned": 45,
+          "dropouts": 308,
+          "dropout_rate": 0.616,
+          "ever_left": 365,
+          "ever_left_rate": 0.73,
           "outcomes": {
-            "Distinction": 81,
-            "Pass": 112,
-            "Fail": 222,
-            "Withdrawn": 14
+            "Distinction": 221,
+            "Pass": 156,
+            "Fail": 158,
+            "Withdrawn": 2
           },
-          "conditional_dropout_rate": 0.02531645569620253
+          "conditional_dropout_rate": 0.0051813471502590676
         }
       ],
       "validation": {
@@ -8356,27 +8357,27 @@
             "test": "dropout_rate",
             "level": 1,
             "metric": "Range check",
-            "synthetic": 0.692,
+            "synthetic": 0.616,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
             "passed": false,
             "status": "failed",
-            "details": "Dropout: synth=69.20%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 4 (346 of 500). The dropout check uses the requested target range. This is not independent validation.",
-            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 4 (346 of 500). The dropout check uses the requested target range. This is not independent validation."
+            "details": "Dropout: synth=61.60%, target=[30.00%, 45.00%] Dropout counts everyone outside enrollment at the end of semester 4 (308 of 500). The dropout check uses the requested target range. This is not independent validation.",
+            "enrollment_scope": "Dropout counts everyone outside enrollment at the end of semester 4 (308 of 500). The dropout check uses the requested target range. This is not independent validation."
           },
           {
             "test": "tinto_conscientiousness_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.2493,
+            "synthetic": -0.2646,
             "reference": null,
             "expected_direction": "negative",
-            "statistic": -0.2493,
+            "statistic": -0.2646,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Conscientiousness-dropout (expected negative): r=-0.249; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Conscientiousness-dropout (expected negative): r=-0.265; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -8384,42 +8385,42 @@
             "test": "bandura_self_efficacy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.314,
+            "synthetic": 0.274,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.314,
+            "statistic": 0.274,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-efficacy-engagement (expected positive): r=0.314; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-efficacy-engagement (expected positive): r=0.274; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "rovai_self_regulation_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.4143,
+            "synthetic": 0.459,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.4143,
+            "statistic": 0.459,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Self-regulation-engagement (expected positive): r=0.414; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Self-regulation-engagement (expected positive): r=0.459; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "bean_metzner_financial_stress_dropout",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": 0.3351,
+            "synthetic": 0.3305,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3351,
+            "statistic": 0.3305,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Financial stress-dropout (expected positive): r=0.335; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
+            "details": "Financial stress-dropout (expected positive): r=0.330; one-sided p=0.0000 (alpha=0.05); n=500 Uses current non-enrollment for each student with a complete pair.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair.",
             "n": 500
           },
@@ -8427,10 +8428,10 @@
             "test": "tinto_goal_commitment_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.1523,
+            "synthetic": 0.1515,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.1523,
+            "statistic": 0.1515,
             "p_value": 0.0003,
             "passed": true,
             "status": "passed",
@@ -8441,81 +8442,81 @@
             "test": "moore_autonomy_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.3303,
+            "synthetic": 0.3422,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.3303,
+            "statistic": 0.3422,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Learner autonomy-engagement (expected positive): r=0.330; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Learner autonomy-engagement (expected positive): r=0.342; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "garrison_coi_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.5735,
+            "synthetic": 0.7217,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.5735,
+            "statistic": 0.7217,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "CoI composite-engagement (expected positive): r=0.574; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "CoI composite-engagement (expected positive): r=0.722; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "epstein_network_degree_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.6782,
+            "synthetic": 0.7194,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.6782,
+            "statistic": 0.7194,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Network degree-engagement (expected positive): r=0.678; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Network degree-engagement (expected positive): r=0.719; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "kember_cost_benefit_engagement",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.1855,
+            "synthetic": 0.288,
             "reference": null,
             "expected_direction": "positive",
-            "statistic": 0.1855,
+            "statistic": 0.288,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Cost-benefit-engagement (expected positive): r=0.186; one-sided p=0.0000 (alpha=0.05); n=500",
+            "details": "Cost-benefit-engagement (expected positive): r=0.288; one-sided p=0.0000 (alpha=0.05); n=500",
             "n": 500
           },
           {
             "test": "sdt_intrinsic_vs_amotivation",
             "level": 2,
             "metric": "Independent t-test",
-            "synthetic": 0.1548,
-            "reference": 0.1245,
-            "statistic": 2.6129,
-            "p_value": 0.0047,
+            "synthetic": 0.2531,
+            "reference": 0.1894,
+            "statistic": 2.479,
+            "p_value": 0.0069,
             "passed": true,
             "status": "passed",
-            "details": "Intrinsic eng=0.155 vs amotivation=0.124 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0047 (alpha=0.05); intrinsic_n=114; amotivation_n=160"
+            "details": "Intrinsic eng=0.253 vs amotivation=0.189 (Deci & Ryan 1985: intrinsic > amotivation); one-sided p=0.0069 (alpha=0.05); intrinsic_n=114; amotivation_n=160"
           },
           {
             "test": "gpa_dropout_correlation",
             "level": 2,
             "metric": "Point-biserial r",
-            "synthetic": -0.4161,
+            "synthetic": -0.517,
             "reference": -0.2,
-            "statistic": -0.4161,
+            "statistic": -0.517,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "GPA-dropout: r=-0.416; one-sided p=0.0000 (alpha=0.05); n=491 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
+            "details": "GPA-dropout: r=-0.517; one-sided p=0.0000 (alpha=0.05); n=491 Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "enrollment_scope": "Uses current non-enrollment for each student with a complete pair. Only students with a GPA enter this check.",
             "n": 491
           },
@@ -8523,66 +8524,66 @@
             "test": "baulke_phase_distribution",
             "level": 2,
             "metric": "Decided phase proportion",
-            "synthetic": 0.038,
+            "synthetic": 0.034,
             "reference": 0.375,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Phase 5 (decided): 4%, dropout target: 38% Phase 5 uses the last attended term. A pending decision can coexist with enrollment. The displayed dropout reference is not a benchmark for phase 5.",
+            "details": "Phase 5 (decided): 3%, dropout target: 38% Phase 5 uses the last attended term. A pending decision can coexist with enrollment. The displayed dropout reference is not a benchmark for phase 5.",
             "enrollment_scope": "Phase 5 uses the last attended term. A pending decision can coexist with enrollment. The displayed dropout reference is not a benchmark for phase 5."
           },
           {
             "test": "engagement_gpa_correlation",
             "level": 2,
             "metric": "Pearson r",
-            "synthetic": 0.7053,
+            "synthetic": 0.7617,
             "reference": 0.2,
-            "statistic": 0.7053,
+            "statistic": 0.7617,
             "p_value": 0.0,
             "passed": true,
             "status": "passed",
-            "details": "Engagement-GPA: r=0.705; one-sided p=0.0000 (alpha=0.05); n=491",
+            "details": "Engagement-GPA: r=0.762; one-sided p=0.0000 (alpha=0.05); n=491",
             "n": 491
           },
           {
             "test": "engagement_trajectory_divergence",
             "level": 3,
             "metric": "Mean difference",
-            "synthetic": 0.1105,
+            "synthetic": 0.2998,
             "reference": 0.1,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "Retained final eng: 0.223, Dropout final: 0.112 Groups use current enrollment and the last observed engagement in each nonempty history.",
+            "details": "Retained final eng: 0.411, Dropout final: 0.112 Groups use current enrollment and the last observed engagement in each nonempty history.",
             "enrollment_scope": "Groups use current enrollment and the last observed engagement in each nonempty history."
           },
           {
             "test": "dropout_negative_trend_rate",
             "level": 3,
             "metric": "Proportion",
-            "synthetic": 0.9798,
+            "synthetic": 0.9156,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "total_dropout=346; with_history=346; assessable=346; short_or_missing=0; invalid_history=0; negative=339; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
+            "details": "total_dropout=308; with_history=308; assessable=308; short_or_missing=0; invalid_history=0; negative=282; coverage=1.0000; threshold=0.50 (model policy) Uses assessable histories of current non-enrollees. Missed terms add no observations.",
             "enrollment_scope": "Uses assessable histories of current non-enrollees. Missed terms add no observations."
           },
           {
             "test": "dropout_early_attrition",
             "level": 3,
             "metric": "Early dropout proportion",
-            "synthetic": 0.6667,
+            "synthetic": 0.8333,
             "reference": 0.5,
             "statistic": null,
             "p_value": null,
             "passed": true,
             "status": "passed",
-            "details": "67% of observed withdrawal weeks fall in the first half of the run. Timing covers 15 of 346 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
-            "enrollment_scope": "Timing covers 15 of 346 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
+            "details": "83% of observed withdrawal weeks fall in the first half of the run. Timing covers 12 of 308 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks.",
+            "enrollment_scope": "Timing covers 12 of 308 current non-enrollees with an observed withdrawal week. Nonrenewal and removal do not create withdrawal weeks."
           },
           {
             "test": "k_anonymity",
@@ -8621,7 +8622,7 @@
             "details": "reason=no_nonempty_backstories; total=500; nonempty=0"
           }
         ],
-        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 4 (346 of 500). The dropout check uses the requested target range. This is not independent validation."
+        "enrollment_note": "Dropout counts everyone outside enrollment at the end of semester 4 (308 of 500). The dropout check uses the requested target range. This is not independent validation."
       },
       "validation_summary": {
         "total_tests": 24,
@@ -8689,8 +8690,8 @@
         "n_semesters": 4,
         "source_data_points": 15,
         "observed_dropout_range": [
-          0.68,
-          0.766
+          0.6228,
+          0.6868
         ],
         "clamped": true,
         "mapping_status": "clamped",
@@ -8698,7 +8699,7 @@
         "reference_configuration_match": true,
         "reference_population_size": 500,
         "population_size_match": true,
-        "actual_dropout_rate": 0.692,
+        "actual_dropout_rate": 0.616,
         "target_achieved": false
       }
     }

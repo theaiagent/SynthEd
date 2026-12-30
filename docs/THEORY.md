@@ -87,7 +87,7 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 
 | # | Anchor | Origin | Role in SynthEd |
 |---|--------|--------|-----------------|
-| 1 | **Tinto's Student Integration Model** (1975) | Sociology (Durkheim) | Academic & social integration drive engagement. Social integration weighted lower in ODE context. |
+| 1 | **Tinto's Student Integration Model** (1975) | Sociology (Durkheim) | Academic and social integration contribute to engagement with respective weights of 0.06 and 0.02. The [shared decline](#shared-engagement-decline) is a separate mechanism. |
 | 2 | **Bean & Metzner** (1985) | Non-traditional students | Work, family and financial pressures reduce engagement; coping and temporary environmental shocks model stress responses. A shock of duration D lowers engagement in D weeks, its arrival week included, unless the term ends or the student leaves first (an unfinished shock is not carried into the next term); a severe one can move a student from Baulke phase 2 to 3 in any of those weeks, the last one too, and a new shock can arrive in the following week at the earliest. A separate unavoidable-withdrawal process can end participation immediately, independently of Baulke phase progression. |
 | 3 | **Kember's Process Model** (1989) | Distance education | Dynamic `perceived_cost_benefit` recalculated on graded items, exam weeks or persistent missed streaks. The missed-event penalty requires a longest course streak of at least two, a new miss and no graded assignment or exam that week. Previous effects persist. Every assignment and exam score of the week enters the quality term, including a score of 0. |
 | 4 | **Moore's Transactional Distance** (1993) | Distance education | Moore relates greater structure and less dialogue to more autonomy required of learners. SynthEd measures each input relative to 0.5. Greater structure raises distance, while greater dialogue, learner autonomy and instructor responsiveness lower it. There is no interaction term. |
@@ -97,6 +97,32 @@ SynthEd's persona attributes and simulation mechanics draw on ten theoretical an
 | 8 | **Baulke et al. Phase Model** (2022) | Psychology | SynthEd implements states 0-5: baseline -> non-fit perception -> thoughts -> deliberation -> info search -> decision, with recovery transitions before the final decision. Phase thresholds modulated by `support_services_quality` via `scale_by()`. |
 | 9 | **Epstein & Axtell ABSS** (1996) | Computational social science | Bottom-up agent-based approach. The peer network, engagement contagion and dropout contagion are SynthEd constructs motivated by it, not rules taken from the book. Forum and live-session ties are mutual, and a new one needs a free place in both students' lists of up to 25 peers. The engagement floor and the configured engagement range also hold after peer influence. |
 | 10 | **Academic Exhaustion** (Gonzalez et al., 2025) | Psychology | Inspired by the study's mediation model of dropout intention. SynthEd accumulates exhaustion from assignments due in the student's active courses and other stressors, models recovery, and links exhaustion to engagement and Baulke transitions. |
+
+### Shared engagement decline
+
+SynthEd subtracts the same amount from every active student's proposed
+engagement each week, before applying individual floors and bounds.
+`SharedEngagementDecline` runs immediately after Tinto integration.
+The timing and magnitude are **modeling assumptions without an empirical
+source**. This mechanism is separate from the ten theory modules.
+
+For local week `w` starting at 1 and `k` calendar weeks in earlier terms,
+the deduction is
+
+`_TINTO_DECAY_BASE / (1 + _DECAY_DAMPING_FACTOR × sqrt(k + w − 1))`.
+
+The existing [engine defaults](../synthed/simulation/engine_config.py)
+are 0.05 and 0.5 respectively. Summing the deductions over four complete
+14-week terms gives 0.347, 0.216, 0.178 and 0.156, rounded to three decimals.
+The previous rule repeated 0.347 every term. These totals precede other
+contributions and clipping.
+
+The clock includes terms spent outside enrollment. A student returning
+in term three after missing term two sees the same week 29 as continuing
+students. No deductions are applied during the absence. The [paired
+comparison](measurements/README.md#shared-engagement-decline) also reports
+the alternative of counting only attended terms. No setting restores the
+old restart rule.
 
 ### Missed work
 
@@ -193,7 +219,7 @@ Following Bean & Metzner's emphasis on non-traditional students, SynthEd **weigh
 - Social integration is capped at 0.80 in population generation and weekly integration updates. Its coefficient is 0.04 in initial `base_engagement_probability`; the default weekly Tinto engagement coefficient is 0.02.
 - The external-risk block has nominal coefficients totaling 0.30 for work, family, finances **and internet reliability**. Input transformations, scaling and clipping mean this is not a fixed 30% share of an individual's risk or of observed dropouts.
 - These are modeling choices for the ODL context. Actual withdrawal emerges from weekly dynamics, the Baulke decision process and the separate unavoidable-withdrawal process.
-- Unavoidable withdrawal and positive events are simulation mechanisms, not theoretical anchors, so their modules are in `synthed/simulation/`, outside `theories/`. The default withdrawal rate (0.003 per semester) and the weights of the withdrawal reasons are modeling assumptions without a cited source.
+- Unavoidable withdrawal, positive events and shared engagement decline are simulation mechanisms. Their modules are in `synthed/simulation/`, outside `theories/`. The default withdrawal rate (0.003 per semester) and the weights of the withdrawal reasons are modeling assumptions without a cited source.
 - The [withdrawal assumptions](PARAMETER_PROVENANCE.md#forced-withdrawal) section keeps `career_change` as the existing label for a work change assumed to prevent continued study. The mechanism cannot distinguish voluntary job changes.
 
 **Ongoing pressure and shocks.** Coping reduces the weekly engagement loss from ongoing pressures. A temporary shock adds a separate loss, independent of coping. Employment, family responsibilities and financial stress influence how often shocks start. The model draws a duration and magnitude without assigning a specific cause. Financial stress also affects initial engagement, entry risk, perceived cost-benefit, ongoing pressure, opportunity cost and academic exhaustion.
@@ -271,11 +297,11 @@ lists the validation groups and the limits of the unchanged references.
 
 The [measured curve](DROPOUT_TARGETING.md) uses current dropout. At the
 default base rate of 0.46, the five training cohorts averaged 27.28%,
-65.72%, 70.48% and 73.68% over terms 1–4. At term four, 79.92% had
+63.84%, 66.64% and 66.32% over terms 1–4. At term four, 75.48% had
 left at least once. Each cohort contained 500 students. With enrollment
 modeling off, the separate legacy curve counts permanent exits. Its
-four-term mean at the same base rate was 75.28%. Both curves include the
-[missed-work assumptions](#missed-work).
+four-term mean at the same base rate was 66.20%. Both curves include the
+[shared engagement decline](#shared-engagement-decline).
 
 ### Return rule comparison
 
@@ -304,6 +330,11 @@ share of the original cohort. Different rules admit different students.
 Counting **all** students who did not enter term 2, including permanent withdrawals, 16.76% returned in term 3 under A (82/466, 81/497 and 78/476). This simulated rate has no population benchmark and is not a calibration target.
 
 ### Semester breaks
+
+Engagement can restart from the carried persona while the [weekly
+decline](#shared-engagement-decline) continues from the start of the run.
+Changing `engagement_recovery` affects the starting level only. Course
+calendars, event weeks and phase timing still use the local term week.
 
 The following `SemesterCarryOverConfig` defaults are modeling assumptions. The changes apply once per break to students continuing into the next term.
 
@@ -439,6 +470,7 @@ SynthEd/
 │   │   └── backstory_templates.py  # 7 templates, 12 life events, 8 contexts
 │   ├── simulation/
 │   │   ├── engine.py            # Orchestrator (delegates to theories/)
+│   │   ├── engagement_decline.py # Common weekly deduction across terms
 │   │   ├── enrollment.py        # Registration status and pending nonrenewal
 │   │   ├── engine_config.py     # EngineConfig frozen dataclass (70 constants)
 │   │   ├── grading.py           # GradingConfig + outcome classification
@@ -503,7 +535,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3936 pytest tests across 128 files
+├── tests/                       # 3949 pytest tests across 129 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -591,7 +623,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3936 pytest tests across 128 files:
+3949 pytest tests across 129 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -701,6 +733,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_semester.py` | 29 | MultiSemesterRunner carry-over and multi-semester logic |
 | `test_semester_assumptions.py` | 9 | Break effects on ties and raw quality, and the limits of calendar metadata |
 | `test_sensitivity.py` | 29 | sensitivity analysis module |
+| `test_shared_decline.py` | 12 | Shared weekly engagement decline across independent runs, terms and absences |
 | `test_shock_lifecycle.py` | 20 | Environmental shock lifecycle: penalised weeks, the Baulke signal, repeats and term limits |
 | `test_sobol.py` | 135 | Sobol sensitivity analysis |
 | `test_sobol_cross_estimator.py` | 10 | Exact reference functions and resampling checks for the cross-seed screen |
@@ -712,7 +745,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_test_badge.py` | 20 | The CI badge counts a test as passed only when it ran and did not fail |
 | `test_test_execution.py` | 3 | Integration checks for bounded parallel defaults and the serial override |
 | `test_theories.py` | 35 | individual theory modules |
-| `test_theory_protocol.py` | 33 | TheoryModule Protocol, TheoryContext, and auto-discovery |
+| `test_theory_protocol.py` | 34 | TheoryModule Protocol, TheoryContext, and auto-discovery |
 | `test_trait_calibration.py` | 132 | OULAD target extraction and trait-based calibration |
 | `test_unavoidable_withdrawal.py` | 9 | the UnavoidableWithdrawal simulation mechanism |
 | `test_undefined_metrics.py` | 41 | A mean over no observations is undefined: no analysis may read it as 0 |
