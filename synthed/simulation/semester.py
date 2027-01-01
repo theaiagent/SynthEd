@@ -10,7 +10,8 @@ also accounts for pending decisions, return after a gap and removal.
 
 The break rules are SynthEd's own modeling assumptions. Each acts on a construct
 associated with an anchor, but the cited works do not state these rules:
-- Tinto (1975): Social integration decays over breaks but doesn't vanish
+- Tinto (1975): Social integration keeps a share of its distance from the student's
+  first-term value
 - Gonzalez et al. (2025): Exhaustion partially recovers during inter-semester gaps
 - Kember (1989): Cost-benefit perception receives small positive adjustment
 - Bäulke et al.: Dropout phase regresses by one step during the break
@@ -67,7 +68,9 @@ class SemesterCarryOverConfig:
     # Limit the gain from recovery without cutting engagement already above the cap.
     engagement_recovery_cap: float = 0.80
 
-    # Social integration retention factor (assumption: connections fade without contact)
+    # Share of social integration's distance from the student's first-term value that is
+    # kept over the break (0 = restart at that value, 1 = carried unchanged). Assumption.
+    # Earlier versions multiplied the value itself, which moved it toward zero
     social_integration_decay: float = 0.70
 
     # Amount subtracted from each peer-link strength (not a percentage). Links left
@@ -233,6 +236,7 @@ class MultiSemesterRunner:
         total_students = len(students)
 
         active_students = list(students)
+        social_start = {s.id: s.social_integration for s in students}
         registration = _Registration(active_students, self.enrollment_config) if self.engine.model_enrollment else None
         state_overrides: dict[str, dict[str, Any]] | None = None
         network: SocialNetwork | None = None
@@ -308,10 +312,11 @@ class MultiSemesterRunner:
                 active_students = registration.continuing(active_students, states, enrollment)
             active_students, state_overrides, network = self._apply_carry_over(
                 active_students, states, sem_network, self.carry_over, coi_start=coi_start,
+                social_start=social_start,
             )
             if registration is not None and enrollment is not None:
                 registration.resolve_absences(
-                    enrollment, active_students, state_overrides, self.carry_over, coi_start,
+                    enrollment, active_students, state_overrides, self.carry_over, coi_start, social_start,
                 )
 
             logger.info(
@@ -347,6 +352,7 @@ class MultiSemesterRunner:
         network: SocialNetwork,
         config: SemesterCarryOverConfig,
         coi_start: CommunityOfInquiryState | None = None,
+        social_start: dict[str, float] | None = None,
     ) -> tuple[list[StudentPersona], dict[str, dict[str, Any]], SocialNetwork]:
         """
         Apply inter-semester carry-over adjustments.
@@ -354,6 +360,8 @@ class MultiSemesterRunner:
         Args:
             coi_start: Presences of a new student, toward which the carried presences
                 move. ``None`` uses the defaults of ``CommunityOfInquiryState``.
+            social_start: First-term social integration by student id. ``None`` uses
+                the given students, which is right only at the first break.
 
         Returns:
             Tuple of (new student list, state overrides dict, carried-over network).
@@ -372,7 +380,7 @@ class MultiSemesterRunner:
                 continue
 
             # Create carry-over persona (immutable: use dataclasses.replace)
-            new_persona = _create_carry_over_persona(student, state, config)
+            new_persona = _create_carry_over_persona(student, state, config, (social_start or {}).get(student.id))
             surviving_students.append(new_persona)
 
             # Build state overrides for the next semester's initialization
@@ -413,7 +421,7 @@ class _Registration:
     def resolve_absences(
         self, enrollment: dict[str, EnrollmentRecord], entrants: list[StudentPersona],
         overrides: dict[str, dict[str, Any]], carry: SemesterCarryOverConfig,
-        coi_start: CommunityOfInquiryState,
+        coi_start: CommunityOfInquiryState, social_start: dict[str, float],
     ) -> None:
         """Recover once per full term away. A return prevents the next miss."""
         waiting = {}
@@ -422,7 +430,7 @@ class _Registration:
             if record.status == "removed":
                 continue
             if record.status == "not_registered":
-                student = _create_carry_over_persona(student, state, carry)
+                student = _create_carry_over_persona(student, state, carry, social_start[sid])
                 changes = _build_state_overrides(state, carry, coi_start)
                 if student.perceived_cost_benefit > self.config.return_threshold:
                     changes["dropout_phase"] = 0
@@ -448,6 +456,7 @@ def _create_carry_over_persona(
     original: StudentPersona,
     state: SimulationState,
     config: SemesterCarryOverConfig,
+    social_start: float | None = None,
 ) -> StudentPersona:
     """
     Create a new StudentPersona for the next semester using dataclasses.replace().
@@ -456,9 +465,11 @@ def _create_carry_over_persona(
     immutable traits (personality, demographics) unchanged. ``base_dropout_risk``
     keeps the value of ``original``, and so the value of the first term.
     """
-    # Social integration decays over break (assumption)
+    # Social integration moves back toward the student's first-term value (assumption)
+    if social_start is None:
+        social_start = original.social_integration
     new_social_integration = float(np.clip(
-        state.social_integration * config.social_integration_decay,
+        social_start + config.social_integration_decay * (state.social_integration - social_start),
         0.01, 0.95,
     ))
 
