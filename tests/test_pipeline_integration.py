@@ -229,18 +229,17 @@ class TestPipelineCalibration:
             ), _calibration_mode=True).run(n_students=500)
             rate = report["simulation_summary"]["dropout_rate"]
             targeting = report["dropout_targeting"]
-            assert targeting["clamped"] is True
-            assert targeting["confidence"] == "low"
-            assert targeting["estimated_base_rate"] == (0.95 if n_semesters == 1 else 0.01)
+            assert targeting["clamped"] is (n_semesters == 1)
+            assert targeting["confidence"] == ("low" if n_semesters == 1 else "high")
+            if n_semesters == 1:
+                assert targeting["estimated_base_rate"] == 0.95
+            else:
+                assert 0.01 < targeting["estimated_base_rate"] < 0.95
             assert targeting["actual_dropout_rate"] == rate
             assert targeting["target_achieved"] == (0.30 <= rate <= 0.45)
             assert report["validation"]["summary"]["total_tests"] > 0
             rates.append(rate)
-        mean = sum(rates) / len(rates)
-        if n_semesters == 1:
-            assert 0.30 <= mean <= 0.45
-        else:
-            assert mean > 0.45
+        assert 0.30 <= sum(rates) / len(rates) <= 0.45
 
     def test_custom_environment_marks_default_curve_as_transfer_estimate(self, tmp_path):
         """A different horizon in weeks must not be presented as a matched curve."""
@@ -402,13 +401,8 @@ class TestPipelineMultiSemesterInterim:
         )).run(n_students=200)
         interim = report["interim_reports"]
         key = "dropout_rate" if model_enrollment else "cumulative_dropout_rate"
-        position = "above" if model_enrollment else "within"
-        assert [ir["final_range_position"] for ir in interim] == ["below", position]
-        assert interim[0][key] < 0.30
-        if model_enrollment:
-            assert interim[1][key] > 0.45
-        else:
-            assert 0.30 <= interim[1][key] <= 0.45
+        assert [ir["final_range_position"] for ir in interim] == ["below", "within"]
+        assert interim[0][key] < 0.30 <= interim[1][key] <= 0.45
         assert interim[1][key] == report["simulation_summary"]["dropout_rate"]
 
     def test_multi_semester_without_target_range_no_interim(self, tmp_path):
