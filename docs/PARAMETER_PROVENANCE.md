@@ -34,7 +34,7 @@ A null unit means no independent measurement scale was identified. A null source
 | Persona associations | The conscientiousness–self-regulation correlation of 0.60 before clipping is an inherited modeling assumption without a numerical source. Employment does not enter the stress equation. |
 | Education | Minimum completion ages, proportions and the gap distribution are modeling assumptions without a numerical source. |
 | Grading | [Atatürk, Table 1](https://ataaof.edu.tr/storage/legacy/file/bagil_degerlendirme_sistemi_uygulama_esaslari.pdf#page=2) gives inclusive mean boundaries and CC/AA thresholds. [Yozgat Bozok, Tables 1–2](https://bozok.edu.tr/Dosya/1f7fafa1-3.pdf#page=3) uses strict lower boundaries. See [the guide](GUIDE.md#relative-grading-curve-based) for the distinct cohort rules, exclusions and outcome mapping. |
-| Registration | The return criterion and removal period are modeling assumptions without a numerical source. See the [registration rules](THEORY.md#registration-at-term-close). |
+| Registration | Using entry risk as the per-term probability of nonrenewal in phase 4, the return criterion and the removal period are modeling assumptions without a numerical source. See the [registration rules](THEORY.md#registration-at-term-close). |
 
 ## Forced withdrawal
 

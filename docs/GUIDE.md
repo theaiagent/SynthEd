@@ -289,6 +289,16 @@ engagement, social integration, cost-benefit or teaching presence.
 - With more than 14 weeks the default courses have no assignments or exams from week 15 onward. When the term extends beyond the last assignment or exam across all courses, a warning lists the courses and the remaining weeks. The simulation still runs for the full term. The engine rechecks the calendar at the start of each run, repeating warnings only if the course schedule or term length changed.
 - The default positive events are orientation in week 1, then financial aid, a semester break and a peer study group at 25%, 50% and 75% of the term (rounded down to whole weeks). Each event must follow the previous one by at least a week. For example, a seven-week term places them in weeks 1, 2, 3 and 5. Terms shorter than four weeks take the first events in order, one per week. A custom `positive_events` calendar keeps the weeks you supply.
 
+The weekly constants and the targeting curves were measured for 14-week
+terms only. Changing term length does not rescale the weekly effects.
+In a [term-length comparison](measurements/README.md#registration-and-social-integration)
+at `bff9b83`, each course's exam and assignment weeks were explicitly
+rescheduled as `round(week * total_weeks / 14)`. Mean one-term dropout
+with enrollment enabled, 1,000 students and seeds 42, 7 and 123 was
+4.13%, 13.83%, 28.83%, 38.30% and 48.47% at 7, 10, 14, 20 and 28 weeks,
+respectively. Changing only `total_weeks` keeps the fixed course calendar
+and gives different results.
+
 If you change `total_weeks`, supply `courses` whose weeks fit the term. `ODLEnvironment` raises `ValueError` when it is built, also by `PipelineConfig.from_dict()`, if:
 
 - `total_weeks` is not an integer of at least 1;
@@ -664,15 +674,16 @@ and independent seeds 142–146. Selected base rates are rounded for display.
 | Duration | Mean dropout at base rate 0.46 | Base rate selected for 30–45% | Independent mean | Within range |
 | --- | ---: | ---: | ---: | ---: |
 | 1 semester (14 weeks) | 27.28% | 0.950 | 38.00% | 5/5 |
-| 2 semesters (28 weeks) | 63.84% | 0.010 | 62.32% | 0/5 |
-| 4 semesters (56 weeks) | 66.32% | 0.010 | 63.20% | 0/5 |
+| 2 semesters (28 weeks) | 53.84% | 0.182641 | 36.08% | 5/5 |
+| 4 semesters (56 weeks) | 62.64% | 0.061167 | 37.48% | 5/5 |
 
-The [shared weekly decline](THEORY.md#shared-engagement-decline) leaves
-the one-term grid unchanged. It ends at 37.12%. The 37.5% midpoint clamps to the upper base rate
-of 0.95 with `confidence=low`, even though all five runs landed in range.
-The two- and four-term grids cannot reach 30–45%. Their lowest means
-are 61.64% and 62.28%, both at 0.01. With `model_enrollment=False`,
-the three independent means were 38.80%, 37.28% and 37.76%.
+The one-term grid ends at 37.12%. The 37.5% midpoint clamps to the upper
+base rate of 0.95 with `confidence=low` even though all five observations
+landed in range. Both longer grids now span 30–45%. In the four-term
+enrollment runs at the selected base rate, mean first-term dropout was
+only 5.08%. The timing of departures has not been compared with real
+data. With `model_enrollment=False`, the independent means were 38.80%,
+37.12% and 37.96%.
 See the [individual observations](DROPOUT_TARGETING.md#targeting-on-independent-seeds).
 [#142](https://github.com/theaiagent/SynthEd/issues/142) remains open for
 remeasurement after #253 and #255.
@@ -719,7 +730,7 @@ come from `SemesterCarryOverConfig`.
 | Carries Over | Resets |
 |-------------|--------|
 | Academic integration | Theory-facing weekly engagement history |
-| Social integration (70% retained) | Memory/event log |
+| Social integration (70% of the difference from the student's initial value retained) | Memory/event log |
 | Dropout phase (regressed by 1, minimum 0, reset to 0 on return) | Per-course missed-assignment streaks and their maximum |
 | Calendar weeks elapsed for shared decline, including terms away | Engagement (from the carried persona, including on return) |
 | Cost-benefit (+0.03, clipped to [0.01, 0.95]) | |
@@ -739,7 +750,16 @@ assignment, midterm or final due. These [modeling assumptions](THEORY.md#missed-
 have no compatibility switch. A starting `missed_assignments_streak` override
 is replaced at the first assignment by the maximum of the observed course counts.
 
-The break adjustments, limits and retention fractions are modeling assumptions. In particular, `social_integration_decay` means the share retained, `exhaustion_recovery` means the share removed and `network_link_decay` is an absolute subtraction. See [Semester breaks](THEORY.md#semester-breaks).
+The break adjustments, limits and retention fractions are modeling assumptions.
+The saved field `social_integration_decay` now retains a share of the difference
+from the student's **first-term** social integration. It previously multiplied
+the value itself. Each break, including each full term away, applies
+`initial + share × (current − initial)` before clipping. A share of 0
+restores the initial value and 1 carries the current value through, subject
+to the bounds. This rule has no empirical source. `coping_retention` still
+retains a share of the value itself, `exhaustion_recovery` gives the share
+removed and `network_link_decay` is an absolute subtraction. See
+[Semester breaks](THEORY.md#semester-breaks).
 
 `SemesterCarryOverConfig` validates the break settings when constructed, including when loaded from a saved configuration. An invalid value raises `ValueError` naming the field. The limits below follow the units of the state variables.
 
@@ -788,10 +808,9 @@ The gain stops at the cap without lowering higher values. The lower bound
 is 0.01. Zero gives no gain. Explicit `0.05` keeps the earlier rule.
 For a targeted replay, the revision also matters because the lookup changed.
 
-`base_dropout_risk` keeps the value of the first
-semester: it is a risk at entry and feeds the probability of the dropout decision,
-which would otherwise change with the integration and cost-benefit values carried
-over the break.
+`base_dropout_risk` keeps its value at entry. It scales the weekly phase
+4 → 5 decision and, for students who finish in phase 4 with enrollment
+enabled, gives the probability of missing the next registration.
 
 Validation concatenates observed engagement histories across terms separately and
 uses the full simulation horizon for global dropout weeks. Theory state continues
@@ -872,9 +891,14 @@ For one term use a fresh engine and read `states[student.id].enrollment` from
 `records, states, network = engine.run(students)`. With the option off, ordinary
 states are unchanged and `term.enrollment` is `None`.
 
-Ending in phase 4 or making a behavioral decision in the final calendar week
-leaves the student enrolled with ordinary grades and a pending nonrenewal.
-This applies even when there is no later term in the run. An earlier behavioral
+Students who finish in phase 4 receive ordinary grades. Each misses the next
+registration with probability `base_dropout_risk`, a modeling assumption
+without an empirical source. A student who registers continues through the
+ordinary break. A behavioral transition to phase 5 in the final calendar week
+keeps the grades and always schedules nonrenewal. In either case a pending
+decision can appear even in a single-term history. It counts as dropout only
+when registration is actually missed. No setting restores the previous
+registration or social integration rule. An earlier behavioral
 withdrawal or any unavoidable withdrawal still gives `Withdrawn` in every
 course. A partial run stops before registration decisions. The engine rejects
 weeks beyond its calendar and the runner requires complete terms.
@@ -2048,7 +2072,7 @@ UUIDv7 embeds wall-clock time. Use `display_id` (S-0001) to match students acros
 
 `SynthEdPipeline.run()` restarts the random streams on each call. Direct `SimulationEngine.run()` and `StudentFactory` calls continue between calls. Use `reset_random_state()` to restart, never between terms of the same simulation. The caller's global random state stays untouched.
 
-Under one root seed, the factory keeps its persona draws. Separate `SeedSequence` paths handle simulation and the random OULAD fields (`region`, `imd_band`, `date_registration`). The network has its own weekly stream. Student draws use a stable digest of the full `display_id` and a week counter that continues across semesters. Week 1 of term two follows week 14 in a 14-week term. An extra draw can still shift later draws for that student in the **same week**. Changed behavior can propagate through later state or ties.
+Under one root seed, the factory keeps its persona draws. Separate `SeedSequence` paths handle simulation and the random OULAD fields (`region`, `imd_band`, `date_registration`). The network has its own weekly stream. A separate [registration stream](RANDOM_STREAMS.md#registration-draws) uses the student key and elapsed week at term close. Student draws use a stable digest of the full `display_id` and a week counter that continues across semesters. Week 1 of term two follows week 14 in a 14-week term. An extra draw can still shift later draws for that student in the **same week**. Changed behavior can propagate through later state or ties.
 
 Generated cohorts have unique labels. If any `display_id` is blank, missing or repeated in a multi-student cohort, the engine warns once and uses the original entry positions for the whole group, including across withdrawals. Each student gets a separate stream. Replay requires the same seed and entry order in this case. Supply unique labels to preserve personal streams across permutations. Internal student IDs must still be distinct because they identify the states and records.
 

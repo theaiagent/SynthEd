@@ -9,6 +9,22 @@ The comparison separates two changes from [#241](https://github.com/theaiagent/S
 
 For the same 20 seeds, the largest mean dropout change from the baseline was −1.03 percentage points at 500 students over one semester. Three of the 36 exploratory intervals exclude zero. The evidence does not support attributing every change to seed noise. No model coefficient, decision threshold or validation tolerance was adjusted.
 
+## Registration draws
+
+With enrollment enabled, a phase 4 decision at the end of a full term
+uses a separate `SeedSequence` path under the run seed. The path is
+`(REGISTRATION, *student_key, weeks_elapsed)`, with `REGISTRATION = 5`.
+The student key follows the [same identity rules](GUIDE.md#student-ids-differ-between-runs)
+as weekly behavior. The elapsed week includes previous terms and absences.
+At 14 weeks per term the first two decisions use weeks 14 and 28.
+
+A draw below the student's entry risk schedules a missed registration.
+Reading that risk as a per-term probability is a modeling assumption.
+A final-week phase 5 decision always schedules a miss. Partial terms and
+runs with enrollment disabled make no registration draw. This stream
+does not advance weekly, network or export draws. Changes in who returns
+can still affect later peer interactions.
+
 ## Outcomes by seed
 
 Each cell shows **dropout / mean cumulative GPA / mean final engagement**. Dropout uses the starting cohort. GPA includes everyone with at least one graded item, including students who later left. Engagement uses retained students with a recorded history. These groups can differ across runs. The mean weights each of the three seeds equally.

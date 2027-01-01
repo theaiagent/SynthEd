@@ -1,0 +1,512 @@
+{
+  "comparison": "Registration after phase 4 and social integration at semester breaks.",
+  "configuration": "PipelineConfig(seed=seed, n_semesters=terms, model_enrollment=model_enrollment, environment=ODLEnvironment(total_weeks=weeks), output_dir=None). SynthEdPipeline(config=config).run(n_students=1000). No targeting or enrichment. Only the proportional calendar experiments override the default courses.",
+  "cohort_size": 1000,
+  "total_runs": 91,
+  "definitions": {
+    "course_calendar": "At 14 weeks both designs use the default courses and share the same runs. Fixed uses the default 14-week courses at any term length. Proportional passes a copy of each course into ODLEnvironment with every midterm, final and assignment week set to round(original_week * weeks / 14), ties to even. Other environment settings use their defaults for the given term length.",
+    "source_sha256": "Sort package Python files by repository-relative POSIX path. Digest each path, NUL, LF-normalized bytes and NUL in sequence.",
+    "dropouts": "Counts out of enrollment at each term close, or cumulative permanent withdrawals when enrollment modeling is off. Denominator 1,000 throughout.",
+    "graded": "Students with at least one graded item.",
+    "gpa": "Mean transcript GPA for graded students.",
+    "engagement": "Mean final engagement among retained students with observations.",
+    "phase_5": "Students in phase 5 in the last attended term. The phase distribution check fails above 500.",
+    "r": "Synthetic coefficients in correlation_order, at the four decimal places reported in validation results. Rounding these stored values to three places with ties away from zero can differ from the validator text rounded directly from the underlying calculation. At seed 123 before the change, network degree and engagement are reported as 0.7245 in JSON and 0.724 in the text.",
+    "failed": "Names of failed checks. Each check in validation_checks outside failed and not_assessed passed.",
+    "means": "Unweighted means across the seeds in a group. Dropout and phase 5 are proportions. Failures counts the runs that failed each listed check. The means for r use the reported coefficients.",
+    "paired": "Four-term enrollment, seeds 61001 to 61020 in order. Positive reductions equal before minus both changes, in percentage points. Two-sided 95% Student t interval on the 20 paired differences, sample standard deviation and 19 degrees of freedom. This interval describes seed variability under the specified design."
+  },
+  "validation_checks": ["age_distribution", "gender_distribution", "employment_rate", "gpa_distribution", "dropout_rate", "tinto_conscientiousness_dropout", "bandura_self_efficacy_engagement", "rovai_self_regulation_engagement", "bean_metzner_financial_stress_dropout", "tinto_goal_commitment_engagement", "moore_autonomy_engagement", "garrison_coi_engagement", "epstein_network_degree_engagement", "kember_cost_benefit_engagement", "sdt_intrinsic_vs_amotivation", "gpa_dropout_correlation", "baulke_phase_distribution", "engagement_gpa_correlation", "engagement_trajectory_divergence", "dropout_negative_trend_rate", "dropout_early_attrition", "k_anonymity", "backstory_non_empty_rate", "backstory_attribute_relevance"],
+  "correlation_order": ["garrison_coi_engagement", "tinto_conscientiousness_dropout", "gpa_dropout_correlation", "epstein_network_degree_engagement", "tinto_goal_commitment_engagement"],
+  "before": {
+    "git_revision": "bff9b83c454e09718de4d25c2b654b272af08367",
+    "source_sha256": "46c2a7c4af6aedfc805c1b061d7058164536c70ffd9dd7c0fc190444f67f96b1",
+    "python": "3.14.11",
+    "dependencies": {
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "uuid-utils": "1.3.0"
+    },
+    "workers": 4,
+    "blas_threads": 1,
+    "experiments": [
+      {
+        "model_enrollment": true,
+        "terms": 1,
+        "weeks": 14,
+        "runs": [
+          {"seed": 42, "dropouts": [289], "graded": 967, "gpa": 2.873089488377136, "engagement": 0.16744072798614648, "phase_5": 349, "r": [0.3111, -0.1743, -0.2276, 0.3438, 0.1926], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [280], "graded": 972, "gpa": 2.8744346008116723, "engagement": 0.16757918868260552, "phase_5": 318, "r": [0.3624, -0.2508, -0.2441, 0.4108, 0.2156], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [296], "graded": 964, "gpa": 2.8714547740872596, "engagement": 0.15976858604901623, "phase_5": 348, "r": [0.3283, -0.1808, -0.2192, 0.3101, 0.1008], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.28833333333333333],
+          "gpa": 2.872992954425356,
+          "engagement": 0.16492950090592273,
+          "phase_5_share": 0.3383333333333333,
+          "r": [0.3339333333333333, -0.20196666666666668, -0.2303, 0.3549, 0.16966666666666666],
+          "failures": {
+            "dropout_early_attrition": 3
+          }
+        }
+      },
+      {
+        "model_enrollment": true,
+        "terms": 4,
+        "weeks": 14,
+        "runs": [
+          {"seed": 42, "dropouts": [289, 657, 684, 684], "graded": 970, "gpa": 2.899754758086544, "engagement": 0.4170994622846792, "phase_5": 426, "r": [0.6991, -0.2617, -0.5288, 0.7704, 0.217], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [280, 661, 678, 664], "graded": 979, "gpa": 2.902479587731945, "engagement": 0.40480798408776647, "phase_5": 383, "r": [0.7236, -0.2682, -0.5209, 0.739, 0.2168], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [296, 657, 684, 675], "graded": 968, "gpa": 2.9004993646245474, "engagement": 0.3793718200672048, "phase_5": 433, "r": [0.6791, -0.2599, -0.4923, 0.7245, 0.1626], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.28833333333333333, 0.6583333333333333, 0.682, 0.6743333333333333],
+          "gpa": 2.9009112368143453,
+          "engagement": 0.40042642214655016,
+          "phase_5_share": 0.414,
+          "r": [0.7006, -0.26326666666666665, -0.514, 0.7446333333333334, 0.1988],
+          "failures": {
+            "dropout_rate": 3
+          }
+        }
+      },
+      {
+        "model_enrollment": false,
+        "terms": 1,
+        "weeks": 14,
+        "runs": [
+          {"seed": 42, "dropouts": [351], "graded": 967, "gpa": 2.873089488377136, "engagement": 0.17281077636881625, "phase_5": 349, "r": [0.3111, -0.1732, -0.2498, 0.3438, 0.1926], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [320], "graded": 972, "gpa": 2.8744346008116723, "engagement": 0.17099290602525585, "phase_5": 318, "r": [0.3624, -0.2399, -0.2502, 0.4108, 0.2156], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [353], "graded": 964, "gpa": 2.8714547740872596, "engagement": 0.16391032050003068, "phase_5": 348, "r": [0.3283, -0.1697, -0.2276, 0.3101, 0.1008], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.3413333333333333],
+          "gpa": 2.872992954425356,
+          "engagement": 0.16923800096470093,
+          "phase_5_share": 0.3383333333333333,
+          "r": [0.3339333333333333, -0.19426666666666667, -0.24253333333333332, 0.3549, 0.16966666666666666],
+          "failures": {
+            "dropout_early_attrition": 3
+          }
+        }
+      },
+      {
+        "model_enrollment": false,
+        "terms": 4,
+        "weeks": 14,
+        "runs": [
+          {"seed": 42, "dropouts": [351, 538, 641, 682], "graded": 969, "gpa": 2.9026660533267092, "engagement": 0.41159613519154026, "phase_5": 677, "r": [0.6803, -0.3172, -0.5549, 0.782, 0.2115], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [320, 493, 621, 669], "graded": 977, "gpa": 2.9044236460379076, "engagement": 0.3892795189741081, "phase_5": 661, "r": [0.6861, -0.3208, -0.5268, 0.7172, 0.2005], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [353, 528, 641, 687], "graded": 971, "gpa": 2.90052855795993, "engagement": 0.3647432508798661, "phase_5": 677, "r": [0.6534, -0.2664, -0.5031, 0.6831, 0.1492], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.3413333333333333, 0.5196666666666666, 0.6343333333333334, 0.6793333333333333],
+          "gpa": 2.9025394191081824,
+          "engagement": 0.38853963501517147,
+          "phase_5_share": 0.6716666666666666,
+          "r": [0.6732666666666667, -0.30146666666666666, -0.5282666666666667, 0.7274333333333334, 0.18706666666666666],
+          "failures": {
+            "dropout_rate": 3,
+            "baulke_phase_distribution": 3
+          }
+        }
+      },
+      {
+        "model_enrollment": true,
+        "terms": 4,
+        "weeks": 14,
+        "runs": [
+          {"seed": 61001, "dropouts": [274, 665, 684, 683], "graded": 969, "gpa": 2.900983195329766, "engagement": 0.4024984973635583, "phase_5": 412, "r": [0.6635, -0.2474, -0.5264, 0.693, 0.1967], "failed": ["age_distribution", "dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61002, "dropouts": [285, 660, 694, 678], "graded": 977, "gpa": 2.89919392314853, "engagement": 0.388569257846423, "phase_5": 402, "r": [0.7265, -0.2171, -0.4755, 0.7062, 0.2332], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61003, "dropouts": [290, 619, 683, 671], "graded": 980, "gpa": 2.8971591072744856, "engagement": 0.40660547974615097, "phase_5": 426, "r": [0.6909, -0.2207, -0.5146, 0.7428, 0.1388], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61004, "dropouts": [307, 660, 694, 686], "graded": 966, "gpa": 2.8920400701755495, "engagement": 0.3867911464828957, "phase_5": 431, "r": [0.7072, -0.2414, -0.4949, 0.7319, 0.1438], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61005, "dropouts": [267, 642, 655, 663], "graded": 972, "gpa": 2.9075694559283938, "engagement": 0.40321361750843626, "phase_5": 399, "r": [0.6561, -0.2418, -0.5088, 0.7002, 0.1566], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61006, "dropouts": [282, 652, 665, 670], "graded": 978, "gpa": 2.900966491992294, "engagement": 0.42903635135850726, "phase_5": 399, "r": [0.7045, -0.2526, -0.5417, 0.7543, 0.1426], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61007, "dropouts": [261, 630, 666, 673], "graded": 976, "gpa": 2.894511970277472, "engagement": 0.36468260461236646, "phase_5": 408, "r": [0.6433, -0.2037, -0.498, 0.7105, 0.1289], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61008, "dropouts": [301, 646, 666, 669], "graded": 976, "gpa": 2.9051768306574717, "engagement": 0.42136668251143383, "phase_5": 405, "r": [0.7041, -0.2606, -0.5361, 0.7067, 0.1431], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61009, "dropouts": [282, 673, 698, 677], "graded": 973, "gpa": 2.898190121293054, "engagement": 0.4190376892734349, "phase_5": 428, "r": [0.7258, -0.3073, -0.5105, 0.7254, 0.2249], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61010, "dropouts": [275, 664, 691, 688], "graded": 983, "gpa": 2.890578600208643, "engagement": 0.4093253638792376, "phase_5": 425, "r": [0.6884, -0.2808, -0.5132, 0.7709, 0.1416], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61011, "dropouts": [253, 638, 652, 655], "graded": 974, "gpa": 2.908707878496915, "engagement": 0.3879408635518081, "phase_5": 388, "r": [0.7023, -0.2287, -0.5007, 0.7169, 0.2049], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61012, "dropouts": [265, 637, 680, 687], "graded": 977, "gpa": 2.9004946201379402, "engagement": 0.40519348043333536, "phase_5": 410, "r": [0.7052, -0.2541, -0.5153, 0.7421, 0.1446], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61013, "dropouts": [271, 649, 672, 668], "graded": 970, "gpa": 2.903499939344182, "engagement": 0.3899860763019316, "phase_5": 395, "r": [0.6774, -0.2227, -0.5163, 0.7223, 0.1917], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61014, "dropouts": [274, 629, 658, 665], "graded": 974, "gpa": 2.903011689407404, "engagement": 0.38100811646113747, "phase_5": 418, "r": [0.6987, -0.2106, -0.5055, 0.6954, 0.1115], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61015, "dropouts": [255, 655, 680, 665], "graded": 978, "gpa": 2.9062276160218623, "engagement": 0.4042507856830935, "phase_5": 389, "r": [0.6647, -0.2693, -0.5217, 0.6901, 0.1695], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61016, "dropouts": [276, 672, 721, 710], "graded": 976, "gpa": 2.88920876202797, "engagement": 0.39650610522215446, "phase_5": 428, "r": [0.6767, -0.2439, -0.4722, 0.6841, 0.1141], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61017, "dropouts": [288, 657, 687, 705], "graded": 973, "gpa": 2.892874318354541, "engagement": 0.39889739854312134, "phase_5": 447, "r": [0.6454, -0.2451, -0.4923, 0.6943, 0.1382], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61018, "dropouts": [286, 646, 690, 690], "graded": 978, "gpa": 2.888443328429652, "engagement": 0.39637040118274874, "phase_5": 421, "r": [0.6657, -0.2117, -0.492, 0.7363, 0.2019], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61019, "dropouts": [268, 645, 654, 675], "graded": 978, "gpa": 2.898772705488919, "engagement": 0.429760929356028, "phase_5": 395, "r": [0.7173, -0.31, -0.5064, 0.7755, 0.1735], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61020, "dropouts": [269, 637, 663, 671], "graded": 978, "gpa": 2.898686664662046, "engagement": 0.3524327192870718, "phase_5": 436, "r": [0.6401, -0.1568, -0.4785, 0.7066, 0.1514], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.27645, 0.6487999999999999, 0.67765, 0.67745],
+          "gpa": 2.8988148644328544,
+          "engagement": 0.39867367833024375,
+          "phase_5_share": 0.4131,
+          "r": [0.68519, -0.241315, -0.50603, 0.720275, 0.162575],
+          "failures": {
+            "age_distribution": 1,
+            "dropout_rate": 20
+          }
+        }
+      },
+      {
+        "model_enrollment": true,
+        "terms": 1,
+        "weeks": 7,
+        "runs": [
+          {"seed": 42, "dropouts": [8], "graded": 967, "gpa": 2.9101907056759004, "engagement": 0.34164030369160103, "phase_5": 7, "r": [0.4574, -0.0733, 0.0041, 0.3688, 0.2276], "failed": ["dropout_rate", "bean_metzner_financial_stress_dropout", "gpa_dropout_correlation", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [4], "graded": 964, "gpa": 2.9141629868734733, "engagement": 0.34761255935902274, "phase_5": 3, "r": [0.4511, -0.0223, -0.0159, 0.3243, 0.2301], "failed": ["dropout_rate", "tinto_conscientiousness_dropout", "bean_metzner_financial_stress_dropout", "gpa_dropout_correlation", "engagement_trajectory_divergence", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [2], "graded": 965, "gpa": 2.911691245371248, "engagement": 0.3469711603989192, "phase_5": 5, "r": [0.4475, -0.0382, -0.0075, 0.3281, 0.2047], "failed": ["dropout_rate", "tinto_conscientiousness_dropout", "bean_metzner_financial_stress_dropout", "gpa_dropout_correlation", "engagement_trajectory_divergence", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.004666666666666667],
+          "gpa": 2.912014979306874,
+          "engagement": 0.3454080078165143,
+          "phase_5_share": 0.005,
+          "r": [0.452, -0.0446, -0.0064333333333333334, 0.3404, 0.2208],
+          "failures": {
+            "dropout_rate": 3,
+            "bean_metzner_financial_stress_dropout": 3,
+            "gpa_dropout_correlation": 3,
+            "dropout_early_attrition": 3,
+            "tinto_conscientiousness_dropout": 2,
+            "engagement_trajectory_divergence": 2
+          }
+        },
+        "course_calendar": "fixed"
+      },
+      {
+        "model_enrollment": true,
+        "terms": 1,
+        "weeks": 10,
+        "runs": [
+          {"seed": 42, "dropouts": [71], "graded": 960, "gpa": 2.895069777688147, "engagement": 0.22124409874437645, "phase_5": 114, "r": [0.3583, -0.1455, -0.2205, 0.3272, 0.1924], "failed": ["dropout_rate", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [57], "graded": 966, "gpa": 2.8979110388359457, "engagement": 0.2242749446787027, "phase_5": 111, "r": [0.3743, -0.1524, -0.2185, 0.3644, 0.1859], "failed": ["dropout_rate", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [63], "graded": 963, "gpa": 2.894757820324068, "engagement": 0.21980016675951397, "phase_5": 100, "r": [0.3767, -0.153, -0.1587, 0.3211, 0.1339], "failed": ["dropout_rate", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.06366666666666666],
+          "gpa": 2.895912878949387,
+          "engagement": 0.22177307006086439,
+          "phase_5_share": 0.10833333333333332,
+          "r": [0.3697666666666667, -0.1503, -0.19923333333333335, 0.3375666666666667, 0.17073333333333332],
+          "failures": {
+            "dropout_rate": 3,
+            "dropout_early_attrition": 3
+          }
+        },
+        "course_calendar": "fixed"
+      },
+      {
+        "model_enrollment": true,
+        "terms": 1,
+        "weeks": 20,
+        "runs": [
+          {"seed": 42, "dropouts": [547], "graded": 967, "gpa": 2.8703016553704273, "engagement": 0.18664419438977845, "phase_5": 563, "r": [0.3916, -0.1713, -0.2873, 0.4067, 0.1754], "failed": ["dropout_rate", "baulke_phase_distribution", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [521], "graded": 967, "gpa": 2.8714591686067754, "engagement": 0.1820203854320538, "phase_5": 535, "r": [0.44, -0.2129, -0.2838, 0.4994, 0.2013], "failed": ["dropout_rate", "baulke_phase_distribution", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [532], "graded": 964, "gpa": 2.868918561399151, "engagement": 0.17421252251731764, "phase_5": 542, "r": [0.3798, -0.1494, -0.2662, 0.4877, 0.1274], "failed": ["dropout_rate", "baulke_phase_distribution", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.5333333333333333],
+          "gpa": 2.870226461792118,
+          "engagement": 0.18095903411304995,
+          "phase_5_share": 0.5466666666666666,
+          "r": [0.4038, -0.17786666666666667, -0.2791, 0.4646, 0.16803333333333334],
+          "failures": {
+            "dropout_rate": 3,
+            "baulke_phase_distribution": 3,
+            "dropout_early_attrition": 3
+          }
+        },
+        "course_calendar": "fixed"
+      },
+      {
+        "model_enrollment": true,
+        "terms": 1,
+        "weeks": 28,
+        "runs": [
+          {"seed": 42, "dropouts": [653], "graded": 960, "gpa": 2.865098805608571, "engagement": 0.2133303497211959, "phase_5": 656, "r": [0.4349, -0.1888, -0.3088, 0.5867, 0.1621], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [623], "graded": 960, "gpa": 2.867945492404642, "engagement": 0.20942138642923253, "phase_5": 630, "r": [0.4688, -0.2201, -0.3155, 0.5489, 0.2114], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [635], "graded": 958, "gpa": 2.8634945914086045, "engagement": 0.19473160964237904, "phase_5": 642, "r": [0.4054, -0.1684, -0.2893, 0.5972, 0.1524], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.637],
+          "gpa": 2.8655129631406058,
+          "engagement": 0.20582778193093582,
+          "phase_5_share": 0.6426666666666666,
+          "r": [0.4363666666666667, -0.19243333333333332, -0.3045333333333333, 0.5776, 0.1753],
+          "failures": {
+            "dropout_rate": 3,
+            "baulke_phase_distribution": 3
+          }
+        },
+        "course_calendar": "fixed"
+      },
+      {
+        "course_calendar": "proportional",
+        "model_enrollment": true,
+        "terms": 1,
+        "weeks": 7,
+        "runs": [
+          {"seed": 42, "dropouts": [44], "graded": 994, "gpa": 2.895642958805726, "engagement": 0.2052115166609581, "phase_5": 85, "r": [0.3351, -0.089, -0.1686, 0.337, 0.2628], "failed": ["dropout_rate", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [45], "graded": 994, "gpa": 2.8998104374930116, "engagement": 0.20999943282170863, "phase_5": 82, "r": [0.3605, -0.1598, -0.1754, 0.3208, 0.2228], "failed": ["dropout_rate", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [35], "graded": 995, "gpa": 2.8952304635832666, "engagement": 0.2040246846611765, "phase_5": 77, "r": [0.3173, -0.0893, -0.1158, 0.3042, 0.2232], "failed": ["dropout_rate", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.04133333333333333],
+          "gpa": 2.896894619960668,
+          "engagement": 0.20641187804794775,
+          "phase_5_share": 0.08133333333333333,
+          "r": [0.33763333333333334, -0.1127, -0.15326666666666666, 0.32066666666666666, 0.23626666666666665],
+          "failures": {
+            "dropout_rate": 3,
+            "dropout_early_attrition": 3
+          }
+        }
+      },
+      {
+        "course_calendar": "proportional",
+        "model_enrollment": true,
+        "terms": 1,
+        "weeks": 10,
+        "runs": [
+          {"seed": 42, "dropouts": [150], "graded": 988, "gpa": 2.88847154503445, "engagement": 0.1880664755527076, "phase_5": 198, "r": [0.3292, -0.142, -0.1779, 0.3445, 0.191], "failed": ["dropout_rate", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [129], "graded": 991, "gpa": 2.890198830480016, "engagement": 0.180929735338866, "phase_5": 188, "r": [0.3544, -0.178, -0.2142, 0.3076, 0.2112], "failed": ["dropout_rate", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [136], "graded": 992, "gpa": 2.8900507535813027, "engagement": 0.1763560305255531, "phase_5": 183, "r": [0.3214, -0.0982, -0.206, 0.3301, 0.1471], "failed": ["dropout_rate", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.13833333333333334],
+          "gpa": 2.8895737096985896,
+          "engagement": 0.18178408047237557,
+          "phase_5_share": 0.18966666666666665,
+          "r": [0.335, -0.1394, -0.19936666666666666, 0.32739999999999997, 0.1831],
+          "failures": {
+            "dropout_rate": 3,
+            "dropout_early_attrition": 3
+          }
+        }
+      },
+      {
+        "course_calendar": "proportional",
+        "model_enrollment": true,
+        "terms": 1,
+        "weeks": 20,
+        "runs": [
+          {"seed": 42, "dropouts": [386], "graded": 931, "gpa": 2.861361990286689, "engagement": 0.17899823966299802, "phase_5": 421, "r": [0.4367, -0.196, -0.201, 0.4413, 0.1802], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [373], "graded": 938, "gpa": 2.8634491084146743, "engagement": 0.17958485939534147, "phase_5": 418, "r": [0.457, -0.1637, -0.2456, 0.4718, 0.1603], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [390], "graded": 944, "gpa": 2.8635874652803675, "engagement": 0.16992322814928226, "phase_5": 430, "r": [0.4263, -0.1842, -0.2207, 0.3428, 0.139], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.383],
+          "gpa": 2.8627995213272435,
+          "engagement": 0.17616877573587392,
+          "phase_5_share": 0.423,
+          "r": [0.44, -0.18130000000000002, -0.22243333333333334, 0.41863333333333336, 0.15983333333333333],
+          "failures": {
+            "dropout_early_attrition": 3
+          }
+        }
+      },
+      {
+        "course_calendar": "proportional",
+        "model_enrollment": true,
+        "terms": 1,
+        "weeks": 28,
+        "runs": [
+          {"seed": 42, "dropouts": [489], "graded": 898, "gpa": 2.8550820600999898, "engagement": 0.2062900453210742, "phase_5": 506, "r": [0.5304, -0.2381, -0.274, 0.5552, 0.1386], "failed": ["dropout_rate", "baulke_phase_distribution", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [477], "graded": 913, "gpa": 2.8591548647904403, "engagement": 0.21315588529947074, "phase_5": 503, "r": [0.5485, -0.2593, -0.3002, 0.5222, 0.1448], "failed": ["dropout_rate", "baulke_phase_distribution", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [488], "graded": 903, "gpa": 2.852862695122378, "engagement": 0.20670377233666173, "phase_5": 514, "r": [0.516, -0.1677, -0.2724, 0.5335, 0.1258], "failed": ["dropout_rate", "baulke_phase_distribution", "dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.4846666666666667],
+          "gpa": 2.8556998733376027,
+          "engagement": 0.20871656765240224,
+          "phase_5_share": 0.5076666666666667,
+          "r": [0.5316333333333333, -0.22169999999999998, -0.2822, 0.5369666666666667, 0.1364],
+          "failures": {
+            "dropout_rate": 3,
+            "baulke_phase_distribution": 3,
+            "dropout_early_attrition": 3
+          }
+        }
+      }
+    ]
+  },
+  "registration_only": {
+    "git_revision": "96c71449da4270be67dc9e7451bddac5de397bb7",
+    "source_sha256": "3ec0eee9a452e1f82652bf665b6f9635afbb4f3cfe714049c3151db31ef4865a",
+    "python": "3.14.11",
+    "dependencies": {
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "uuid-utils": "1.3.0"
+    },
+    "workers": 3,
+    "blas_threads": 1,
+    "experiments": [
+      {
+        "model_enrollment": true,
+        "terms": 4,
+        "weeks": 14,
+        "runs": [
+          {"seed": 42, "dropouts": [289, 566, 655, 675], "graded": 971, "gpa": 2.901158909651123, "engagement": 0.4125297371025125, "phase_5": 541, "r": [0.6788, -0.3011, -0.5388, 0.7537, 0.2119], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [280, 565, 653, 668], "graded": 979, "gpa": 2.9040413499526254, "engagement": 0.3936414998599842, "phase_5": 490, "r": [0.7047, -0.282, -0.5102, 0.7594, 0.1901], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [296, 581, 647, 673], "graded": 971, "gpa": 2.901240288475371, "engagement": 0.3751973315137394, "phase_5": 528, "r": [0.6599, -0.2903, -0.4798, 0.7395, 0.1522], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.28833333333333333, 0.5706666666666667, 0.6516666666666666, 0.672],
+          "gpa": 2.9021468493597067,
+          "engagement": 0.393789522825412,
+          "phase_5_share": 0.5196666666666666,
+          "r": [0.6811333333333334, -0.2911333333333333, -0.5095999999999999, 0.7508666666666667, 0.18473333333333333],
+          "failures": {
+            "dropout_rate": 3,
+            "baulke_phase_distribution": 2
+          }
+        }
+      }
+    ]
+  },
+  "both_changes": {
+    "git_revision": "ac6df6db9a504edd2853086e5848bef9391107c3",
+    "source_sha256": "c5bb10e45b3c7e2afd4e04bba8468b2ab87a7617a6a0a9c68702faff462288c2",
+    "python": "3.14.11",
+    "dependencies": {
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "uuid-utils": "1.3.0"
+    },
+    "workers": 4,
+    "blas_threads": 1,
+    "experiments": [
+      {
+        "model_enrollment": true,
+        "terms": 1,
+        "weeks": 14,
+        "runs": [
+          {"seed": 42, "dropouts": [289], "graded": 967, "gpa": 2.873089488377136, "engagement": 0.16744072798614648, "phase_5": 349, "r": [0.3111, -0.1743, -0.2276, 0.3438, 0.1926], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [280], "graded": 972, "gpa": 2.8744346008116723, "engagement": 0.16757918868260552, "phase_5": 318, "r": [0.3624, -0.2508, -0.2441, 0.4108, 0.2156], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [296], "graded": 964, "gpa": 2.8714547740872596, "engagement": 0.15976858604901623, "phase_5": 348, "r": [0.3283, -0.1808, -0.2192, 0.3101, 0.1008], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.28833333333333333],
+          "gpa": 2.872992954425356,
+          "engagement": 0.16492950090592273,
+          "phase_5_share": 0.3383333333333333,
+          "r": [0.3339333333333333, -0.20196666666666668, -0.2303, 0.3549, 0.16966666666666666],
+          "failures": {
+            "dropout_early_attrition": 3
+          }
+        }
+      },
+      {
+        "model_enrollment": true,
+        "terms": 4,
+        "weeks": 14,
+        "runs": [
+          {"seed": 42, "dropouts": [289, 561, 630, 642], "graded": 971, "gpa": 2.9099845507870485, "engagement": 0.48717710345783316, "phase_5": 518, "r": [0.6955, -0.3027, -0.5638, 0.7402, 0.2057], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [280, 552, 632, 638], "graded": 979, "gpa": 2.9146784784068926, "engagement": 0.49270135994892245, "phase_5": 472, "r": [0.7274, -0.2959, -0.5504, 0.7966, 0.2031], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [296, 574, 632, 639], "graded": 971, "gpa": 2.9095045068423078, "engagement": 0.4335273403274983, "phase_5": 504, "r": [0.6942, -0.2895, -0.5191, 0.7382, 0.138], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.28833333333333333, 0.5623333333333334, 0.6313333333333334, 0.6396666666666666],
+          "gpa": 2.91138917867875,
+          "engagement": 0.47113526791141797,
+          "phase_5_share": 0.498,
+          "r": [0.7057, -0.2960333333333333, -0.5444333333333333, 0.7583333333333333, 0.18226666666666666],
+          "failures": {
+            "dropout_rate": 3,
+            "baulke_phase_distribution": 2
+          }
+        }
+      },
+      {
+        "model_enrollment": false,
+        "terms": 1,
+        "weeks": 14,
+        "runs": [
+          {"seed": 42, "dropouts": [351], "graded": 967, "gpa": 2.873089488377136, "engagement": 0.17281077636881625, "phase_5": 349, "r": [0.3111, -0.1732, -0.2498, 0.3438, 0.1926], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [320], "graded": 972, "gpa": 2.8744346008116723, "engagement": 0.17099290602525585, "phase_5": 318, "r": [0.3624, -0.2399, -0.2502, 0.4108, 0.2156], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [353], "graded": 964, "gpa": 2.8714547740872596, "engagement": 0.16391032050003068, "phase_5": 348, "r": [0.3283, -0.1697, -0.2276, 0.3101, 0.1008], "failed": ["dropout_early_attrition"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.3413333333333333],
+          "gpa": 2.872992954425356,
+          "engagement": 0.16923800096470093,
+          "phase_5_share": 0.3383333333333333,
+          "r": [0.3339333333333333, -0.19426666666666667, -0.24253333333333332, 0.3549, 0.16966666666666666],
+          "failures": {
+            "dropout_early_attrition": 3
+          }
+        }
+      },
+      {
+        "model_enrollment": false,
+        "terms": 4,
+        "weeks": 14,
+        "runs": [
+          {"seed": 42, "dropouts": [351, 527, 612, 648], "graded": 970, "gpa": 2.910841971808731, "engagement": 0.4850201324049197, "phase_5": 643, "r": [0.6991, -0.3011, -0.5705, 0.75, 0.2088], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 7, "dropouts": [320, 479, 585, 625], "graded": 977, "gpa": 2.9148140063112704, "engagement": 0.4521016569643805, "phase_5": 616, "r": [0.6946, -0.3024, -0.5352, 0.7451, 0.1943], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 123, "dropouts": [353, 528, 613, 647], "graded": 971, "gpa": 2.910060683180261, "engagement": 0.4236330011977259, "phase_5": 637, "r": [0.6771, -0.2857, -0.5179, 0.7245, 0.1284], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.3413333333333333, 0.5113333333333333, 0.6033333333333334, 0.64],
+          "gpa": 2.911905553766754,
+          "engagement": 0.4535849301890087,
+          "phase_5_share": 0.632,
+          "r": [0.6902666666666667, -0.2964, -0.5412, 0.7398666666666667, 0.17716666666666667],
+          "failures": {
+            "dropout_rate": 3,
+            "baulke_phase_distribution": 3
+          }
+        }
+      },
+      {
+        "model_enrollment": true,
+        "terms": 4,
+        "weeks": 14,
+        "runs": [
+          {"seed": 61001, "dropouts": [274, 573, 631, 644], "graded": 971, "gpa": 2.910070812385022, "engagement": 0.4631952534862153, "phase_5": 478, "r": [0.6948, -0.272, -0.5562, 0.7118, 0.2043], "failed": ["age_distribution", "dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61002, "dropouts": [285, 559, 627, 633], "graded": 977, "gpa": 2.911077663367976, "engagement": 0.4447361376513364, "phase_5": 479, "r": [0.7248, -0.2484, -0.517, 0.7368, 0.2118], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61003, "dropouts": [290, 548, 622, 634], "graded": 982, "gpa": 2.9069049341412994, "engagement": 0.46195195433858777, "phase_5": 502, "r": [0.7069, -0.2187, -0.5326, 0.7393, 0.1379], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61004, "dropouts": [307, 571, 643, 659], "graded": 967, "gpa": 2.900815243066551, "engagement": 0.46251200026675615, "phase_5": 516, "r": [0.7137, -0.271, -0.5534, 0.7765, 0.1548], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61005, "dropouts": [267, 541, 605, 627], "graded": 973, "gpa": 2.918208429128908, "engagement": 0.4733795475852639, "phase_5": 462, "r": [0.6815, -0.284, -0.5573, 0.7234, 0.1483], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61006, "dropouts": [282, 542, 615, 633], "graded": 979, "gpa": 2.9120303351745127, "engagement": 0.5038913139401981, "phase_5": 474, "r": [0.7134, -0.2557, -0.5596, 0.7726, 0.1666], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61007, "dropouts": [261, 538, 619, 644], "graded": 979, "gpa": 2.9047507605171834, "engagement": 0.4524798855121923, "phase_5": 483, "r": [0.6812, -0.2298, -0.5385, 0.7409, 0.1265], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61008, "dropouts": [301, 550, 622, 638], "graded": 976, "gpa": 2.9161829853566568, "engagement": 0.4731970468835865, "phase_5": 481, "r": [0.7159, -0.28, -0.5746, 0.7299, 0.155], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61009, "dropouts": [282, 561, 638, 638], "graded": 973, "gpa": 2.9080021619071914, "engagement": 0.46455077038924686, "phase_5": 484, "r": [0.7165, -0.3195, -0.5438, 0.7347, 0.2364], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61010, "dropouts": [275, 565, 633, 657], "graded": 983, "gpa": 2.9000022436854374, "engagement": 0.46413416192437945, "phase_5": 520, "r": [0.7055, -0.3163, -0.5442, 0.806, 0.137], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61011, "dropouts": [253, 539, 600, 610], "graded": 975, "gpa": 2.9178881861090415, "engagement": 0.4177044359705521, "phase_5": 462, "r": [0.6969, -0.2603, -0.519, 0.742, 0.2161], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61012, "dropouts": [265, 535, 620, 637], "graded": 978, "gpa": 2.9110366158279173, "engagement": 0.4502616654096076, "phase_5": 480, "r": [0.7079, -0.2797, -0.5525, 0.7559, 0.1525], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61013, "dropouts": [271, 547, 614, 636], "graded": 972, "gpa": 2.9137930568379695, "engagement": 0.46756263222296685, "phase_5": 474, "r": [0.7049, -0.2683, -0.5532, 0.7471, 0.1778], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61014, "dropouts": [274, 523, 602, 621], "graded": 975, "gpa": 2.9149045382928196, "engagement": 0.45256644937792123, "phase_5": 486, "r": [0.7216, -0.2749, -0.5501, 0.7354, 0.1323], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61015, "dropouts": [255, 546, 610, 617], "graded": 981, "gpa": 2.917017709477254, "engagement": 0.4617913240072301, "phase_5": 471, "r": [0.6799, -0.3016, -0.5735, 0.7326, 0.1408], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61016, "dropouts": [276, 559, 650, 665], "graded": 975, "gpa": 2.901825102515961, "engagement": 0.4597039403795843, "phase_5": 501, "r": [0.7134, -0.2706, -0.5375, 0.7374, 0.1181], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61017, "dropouts": [288, 573, 648, 665], "graded": 975, "gpa": 2.9012511709057383, "engagement": 0.4487452838340178, "phase_5": 516, "r": [0.6856, -0.264, -0.5121, 0.7185, 0.1234], "failed": ["dropout_rate", "baulke_phase_distribution"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61018, "dropouts": [286, 564, 620, 647], "graded": 978, "gpa": 2.898554394867571, "engagement": 0.4347959892858124, "phase_5": 484, "r": [0.6919, -0.2281, -0.5131, 0.7198, 0.1931], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61019, "dropouts": [268, 522, 609, 631], "graded": 981, "gpa": 2.9082995154212603, "engagement": 0.47398936642269973, "phase_5": 472, "r": [0.7193, -0.3185, -0.5355, 0.7785, 0.1666], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]},
+          {"seed": 61020, "dropouts": [269, 544, 639, 650], "graded": 977, "gpa": 2.9060088752182325, "engagement": 0.4300355683052109, "phase_5": 500, "r": [0.6701, -0.2049, -0.4986, 0.7513, 0.1317], "failed": ["dropout_rate"], "not_assessed": ["backstory_non_empty_rate", "backstory_attribute_relevance"]}
+        ],
+        "means": {
+          "dropout": [0.27645, 0.55, 0.6233500000000001, 0.6393],
+          "gpa": 2.908931236710225,
+          "engagement": 0.4580592363596683,
+          "phase_5_share": 0.48625,
+          "r": [0.702285, -0.268315, -0.541115, 0.74452, 0.16155],
+          "failures": {
+            "age_distribution": 1,
+            "dropout_rate": 20,
+            "baulke_phase_distribution": 5
+          }
+        }
+      }
+    ]
+  },
+  "paired": {
+    "seeds": [61001, 61002, 61003, 61004, 61005, 61006, 61007, 61008, 61009, 61010, 61011, 61012, 61013, 61014, 61015, 61016, 61017, 61018, 61019, 61020],
+    "reduction_pp": [3.9, 4.5, 3.7, 2.7, 3.6, 3.7, 2.9, 3.1, 3.9, 3.1, 4.5, 5.0, 3.2, 4.4, 4.8, 4.5, 4.0, 4.3, 4.4, 2.1],
+    "mean_reduction_pp": 3.815,
+    "sd_reduction_pp": 0.7693298519182988,
+    "ci95_pp": [3.4549425460133327, 4.175057453986668]
+  }
+}
