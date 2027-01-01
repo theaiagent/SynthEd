@@ -156,6 +156,8 @@ def test_export_separates_status_and_departure_events_across_gaps(tmp_path, monk
 
     monkeypatch.setattr(engine.baulke, "on_post_peer_step", decide)
     monkeypatch.setattr(engine.unavoidable_withdrawal, "check_withdrawal", illness)
+    # Phase 4 leads to nonrenewal here. The draw itself is tested in test_break_rules.py.
+    monkeypatch.setattr(engine, "_misses_registration", lambda student: True)
     result = MultiSemesterRunner(engine, 4, enrollment_config=EnrollmentConfig(removal_after=2)).run(students)
     terms = result.semester_results
     assert not terms[1].states

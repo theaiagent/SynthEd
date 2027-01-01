@@ -169,9 +169,9 @@ class TestPresencesMoveTowardTheNewStudentValuesAtTheBreak:
         seen = []
         original = MultiSemesterRunner._apply_carry_over
 
-        def capture(students, states, network, config, coi_start=None):
+        def capture(students, states, network, config, coi_start=None, **kwargs):
             seen.append(coi_start)
-            return original(students, states, network, config, coi_start=coi_start)
+            return original(students, states, network, config, coi_start=coi_start, **kwargs)
 
         monkeypatch.setattr(MultiSemesterRunner, "_apply_carry_over", staticmethod(capture))
         MultiSemesterRunner(engine, n_semesters=2).run([StudentPersona()])

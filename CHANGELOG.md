@@ -6,6 +6,40 @@ All notable changes to SynthEd are documented here.
 
 ### Changed
 
+**Registration and social integration across terms.** Two modeling
+assumptions without empirical sources change seeded multi-term results.
+Related to [#255](https://github.com/theaiagent/SynthEd/issues/255) and
+[#253](https://github.com/theaiagent/SynthEd/issues/253).
+
+- A student finishing in phase 4 misses the next registration with
+  probability `base_dropout_risk`. A last-week phase 5 decision still
+  guarantees a miss. One-term dropout is unchanged, although a pending
+  nonrenewal flag can differ.
+- Each break, including a full term away, retains `social_integration_decay`
+  of the difference from the student's first-term social integration.
+  The saved name and default of 0.70 stay the same. This applies in both
+  models. No setting restores the two previous rules.
+
+[Paired dropout percentages](docs/measurements/README.md#registration-and-social-integration)
+for 1,000 students per seed at the default base rate 0.46, without targeting,
+compare `bff9b83` with both changes.
+
+| Model and duration | Seed 42 | Seed 7 | Seed 123 | Mean |
+|---|---:|---:|---:|---:|
+| Enrollment, 1 term | 28.9 → 28.9 | 28.0 → 28.0 | 29.6 → 29.6 | 28.83 → 28.83 |
+| Enrollment, 4 terms | 68.4 → 64.2 | 66.4 → 63.8 | 67.5 → 63.9 | 67.43 → 63.97 |
+| Permanent withdrawals, 1 term | 35.1 → 35.1 | 32.0 → 32.0 | 35.3 → 35.3 | 34.13 → 34.13 |
+| Permanent withdrawals, 4 terms | 68.2 → 64.8 | 66.9 → 62.5 | 68.7 → 64.7 | 67.93 → 64.00 |
+
+At four terms the unchanged Bäulke phase 5 limit of 50% was exceeded
+on seeds 42 and 123 and on 5 of 20 additional seeds (61001–61020).
+None exceeded it before. The [enrollment curves](docs/DROPOUT_TARGETING.md)
+now cover 30–45% at two and four terms. Untargeted four-term dropout
+still averages **63.97%** on the three primary seeds. At the selected
+four-term base rate, first-term dropout averaged only 5.08% on seeds
+142–146. The timing of departures has not been compared with real data.
+[#142](https://github.com/theaiagent/SynthEd/issues/142) stays open.
+
 **The shared weekly engagement decline now follows the run calendar.**
 This [modeling assumption](docs/THEORY.md#shared-engagement-decline)
 has no empirical source. The deduction continues to shrink across
@@ -23,10 +57,9 @@ following dropout percentages. One-term dropout was unchanged.
 | 1 | 28.9 → 28.9 | 28.0 → 28.0 | 29.6 → 29.6 | 28.83 → 28.83 |
 | 4 | 74.8 → 68.4 | 75.9 → 66.4 | 75.4 → 67.5 | 75.37 → 67.43 |
 
-The [remeasured enrollment curves](docs/DROPOUT_TARGETING.md) have
-minimum means of 61.64% after two terms and 62.28% after four. Both
-remain above the requested 30–45% interval. First-term points stayed
-unchanged in both models.
+Before the subsequent registration and social integration changes, the
+[enrollment curves at `bff9b83`](https://github.com/theaiagent/SynthEd/blob/bff9b83/docs/DROPOUT_TARGETING.md)
+had minimum means of 61.64% after two terms and 62.28% after four.
 
 **Missed work changes seeded results.** Three unsourced modeling
 assumptions revise [#251](https://github.com/theaiagent/SynthEd/issues/251)

@@ -447,12 +447,29 @@ class SimulationEngine:
         self._weekly_rngs.clear()
         # ── End-of-run: grade and outcome of every course enrollment ──
         if self.model_enrollment:
-            for state in states.values():
+            completed = weeks == self.env.total_weeks
+            for student in students:
+                state = states[student.id]
                 assert isinstance(state, EnrollmentState)
-                state.close_term(self.env.total_weeks, completed=weeks == self.env.total_weeks)
+                state.close_term(
+                    self.env.total_weeks, completed=completed,
+                    misses_registration=completed and state.dropout_phase == 4 and self._misses_registration(student),
+                )
         assign_course_outcomes(states, self.grading_config)
 
         return all_records, states, self.network
+
+    def _misses_registration(self, student: StudentPersona) -> bool:
+        """Decide whether a student who ends the term in phase 4 skips the next registration.
+
+        Reading the individual dropout risk as a probability per term is a modeling
+        assumption without a source. The draw has its own stream per student and
+        term, so it does not shift any other draw.
+        """
+        rng = random_streams.generator(
+            self._seed, random_streams.REGISTRATION, *self._student_keys[student.id], self._weeks_elapsed,
+        )
+        return bool(rng.random() < student.base_dropout_risk)
 
     def _start_final_records(self, state: SimulationState, weeks: int) -> None:
         """Record which finals the horizon expects.

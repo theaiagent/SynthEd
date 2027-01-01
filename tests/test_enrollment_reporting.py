@@ -40,6 +40,8 @@ def _mixed_cohort(tmp_path, monkeypatch):
             ctx.state.perceived_cost_benefit = 0.50 if index == 2 else 0.0
 
     monkeypatch.setattr(pipeline.engine.baulke, "on_post_peer_step", decide)
+    # Phase 4 leads to nonrenewal here. The draw itself is tested in test_break_rules.py.
+    monkeypatch.setattr(pipeline.engine, "_misses_registration", lambda student: True)
     return pipeline.run(n_students=5)
 
 

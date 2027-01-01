@@ -256,20 +256,28 @@ registration record for each student and term. The following transitions are
 modeling assumptions. With the option off, phase 5 still means immediate
 withdrawal, including in the last week.
 
-With the option on, both a student finishing in phase 4 and one making a
-behavioral phase 5 decision in the last calendar week finish the term with
-ordinary grades. The latter is an exception to [#170 K6](https://github.com/theaiagent/SynthEd/issues/170).
-The term's `dropout_phase` stays at 5 for that decision and `dropout_week`
-stays empty. A decision remains pending until the next registration is
-observed. Earlier behavioral withdrawals remain
-permanent. All unavoidable events retain their withdrawal in the event term.
+With enrollment enabled, students who finish the term in phase 4 receive
+ordinary grades. Each misses the next registration with probability
+`base_dropout_risk`. The same entry risk scales the weekly phase 4 → 5
+decision when triggers fire. Interpreting it directly as a probability
+**per term** at registration is a modeling assumption without an empirical
+source. A [separate draw](RANDOM_STREAMS.md#registration-draws) replaces
+the previous automatic miss. Students who register continue through an
+ordinary break. Partial terms never trigger a registration decision.
+
+A behavioral transition to phase 5 in the last calendar week always
+schedules nonrenewal and keeps ordinary grades, an exception to
+[#170 K6](https://github.com/theaiagent/SynthEd/issues/170).
+The term's `dropout_phase` stays at 5 and `dropout_week` stays empty.
+A pending miss affects dropout only at the next registration. Earlier
+behavioral withdrawals remain permanent. All unavoidable events retain their withdrawal in the event term.
 Death is permanent. Serious illness, family emergency, forced relocation,
 career change, military deployment and legal issues start an absence at the
 next registration. Eligibility to return after those six events is an assumption.
 
 **Return.** Each completed semester away contributes one application of the
-[break rules](#semester-breaks) to cost-benefit, exhaustion, coping and the
-three presences. By default, engagement starts from the updated persona
+[break rules](#semester-breaks) to cost-benefit, social integration, exhaustion,
+coping and the three presences. By default, engagement starts from the updated persona
 when the student returns. With numeric recovery, each full term away
 applies one capped adjustment. There is no extra step on return.
 Return requires cost-benefit strictly above the configurable `return_threshold`
@@ -297,14 +305,16 @@ lists the validation groups and the limits of the unchanged references.
 
 The [measured curve](DROPOUT_TARGETING.md) uses current dropout. At the
 default base rate of 0.46, the five training cohorts averaged 27.28%,
-63.84%, 66.64% and 66.32% over terms 1–4. At term four, 75.48% had
+53.84%, 60.60% and 62.64% over terms 1–4. At term four, 68.20% had
 left at least once. Each cohort contained 500 students. With enrollment
-modeling off, the separate legacy curve counts permanent exits. Its
-four-term mean at the same base rate was 66.20%. Both curves include the
-[shared engagement decline](#shared-engagement-decline).
+modeling off, the permanent withdrawal means at the same base rate were
+32.28%, 49.52%, 58.52% and 63.24%. Both curves include the
+[shared engagement decline](#shared-engagement-decline) and the updated
+social integration rule.
 
 ### Return rule comparison
 
+This comparison predates the change to phase 4 registration and social integration.
 The experiment at `f5dedb4` used 1,000 students, eight 14-week terms and
 the same cohorts for each rule. Percentages are means of the separate rates
 for seeds 42, 7 and 123. Only A is the default rule in the enrollment model.
@@ -344,10 +354,17 @@ The following `SemesterCarryOverConfig` defaults are modeling assumptions. The c
 | `engagement_recovery` | Default `None`. Initialize engagement from the carried persona's `base_engagement_probability`, as in term one. This modeling assumption has no numerical source. A numeric value adds that amount to the previous engagement instead. Set `0.05` for the earlier rule. |
 | `engagement_recovery_cap` | Default 0.80. With numeric recovery, cap the gain without reducing engagement already above the cap. The lower bound is 0.01. A custom cap requires numeric recovery. |
 | `dropout_phase_regression` | Move back one phase, stopping at phase 0. |
-| `social_integration_decay`, `coping_retention` | Keep 70% of each value before clipping. |
+| `social_integration_decay` | Keep 70% of the distance from the student's first-term value. Each break, including each full term away, applies `initial + 0.70 × (current − initial)`, then clips to [0.01, 0.95]. The reference stays fixed even as the carried persona changes. |
+| `coping_retention` | Keep 70% of the current coping value before clipping. |
 | `exhaustion_recovery` | Remove 60% of exhaustion. Recovery capacity carries over unchanged. |
 | `network_link_decay` | Subtract 0.30 from each link strength in absolute units. Remove links that fall below 0.01. |
 | `prior_gpa_blend_alpha` | With at least one graded item, use 60% cumulative transcript GPA and 40% of the previous prior GPA. Otherwise keep the previous prior GPA. In both cases store the result on the 0–4 scale to two decimal places. |
+
+The social integration rule uses the same form as the presence rules.
+It is a modeling assumption without an empirical source. Earlier versions
+retained a share of the value itself, moving it toward zero. No setting
+restores the earlier registration or social integration rule. See the
+[paired measurements](measurements/README.md#registration-and-social-integration).
 
 The [paired runs](measurements/README.md#engagement-at-term-start) show how
 the change affects engagement, registration and validation. The peer and
@@ -535,7 +552,7 @@ SynthEd/
 │   ├── doc_facts.py             # Documentation consistency checker
 │   ├── pipeline_config.py       # PipelineConfig frozen dataclass (18 params)
 │   └── pipeline.py              # End-to-end orchestrator
-├── tests/                       # 3949 pytest tests across 129 files
+├── tests/                       # 3971 pytest tests across 130 files
 ├── docs/
 │   ├── GUIDE.md                 # User guide
 │   ├── THEORY.md                # This file
@@ -623,7 +640,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 
 ## 🧪 Test Suite
 
-3949 pytest tests across 129 files:
+3971 pytest tests across 130 files:
 
 <!-- BEGIN:test_inventory -->
 | Test File | Tests | Coverage |
@@ -632,6 +649,7 @@ Accepted string subclasses (including string enums) retain their underlying lite
 | `test_backstory_templates.py` | 17 | backstory template selection and prompt building |
 | `test_baulke_institutional.py` | 11 | Baulke institutional modulation via InstitutionalConfig. |
 | `test_benchmarks.py` | 20 | benchmark profiles and generator |
+| `test_break_rules.py` | 22 | Registration after phase 4 and social integration over the semester break |
 | `test_calibration.py` | 31 | CalibrationMap interpolation and estimation |
 | `test_calibration_seed_output.py` | 20 | Calibration output distinguishes Sobol design and simulation seeds from optimizer seeds |
 | `test_calibration_seed_plan.py` | 22 | Disjoint calibration, Pareto re-evaluation, validation and benchmark cohorts |

@@ -3,8 +3,8 @@
 ## Reproduce the curves
 
 Both sets of archived runs used the simulation and measurement code at
-[`02dde86`](https://github.com/theaiagent/SynthEd/commit/02dde8692e45f2324bb90c3e4a45b80c624bad50),
-Python 3.14.10, NumPy 2.6.0, SciPy 1.18.1 and uuid-utils 1.3.0.
+[`84e3a5f`](https://github.com/theaiagent/SynthEd/commit/84e3a5fc80455669826c60baad628d52d74244fb),
+Python 3.14.11, NumPy 2.6.0, SciPy 1.18.1 and uuid-utils 1.3.0.
 Each experiment used four worker processes with one BLAS thread each.
 Cohort size, base rates, target interval and seeds were fixed in advance
 as experimental choices.
@@ -22,10 +22,11 @@ python scripts/build_calibration_points.py output/legacy/dropout-horizons.json
 ```
 
 Training is untargeted. When rebuilding the tables, install the printed
-rows exactly, then repeat training with both tables in place. The initial grids used the revised behavior before
-installing the new lookups. The committed-source replay reproduced
-all 75 records per model exactly. Replays do not increase the sample size. Use the replay files
-for the independent checks so the full source manifests match.
+rows exactly, then repeat training with both tables in place. The initial
+grids used `ac6df6d`. On `84e3a5f` the committed tables reproduced all
+75 records per model exactly. Replays do not increase the sample size.
+Use the replay files for the independent checks so the full source
+manifests match.
 
 ```bash
 python scripts/measure_dropout_horizons.py --n-students 500 --seeds 142 143 144 145 146 --target-range 0.30 0.45 --workers 4 --curve-evidence output/dropout-horizons.json --output output/dropout-targeting-holdout.json
@@ -42,7 +43,7 @@ sources and dependencies, and that no training seed is reused.
 | Permanent withdrawals | [Training counts](legacy/dropout-horizons.json) | [Independent results](legacy/dropout-targeting-holdout.json) |
 
 The common full source manifest SHA-256 is
-`5af7a85c5ce496a2718f6699450181489d39cbdde606d15d73164f9d4f4d2f5c`.
+`273404b94eef72f9c016131f9c14c7233b7996384cc8015323b31a00ab5581fe`.
 Each independent file records the normalized SHA-256 of its own training
 file in `curve_sha256`. Hashes normalize CRLF to LF. Regeneration at a
 different commit changes the revision in the JSON and therefore the file
@@ -58,11 +59,10 @@ counts. A failed or interrupted campaign cannot qualify a curve.
 Each lookup mean weights
 seeds equally. Reusing each seed across base rates creates matched cohorts.
 The four prefixes of one run are dependent. The [targeting results](../DROPOUT_TARGETING.md)
-show that 30–45% is out of reach on the two- and four-term enrollment
-grids. The lowest means are 61.64% and 62.28%, respectively.
-At one term 37.12% is the highest mean. The 37.5% midpoint selects
-0.95 with low confidence and clamping, with five of five independent
-observations in range. [#142](https://github.com/theaiagent/SynthEd/issues/142)
+show that the two- and four-term enrollment grids now span 30–45%.
+The one-term mean reaches at most 37.12%, so the 37.5% midpoint
+still selects 0.95 with low confidence and clamping. Five of five
+independent observations were in range for each horizon. [#142](https://github.com/theaiagent/SynthEd/issues/142)
 remains open for remeasurement after #253 and #255.
 
 ## Reading the evidence
@@ -98,6 +98,99 @@ independent pairs were assessed and kept their sign at the reported
 precision. In training, 17 checks moved from failed to passed and 15
 from passed to failed. In the independent runs one moved from passed to
 failed. The repeated seeds make these comparisons dependent.
+
+## Registration and social integration
+
+The [paired record](registration-and-social-break.json) compares
+`bff9b83` with the [registration draw](../THEORY.md#registration-at-term-close)
+alone (`96c7144`) and with both that draw and the new
+[social integration rule](../THEORY.md#semester-breaks) (`ac6df6d`).
+Both changes are modeling assumptions without an empirical source.
+We used 1,000 students per seed, the default base rate of 0.46 and no
+targeting. The 91 runs include 56 at baseline, 3 at the intermediate
+revision and 32 with both changes. Baseline and final runs used four
+workers. The registration-only runs used three. Each worker used one
+BLAS thread. The record gives the configuration, revisions,
+source digests, dependencies and validation results.
+
+### Paired outcomes
+
+Percentages are measured at term close, before → both changes. All runs
+in this comparison used 14-week terms. Seeds have equal weight.
+
+| Model and duration | Seed 42 | Seed 7 | Seed 123 | Mean |
+|---|---:|---:|---:|---:|
+| Enrollment, 1 term | 28.9 → 28.9 | 28.0 → 28.0 | 29.6 → 29.6 | 28.83 → 28.83 |
+| Enrollment, 4 terms | 68.4 → 64.2 | 66.4 → 63.8 | 67.5 → 63.9 | 67.43 → 63.97 |
+| Permanent withdrawals, 1 term | 35.1 → 35.1 | 32.0 → 32.0 | 35.3 → 35.3 | 34.13 → 34.13 |
+| Permanent withdrawals, 4 terms | 68.2 → 64.8 | 66.9 → 62.5 | 68.7 → 64.7 | 67.93 → 64.00 |
+
+With enrollment enabled, the registration change alone gave four-term
+dropout of 67.5%, 66.8% and 67.3% (mean 67.20%). At term two, mean
+dropout went from 65.83% to 57.07% with registration alone and to
+56.23% with both changes. Pending nonrenewal can differ at term one
+without changing that term's dropout, grades or engagement. All 54
+one-term grading cases were identical across fresh runs. Only the six
+two-term cases changed. The absolute tolerance stayed at `1e-12`.
+
+The table uses the four decimals stored in validation JSON. A separate
+three-decimal message can differ because the validator rounds the raw
+coefficient directly. For example, the earlier network value for seed
+123 reads 0.7245 in JSON and 0.724 in the message.
+
+| Four-term enrollment check | Seed 42 | Seed 7 | Seed 123 | Mean |
+|---|---:|---:|---:|---:|
+| Community of Inquiry and engagement | 0.6991 → 0.6955 | 0.7236 → 0.7274 | 0.6791 → 0.6942 | 0.7006 → 0.7057 |
+| Conscientiousness and dropout | −0.2617 → −0.3027 | −0.2682 → −0.2959 | −0.2599 → −0.2895 | −0.2633 → −0.2960 |
+| GPA and dropout | −0.5288 → −0.5638 | −0.5209 → −0.5504 | −0.4923 → −0.5191 | −0.5140 → −0.5444 |
+| Network degree and engagement | 0.7704 → 0.7402 | 0.7390 → 0.7966 | 0.7245 → 0.7382 | 0.7446 → 0.7583 |
+| Goal commitment and engagement | 0.2170 → 0.2057 | 0.2168 → 0.2031 | 0.1626 → 0.1380 | 0.1988 → 0.1823 |
+
+Among 20 additional paired cohorts (seeds 61001–61020), four-term
+dropout with enrollment enabled went from 67.745% to 63.930%. The mean
+reduction was 3.815 percentage points. The two-sided 95% Student t
+interval was 3.45–4.18 points, using the 20 seed differences and 19
+degrees of freedom. This measures seed variability for this configuration.
+All correlation checks passed on both revisions in these cohorts.
+
+The Bäulke check uses the phase in the last attended term. The number
+in phase 5 changed from 426 / 383 / 433 to 518 / 472 / 504 on seeds
+42 / 7 / 123. The unchanged 50% limit was exceeded on 42 and 123 and
+on 5 of the 20 additional seeds (61003, 61004, 61010, 61016, 61017).
+None of those 23 cohorts failed that check before the changes.
+Seed 61020 finished exactly at 50% and passed. The single-term dropout
+reference still failed in all 20 additional four-term runs.
+
+### Term length
+
+The baseline comparison used enrollment and the same three primary
+seeds. With a proportional course calendar, each midterm, final and
+assignment week was set to `round(original_week * weeks / 14)`, with
+ties to even. Changing only `total_weeks` leaves the default courses
+fixed. Both designs kept weekly effects unchanged and used the default
+events for that term length. The 14-week runs are shared.
+
+| Weeks | Proportional dropout (%) at seeds 42 / 7 / 123 | Mean | Fixed calendar mean |
+|---:|---:|---:|---:|
+| 7 | 4.4 / 4.5 / 3.5 | 4.13 | 0.47 |
+| 10 | 15.0 / 12.9 / 13.6 | 13.83 | 6.37 |
+| 14 | 28.9 / 28.0 / 29.6 | 28.83 | 28.83 |
+| 20 | 38.6 / 37.3 / 39.0 | 38.30 | 53.33 |
+| 28 | 48.9 / 47.7 / 48.8 | 48.47 | 63.70 |
+
+### Four-term training checks
+
+Each column compares failed checks in the [baseline archives](https://github.com/theaiagent/SynthEd/tree/bff9b83/docs/measurements)
+and the [current grids](../DROPOUT_TARGETING.md#what-the-validation-counts-mean).
+The 75 runs per model reuse five seeds across 15 base rates.
+
+| Failed check | Enrollment | Permanent withdrawals |
+|---|---:|---:|
+| Dropout rate | 75 → 59 | 60 → 60 |
+| Bäulke phase distribution | 16 → 22 | 50 → 50 |
+| Goal commitment and engagement | 0 → 6 | 1 → 4 |
+| Intrinsic motivation and amotivation | 16 → 19 | 15 → 22 |
+| Early attrition | 0 → 3 | 3 → 1 |
 
 ## Shared engagement decline
 
@@ -178,7 +271,7 @@ were refreshed.
 ### Validation changes on the training grids
 
 Each column compares the [training archives at 958e65f](https://github.com/theaiagent/SynthEd/tree/958e65f/docs/measurements)
-with the current 75 four-term runs. The grid reuses five seeds at 15
+with the [75 four-term runs at bff9b83](https://github.com/theaiagent/SynthEd/tree/bff9b83/docs/measurements). The grid reuses five seeds at 15
 base rates. These counts describe repeated observations of those cohorts.
 
 | Failed check | Enrollment | Permanent withdrawals |
@@ -189,8 +282,7 @@ base rates. These counts describe repeated observations of those cohorts.
 | Dropout rate | 75 → 75 | 62 → 60 |
 
 On independent seeds 142–146, the permanent-withdrawal model had one
-failed two-term motivation check (seed 146), previously zero. See the [full failure
-counts](../DROPOUT_TARGETING.md#what-the-validation-counts-mean).
+failed two-term motivation check (seed 146), previously zero. See the [historical failure counts](https://github.com/theaiagent/SynthEd/blob/bff9b83/docs/DROPOUT_TARGETING.md#what-the-validation-counts-mean).
 
 ## Missed work
 
@@ -343,8 +435,8 @@ correlation changes or establish empirical validity.
 
 ## Targeting regression checks
 
-Seven existing tests passed on `7ab0d51` using the new lookups with their original
-seeds, target ranges and tolerances. These checks are separate from the
+These historical checks used the lookups at `7ab0d51`. Seven existing
+tests passed with their original seeds, target ranges and tolerances. These checks are separate from the
 independent runs with seeds 142–146. Values are percentages of the initial
 cohort. Means use the unrounded fractions.
 

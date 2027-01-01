@@ -20,6 +20,8 @@ def _engine(monkeypatch, decisions, *, enabled=True):
             ctx.state.dropout_phase = event[1]
 
     monkeypatch.setattr(engine.baulke, "on_post_peer_step", advance)
+    # Phase 4 leads to nonrenewal here. The draw itself is tested in test_break_rules.py.
+    monkeypatch.setattr(engine, "_misses_registration", lambda student: True)
     return engine
 
 

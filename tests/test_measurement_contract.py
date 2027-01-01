@@ -37,6 +37,7 @@ def test_interim_targets_count_current_absences_and_returns(monkeypatch):
             ctx.state.perceived_cost_benefit = 0.5
 
     monkeypatch.setattr(pipeline.engine.baulke, "on_post_peer_step", decide)
+    monkeypatch.setattr(pipeline.engine, "_misses_registration", lambda student: True)
     report = pipeline.run(n_students=5)
     interim = report["interim_reports"]
     assert [row["dropout_rate"] for row in interim] == [0, 1, 0]
