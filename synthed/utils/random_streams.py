@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 ENGINE = 3
 OULAD = 4
+REGISTRATION = 5
 
 
 def generator(seed: int, *path: int) -> np.random.Generator:

@@ -24,6 +24,8 @@ def _gap_engine(monkeypatch, values, *, seed=42, repeat=False):
             ctx.state.perceived_cost_benefit = values[ctx.student.id]
 
     monkeypatch.setattr(engine.baulke, "on_post_peer_step", decide)
+    # Phase 4 leads to nonrenewal here. The draw itself is tested in test_break_rules.py.
+    monkeypatch.setattr(engine, "_misses_registration", lambda student: True)
     return engine
 
 

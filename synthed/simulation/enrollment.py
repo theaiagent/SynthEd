@@ -78,8 +78,12 @@ class EnrollmentState(SimulationState):
         default_factory=lambda: EnrollmentRecord("enrolled"), init=False,
     )
 
-    def close_term(self, last_week: int, *, completed: bool) -> None:
-        """Preserve actual withdrawals and defer a final behavioral decision."""
+    def close_term(self, last_week: int, *, completed: bool, misses_registration: bool = True) -> None:
+        """Preserve actual withdrawals and defer a final behavioral decision.
+
+        ``misses_registration`` applies only to a student who finishes in phase 4.
+        A phase 5 decision in the last week always leads to nonrenewal.
+        """
         if (
             completed and self.withdrawal_reason is None
             and self.dropout_week == last_week and self.dropout_phase == 5
@@ -88,7 +92,7 @@ class EnrollmentState(SimulationState):
             self.dropout_week = None
         if self.has_dropped_out:
             self.enrollment = EnrollmentRecord("withdrawn", ever_left=True)
-        elif completed and self.dropout_phase in (4, 5):
+        elif completed and (self.dropout_phase == 5 or (self.dropout_phase == 4 and misses_registration)):
             self.enrollment = EnrollmentRecord("enrolled", pending_nonrenewal=True)
 
 
